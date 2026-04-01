@@ -1,16 +1,32 @@
 document.addEventListener('DOMContentLoaded', function () {
+    const STORAGE_KEY = 'crops_data';
+    
     const params = new URLSearchParams(window.location.search);
     const cropId = params.get('id');
-
-    const cropData = getCropData(cropId);
-    if (cropData) {
-        populateCropDetails(cropData);
+    
+    if (!cropId) {
+        document.querySelector('.crop-details-page').innerHTML = '<div style="text-align:center;padding:40px;"><h2>No crop specified</h2><p>Please select a crop from the Crop Planning page.</p><button onclick="window.location.href=\'../index.html\'">Go Back</button></div>';
+        return;
+    }
+    
+    const crops = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    const crop = crops.find(c => c.id === parseInt(cropId));
+    
+    if (crop) {
+        populateCropDetails(crop);
+    } else {
+        const cropData = getCropData(cropId);
+        if (cropData) {
+            populateCropDetails(cropData);
+        } else {
+            document.querySelector('.crop-details-page').innerHTML = '<div style="text-align:center;padding:40px;"><h2>Crop not found</h2><p>The selected crop could not be found.</p><button onclick="window.location.href=\'../index.html\'">Go Back</button></div>';
+        }
     }
 
     const manageBtn = document.getElementById('manageCropBtn');
     if (manageBtn && cropId) {
         manageBtn.onclick = function() {
-            window.location.href = '../../modify-crop-timeline/index.html';
+            window.location.href = '../../modify-crop-timeline/index.html?id=' + cropId;
         };
     }
 });
@@ -126,12 +142,16 @@ function getCropData(cropId) {
 function populateCropDetails(crop) {
     document.getElementById('cropTitle').textContent = crop.name + ' Details';
     document.getElementById('cropName').textContent = crop.name;
-    document.getElementById('cropIcon').src = crop.icon;
-    document.getElementById('cropArea').textContent = crop.area;
+    
+    const cropArea = crop.area + ' acres' || crop.area;
+    document.getElementById('cropArea').textContent = cropArea;
     
     const statusBadge = document.getElementById('cropStatus');
     statusBadge.textContent = crop.status;
-    statusBadge.className = 'badge ' + crop.statusClass;
+    
+    const statusClass = crop.status === 'harvested' ? 'badge-harvested' : 
+                       crop.status === 'ready' ? 'badge-ready' : 'badge-growing';
+    statusBadge.className = 'badge ' + statusClass;
 
     document.getElementById('sowingDate').textContent = crop.sowingDate;
     document.getElementById('harvestDate').textContent = crop.harvestDate;
@@ -146,26 +166,31 @@ function populateCropDetails(crop) {
     document.getElementById('daysRemaining').textContent = daysRemaining > 0 ? daysRemaining + ' days' : 'Ready';
 
     const healthPath = document.getElementById('healthPath');
-    healthPath.setAttribute('stroke-dasharray', crop.health + ', 100');
-    document.getElementById('healthPercent').textContent = crop.health + '%';
+    const healthValue = crop.health || 85;
+    healthPath.setAttribute('stroke-dasharray', healthValue + ', 100');
+    document.getElementById('healthPercent').textContent = healthValue + '%';
 
-    document.getElementById('growthStage').textContent = crop.growthStage;
-    document.getElementById('lastInspection').textContent = crop.lastInspection;
+    document.getElementById('growthStage').textContent = crop.growthStage || (crop.status === 'harvested' ? 'Harvested' : 'Growing');
+    document.getElementById('lastInspection').textContent = crop.lastInspection || new Date().toISOString().split('T')[0];
 
-    document.getElementById('fieldArea').textContent = crop.area;
-    document.getElementById('fieldLocation').textContent = crop.fieldLocation;
-    document.getElementById('soilType').textContent = crop.soilType;
-    document.getElementById('irrigationMethod').textContent = crop.irrigationMethod || crop.dripMethod || 'N/A';
+    document.getElementById('fieldArea').textContent = cropArea;
+    document.getElementById('fieldLocation').textContent = crop.field || crop.fieldLocation || 'Not specified';
+    document.getElementById('soilType').textContent = crop.soilType || 'Not specified';
+    document.getElementById('irrigationMethod').textContent = crop.irrigationType || crop.irrigationMethod || 'Not specified';
 
-    document.getElementById('cropSeason').textContent = crop.season;
-    document.getElementById('cropCategory').textContent = crop.category;
-    document.getElementById('cropVariety').textContent = crop.variety;
-    document.getElementById('expectedYield').textContent = crop.expectedYield;
+    document.getElementById('cropSeason').textContent = crop.season || 'Not specified';
+    document.getElementById('cropCategory').textContent = crop.category || 'Cereal';
+    document.getElementById('cropVariety').textContent = crop.variety || 'Not specified';
+    document.getElementById('expectedYield').textContent = crop.expectedYield || 'Not specified';
 
     const activitiesList = document.getElementById('activitiesList');
     activitiesList.innerHTML = '';
     
-    crop.activities.forEach(activity => {
+    const activities = crop.activities || [
+        { name: 'Initial Planting', date: crop.sowingDate, type: 'inspection' }
+    ];
+    
+    activities.forEach(activity => {
         const activityItem = document.createElement('div');
         activityItem.className = 'activity-item';
         activityItem.innerHTML = `

@@ -453,3 +453,22 @@ body {
 .schedule-section {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
+
+/* Delete Button */
+.btn-danger {
+    background: #ef4444;
+    border: none;
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #dc2626;
+}
+
+.no-crops {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    color: #64748B;
+    font-size: 16px;
+}

@@ -1,9 +1,9 @@
 document.addEventListener('DOMContentLoaded', function() {
-    const firstNameInput = document.querySelector('.form-card:nth-child(1) .form-input');
-    const lastNameInput = document.querySelector('.form-card:nth-child(1) .form-input:nth-of-type(2)');
-    const phoneInput = document.querySelector('.form-card:nth-child(1) input[type="tel"]');
-    const emailInput = document.querySelector('.form-card:nth-child(1) input[type="email"]');
-    const roleSelect = document.querySelector('.form-card:nth-child(2) .form-select');
+    const firstNameInput = document.getElementById('firstName');
+    const lastNameInput = document.getElementById('lastName');
+    const phoneInput = document.getElementById('phoneNumber');
+    const emailInput = document.getElementById('emailAddress');
+    const roleSelect = document.getElementById('rolePosition');
 
     const cancelBtn = document.getElementById('cancelBtn');
     const confirmBtn = document.getElementById('confirmBtn');
@@ -16,13 +16,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (confirmBtn) {
         confirmBtn.addEventListener('click', function() {
-            const firstName = firstNameInput ? firstNameInput.value.trim() : '';
-            const lastName = lastNameInput ? lastNameInput.value.trim() : '';
-            const phone = phoneInput ? phoneInput.value.trim() : '';
-            const email = emailInput ? emailInput.value.trim() : '';
-            const role = roleSelect ? roleSelect.value : '';
+            const firstName = firstNameInput?.value.trim() || '';
+            const lastName = lastNameInput?.value.trim() || '';
+            const phone = phoneInput?.value.trim() || '';
+            const email = emailInput?.value.trim() || '';
+            const role = roleSelect?.value || '';
 
             let errors = [];
+
+            console.log('First Name:', firstName);
+            console.log('Last Name:', lastName);
+            console.log('Phone:', phone);
+            console.log('Role:', role);
 
             if (!firstName) {
                 errors.push('First name is required');
@@ -48,7 +53,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
-            if (!role || role === 'Select role') {
+            if (!role) {
                 errors.push('Please select a role/position');
             }
 
@@ -57,6 +62,27 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
+            const STORAGE_KEY = 'workers_data';
+            const workers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            
+            const maxId = workers.reduce((max, w) => w.id > max ? w.id : max, 0);
+            
+            const newWorker = {
+                id: maxId + 1,
+                name: firstName + ' ' + lastName,
+                role: role,
+                field: document.getElementById('assignedLocation')?.value || 'Not assigned',
+                phone: phone,
+                email: email,
+                status: 'active',
+                attendance: 0,
+                tasks: 0,
+                joinedDate: document.getElementById('joiningDate')?.value || 'Mar 2026'
+            };
+            
+            workers.push(newWorker);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(workers));
+            
             showToast('Worker added successfully!', 'success');
             setTimeout(() => {
                 window.location.href = '../worker-management-farmer/index.html';
@@ -65,7 +91,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     const addSkillBtn = document.querySelector('.add-btn');
-    const skillInput = document.querySelector('.skills-input .form-input');
+    const skillInput = document.getElementById('skills');
     const skillsCountEl = document.querySelector('.summary-value');
 
     let skillsCount = 0;
@@ -83,7 +109,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    const experienceInput = document.querySelector('.form-card:nth-child(2) input[type="number"]');
+    const experienceInput = document.getElementById('experience');
     const experienceEl = document.querySelectorAll('.summary-value')[1];
 
     if (experienceInput && experienceEl) {
@@ -92,7 +118,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    const hoursInput = document.querySelectorAll('.form-card:nth-child(2) input[type="number"]')[1];
+    const hoursInput = document.getElementById('workingHours');
     const hoursEl = document.querySelectorAll('.summary-value')[2];
 
     if (hoursInput && hoursEl) {
@@ -101,12 +127,28 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    const contactNameInput = document.querySelector('.form-card:nth-child(3) .form-input');
+    const contactNameInput = document.getElementById('emergencyContactName');
     const contactEl = document.querySelectorAll('.summary-value')[3];
 
     if (contactNameInput && contactEl) {
         contactNameInput.addEventListener('input', function() {
             contactEl.textContent = this.value.trim() ? this.value.trim() : 'Not added';
+        });
+    }
+
+    if (firstNameInput) {
+        firstNameInput.addEventListener('input', function() {
+            if (this.value.trim()) {
+                console.log('First Name valid:', this.value.trim());
+            }
+        });
+    }
+
+    if (lastNameInput) {
+        lastNameInput.addEventListener('input', function() {
+            if (this.value.trim()) {
+                console.log('Last Name valid:', this.value.trim());
+            }
         });
     }
 });
