@@ -26,36 +26,34 @@
       </div>
     </div>
 
-    <div class="summary-card">
-      <h2 class="summary-title">Attendance Summary - March 2026</h2>
-      <div class="summary-stats">
-        <div class="summary-stat">
-          <span class="summary-value" id="presentCount">3</span>
-          <span class="summary-label">PRESENT</span>
-        </div>
-        <div class="summary-stat">
-          <span class="summary-value" id="absentCount">1</span>
-          <span class="summary-label">ABSENT</span>
-        </div>
-        <div class="summary-stat">
-          <span class="summary-value" id="hoursCount">24</span>
-          <span class="summary-label">TOTAL HOURS</span>
-        </div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <span class="stat-value" id="presentCount">0</span>
+        <span class="stat-label">PRESENT</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="absentCount">0</span>
+        <span class="stat-label">ABSENT</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="hoursCount">0</span>
+        <span class="stat-label">TOTAL HOURS</span>
       </div>
     </div>
 
-    <div class="history-section">
-      <div class="section-header">
-        <h2>My Attendance Record</h2>
-        <div class="filter-tabs">
-          <button class="filter-tab active" data-filter="all">All</button>
-          <button class="filter-tab" data-filter="present">Present</button>
-          <button class="filter-tab" data-filter="absent">Absent</button>
+    <div class="card">
+      <div class="card-header">
+        <h2>March 2026</h2>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot present"></div>Present</div>
+          <div class="legend-item"><div class="legend-dot leave"></div>Leave</div>
+          <div class="legend-item"><div class="legend-dot absent"></div>Absent</div>
+          <div class="legend-item"><div class="legend-dot weekend"></div>Weekend</div>
         </div>
       </div>
-      <div class="attendance-list" id="attendanceList"></div>
+      <div class="calendar-grid" id="calendarGrid"></div>
     </div>
   </div>
-  <script src="script.js?v=2"></script>
+  <script src="script.js"></script>
 </body>
 </html>

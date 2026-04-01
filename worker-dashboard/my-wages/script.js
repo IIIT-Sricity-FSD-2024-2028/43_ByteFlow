@@ -120,17 +120,36 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   window.viewDetails = function(date, days, rate, amount, status) {
-    const details = `
-Payment Details
----------------
-Date: ${date}
-Days Worked: ${days}
-Daily Rate: ₹${rate}
-Total Amount: ₹${amount}
-Status: ${status.charAt(0).toUpperCase() + status.slice(1)}
-    `;
-    alert(details);
+    document.getElementById('detailDate').textContent = date;
+    document.getElementById('detailDays').textContent = days + ' days';
+    document.getElementById('detailRate').textContent = '₹' + rate;
+    document.getElementById('detailAmount').textContent = '₹' + amount;
+    const statusEl = document.getElementById('detailStatus');
+    statusEl.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+    statusEl.className = 'status-badge ' + status;
+    document.getElementById('detailsModal').classList.add('active');
   };
+
+  // Modal close handlers
+  document.getElementById('closeModal').addEventListener('click', function() {
+    document.getElementById('detailsModal').classList.remove('active');
+  });
+
+  document.getElementById('closeModalBtn').addEventListener('click', function() {
+    document.getElementById('detailsModal').classList.remove('active');
+  });
+
+  document.getElementById('detailsModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+      this.classList.remove('active');
+    }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      document.getElementById('detailsModal').classList.remove('active');
+    }
+  });
 
   backBtn.addEventListener('click', function() {
     window.location.href = '../index.html';
