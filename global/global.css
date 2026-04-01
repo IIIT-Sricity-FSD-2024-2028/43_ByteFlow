@@ -119,6 +119,31 @@ a {
   gap: 12px;
 }
 
+.superuser-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--primary-light);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+}
+
+.superuser-btn:hover {
+  background: var(--primary-color);
+}
+
+.superuser-btn:hover svg {
+  color: white;
+}
+
+.superuser-btn svg {
+  color: var(--primary-color);
+}
+
 .navbar-user .user-avatar {
   width: 36px;
   height: 36px;

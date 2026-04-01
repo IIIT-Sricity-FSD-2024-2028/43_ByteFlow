@@ -10,15 +10,26 @@ document.addEventListener('DOMContentLoaded', function() {
             const email = emailInput.value.trim();
             const password = passwordInput.value.trim();
             
+            let errors = [];
+            
             if (!email) {
-                alert('Please enter your email or phone number');
-                emailInput.focus();
-                return;
+                errors.push('Email or phone number is required');
+            } else {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                const phoneRegex = /^[0-9]{10,15}$/;
+                if (!emailRegex.test(email) && !phoneRegex.test(email.replace(/\s/g, ''))) {
+                    errors.push('Please enter a valid email or phone number');
+                }
             }
             
             if (!password) {
-                alert('Please enter your password');
-                passwordInput.focus();
+                errors.push('Password is required');
+            } else if (password.length < 6) {
+                errors.push('Password must be at least 6 characters');
+            }
+            
+            if (errors.length > 0) {
+                alert(errors.join('\n'));
                 return;
             }
             

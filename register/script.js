@@ -16,39 +16,42 @@ document.addEventListener('DOMContentLoaded', function() {
             const phone = phoneInput.value.trim();
             const password = passwordInput.value.trim();
             
+            let errors = [];
+            
             if (!userType) {
-                alert('Please select a role');
-                userTypeSelect.focus();
-                return;
+                errors.push('Please select a role');
             }
             
             if (!name) {
-                alert('Please enter your name');
-                nameInput.focus();
-                return;
+                errors.push('Name is required');
             }
             
             if (!email) {
-                alert('Please enter your email');
-                emailInput.focus();
-                return;
+                errors.push('Email is required');
+            } else {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(email)) {
+                    errors.push('Please enter a valid email address');
+                }
             }
             
             if (!phone) {
-                alert('Please enter your phone number');
-                phoneInput.focus();
-                return;
+                errors.push('Phone number is required');
+            } else {
+                const phoneRegex = /^[0-9]{10,15}$/;
+                if (!phoneRegex.test(phone.replace(/\s/g, ''))) {
+                    errors.push('Please enter a valid phone number (10-15 digits)');
+                }
             }
             
             if (!password) {
-                alert('Please create a password');
-                passwordInput.focus();
-                return;
+                errors.push('Password is required');
+            } else if (password.length < 6) {
+                errors.push('Password must be at least 6 characters');
             }
             
-            if (password.length < 6) {
-                alert('Password must be at least 6 characters');
-                passwordInput.focus();
+            if (errors.length > 0) {
+                alert(errors.join('\n'));
                 return;
             }
             
