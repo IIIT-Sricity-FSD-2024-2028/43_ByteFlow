@@ -75,54 +75,9 @@ document.addEventListener('DOMContentLoaded', function() {
         userAvatar.addEventListener('click', function() {
             if (confirm('Logout?')) {
                 localStorage.clear();
-                window.location.href = '../farmer-login/index.html';
+                window.location.href = '../global/index.html';
             }
         });
-    }
-
-    // Logout Modal
-    const logoutBtn = document.getElementById('logoutBtn');
-    const logoutModal = document.getElementById('logoutModal');
-    const cancelLogout = document.getElementById('cancelLogout');
-    const confirmLogout = document.getElementById('confirmLogout');
-
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', function() {
-            logoutModal.classList.add('active');
-            document.body.style.overflow = 'hidden';
-        });
-    }
-
-    if (cancelLogout) {
-        cancelLogout.addEventListener('click', function() {
-            logoutModal.classList.remove('active');
-            document.body.style.overflow = '';
-        });
-    }
-
-    if (confirmLogout) {
-        confirmLogout.addEventListener('click', function() {
-            localStorage.clear();
-            window.location.href = '../global/index.html';
-        });
-    }
-
-    if (logoutModal) {
-        logoutModal.addEventListener('click', function(e) {
-            if (e.target === logoutModal) {
-                logoutModal.classList.remove('active');
-                document.body.style.overflow = '';
-            }
-        });
-    }
-
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && logoutModal && logoutModal.classList.contains('active')) {
-            logoutModal.classList.remove('active');
-            document.body.style.overflow = '';
-        }
-    });
-});
     }
 
     // Logout Modal
