@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roles & Permissions - Superuser Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-title">
+      <h1>Superuser Dashboard</h1>
+      <p>System Control & Management</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="page-header">
+    <div class="page-header-content">
+      <h1>Roles & Permissions</h1>
+      <p>Configure access control matrices and define module-level permissions.</p>
+    </div>
+    <div class="page-header-icon" onclick="window.location.href='dashboard.html'">
+      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    </div>
+  </div>
+
+  <main class="main-content">
+    <div class="role-cards-grid">
+      <div class="role-card">
+        <div class="role-card-content">
+          <div class="role-card-header">
+            <h3 class="role-card-title">Superuser</h3>
+            <span class="role-card-badge">3 users</span>
+          </div>
+          <p class="role-card-desc">Full system access with ability to manage users, roles, and system configurations.</p>
+        </div>
+        <div class="role-card-actions">
+          <a class="edit-role" data-role="superuser">Edit role</a>
+          <span class="separator">|</span>
+          <a class="view-users" data-role="superuser">View users</a>
+        </div>
+      </div>
+
+      <div class="role-card">
+        <div class="role-card-content">
+          <div class="role-card-header">
+            <h3 class="role-card-title">Supervisor</h3>
+            <span class="role-card-badge">12 users</span>
+          </div>
+          <p class="role-card-desc">Manage field operations, assign tasks, review reports, and oversee farmer activities.</p>
+        </div>
+        <div class="role-card-actions">
+          <a class="edit-role" data-role="supervisor">Edit role</a>
+          <span class="separator">|</span>
+          <a class="view-users" data-role="supervisor">View users</a>
+        </div>
+      </div>
+
+      <div class="role-card">
+        <div class="role-card-content">
+          <div class="role-card-header">
+            <h3 class="role-card-title">Farmer Worker</h3>
+            <span class="role-card-badge">1,233 users</span>
+          </div>
+          <p class="role-card-desc">Access assigned tasks, submit reports, view personal dashboard, and track progress.</p>
+        </div>
+        <div class="role-card-actions">
+          <a class="edit-role" data-role="farmer">Edit role</a>
+          <span class="separator">|</span>
+          <a class="view-users" data-role="farmer">View users</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="permission-matrix">
+      <div class="permission-matrix-header">
+        <h2>Permission Matrix</h2>
+      </div>
+      <table class="permission-table">
+        <thead>
+          <tr>
+            <th>Module</th>
+            <th>Superuser</th>
+            <th>Supervisor</th>
+            <th>Farmer Worker</th>
+          </tr>
+        </thead>
+        <tbody id="permissionMatrixBody">
+          <tr>
+            <td>User Management</td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Create</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Delete</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Create</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Delete</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Create</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Delete</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>Task Management</td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Create</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Delete</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Create</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Delete</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Create</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Delete</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>Reports & Analytics</td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Create</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Export</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Create</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Export</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Create</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Export</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>System Settings</td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Configure</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Reset</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Configure</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Reset</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Edit</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Configure</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Reset</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>Audit Logs</td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Export</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Filter</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Delete</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox checked"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                  <span class="permission-label enabled">Export</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Filter</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Delete</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="permission-group">
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">View</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Export</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Filter</span>
+                </div>
+                <div class="permission-item">
+                  <div class="permission-checkbox unchecked"></div>
+                  <span class="permission-label disabled">Delete</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-footer" style="margin-top: 24px;">
+      <div class="table-footer-info">5 modules configured</div>
+      <div class="pagination">
+        <button class="btn-save-permissions" id="savePermissions">Save Changes</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="editRoleModal" data-role="">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Edit Role</h2>
+        <button class="modal-close" id="closeEditRoleBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="editRoleName">Role Name</label>
+          <input type="text" id="editRoleName" class="form-input" placeholder="Enter role name">
+        </div>
+        <div class="form-group">
+          <label for="editRoleDesc">Description</label>
+          <textarea id="editRoleDesc" class="form-textarea" placeholder="Enter role description"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Assigned Users</label>
+          <span id="editRoleUsers" class="form-input" style="background: var(--color-bg-subtle); cursor: default;">0 users assigned</span>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="cancelEditRoleBtn">Cancel</button>
+          <button class="btn-primary" id="saveRoleBtn">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="viewUsersModal" data-role="">
+    <div class="modal-content" style="max-width: 700px;">
+      <div class="modal-header">
+        <h2 id="viewUsersTitle">Users</h2>
+        <button class="modal-close" id="closeViewUsersBtn">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 0;">
+        <div style="padding: 16px 24px; border-bottom: 1px solid var(--color-border);">
+          <input type="text" id="viewUsersSearch" class="form-input" placeholder="Search users..." style="width: 100%;">
+        </div>
+        <div style="max-height: 400px; overflow-y: auto;">
+          <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="background: var(--color-bg-subtle);">
+                <th style="padding: 12px 24px; text-align: left; font-size: 12px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase;">User</th>
+                <th style="padding: 12px 24px; text-align: left; font-size: 12px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase;">Status</th>
+                <th style="padding: 12px 24px; text-align: left; font-size: 12px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase;">Last Login</th>
+              </tr>
+            </thead>
+            <tbody id="viewUsersBody">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button class="modal-close" id="closeSettingsBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="settingsSessionTimeout">Session Timeout (minutes)</label>
+          <input type="number" id="settingsSessionTimeout" class="form-input" value="30" min="5" max="120">
+        </div>
+        <div class="form-group">
+          <label for="settingsPasswordPolicy">Password Policy</label>
+          <select id="settingsPasswordPolicy" class="form-input">
+            <option value="strong">Strong (12+ chars, special chars)</option>
+            <option value="medium">Medium (8+ chars)</option>
+            <option value="basic">Basic (6+ chars)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="settingsTwoFactor">Two-Factor Authentication</label>
+          <select id="settingsTwoFactor" class="form-input">
+            <option value="required">Required for all roles</option>
+            <option value="admin-only">Admin roles only</option>
+            <option value="optional">Optional</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="cancelSettingsBtn">Cancel</button>
+          <button class="btn-primary" id="saveSettingsBtn">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="editRoleModal" data-role="">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Edit Role</h2>
+        <button class="modal-close" id="closeEditRoleBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="editRoleName">Role Name</label>
+          <input type="text" id="editRoleName" class="form-input" placeholder="Enter role name">
+        </div>
+        <div class="form-group">
+          <label for="editRoleDesc">Description</label>
+          <textarea id="editRoleDesc" class="form-textarea" placeholder="Enter role description"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Assigned Users</label>
+          <span id="editRoleUsers" class="form-input" style="background: var(--color-bg-subtle); cursor: default;">0 users assigned</span>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="cancelEditRoleBtn">Cancel</button>
+          <button class="btn-primary" id="saveRoleBtn">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="viewUsersModal" data-role="">
+    <div class="modal-content" style="max-width: 700px;">
+      <div class="modal-header">
+        <h2 id="viewUsersTitle">Users</h2>
+        <button class="modal-close" id="closeViewUsersBtn">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 0;">
+        <div style="padding: 16px 24px; border-bottom: 1px solid var(--color-border);">
+          <input type="text" id="viewUsersSearch" class="form-input" placeholder="Search users..." style="width: 100%;">
+        </div>
+        <div style="max-height: 400px; overflow-y: auto;">
+          <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="background: var(--color-bg-subtle);">
+                <th style="padding: 12px 24px; text-align: left; font-size: 12px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase;">User</th>
+                <th style="padding: 12px 24px; text-align: left; font-size: 12px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase;">Status</th>
+                <th style="padding: 12px 24px; text-align: left; font-size: 12px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase;">Last Login</th>
+              </tr>
+            </thead>
+            <tbody id="viewUsersBody">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button class="modal-close" id="closeSettingsBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="settingsSessionTimeout">Session Timeout (minutes)</label>
+          <input type="number" id="settingsSessionTimeout" class="form-input" value="30" min="5" max="120">
+        </div>
+        <div class="form-group">
+          <label for="settingsPasswordPolicy">Password Policy</label>
+          <select id="settingsPasswordPolicy" class="form-input">
+            <option value="strong">Strong (12+ chars, special chars)</option>
+            <option value="medium">Medium (8+ chars)</option>
+            <option value="basic">Basic (6+ chars)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="settingsTwoFactor">Two-Factor Authentication</label>
+          <select id="settingsTwoFactor" class="form-input">
+            <option value="required">Required for all roles</option>
+            <option value="admin-only">Admin roles only</option>
+            <option value="optional">Optional</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="cancelSettingsBtn">Cancel</button>
+          <button class="btn-primary" id="saveSettingsBtn">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/roles-permissions.js"></script>
+</body>
+</html>
