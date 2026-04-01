@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             
             if (errors.length > 0) {
-                alert(errors.join('\n'));
+                showToast(errors.join('<br>'), 'error');
                 return;
             }
             
@@ -71,8 +71,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 redirectUrl = '../worker-login/index.html';
             }
             
-            alert('Registration successful! Please login.');
-            window.location.href = redirectUrl;
+            showToast('Registration successful! Redirecting to login...', 'success');
+            setTimeout(() => {
+                window.location.href = redirectUrl;
+            }, 2000);
         });
     }
 

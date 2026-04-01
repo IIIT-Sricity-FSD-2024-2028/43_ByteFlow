@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             
             if (errors.length > 0) {
-                alert(errors.join('\n'));
+                showToast(errors.join('<br>'), 'error');
                 return;
             }
             

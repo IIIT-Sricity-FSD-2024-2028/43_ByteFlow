@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (backBtn) {
         backBtn.addEventListener('click', () => {
-            window.location.href = '../worker-dashboard/index.html';
+            window.location.href = '../farmer-dashboard/index.html';
         });
     }
 
