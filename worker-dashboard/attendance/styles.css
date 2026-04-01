@@ -1,13 +1,13 @@
 :root {
-  --color-primary: #2563eb;
-  --color-primary-dark: #1d4ed8;
-  --color-primary-light: #dbeafe;
-  --color-bg: #f5f7fb;
+  --color-primary: #00A955;
+  --color-primary-dark: #008636;
+  --color-primary-light: #E6F9F0;
+  --color-bg: #F8FAFC;
   --color-surface: #ffffff;
-  --color-text: #0f172a;
-  --color-text-secondary: #64748b;
-  --color-text-muted: #94a3b8;
-  --color-border: #e2e8f0;
+  --color-text: #101828;
+  --color-text-secondary: #6A7282;
+  --color-text-muted: #94A3B8;
+  --color-border: #E2E8F0;
   --color-success: #10b981;
   --color-success-bg: #d1fae5;
   --color-warning: #f59e0b;
@@ -15,10 +15,11 @@
   --color-danger: #ef4444;
   --color-danger-bg: #fee2e2;
   --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -33,7 +34,11 @@ body {
 .page { max-width: 700px; margin: 0 auto; padding: 32px 24px; }
 
 .page-header {
-  display: flex; align-items: center; gap: 16px; margin-bottom: 24px;
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;
+}
+
+.header-left {
+  display: flex; align-items: center; gap: 16px;
 }
 
 .btn-back {
@@ -45,6 +50,34 @@ body {
 .btn-back:hover { background: var(--color-primary-light); border-color: var(--color-primary); }
 
 .page-header h1 { font-size: 22px; font-weight: 700; }
+
+.btn-apply-leave {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: var(--shadow-sm);
+}
+.btn-apply-leave:hover {
+  background: #1d4ed8;
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+.btn-apply-leave:active {
+  transform: translateY(0);
+}
+.btn-apply-leave svg {
+  flex-shrink: 0;
+}
 
 .stats-row {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;
