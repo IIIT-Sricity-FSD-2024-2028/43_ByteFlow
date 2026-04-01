@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My Attendance</title>
+  <link rel="stylesheet" href="attendance.css">
+</head>
+<body>
+
+<div class="container">
+
+  <div class="topbar">
+    <h2>My Attendance</h2>
+    <button id="applyLeaveBtn">+ Apply for Leave</button>
+  </div>
+
+  <div class="summary">
+    <div>
+      <p>PRESENT</p>
+      <h1>3</h1>
+    </div>
+    <div>
+      <p>ABSENT</p>
+      <h1>1</h1>
+    </div>
+    <div>
+      <p>TOTAL HOURS</p>
+      <h1>24</h1>
+    </div>
+  </div>
+
+  <h3>My Attendance Record</h3>
+
+  <div class="record present">
+    <span>✔</span>
+    <div>
+      <strong>2026-03-04</strong>
+      <p>8 hours • 8:00 AM - 5:00 PM</p>
+    </div>
+    <span class="status blue">PRESENT</span>
+  </div>
+
+  <div class="record present">
+    <span>✔</span>
+    <div>
+      <strong>2026-03-03</strong>
+      <p>8 hours • 8:15 AM - 5:15 PM</p>
+    </div>
+    <span class="status blue">PRESENT</span>
+  </div>
+
+  <div class="record absent">
+    <span>✖</span>
+    <div>
+      <strong>2026-03-02</strong>
+      <p>0 hours</p>
+    </div>
+    <span class="status red">ABSENT</span>
+  </div>
+
+  <h3>Leave Requests</h3>
+
+  <div class="leave">
+    <div>
+      <strong>March 15–16</strong>
+      <p>Family function</p>
+    </div>
+    <span class="status green">APPROVED</span>
+  </div>
+
+</div>
+
+<script src="attendance.js"></script>
+</body>
+</html>
