@@ -173,4 +173,38 @@ document.addEventListener('DOMContentLoaded', function() {
   // INITIALIZE
   // ========================================
   updateTaskBadge();
+
+  // ========================================
+  // LOGOUT MODAL
+  // ========================================
+  const logoutModal = document.getElementById('logoutModal');
+  const cancelLogout = document.getElementById('cancelLogout');
+  const confirmLogout = document.getElementById('confirmLogout');
+
+  if (logoutModal) {
+    if (cancelLogout) {
+      cancelLogout.addEventListener('click', function() {
+        logoutModal.classList.remove('active');
+      });
+    }
+
+    if (confirmLogout) {
+      confirmLogout.addEventListener('click', function() {
+        localStorage.clear();
+        window.location.href = '../global/index.html';
+      });
+    }
+
+    logoutModal.addEventListener('click', function(e) {
+      if (e.target === logoutModal) {
+        logoutModal.classList.remove('active');
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && logoutModal && logoutModal.classList.contains('active')) {
+        logoutModal.classList.remove('active');
+      }
+    });
+  }
 });
