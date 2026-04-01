@@ -81,6 +81,24 @@ body {
     background: #dc2626;
 }
 
+.chat-btn {
+    background: #2E7D32;
+    color: white;
+}
+
+.chat-btn:hover {
+    background: #1B5E20;
+}
+
+.chat-btn {
+    background: #2E7D32;
+    color: white;
+}
+
+.chat-btn:hover {
+    background: #1B5E20;
+}
+
 .alert-dot {
     width: 8px;
     height: 8px;

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Details - FarmOps</title>
+    <link rel="stylesheet" href="../global/global.css">
+    <link rel="stylesheet" href="../task-details-farmer/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="task-details-container">
+        <header class="page-header">
+            <div class="header-left">
+                <button class="back-btn" onclick="window.location.href='../tasks-allotment/index.html'">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div class="header-title-row">
+                    <h1 class="page-title">Fertilizer Application</h1>
+                    <div class="header-badges">
+                        <span class="badge badge-completed">Completed</span>
+                        <span class="badge badge-high">High</span>
+                    </div>
+                </div>
+                <p class="page-subtitle">Apply urea fertilizer to wheat crop</p>
+            </div>
+        </header>
+
+        <div class="dashboard-body">
+            <div class="left-column">
+                <div class="overview-cards">
+                    <div class="overview-card">
+                        <span class="overview-label">Status</span>
+                        <span class="overview-value">Completed</span>
+                    </div>
+                    <div class="overview-card">
+                        <span class="overview-label">Priority</span>
+                        <span class="overview-value">High</span>
+                    </div>
+                    <div class="overview-card">
+                        <span class="overview-label">Deadline</span>
+                        <span class="overview-value">March 20, 2026</span>
+                    </div>
+                </div>
+
+                <div class="detail-card">
+                    <h3 class="card-title">Task Details</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">Field Location</span>
+                            <span class="detail-value">Field C, Section 1</span>
+                        </div>
+                    </div>
+                    <div class="detail-item full-width">
+                        <span class="detail-label">Task Description</span>
+                        <p class="detail-description">Apply urea fertilizer evenly across the wheat field. Follow recommended dosage.</p>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Equipment Required</span>
+                        <div class="equipment-tags">
+                            <span class="equipment-tag">Sprayer</span>
+                            <span class="equipment-tag">Fertilizer Bags</span>
+                            <span class="equipment-tag">Gloves</span>
+                        </div>
+                    </div>
+                    <div class="progress-section">
+                        <div class="progress-header">
+                            <span class="progress-label">Task Progress</span>
+                            <span class="progress-value">100%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-card">
+                    <h3 class="card-title">Activity Log</h3>
+                    <div class="activity-list">
+                        <div class="activity-item">
+                            <div class="activity-avatar">RP</div>
+                            <div class="activity-content">
+                                <span class="activity-name">Ramu Pandu</span>
+                                <span class="activity-action">Completed task</span>
+                                <span class="activity-time">3 days ago</span>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <div class="activity-avatar">MS</div>
+                            <div class="activity-content">
+                                <span class="activity-name">Mohan Singh</span>
+                                <span class="activity-action">Applied fertilizer</span>
+                                <span class="activity-time">4 days ago</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-column">
+                <div class="panel-card">
+                    <h3 class="panel-title">Assigned Workers</h3>
+                    <div class="workers-list">
+                        <div class="worker-item">
+                            <div class="worker-avatar">RP</div>
+                            <div class="worker-info">
+                                <span class="worker-name">Ramu Pandu</span>
+                                <span class="worker-role">Field Worker</span>
+                            </div>
+                            <span class="status-dot active"></span>
+                        </div>
+                        <div class="worker-item">
+                            <div class="worker-avatar">MS</div>
+                            <div class="worker-info">
+                                <span class="worker-name">Mohan Singh</span>
+                                <span class="worker-role">Field Worker</span>
+                            </div>
+                            <span class="status-dot active"></span>
+                        </div>
+                    </div>
+                    <button class="assign-workers-btn">+ Assign More Workers</button>
+                </div>
+
+                <div class="panel-card">
+                    <h3 class="panel-title">Information</h3>
+                    <div class="info-list">
+                        <div class="info-item">
+                            <span class="info-label">Created Date</span>
+                            <span class="info-value">Mar 15, 2026</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Created By</span>
+                            <span class="info-value">John Farmer</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Expected Duration</span>
+                            <span class="info-value">6 hours</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Field Size</span>
+                            <span class="info-value">12 acres</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <h3 class="panel-title">Notes</h3>
+                    <textarea class="notes-textarea" placeholder="Add notes about this task..."></textarea>
+                    <button class="save-note-btn">Save Note</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

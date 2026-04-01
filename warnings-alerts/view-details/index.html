@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warning Details - FarmOps</title>
+    <link rel="stylesheet" href="../../global/global.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="main-content">
+        <div class="details-page">
+            <div class="details-header">
+                <button class="back-button" id="backBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div class="header-title-group">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke="#0F172A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <line x1="12" y1="9" x2="12" y2="13" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <h1>Warning Details</h1>
+                </div>
+            </div>
+
+            <div class="details-card" id="detailsCard">
+                <div class="details-meta">
+                    <div class="details-labels">
+                        <span class="priority-label" id="detailPriority">HIGH PRIORITY</span>
+                        <span class="dot-sep"></span>
+                        <span class="category-label" id="detailCategory">Weather Alert</span>
+                    </div>
+                    <h2 class="details-title" id="detailTitle">Heavy Rain Expected</h2>
+                </div>
+
+                <div class="details-section">
+                    <h3>Overview</h3>
+                    <p class="details-description" id="detailDescription">Heavy rainfall is expected in your region over the next few days. Take necessary precautions to protect your crops and farm infrastructure.</p>
+                </div>
+
+                <div class="details-section">
+                    <h3>Key Information</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                                </svg>
+                            </div>
+                            <div class="info-content">
+                                <span class="info-label">Location</span>
+                                <span class="info-value" id="detailLocation">Your Farm Region</span>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                            </div>
+                            <div class="info-content">
+                                <span class="info-label">Duration</span>
+                                <span class="info-value" id="detailDuration">March 5 - March 7</span>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                                </svg>
+                            </div>
+                            <div class="info-content">
+                                <span class="info-label">Severity</span>
+                                <span class="info-value" id="detailSeverity">45mm expected rainfall</span>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                                </svg>
+                            </div>
+                            <div class="info-content">
+                                <span class="info-label">Issued</span>
+                                <span class="info-value" id="detailIssued">March 4, 2026</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="details-section">
+                    <h3>Recommended Actions</h3>
+                    <ul class="recommendations" id="detailRecommendations">
+                        <li>Secure loose farm equipment and materials</li>
+                        <li>Ensure drainage systems are clear and functional</li>
+                        <li>Delay any planned fertilizer application</li>
+                        <li>Check crop cover and protective structures</li>
+                    </ul>
+                </div>
+
+                <div class="details-actions">
+                    <button class="btn-take-action" id="takeActionBtn">Take Action</button>
+                    <button class="btn-back-list" id="backToListBtn">Back to Alerts</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

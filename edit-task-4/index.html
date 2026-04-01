@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Task - Farm Operations</title>
+    <link rel="stylesheet" href="../global/global.css">
+    <link rel="stylesheet" href="../edit-task/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="create-task-container">
+        <header class="page-header">
+            <div class="header-left">
+                <button class="back-btn" onclick="window.location.href='../tasks-allotment/index.html'">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div class="header-title">
+                    <h1>Edit Task</h1>
+                    <p>Update task details and assign workers</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="cancel-btn" onclick="window.location.href='../tasks-allotment/index.html'">Cancel</button>
+                <button type="button" class="submit-btn">Save Changes</button>
+            </div>
+        </header>
+
+        <form id="editTaskForm" class="modal-body">
+            <div class="form-left">
+                <div class="form-card">
+                    <h3 class="card-title">Basic Information</h3>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="taskTitle">Task Title *</label>
+                            <input type="text" id="taskTitle" class="form-input" value="Pest Control Spray" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="shortDesc">Short Description *</label>
+                            <input type="text" id="shortDesc" class="form-input" value="Spray pesticides on rice fields" required>
+                        </div>
+                        <div class="form-group half-width">
+                            <label for="status">Status</label>
+                            <div class="select-wrapper">
+                                <select id="status" class="form-select">
+                                    <option value="pending">Pending</option>
+                                    <option value="in-progress" selected>In Progress</option>
+                                    <option value="completed">Completed</option>
+                                </select>
+                                <svg class="select-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="form-group half-width">
+                            <label for="priority">Priority</label>
+                            <div class="select-wrapper">
+                                <select id="priority" class="form-select">
+                                    <option value="low">Low</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="high">High</option>
+                                </select>
+                                <svg class="select-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <h3 class="card-title">Task Details</h3>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="fieldLocation">Field Location</label>
+                            <input type="text" id="fieldLocation" class="form-input" value="Field D, Section 1">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="detailedDesc">Detailed Description</label>
+                            <textarea id="detailedDesc" class="form-textarea">Apply pesticide to control pests in rice fields. Ensure safe application following all safety protocols.</textarea>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="equipment">Equipment Required</label>
+                            <div class="equipment-tags">
+                                <span class="equipment-tag">Spray Pump <span class="tag-remove">×</span></span>
+                                <span class="equipment-tag">Pesticide <span class="tag-remove">×</span></span>
+                                <span class="equipment-tag">Mask <span class="tag-remove">×</span></span>
+                            </div>
+                            <div class="input-with-button">
+                                <input type="text" id="equipment" class="form-input" placeholder="Add equipment">
+                                <button type="button" class="add-btn">Add</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <h3 class="card-title">Additional Details</h3>
+                    <div class="form-grid two-cols">
+                        <div class="form-group">
+                            <label for="deadlineDate">Deadline Date</label>
+                            <input type="date" id="deadlineDate" class="form-input" value="2026-03-30">
+                        </div>
+                        <div class="form-group">
+                            <label for="deadlineTime">Deadline Time</label>
+                            <input type="time" id="deadlineTime" class="form-input" value="10:00">
+                        </div>
+                        <div class="form-group">
+                            <label for="distance">Distance (km)</label>
+                            <input type="number" id="distance" class="form-input" value="6">
+                        </div>
+                        <div class="form-group">
+                            <label for="fieldSize">Field Size (acres)</label>
+                            <input type="number" id="fieldSize" class="form-input" value="15">
+                        </div>
+                        <div class="form-group">
+                            <label for="duration">Expected Duration (hours)</label>
+                            <input type="number" id="duration" class="form-input" value="5">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-right">
+                <div class="panel-card">
+                    <h3 class="panel-title">Assigned Workers</h3>
+                    <div class="workers-list">
+                        <div class="worker-item">
+                            <div class="worker-avatar">SP</div>
+                            <div class="worker-info">
+                                <span class="worker-name">Suraj Patel</span>
+                                <span class="worker-role">Pest Control</span>
+                            </div>
+                            <button class="remove-btn">×</button>
+                        </div>
+                        <div class="worker-item">
+                            <div class="worker-avatar">MS</div>
+                            <div class="worker-info">
+                                <span class="worker-name">Mohan Singh</span>
+                                <span class="worker-role">Field Worker</span>
+                            </div>
+                            <button class="remove-btn">×</button>
+                        </div>
+                    </div>
+                    <button class="assign-workers-btn">+ Assign More Workers</button>
+                </div>
+
+                <div class="panel-card">
+                    <h3 class="panel-title">Worker Requirements</h3>
+                    <div class="form-stack">
+                        <div class="form-group">
+                            <label for="currentWorkers">Current Workers</label>
+                            <input type="number" id="currentWorkers" class="form-input" value="2">
+                        </div>
+                        <div class="form-group">
+                            <label for="totalWorkers">Total Workers Needed</label>
+                            <input type="number" id="totalWorkers" class="form-input" value="3">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card danger-zone">
+                    <h3 class="panel-title">Danger Zone</h3>
+                    <p class="danger-text">Deleting this task is permanent and cannot be undone.</p>
+                    <button type="button" class="delete-btn">Delete Task</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</body>
+</html>
