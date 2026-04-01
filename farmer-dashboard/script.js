@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (btnText === 'Tasks') {
                 window.location.href = '../tasks-allotment/index.html';
             } else if (btnText === 'Attendance') {
-                window.location.href = '../worker-attendance/index.html';
+                window.location.href = '../attendance-management/index.html';
             } else if (btnText === 'Issues') {
                 window.location.href = '../farmer-issue-dashboard/index.html';
             }
