@@ -88,6 +88,41 @@
             color: #D97706;
         }
         
+        .role-icon.superuser {
+            background: #FCE7F3;
+            color: #DB2777;
+        }
+        
+        .superuser-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid #E5E7EB;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .superuser-btn:hover {
+            background: #FCE7F3;
+            border-color: #DB2777;
+        }
+        
+        .superuser-btn svg {
+            color: #6B7280;
+        }
+        
+        .superuser-btn:hover svg {
+            color: #DB2777;
+        }
+        
         .role-name {
             font-size: 18px;
             font-weight: 600;
@@ -102,6 +137,12 @@
     </style>
 </head>
 <body>
+    <button class="superuser-btn" onclick="window.location.href='../superuser-login/index.html'" title="Login as Superuser">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+    </button>
+    
     <div class="landing-page">
         <div class="landing-logo">
             <svg viewBox="0 0 56 56" fill="none">
