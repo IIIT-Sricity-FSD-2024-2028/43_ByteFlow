@@ -8,48 +8,50 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div id="navbar-container" data-navbar data-user-name="John Farmer" data-user-initial="J" data-active-page=""></div>
-    
-    <main class="main-content">
+    <div class="page-container">
         <div class="page-header">
-            <div class="page-header-content">
-                <div>
-                    <h1 class="page-title">Add New Resource</h1>
-                </div>
+            <a href="../resource-management/index.html" class="back-link">
+                <img src="../crop-planning/Assets/left-arrow.png" alt="Back">
+            </a>
+            <div class="header-content">
+                <h1 class="page-title">Add New Resource</h1>
+                <p class="page-subtitle">Add inventory items to your farm</p>
             </div>
         </div>
 
-        <div class="resource-form-container card">
-            <form class="resource-form">
-                <div class="form-group">
-                    <label>Resource Type</label>
-                    <select>
-                        <option>Equipment</option>
-                        <option>Fertilizer</option>
-                        <option>Pesticide</option>
-                        <option>Seeds</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Name</label>
-                    <input type="text" placeholder="Resource name">
-                </div>
-                <div class="form-group">
-                    <label>Quantity</label>
-                    <input type="number" placeholder="0">
-                </div>
-                <div class="form-group">
-                    <label>Notes</label>
-                    <textarea placeholder="Additional notes..."></textarea>
-                </div>
-                <div class="form-actions">
-                    <button type="button" class="btn btn-primary">Add Resource</button>
-                </div>
-            </form>
+        <div class="content">
+            <div class="resource-form-container">
+                <form class="resource-form">
+                    <div class="form-group">
+                        <label>Resource Type</label>
+                        <select>
+                            <option>Equipment</option>
+                            <option>Fertilizer</option>
+                            <option>Pesticide</option>
+                            <option>Seeds</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" placeholder="Resource name">
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity</label>
+                        <input type="number" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <textarea placeholder="Additional notes..."></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-primary">Add Resource</button>
+                        <button type="button" class="btn btn-secondary" onclick="window.location.href='../resource-management/index.html'">Cancel</button>
+                    </div>
+                </form>
+            </div>
         </div>
-    </main>
+    </div>
 
-    <script src="../global/navbar.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
