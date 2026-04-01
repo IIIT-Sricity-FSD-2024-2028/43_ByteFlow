@@ -1,0 +1,131 @@
+:root {
+  --color-primary: #2563eb;
+  --color-primary-dark: #1d4ed8;
+  --color-primary-light: #dbeafe;
+  --color-bg: #f5f7fb;
+  --color-surface: #ffffff;
+  --color-text: #0f172a;
+  --color-text-secondary: #64748b;
+  --color-text-muted: #94a3b8;
+  --color-border: #e2e8f0;
+  --color-success: #10b981;
+  --color-success-bg: #d1fae5;
+  --color-warning: #f59e0b;
+  --color-warning-bg: #fef3c7;
+  --color-danger: #ef4444;
+  --color-danger-bg: #fee2e2;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font);
+  background: var(--color-bg);
+  color: var(--color-text);
+  min-height: 100vh;
+}
+
+.page { max-width: 700px; margin: 0 auto; padding: 32px 24px; }
+
+.page-header {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 24px;
+}
+
+.btn-back {
+  width: 40px; height: 40px; border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border); background: var(--color-surface);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; color: var(--color-text);
+}
+.btn-back:hover { background: var(--color-primary-light); border-color: var(--color-primary); }
+
+.page-header h1 { font-size: 22px; font-weight: 700; }
+
+.stats-row {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--color-surface); border-radius: var(--radius-md); padding: 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  box-shadow: var(--shadow-sm); border: 1px solid var(--color-border);
+}
+
+.stat-card.stat-highlight {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.stat-card.stat-highlight .stat-label { color: rgba(255,255,255,0.8); }
+.stat-card.stat-highlight .stat-value { color: white; }
+
+.stat-label { font-size: 13px; color: var(--color-text-secondary); font-weight: 500; }
+.stat-value { font-size: 24px; font-weight: 800; color: var(--color-text); }
+.stat-value.pending { color: var(--color-warning); }
+
+.card {
+  background: var(--color-surface); border-radius: var(--radius-lg); padding: 24px;
+  box-shadow: var(--shadow-sm); border: 1px solid var(--color-border); margin-bottom: 20px;
+}
+
+.card-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+}
+
+.card-header h2 { font-size: 18px; font-weight: 700; }
+
+.filter-select {
+  padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  font-size: 13px; font-family: var(--font); color: var(--color-text);
+  background: var(--color-surface); cursor: pointer;
+}
+
+.payment-list { display: flex; flex-direction: column; gap: 12px; }
+
+.payment-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px; background: var(--color-bg); border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+}
+
+.payment-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.payment-info p { font-size: 12px; color: var(--color-text-secondary); }
+
+.payment-amount { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+.amount { font-size: 16px; font-weight: 700; color: var(--color-text); }
+
+.status-badge {
+  padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+.status-badge.paid { background: var(--color-success-bg); color: var(--color-success); }
+.status-badge.pending { background: var(--color-warning-bg); color: var(--color-warning); }
+
+.rate-card h3 {
+  font-size: 16px; font-weight: 700; margin-bottom: 16px;
+}
+
+.rate-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+}
+
+.rate-item {
+  display: flex; flex-direction: column; gap: 4px; padding: 14px;
+  background: var(--color-bg); border-radius: var(--radius-sm);
+}
+
+.rate-label { font-size: 12px; color: var(--color-text-muted); font-weight: 500; }
+.rate-value { font-size: 14px; font-weight: 600; color: var(--color-text); }
+
+@media (max-width: 600px) {
+  .stats-row { grid-template-columns: 1fr; }
+  .rate-grid { grid-template-columns: 1fr; }
+  .payment-item { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .payment-amount { align-items: flex-start; }
+}

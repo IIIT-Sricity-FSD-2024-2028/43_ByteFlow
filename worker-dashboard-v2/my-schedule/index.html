@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Schedule - FarmOps</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <div class="page-header">
+      <button class="btn-back" id="backBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h1>My Schedule</h1>
+    </div>
+
+    <div class="week-nav">
+      <button class="btn-week" id="prevWeek">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <span class="week-label" id="weekLabel">Mar 3 - Mar 9, 2026</span>
+      <button class="btn-week" id="nextWeek">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
+    <div class="schedule-list" id="scheduleList">
+      <div class="schedule-day">
+        <div class="day-header">
+          <h3>Monday, Mar 3</h3>
+          <span class="day-hours-badge">8h scheduled</span>
+        </div>
+        <div class="schedule-item">
+          <div class="time-slot">
+            <span class="time">6:00 AM</span>
+            <div class="time-bar"></div>
+          </div>
+          <div class="schedule-card">
+            <h4>Plow Field A</h4>
+            <p>Field A, West Section</p>
+            <span class="priority-badge high">HIGH</span>
+          </div>
+        </div>
+        <div class="schedule-item">
+          <div class="time-slot">
+            <span class="time">2:00 PM</span>
+            <div class="time-bar"></div>
+          </div>
+          <div class="schedule-card">
+            <h4>Equipment Maintenance</h4>
+            <p>Tool Shed</p>
+            <span class="priority-badge medium">MEDIUM</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="schedule-day">
+        <div class="day-header">
+          <h3>Tuesday, Mar 4</h3>
+          <span class="day-hours-badge">8h scheduled</span>
+        </div>
+        <div class="schedule-item">
+          <div class="time-slot">
+            <span class="time">6:00 AM</span>
+            <div class="time-bar"></div>
+          </div>
+          <div class="schedule-card">
+            <h4>Irrigate Field B</h4>
+            <p>Field B, North Section</p>
+            <span class="priority-badge medium">MEDIUM</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="schedule-day">
+        <div class="day-header">
+          <h3>Wednesday, Mar 5</h3>
+          <span class="day-hours-badge">8h scheduled</span>
+        </div>
+        <div class="schedule-item">
+          <div class="time-slot">
+            <span class="time">7:00 AM</span>
+            <div class="time-bar"></div>
+          </div>
+          <div class="schedule-card">
+            <h4>Fertilizer Application</h4>
+            <p>Field C, South Section</p>
+            <span class="priority-badge high">HIGH</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="schedule-day leave-day">
+        <div class="day-header">
+          <h3>Thursday, Mar 6</h3>
+          <span class="day-hours-badge leave-badge">Leave</span>
+        </div>
+        <p class="leave-message">You are on leave today</p>
+      </div>
+
+      <div class="schedule-day">
+        <div class="day-header">
+          <h3>Friday, Mar 7</h3>
+          <span class="day-hours-badge">8h scheduled</span>
+        </div>
+        <div class="schedule-item">
+          <div class="time-slot">
+            <span class="time">6:00 AM</span>
+            <div class="time-bar"></div>
+          </div>
+          <div class="schedule-card">
+            <h4>Harvest Preparation</h4>
+            <p>Field A, East Section</p>
+            <span class="priority-badge medium">MEDIUM</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="schedule-day weekend-day">
+        <div class="day-header">
+          <h3>Saturday - Sunday</h3>
+          <span class="day-hours-badge weekend-badge">Weekend</span>
+        </div>
+        <p class="weekend-message">No tasks scheduled</p>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

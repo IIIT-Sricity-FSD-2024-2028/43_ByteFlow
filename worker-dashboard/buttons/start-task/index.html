@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Start Task - FarmOps</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <div class="page-header">
+      <button class="btn-back" id="backBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h1>Start Task</h1>
+    </div>
+
+    <div class="card">
+      <div class="task-summary">
+        <h2 id="taskTitle">Irrigate Field B</h2>
+        <span class="priority-badge medium" id="taskPriority">MEDIUM</span>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="info-label">Deadline</span>
+          <span class="info-value" id="taskDeadline">8:00 PM</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Location</span>
+          <span class="info-value" id="taskLocation">Field B, North Section</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Confirm you have the required equipment</label>
+        <div class="checklist" id="equipmentCheck">
+          <label class="checklist-item"><input type="checkbox" value="drip-lines">Drip irrigation lines</label>
+          <label class="checklist-item"><input type="checkbox" value="water-pump">Water pump</label>
+          <label class="checklist-item"><input type="checkbox" value="pressure-gauge">Pressure gauge</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="startNotes">Starting Notes (optional)</label>
+        <textarea id="startNotes" placeholder="Any notes before starting..." rows="3"></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn-secondary" id="cancelBtn">Cancel</button>
+        <button class="btn-primary" id="startBtn">Start Task</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">Task started successfully!</div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

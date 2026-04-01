@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FarmOps - India's #1 Farm Management Platform</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="index.css">
 </head>
 <body>
 
@@ -12,13 +12,13 @@
     <div class="container">
         <div class="logo">Farm<span>Ops</span></div>
         <div class="nav-buttons">
-            <button class="btn-start" onclick="window.location.href='#'">Get Started</button>
-            <button class="btn-login" onclick="window.location.href='#'">Log In</button>
+            <button class="btn-start" onclick="window.location.href='../farmer-login/index.html'">Get Started</button>
+            <button class="btn-login" onclick="window.location.href='../farmer-login/index.html'">Log In</button>
         </div>
         <div class="nav-links">
-            <a href="#">Features</a>
-            <a href="#">Farm Management</a>
-            <a href="#">Finance</a>
+            <a href="#features">Features</a>
+            <a href="#roles">Farm Management</a>
+            <a href="#finance">Finance</a>
         </div>
         <div class="clear"></div>
     </div>
@@ -32,8 +32,8 @@
             <h1>Grow Smarter, <span class="highlight">Harvest Better</span></h1>
             <p>A complete operations platform for farmers, supervisors, and agri businesses — manage crops, workers, finances, and resources all in one place.</p>
             <div class="hero-buttons">
-                <button class="btn-start" onclick="showAlert('Get Started clicked!')">Get Started</button>
-                <button class="btn-outline" onclick="showAlert('See How It Works clicked!')">See How It Works →</button>
+                <button class="btn-start" onclick="window.location.href='../farmer-login/index.html'">Get Started</button>
+                <button class="btn-outline" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">See How It Works →</button>
             </div>
         </div>
         <div class="hero-right">
@@ -88,7 +88,7 @@
     </div>
 
     <!-- Core Features Section -->
-    <div class="features">
+    <div class="features" id="features">
         <h2 class="section-title">Everything Your Farm Needs to Thrive</h2>
         <p class="section-subtitle">From daily task assignment to financial insights — manage your entire operation on one platform.</p>
         <div class="feature-box">
@@ -125,7 +125,7 @@
     </div>
 
     <!-- User Roles Section -->
-    <div class="roles">
+    <div class="roles" id="roles">
         <h2 class="section-title">Built for Every Person on the Farm</h2>
         <p class="section-subtitle">FarmOps adapts to every role — whether you're in the fields, managing a farm, or overseeing multiple properties.</p>
         
@@ -208,7 +208,7 @@
     </div>
 
     <!-- Finance & Attendance -->
-    <div class="finance-attendance">
+    <div class="finance-attendance" id="finance">
         <div class="finance-left">
             <h3 style="margin-bottom: 15px;">💰 Total Revenue</h3>
             <div class="revenue-box">
@@ -291,6 +291,6 @@
     </div>
 </div>
 
-<script src="script.js"></script>
+<script src="index.js"></script>
 </body>
 </html>
