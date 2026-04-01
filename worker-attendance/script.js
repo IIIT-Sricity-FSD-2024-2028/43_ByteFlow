@@ -1,28 +1,29 @@
 document.addEventListener('DOMContentLoaded', function() {
-    const markAttendanceBtn = document.getElementById('markAttendanceBtn');
-    
-    if (markAttendanceBtn) {
-        markAttendanceBtn.addEventListener('click', function() {
-            alert('Mark Attendance modal would open here');
-        });
-    }
-
-    const approveButtons = document.querySelectorAll('.btn-approve');
+    const approveButtons = document.querySelectorAll('.approve');
     approveButtons.forEach(btn => {
         btn.addEventListener('click', function() {
             const leaveItem = this.closest('.leave-item');
-            leaveItem.style.opacity = '0.5';
-            setTimeout(() => {
-                leaveItem.remove();
-            }, 300);
+            const badge = leaveItem.querySelector('.badge');
+            if (badge) {
+                badge.textContent = 'Approved';
+                badge.className = 'badge green';
+            }
+            const actionsDiv = leaveItem.querySelector('.actions');
+            if (actionsDiv) actionsDiv.remove();
         });
     });
 
-    const rejectButtons = document.querySelectorAll('.btn-reject');
+    const rejectButtons = document.querySelectorAll('.reject');
     rejectButtons.forEach(btn => {
         btn.addEventListener('click', function() {
             const leaveItem = this.closest('.leave-item');
-            leaveItem.remove();
+            const badge = leaveItem.querySelector('.badge');
+            if (badge) {
+                badge.textContent = 'Rejected';
+                badge.className = 'badge red';
+            }
+            const actionsDiv = leaveItem.querySelector('.actions');
+            if (actionsDiv) actionsDiv.remove();
         });
     });
 });

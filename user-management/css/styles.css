@@ -662,7 +662,7 @@ tr:hover td {
   padding: 16px 40px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 16px;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -673,6 +673,7 @@ tr:hover td {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .page-header-icon svg {
@@ -1562,7 +1563,7 @@ tr:hover td {
   padding: 16px 40px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 16px;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -1573,6 +1574,7 @@ tr:hover td {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .page-header-icon svg {

@@ -60,7 +60,7 @@ body {
 
 .checkout-btn {
     padding: 10px 16px;
-    background: #22C55E;
+    background: #3B82F6;
     color: #FFFFFF;
     border: none;
     border-radius: 8px;
@@ -71,7 +71,11 @@ body {
 }
 
 .checkout-btn:hover {
-    background: #16A34A;
+    background: #2563EB;
+}
+
+.checkout-btn:hover {
+    background: #2563EB;
 }
 
 .dashboard-content {
@@ -146,8 +150,8 @@ body {
 }
 
 .count-badge.active {
-    background: #DCFCE7;
-    color: #166534;
+    background: #DBEAFE;
+    color: #1D4ED8;
 }
 
 .task-list {
@@ -288,13 +292,17 @@ body {
 }
 
 .action-btn.primary {
-    background: #22C55E;
-    border-color: #22C55E;
+    background: #3B82F6;
+    border-color: #3B82F6;
     color: #FFFFFF;
 }
 
 .action-btn.primary:hover {
-    background: #16A34A;
+    background: #2563EB;
+}
+
+.action-btn.primary:hover {
+    background: #2563EB;
 }
 
 .attendance-section {
@@ -347,7 +355,7 @@ body {
 
 .hours {
     font-size: 12px;
-    color: #22C55E;
+    color: #3B82F6;
     font-weight: 500;
 }
 

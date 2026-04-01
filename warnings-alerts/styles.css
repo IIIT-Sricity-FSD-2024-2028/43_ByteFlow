@@ -252,6 +252,48 @@ body {
     color: #FFFFFF;
 }
 
+.btn-dismiss {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #94A3B8;
+    flex-shrink: 0;
+}
+
+.btn-dismiss:hover {
+    background: #FEF2F2;
+    border-color: #FCA5A5;
+    color: #DC2626;
+}
+
+.warning-card.cleared {
+    opacity: 0.5;
+    background: #F9FAFB;
+}
+
+.warning-card.cleared .warning-actions {
+    display: none;
+}
+
+.warning-card.cleared::after {
+    content: 'Cleared';
+    display: block;
+    text-align: center;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6B7280;
+    background: #F3F4F6;
+    border-top: 1px solid #E5E7EB;
+}
+
 /* Bottom Action */
 .bottom-action {
     display: flex;

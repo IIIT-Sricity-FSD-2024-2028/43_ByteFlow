@@ -104,9 +104,13 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    function showError(sectionId) {
-        const section = document.getElementById(sectionId).closest('.form-section');
-        section.classList.add('has-error');
+    function showError(elementId) {
+        const el = document.getElementById(elementId);
+        if (!el) return;
+        const section = el.closest('.form-section');
+        if (section) section.classList.add('has-error');
+        const errorEl = section ? section.querySelector('.field-error') : null;
+        if (errorEl) errorEl.classList.add('show');
     }
 
     function validateForm() {
