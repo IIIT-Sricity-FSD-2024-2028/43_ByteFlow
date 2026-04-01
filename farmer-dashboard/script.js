@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (confirmLogout) {
         confirmLogout.addEventListener('click', function() {
             localStorage.clear();
-            window.location.href = '../register/index.html';
+            window.location.href = '../global/index.html';
         });
     }
 
@@ -148,7 +148,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (confirmLogout) {
         confirmLogout.addEventListener('click', function() {
             localStorage.clear();
-            window.location.href = '../register/index.html';
+            window.location.href = '../global/index.html';
         });
     }
 

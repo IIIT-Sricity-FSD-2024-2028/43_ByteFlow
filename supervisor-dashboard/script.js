@@ -126,7 +126,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (title === 'Profile') {
                 if (confirm('Logout?')) {
                     localStorage.clear();
-                    window.location.href = '../supervisor-login/index.html';
+                    window.location.href = '../global/index.html';
                 }
             } else if (title === 'Notifications') {
                 window.location.href = '../warnings-alerts/index.html';
