@@ -1,3 +1,179 @@
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('Plan New Crop page loaded');
+    const form = document.getElementById('cropForm');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const toast = document.getElementById('toast');
+
+    setMinDates();
+
+    cancelBtn.addEventListener('click', function() {
+        window.location.href = '../crop-planning/index.html';
+    });
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        clearAllErrors();
+
+        const isValid = validateForm();
+
+        if (isValid) {
+            const formData = getFormData();
+            saveCrop(formData);
+            showToast('success', 'Crop plan created successfully!');
+
+            setTimeout(() => {
+                window.location.href = '../crop-planning/index.html';
+            }, 1500);
+        } else {
+            const firstError = form.querySelector('.error');
+            if (firstError) {
+                firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    });
+
+    form.querySelectorAll('input, select, textarea').forEach(field => {
+        field.addEventListener('input', function() {
+            clearFieldError(this);
+        });
+        field.addEventListener('change', function() {
+            clearFieldError(this);
+        });
+    });
+
+    function setMinDates() {
+        const today = new Date().toISOString().split('T')[0];
+        const plantingDate = document.getElementById('plantingDate');
+        plantingDate.setAttribute('min', today);
+
+        plantingDate.addEventListener('change', function() {
+            const harvestDate = document.getElementById('harvestDate');
+            harvestDate.setAttribute('min', this.value);
+            if (harvestDate.value && harvestDate.value <= this.value) {
+                harvestDate.value = '';
+            }
+        });
+    }
+
+    function validateForm() {
+        let isValid = true;
+
+        if (!validateRequired('cropName', 'Crop name is required')) {
+            isValid = false;
+        }
+
+        if (!validateRequired('season', 'Please select a season')) {
+            isValid = false;
+        }
+
+        if (!validateNumber('area', 'Area is required', 'Area must be greater than 0')) {
+            isValid = false;
+        }
+
+        if (!validateRequired('plantingDate', 'Planting date is required')) {
+            isValid = false;
+        }
+
+        if (!validateRequired('harvestDate', 'Harvest date is required')) {
+            isValid = false;
+        }
+
+        if (isValid) {
+            const plantingDate = document.getElementById('plantingDate').value;
+            const harvestDate = document.getElementById('harvestDate').value;
+
+            if (harvestDate <= plantingDate) {
+                showFieldError('harvestDate', 'Harvest date must be after planting date');
+                isValid = false;
+            }
+        }
+
+        return isValid;
+    }
+
+    function validateRequired(fieldId, message) {
+        const field = document.getElementById(fieldId);
+        const value = field.value.trim();
+
+        if (!value) {
+            showFieldError(fieldId, message);
+            return false;
+        }
+        return true;
+    }
+
+    function validateNumber(fieldId, requiredMsg, invalidMsg) {
+        const field = document.getElementById(fieldId);
+        const value = field.value.trim();
+
+        if (!value) {
+            showFieldError(fieldId, requiredMsg);
+            return false;
+        }
+
+        const num = parseFloat(value);
+        if (isNaN(num) || num <= 0) {
+            showFieldError(fieldId, invalidMsg);
+            return false;
+        }
+        return true;
+    }
+
+    function showFieldError(fieldId, message) {
+        const field = document.getElementById(fieldId);
+        const errorEl = document.getElementById(fieldId + 'Error');
+
+        field.classList.add('error');
+        if (errorEl) {
+            errorEl.textContent = message;
+        }
+    }
+
+    function clearFieldError(field) {
+        field.classList.remove('error');
+        const errorEl = document.getElementById(field.id + 'Error');
+        if (errorEl) {
+            errorEl.textContent = '';
+        }
+    }
+
+    function clearAllErrors() {
+        form.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
+        form.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+    }
+
+    function getFormData() {
+        return {
+            id: Date.now().toString(),
+            name: document.getElementById('cropName').value.trim(),
+            variety: document.getElementById('cropVariety').value.trim(),
+            season: document.getElementById('season').value,
+            area: parseFloat(document.getElementById('area').value),
+            sowingDate: document.getElementById('plantingDate').value,
+            harvestDate: document.getElementById('harvestDate').value,
+            irrigationType: document.getElementById('irrigationType').value,
+            soilType: document.getElementById('soilType').value,
+            estimatedBudget: parseFloat(document.getElementById('estimatedBudget').value) || 0,
+            expectedYield: parseFloat(document.getElementById('expectedYield').value) || 0,
+            notes: document.getElementById('notes').value.trim(),
+            status: 'growing',
+            health: Math.floor(Math.random() * 15) + 80
+        };
+    }
+
+    function saveCrop(crop) {
+        const crops = JSON.parse(localStorage.getItem('crops') || '[]');
+        crops.unshift(crop);
+        localStorage.setItem('crops', JSON.stringify(crops));
+    }
+
+    function showToast(type, message) {
+        toast.className = `toast toast-${type}`;
+        toast.querySelector('.toast-icon').textContent = type === 'success' ? '✓' : '✕';
+        toast.querySelector('.toast-message').textContent = message;
+        toast.classList.add('show');
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
 });
