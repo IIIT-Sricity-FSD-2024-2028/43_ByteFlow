@@ -143,7 +143,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function getFormData() {
         return {
-            id: Date.now().toString(),
             name: document.getElementById('cropName').value.trim(),
             variety: document.getElementById('cropVariety').value.trim(),
             season: document.getElementById('season').value,
@@ -156,14 +155,22 @@ document.addEventListener('DOMContentLoaded', function() {
             expectedYield: parseFloat(document.getElementById('expectedYield').value) || 0,
             notes: document.getElementById('notes').value.trim(),
             status: 'growing',
-            health: Math.floor(Math.random() * 15) + 80
+            health: Math.floor(Math.random() * 15) + 80,
+            field: 'Field A'
         };
     }
 
     function saveCrop(crop) {
-        const crops = JSON.parse(localStorage.getItem('crops') || '[]');
+        const STORAGE_KEY = 'crops_data';
+        const crops = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        
+        const maxId = crops.length > 0 ? Math.max(...crops.map(c => c.id)) : 0;
+        crop.id = maxId + 1;
+        
         crops.unshift(crop);
-        localStorage.setItem('crops', JSON.stringify(crops));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(crops));
+        console.log('Crop saved:', crop);
+        console.log('Total crops:', crops.length);
     }
 
     function showToast(type, message) {

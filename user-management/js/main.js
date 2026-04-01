@@ -10,7 +10,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const tableBody = document.getElementById('usersTableBody');
     const tableFooterInfo = document.querySelector('.table-footer-info');
 
-    const users = [
+    const STORAGE_KEY = 'users_data';
+
+    const defaultUsers = [
         { id: 1, name: 'John Doe', email: 'john@agricore.com', initials: 'JD', role: 'Supervisor', status: 'Active', lastLogin: '2 mins ago' },
         { id: 2, name: 'Jane Smith', email: 'jane@agricore.com', initials: 'JS', role: 'Farmer', status: 'Active', lastLogin: '1 hour ago' },
         { id: 3, name: 'System Admin', email: 'admin@agricore.com', initials: 'SA', role: 'Superuser', status: 'Active', lastLogin: 'Online' },
@@ -24,6 +26,20 @@ document.addEventListener('DOMContentLoaded', function() {
         { id: 11, name: 'Karen Taylor', email: 'karen@agricore.com', initials: 'KT', role: 'Supervisor', status: 'Blocked', lastLogin: '1 week ago' },
         { id: 12, name: 'James Brown', email: 'james@agricore.com', initials: 'JB', role: 'Farmer', status: 'Active', lastLogin: '2 hours ago' }
     ];
+
+    function getUsers() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+            return JSON.parse(stored);
+        }
+        return [...defaultUsers];
+    }
+
+    function saveUsers(data) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    let users = getUsers();
 
     let currentPage = 1;
     const perPage = 6;
@@ -336,14 +352,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            user.name = name;
-            user.email = email;
-            user.role = role;
-            user.status = status;
-            user.initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+            const userIndex = users.findIndex(u => u.id === userId);
+            if (userIndex !== -1) {
+                users[userIndex].name = name;
+                users[userIndex].email = email;
+                users[userIndex].role = role;
+                users[userIndex].status = status;
+                users[userIndex].initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+                saveUsers(users);
+                filteredUsers = [...users];
+            }
 
             closeModal(modal);
-            renderTable();
+            applyFilters();
             showToast('User updated successfully!');
         });
     }
@@ -386,6 +407,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const idx = users.findIndex(u => u.id === userId);
             if (idx !== -1) {
                 users.splice(idx, 1);
+                saveUsers(users);
             }
             closeModal(modal);
             applyFilters();

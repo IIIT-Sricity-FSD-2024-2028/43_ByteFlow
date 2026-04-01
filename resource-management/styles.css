@@ -284,3 +284,58 @@
         gap: 40px;
     }
 }
+
+/* Card Actions */
+.card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.card-actions button {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+}
+
+.card-actions .update-stock-btn {
+    background: var(--card-background);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    color: var(--text-primary);
+}
+
+.card-actions .update-stock-btn:hover {
+    background: var(--background-color);
+    border-color: var(--primary-color);
+}
+
+.card-actions .edit-btn {
+    background: #3b82f6;
+    color: white;
+}
+
+.card-actions .edit-btn:hover {
+    background: #2563eb;
+}
+
+.card-actions .delete-btn {
+    background: #ef4444;
+    color: white;
+}
+
+.card-actions .delete-btn:hover {
+    background: #dc2626;
+}
+
+.no-resources {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    color: #64748B;
+    font-size: 16px;
+}

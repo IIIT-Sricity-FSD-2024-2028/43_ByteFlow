@@ -350,6 +350,26 @@ body {
     background: #1b5e20;
 }
 
+.btn-secondary {
+    background: #64748B;
+    border: 1px solid #64748B;
+    color: #FFFFFF;
+}
+
+.btn-secondary:hover {
+    background: #475569;
+}
+
+.btn-danger {
+    background: #dc2626;
+    border: 1px solid #dc2626;
+    color: #FFFFFF;
+}
+
+.btn-danger:hover {
+    background: #b91c1c;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
     .workers-grid {
@@ -398,4 +418,5 @@ body {
     .worker-actions {
         flex-direction: column;
     }
+}
 }
