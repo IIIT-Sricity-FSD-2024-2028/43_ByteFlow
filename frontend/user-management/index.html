@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Management - Superuser Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-title">
+      <h1>Superuser Dashboard</h1>
+      <p>System Control & Management</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" title="Logout" onclick="if(confirm('Logout?')){localStorage.clear();window.location.href='../global/index.html';}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="page-header">
+    <div class="page-header-icon" onclick="window.location.href='../superuser-dashboard/index.html'">
+      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    </div>
+    <div class="page-header-content">
+      <h1>User Management</h1>
+      <p>Manage system access across all roles.</p>
+    </div>
+  </div>
+
+  <main class="main-content">
+    <div class="table-container">
+      <div class="table-header">
+        <div class="table-filters">
+          <button class="btn-filter">
+            <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            Filter
+          </button>
+        </div>
+        <div class="search-input-wrapper">
+          <svg class="search-icon" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" class="search-input" placeholder="Search users by name or email..." id="searchInput">
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th class="col-checkbox"><input type="checkbox" class="checkbox" id="selectAll"></th>
+            <th class="col-user">User</th>
+            <th class="col-role">Role</th>
+            <th class="col-status">Status</th>
+            <th class="col-login">Last Login</th>
+            <th class="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="usersTableBody">
+          <tr>
+            <td class="col-checkbox"><input type="checkbox" class="checkbox"></td>
+            <td class="col-user">
+              <div class="user-cell">
+                <div class="user-avatar">JD</div>
+                <div class="user-info">
+                  <span class="user-name">John Doe</span>
+                  <span class="user-email">john@agricore.com</span>
+                </div>
+              </div>
+            </td>
+            <td class="col-role"><span class="badge badge-supervisor">Supervisor</span></td>
+            <td class="col-status"><span class="badge badge-active">Active</span></td>
+            <td class="col-login">2 mins ago</td>
+            <td class="col-actions">
+              <div class="action-buttons">
+                <button class="btn-action" title="View">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Edit">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Delete">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="col-checkbox"><input type="checkbox" class="checkbox"></td>
+            <td class="col-user">
+              <div class="user-cell">
+                <div class="user-avatar">JS</div>
+                <div class="user-info">
+                  <span class="user-name">Jane Smith</span>
+                  <span class="user-email">jane@agricore.com</span>
+                </div>
+              </div>
+            </td>
+            <td class="col-role"><span class="badge badge-farmer">Farmer</span></td>
+            <td class="col-status"><span class="badge badge-active">Active</span></td>
+            <td class="col-login">1 hour ago</td>
+            <td class="col-actions">
+              <div class="action-buttons">
+                <button class="btn-action" title="View">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Edit">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Delete">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="col-checkbox"><input type="checkbox" class="checkbox"></td>
+            <td class="col-user">
+              <div class="user-cell">
+                <div class="user-avatar">SA</div>
+                <div class="user-info">
+                  <span class="user-name">System Admin</span>
+                  <span class="user-email">admin@agricore.com</span>
+                </div>
+              </div>
+            </td>
+            <td class="col-role"><span class="badge badge-superuser">Superuser</span></td>
+            <td class="col-status"><span class="badge badge-active">Active</span></td>
+            <td class="col-login">Online</td>
+            <td class="col-actions">
+              <div class="action-buttons">
+                <button class="btn-action" title="View">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Edit">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Delete">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="col-checkbox"><input type="checkbox" class="checkbox"></td>
+            <td class="col-user">
+              <div class="user-cell">
+                <div class="user-avatar">MJ</div>
+                <div class="user-info">
+                  <span class="user-name">Mike Johnson</span>
+                  <span class="user-email">mike@agricore.com</span>
+                </div>
+              </div>
+            </td>
+            <td class="col-role"><span class="badge badge-farmer">Farmer</span></td>
+            <td class="col-status"><span class="badge badge-pending">Pending</span></td>
+            <td class="col-login">Never</td>
+            <td class="col-actions">
+              <div class="action-buttons">
+                <button class="btn-action" title="View">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Edit">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Delete">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="col-checkbox"><input type="checkbox" class="checkbox"></td>
+            <td class="col-user">
+              <div class="user-cell">
+                <div class="user-avatar">SW</div>
+                <div class="user-info">
+                  <span class="user-name">Sarah Williams</span>
+                  <span class="user-email">sarah@agricore.com</span>
+                </div>
+              </div>
+            </td>
+            <td class="col-role"><span class="badge badge-supervisor">Supervisor</span></td>
+            <td class="col-status"><span class="badge badge-blocked">Blocked</span></td>
+            <td class="col-login">3 days ago</td>
+            <td class="col-actions">
+              <div class="action-buttons">
+                <button class="btn-action" title="View">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Edit">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Delete">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="col-checkbox"><input type="checkbox" class="checkbox"></td>
+            <td class="col-user">
+              <div class="user-cell">
+                <div class="user-avatar">RC</div>
+                <div class="user-info">
+                  <span class="user-name">Robert Chen</span>
+                  <span class="user-email">robert@agricore.com</span>
+                </div>
+              </div>
+            </td>
+            <td class="col-role"><span class="badge badge-farmer">Farmer</span></td>
+            <td class="col-status"><span class="badge badge-active">Active</span></td>
+            <td class="col-login">12 hours ago</td>
+            <td class="col-actions">
+              <div class="action-buttons">
+                <button class="btn-action" title="View">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Edit">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                </button>
+                <button class="btn-action" title="Delete">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="table-footer">
+        <div class="table-footer-info">Showing 1 to 6 of 1,248 entries</div>
+        <div class="pagination">
+          <button class="btn-pagination" disabled>Previous</button>
+          <button class="btn-pagination">Next</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

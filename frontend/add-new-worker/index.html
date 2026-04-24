@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add New Worker - FarmOps</title>
+    <link rel="stylesheet" href="../global/global.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="add-worker-page">
+        <header class="page-header">
+            <div class="header-left">
+                <button class="back-btn" onclick="window.location.href='../worker-management-farmer/index.html'">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div class="header-title-group">
+                    <h1 class="page-title">Add New Worker</h1>
+                    <p class="page-subtitle">Enter worker details and employment information</p>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="content-wrapper">
+                <div class="form-section">
+                    <div class="form-card">
+                        <h2 class="card-title">Personal Information</h2>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">First Name *</label>
+                                <input type="text" id="firstName" class="form-input" placeholder="e.g., Ramu">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Last Name *</label>
+                                <input type="text" id="lastName" class="form-input" placeholder="e.g., Pandu">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Phone Number *</label>
+                                <input type="tel" id="phoneNumber" class="form-input" placeholder="e.g., +91 98765 43210">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Email Address</label>
+                                <input type="email" id="emailAddress" class="form-input" placeholder="e.g., ramu@example.com">
+                            </div>
+                            <div class="form-group full-width">
+                                <label class="form-label">Address</label>
+                                <input type="text" id="address" class="form-input" placeholder="Street address">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">City</label>
+                                <input type="text" id="city" class="form-input" placeholder="City">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">State</label>
+                                <input type="text" id="state" class="form-input" placeholder="State">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">ZIP Code</label>
+                                <input type="text" id="zipCode" class="form-input" placeholder="ZIP">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-card">
+                        <h2 class="card-title">Employment Details</h2>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Role/Position *</label>
+                                <select id="rolePosition" class="form-select">
+                                    <option value="">Select role</option>
+                                    <option>Farm Worker</option>
+                                    <option>Supervisor</option>
+                                    <option>Equipment Operator</option>
+                                    <option>Harvesting</option>
+                                    <option>Irrigation</option>
+                                    <option>Security</option>
+                                    <option>Manager</option>
+                                    <option>General Helper</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Experience (years)</label>
+                                <input type="number" id="experience" class="form-input" placeholder="0">
+                            </div>
+                            <div class="form-group full-width">
+                                <label class="form-label">Skills & Expertise</label>
+                                <div class="skills-input">
+                                    <input type="text" id="skills" class="form-input" placeholder="e.g., Plowing, Irrigation, Harvesting">
+                                    <button class="add-btn">Add</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Date of Joining</label>
+                                <input type="date" id="joiningDate" class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Assigned Location</label>
+                                <input type="text" id="assignedLocation" class="form-input" placeholder="e.g., Field A, West Section">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Salary (per month)</label>
+                                <input type="number" id="salary" class="form-input" placeholder="0">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Working Hours (per day)</label>
+                                <input type="number" id="workingHours" class="form-input" placeholder="8">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-card">
+                        <h2 class="card-title">Emergency Contact</h2>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Contact Name</label>
+                                <input type="text" id="emergencyContactName" class="form-input" placeholder="Full name">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Contact Phone</label>
+                                <input type="tel" id="emergencyContactPhone" class="form-input" placeholder="Phone number">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn-outline" id="cancelBtn">Cancel</button>
+                        <button class="btn btn-primary" id="confirmBtn">Add Worker</button>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="tips-card">
+                        <div class="tips-header">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M12 16v-4M12 8h.01"/>
+                            </svg>
+                            <h3 class="tips-title">Quick Guide</h3>
+                        </div>
+                        <ul class="tips-list">
+                            <li>• Complete all required fields (*)</li>
+                            <li>• Add relevant skills for better task assignment</li>
+                            <li>• Emergency contact is important for safety</li>
+                        </ul>
+                    </div>
+
+                    <div class="summary-card">
+                        <h2 class="card-title">Summary</h2>
+                        <div class="summary-list">
+                            <div class="summary-item">
+                                <span class="summary-label">Skills Added</span>
+                                <span class="summary-value">0</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Experience</span>
+                                <span class="summary-value">Not specified</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Working Hours</span>
+                                <span class="summary-value">Not set</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Emergency Contact</span>
+                                <span class="summary-value">Not added</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../global/toast.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

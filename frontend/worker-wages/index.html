@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Worker Wages - FarmOps</title>
+    <link rel="stylesheet" href="../common/global.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="worker-wages-page">
+        <header class="page-header">
+            <div class="header-left">
+                <button class="back-btn" onclick="window.location.href='../farmer-dashboard/index.html'">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div class="header-title-group">
+                    <h1 class="page-title">Worker Wages</h1>
+                    <p class="page-subtitle">Track wages and payments</p>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="wages-container">
+                <div class="current-month-card">
+                    <div class="month-header">
+                        <div>
+                            <h2>March 2026</h2>
+                            <p class="month-subtitle">Current Month Overview</p>
+                        </div>
+                        <span class="status-badge pending">Pending</span>
+                    </div>
+                    <div class="month-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Days Worked</span>
+                            <span class="stat-value">22</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Total Hours</span>
+                            <span class="stat-value">176 hrs</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Daily Rate</span>
+                            <span class="stat-value">₹500</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Pending Amount</span>
+                            <span class="stat-value highlight">₹12,500</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bottom-sections">
+                    <div class="payment-history">
+                        <div class="section-header">
+                            <h3>Payment History</h3>
+                        </div>
+                        <div class="history-list">
+                            <div class="history-card">
+                                <div class="history-info">
+                                    <span class="history-month">February 2026</span>
+                                    <span class="history-date">Paid on Feb 28</span>
+                                </div>
+                                <div class="history-right">
+                                    <span class="history-amount">₹11,200</span>
+                                    <span class="history-status paid">Paid</span>
+                                </div>
+                            </div>
+                            <div class="history-card">
+                                <div class="history-info">
+                                    <span class="history-month">January 2026</span>
+                                    <span class="history-date">Paid on Jan 31</span>
+                                </div>
+                                <div class="history-right">
+                                    <span class="history-amount">₹10,800</span>
+                                    <span class="history-status paid">Paid</span>
+                                </div>
+                            </div>
+                            <div class="history-card">
+                                <div class="history-info">
+                                    <span class="history-month">December 2025</span>
+                                    <span class="history-date">Paid on Dec 31</span>
+                                </div>
+                                <div class="history-right">
+                                    <span class="history-amount">₹12,000</span>
+                                    <span class="history-status paid">Paid</span>
+                                </div>
+                            </div>
+                            <div class="history-card">
+                                <div class="history-info">
+                                    <span class="history-month">November 2025</span>
+                                    <span class="history-date">Paid on Nov 30</span>
+                                </div>
+                                <div class="history-right">
+                                    <span class="history-amount">₹11,500</span>
+                                    <span class="history-status paid">Paid</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="right-section">
+                        <div class="earnings-summary">
+                            <div class="section-header">
+                                <h3>Earnings Summary</h3>
+                            </div>
+                            <div class="earnings-list">
+                                <div class="earning-item">
+                                    <span class="earning-label">Base Wage</span>
+                                    <span class="earning-value">₹10,000</span>
+                                </div>
+                                <div class="earning-item">
+                                    <span class="earning-label">Overtime (16 hrs)</span>
+                                    <span class="earning-value">₹1,600</span>
+                                </div>
+                                <div class="earning-item">
+                                    <span class="earning-label">Bonus</span>
+                                    <span class="earning-value">₹900</span>
+                                </div>
+                                <div class="earning-item total">
+                                    <span class="earning-label">Total This Month</span>
+                                    <span class="earning-value">₹12,500</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="performance-tracking">
+                            <div class="section-header">
+                                <h3>Performance Tracking</h3>
+                            </div>
+                            <div class="performance-list">
+                                <div class="performance-item">
+                                    <div class="perf-header">
+                                        <span class="perf-label">Attendance</span>
+                                        <span class="perf-value">95%</span>
+                                    </div>
+                                    <div class="perf-bar">
+                                        <div class="perf-fill" style="width: 95%"></div>
+                                    </div>
+                                </div>
+                                <div class="performance-item">
+                                    <div class="perf-header">
+                                        <span class="perf-label">Task Completion</span>
+                                        <span class="perf-value">88%</span>
+                                    </div>
+                                    <div class="perf-bar">
+                                        <div class="perf-fill" style="width: 88%"></div>
+                                    </div>
+                                </div>
+                                <div class="performance-item">
+                                    <div class="perf-header">
+                                        <span class="perf-label">Quality</span>
+                                        <span class="perf-value">92%</span>
+                                    </div>
+                                    <div class="perf-bar">
+                                        <div class="perf-fill" style="width: 92%"></div>
+                                    </div>
+                                </div>
+                                <div class="performance-item">
+                                    <div class="perf-header">
+                                        <span class="perf-label">Punctuality</span>
+                                        <span class="perf-value">90%</span>
+                                    </div>
+                                    <div class="perf-bar">
+                                        <div class="perf-fill" style="width: 90%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

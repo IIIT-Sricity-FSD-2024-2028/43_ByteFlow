@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Issue - FarmOps</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <div class="page-header">
+      <button class="btn-back" id="backBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h1>Report Issue</h1>
+    </div>
+
+    <div class="card">
+      <div class="form-group">
+        <label for="issueType">Issue Type</label>
+        <select id="issueType">
+          <option value="">Select issue type</option>
+          <option value="equipment">Equipment Malfunction</option>
+          <option value="safety">Safety Concern</option>
+          <option value="field">Field Condition</option>
+          <option value="irrigation">Irrigation Problem</option>
+          <option value="pest">Pest/Disease</option>
+          <option value="other">Other</option>
+        </select>
+        <div class="field-error" id="issueTypeError">Please select an issue type</div>
+      </div>
+
+      <div class="form-group">
+        <label for="issueTitle">Issue Title</label>
+        <input type="text" id="issueTitle" class="form-input" placeholder="Brief description of the issue">
+        <div class="field-error" id="issueTitleError">Please enter a title</div>
+      </div>
+
+      <div class="form-group">
+        <label for="issueLocation">Location</label>
+        <input type="text" id="issueLocation" class="form-input" placeholder="Where is the issue?">
+        <div class="field-error" id="issueLocationError">Please enter a location</div>
+      </div>
+
+      <div class="form-group">
+        <label for="issuePriority">Priority</label>
+        <select id="issuePriority">
+          <option value="">Select priority</option>
+          <option value="high">High - Urgent attention needed</option>
+          <option value="medium">Medium - Should be addressed soon</option>
+          <option value="low">Low - Can wait</option>
+        </select>
+        <div class="field-error" id="issuePriorityError">Please select a priority</div>
+      </div>
+
+      <div class="form-group">
+        <label for="issueDescription">Detailed Description</label>
+        <textarea id="issueDescription" placeholder="Describe the issue in detail..." rows="5"></textarea>
+        <div class="char-counter"><span id="charCount">0</span>/500</div>
+        <div class="field-error" id="issueDescError">Please describe the issue (min 20 characters)</div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn-secondary" id="cancelBtn">Cancel</button>
+        <button class="btn-primary" id="submitBtn">Submit Report</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">Issue reported successfully!</div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

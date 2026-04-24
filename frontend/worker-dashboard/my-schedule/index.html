@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Schedule - FarmOps</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- BLUE GRADIENT HEADER -->
+  <header class="page-header">
+    <button class="btn-back" id="backBtn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="header-content">
+      <h1>Today's Tasks</h1>
+      <p class="subtitle">4 Tasks Assigned</p>
+      <p class="date" id="currentDate">Wednesday, March 4, 2026</p>
+    </div>
+  </header>
+
+  <!-- MAIN TASK LIST -->
+  <main class="main-content">
+    <div class="tasks-container" id="tasksContainer">
+
+      <!-- TASK 1: In Progress -->
+      <div class="task-card" data-task-id="1" data-status="in-progress">
+        <div class="task-card-header">
+          <h2 class="task-title">Plow Field A</h2>
+          <span class="status-badge in-progress" id="status-1">In Progress</span>
+        </div>
+        <p class="task-desc">Prepare field for wheat sowing</p>
+
+        <div class="task-details">
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>2 km</span>
+          </div>
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>3/5 workers</span>
+          </div>
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>6:00 PM</span>
+          </div>
+          <div class="detail-item priority-high">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>High Priority</span>
+          </div>
+        </div>
+
+        <div class="assigned-team">
+          <span class="team-label">Assigned Team:</span>
+          <div class="team-chips">
+            <span class="team-chip">Rajesh Kumar</span>
+            <span class="team-chip">Amit Patel</span>
+            <span class="team-chip">Vikram Reddy</span>
+          </div>
+        </div>
+
+        <button class="btn-mark-complete" data-task-id="1">Mark Complete</button>
+      </div>
+
+      <!-- TASK 2: Not Started -->
+      <div class="task-card" data-task-id="2" data-status="not-started">
+        <div class="task-card-header">
+          <h2 class="task-title">Fertilizer Application</h2>
+          <span class="status-badge not-started" id="status-2">Not Started</span>
+        </div>
+        <p class="task-desc">Apply NPK 10-26-26 to Field B rows 1-12</p>
+
+        <div class="task-details">
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>3 km</span>
+          </div>
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>0/4 workers</span>
+          </div>
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Tomorrow 10:00 AM</span>
+          </div>
+          <div class="detail-item priority-high">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>High Priority</span>
+          </div>
+        </div>
+
+        <div class="assigned-team">
+          <span class="team-label">Assigned Team:</span>
+          <div class="team-chips">
+            <span class="team-chip">Sunita Devi</span>
+            <span class="team-chip">Ravi Singh</span>
+            <span class="team-chip">Priya Sharma</span>
+            <span class="team-chip">Mohan Das</span>
+          </div>
+        </div>
+
+        <button class="btn-mark-complete" data-task-id="2">Mark Complete</button>
+      </div>
+
+      <!-- TASK 3: In Progress -->
+      <div class="task-card" data-task-id="3" data-status="in-progress">
+        <div class="task-card-header">
+          <h2 class="task-title">Irrigate Field C</h2>
+          <span class="status-badge in-progress" id="status-3">In Progress</span>
+        </div>
+        <p class="task-desc">Set up drip irrigation for new crop section</p>
+
+        <div class="task-details">
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>1.5 km</span>
+          </div>
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>2/3 workers</span>
+          </div>
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>7:00 PM</span>
+          </div>
+          <div class="detail-item priority-medium">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Medium Priority</span>
+          </div>
+        </div>
+
+        <div class="assigned-team">
+          <span class="team-label">Assigned Team:</span>
+          <div class="team-chips">
+            <span class="team-chip">Lakshmi Nair</span>
+            <span class="team-chip">Deepak Joshi</span>
+          </div>
+        </div>
+
+        <button class="btn-mark-complete" data-task-id="3">Mark Complete</button>
+      </div>
+
+      <!-- TASK 4: Not Started -->
+      <div class="task-card" data-task-id="4" data-status="not-started">
+        <div class="task-card-header">
+          <h2 class="task-title">Weed Removal</h2>
+          <span class="status-badge not-started" id="status-4">Not Started</span>
+        </div>
+        <p class="task-desc">Clear weeds from Field A eastern boundary</p>
+
+        <div class="task-details">
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>1 km</span>
+          </div>
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>1/2 workers</span>
+          </div>
+          <div class="detail-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>5:00 PM</span>
+          </div>
+          <div class="detail-item priority-medium">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Medium Priority</span>
+          </div>
+        </div>
+
+        <div class="assigned-team">
+          <span class="team-label">Assigned Team:</span>
+          <div class="team-chips">
+            <span class="team-chip">Kavita Rao</span>
+          </div>
+        </div>
+
+        <button class="btn-mark-complete" data-task-id="4">Mark Complete</button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span id="toastMessage">Task completed!</span>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

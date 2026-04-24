@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wheat Crop Activity - FarmOps</title>
+    <link rel="stylesheet" href="../common/global.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<main class="main-content">
+
+    <!-- Header with Back Button -->
+    <div class="page-header">
+        <div class="header-left">
+            <button class="back-btn" onclick="window.location.href='../farmer-dashboard/index.html'">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+            </button>
+            <div>
+                <h1>Wheat Crop Activity</h1>
+                <p>Track activities and progress of wheat crop</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Crop Info -->
+    <div class="card crop-info">
+        <div class="crop-header">
+            <div class="crop-title-group">
+                <div class="crop-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2>Wheat - Rabi 2025-26</h2>
+                    <span class="crop-subtitle">HD-2967 • Alluvial Soil</span>
+                </div>
+            </div>
+            <span class="badge badge-active">Active</span>
+        </div>
+
+        <div class="crop-details">
+            <div class="detail-item">
+                <div class="detail-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <path d="M3 9h18M9 3v18"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="label">Planted Area</span>
+                    <span class="value">15 acres</span>
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="label">Sowing Date</span>
+                    <span class="value">Nov 15, 2025</span>
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+                        <path d="M12 6v6l4 2"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="label">Expected Harvest</span>
+                    <span class="value">Apr 20, 2026</span>
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="label">Crop Variety</span>
+                    <span class="value">HD-2967</span>
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="label">Soil Type</span>
+                    <span class="value">Alluvial</span>
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="label">Crop Health</span>
+                    <span class="value health-good">85%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Crop Health Progress -->
+    <div class="card health-progress">
+        <div class="card-header-with-icon">
+            <div class="card-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+            </div>
+            <h2>Crop Health Progress</h2>
+        </div>
+        <div class="health-bar-container">
+            <div class="health-bar">
+                <div class="health-fill" style="width: 85%"></div>
+            </div>
+            <span class="health-value">85%</span>
+        </div>
+        <div class="health-stats">
+            <div class="health-stat">
+                <span class="stat-label">Current Growth Stage</span>
+                <span class="stat-value">Tillering</span>
+            </div>
+            <div class="health-stat">
+                <span class="stat-label">Days to Harvest</span>
+                <span class="stat-value">~130 days</span>
+            </div>
+            <div class="health-stat">
+                <span class="stat-label">Expected Yield</span>
+                <span class="stat-value">25-30 quintals/acre</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Weather & Alerts -->
+    <div class="card weather-alerts">
+        <div class="card-header-with-icon">
+            <div class="card-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>
+                </svg>
+            </div>
+            <h2>Weather & Alerts</h2>
+        </div>
+        <div class="weather-info">
+            <div class="weather-item">
+                <div class="weather-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/>
+                        <line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/>
+                        <line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                </div>
+                <span class="weather-label">Temperature</span>
+                <span class="weather-value">22°C</span>
+            </div>
+            <div class="weather-item">
+                <div class="weather-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                    </svg>
+                </div>
+                <span class="weather-label">Humidity</span>
+                <span class="weather-value">65%</span>
+            </div>
+            <div class="weather-item">
+                <div class="weather-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>
+                        <path d="M8 19v2M12 19v2M16 19v2"/>
+                    </svg>
+                </div>
+                <span class="weather-label">Rainfall (7 days)</span>
+                <span class="weather-value">12 mm</span>
+            </div>
+        </div>
+        <div class="alert-box">
+            <div class="alert-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+            </div>
+            <p class="alert-text">Next irrigation recommended in 3-4 days. Monitor for aphid infestation.</p>
+        </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="card timeline">
+        <h2>Wheat Cultivation Process</h2>
+
+        <div class="timeline-list">
+
+            <!-- ITEM -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+
+                <div class="timeline-card">
+                    <div class="timeline-header">
+                        <h4>Land Preparation & Plowing</h4>
+                        <span class="status completed">Done</span>
+                    </div>
+
+                    <p class="timeline-meta">Oct 15 - Oct 22 • Duration: 7 days</p>
+
+                    <p class="timeline-desc">
+                        Deep plowing, leveling, removing weeds and previous crop residue.
+                        Applied farmyard manure (FYM) at 10 tonnes/acre.
+                    </p>
+
+                    <div class="timeline-box">
+                        <span>Equipment Used</span>
+                        <p>Tractor, Plough, Harrow, Leveler</p>
+                    </div>
+
+                    <div class="timeline-box">
+                        <span>Cost Incurred</span>
+                        <p>₹8,500/acre</p>
+                    </div>
+
+                    <span class="priority">● Priority: High</span>
+                </div>
+            </div>
+
+            <!-- ITEM -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+
+                <div class="timeline-card">
+                    <div class="timeline-header">
+                        <h4>Seed Treatment</h4>
+                        <span class="status completed">Done</span>
+                    </div>
+
+                    <p class="timeline-meta">Nov 10 • Duration: 1 day</p>
+
+                    <p class="timeline-desc">
+                        Treated seeds with Thiram (2.5 g/kg) and Imidacloprid (7.5 ml/kg) to prevent soil-borne diseases and pests.
+                    </p>
+
+                    <div class="timeline-box">
+                        <span>Inputs Used</span>
+                        <p>Thiram 2.5 g/kg, Imidacloprid 7.5 ml/kg, HD-2967 Seeds (50 kg/acre)</p>
+                    </div>
+
+                    <div class="timeline-box">
+                        <span>Cost Incurred</span>
+                        <p>₹2,200/acre</p>
+                    </div>
+
+                    <span class="priority">● Priority: Medium</span>
+                </div>
+            </div>
+
+            <!-- ITEM -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+
+                <div class="timeline-card">
+                    <div class="timeline-header">
+                        <h4>Sowing</h4>
+                        <span class="status completed">Done</span>
+                    </div>
+
+                    <p class="timeline-meta">Nov 15 - Nov 18 • Duration: 3 days</p>
+
+                    <p class="timeline-desc">
+                        Sown using seed drill at 5 cm depth with 22.5 cm row spacing.
+                        Applied basal dose of DAP (50 kg/acre) at sowing time.
+                    </p>
+
+                    <div class="timeline-box">
+                        <span>Equipment Used</span>
+                        <p>Seed Drill, Tractor</p>
+                    </div>
+
+                    <div class="timeline-box">
+                        <span>Inputs Used</span>
+                        <p>DAP 50 kg/acre, Seeds 50 kg/acre</p>
+                    </div>
+
+                    <div class="timeline-box">
+                        <span>Cost Incurred</span>
+                        <p>₹4,500/acre</p>
+                    </div>
+
+                    <span class="priority">● Priority: High</span>
+                </div>
+            </div>
+
+            <!-- ITEM -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+
+                <div class="timeline-card">
+                    <div class="timeline-header">
+                        <h4>First Irrigation & Weed Control</h4>
+                        <span class="status in-progress">In Progress</span>
+                    </div>
+
+                    <p class="timeline-meta">Dec 05 - Dec 08 • Duration: 3 days</p>
+
+                    <p class="timeline-desc">
+                        First irrigation at 21 days after sowing (Crown root initiation stage).
+                        Applied Isoproturon (1 kg/acre) for weed control.
+                    </p>
+
+                    <div class="timeline-box">
+                        <span>Equipment Used</span>
+                        <p>Irrigation pump, Sprayer</p>
+                    </div>
+
+                    <div class="timeline-box">
+                        <span>Inputs Used</span>
+                        <p>Isoproturon 1 kg/acre, Urea 25 kg/acre</p>
+                    </div>
+
+                    <div class="timeline-box">
+                        <span>Estimated Cost</span>
+                        <p>₹3,200/acre</p>
+                    </div>
+
+                    <span class="priority">● Priority: High</span>
+                </div>
+            </div>
+
+            <!-- ITEM -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+
+                <div class="timeline-card">
+                    <div class="timeline-header">
+                        <h4>Top Dressing (Urea Application)</h4>
+                        <span class="status pending">Pending</span>
+                    </div>
+
+                    <p class="timeline-meta">Jan 15 - Jan 20 • Duration: 5 days</p>
+
+                    <p class="timeline-desc">
+                        Apply remaining urea (50 kg/acre) at tillering stage.
+                        Second irrigation after fertilizer application.
+                    </p>
+
+                    <div class="timeline-box">
+                        <span>Inputs Required</span>
+                        <p>Urea 50 kg/acre</p>
+                    </div>
+
+                    <div class="timeline-box">
+                        <span>Estimated Cost</span>
+                        <p>₹2,800/acre</p>
+                    </div>
+
+                    <span class="priority">● Priority: High</span>
+                </div>
+            </div>
+
+            <!-- ITEM -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+
+                <div class="timeline-card">
+                    <div class="timeline-header">
+                        <h4>Disease & Pest Management</h4>
+                        <span class="status pending">Pending</span>
+                    </div>
+
+                    <p class="timeline-meta">Feb 10 - Feb 15 • Duration: 5 days</p>
+
+                    <p class="timeline-desc">
+                        Monitor for rust (yellow/brown) and aphid infestation.
+                        Apply Propiconazole (1 ml/L) if rust appears.
+                        Spray Imidacloprid for aphid control if needed.
+                    </p>
+
+                    <div class="timeline-box">
+                        <span>Inputs Required</span>
+                        <p>Propiconazole 1 ml/L, Imidacloprid (if needed)</p>
+                    </div>
+
+                    <div class="timeline-box">
+                        <span>Estimated Cost</span>
+                        <p>₹1,500/acre</p>
+                    </div>
+
+                    <span class="priority">● Priority: Medium</span>
+                </div>
+            </div>
+
+            <!-- ITEM -->
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+
+                <div class="timeline-card">
+                    <div class="timeline-header">
+                        <h4>Final Irrigation & Harvest</h4>
+                        <span class="status pending">Pending</span>
+                    </div>
+
+                    <p class="timeline-meta">Apr 15 - Apr 20 • Duration: 5 days</p>
+
+                    <p class="timeline-desc">
+                        Last irrigation 15-20 days before harvest.
+                        Harvest when grains are hard and moisture content is 14%.
+                        Use combine harvester for efficient harvesting.
+                    </p>
+
+                    <div class="timeline-box">
+                        <span>Equipment Required</span>
+                        <p>Combine Harvester, Thresher</p>
+                    </div>
+
+                    <div class="timeline-box">
+                        <span>Estimated Cost</span>
+                        <p>₹5,000/acre</p>
+                    </div>
+
+                    <span class="priority">● Priority: High</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>

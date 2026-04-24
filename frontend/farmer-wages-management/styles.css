@@ -1,0 +1,298 @@
+/* Global Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #f5f6fa;
+    min-height: 100vh;
+}
+
+/* Main Container */
+.dashboard {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+/* Header */
+.main-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    margin-bottom: 24px;
+}
+
+.back-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: #f5f6fa;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s;
+}
+
+.back-button:hover {
+    background: #e2e8f0;
+}
+
+.back-button svg {
+    color: #64748B;
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.page-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #0A0A0A;
+}
+
+/* Top Green Summary Card */
+.stats-container {
+    margin-bottom: 24px;
+}
+
+.stat-card.primary {
+    background: #2e7d32;
+    border-radius: 12px;
+    padding: 24px;
+    color: #FFFFFF;
+}
+
+.stat-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.9);
+    margin-bottom: 8px;
+}
+
+.stat-value {
+    font-size: 36px;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+.stat-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.stat-info {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.stat-number {
+    font-size: 18px;
+    font-weight: 600;
+    color: #FFFFFF;
+}
+
+/* Workers Wages Section */
+.wages-section {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    margin-bottom: 24px;
+}
+
+.section-header {
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.section-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #0A0A0A;
+}
+
+.workers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Worker Cards - GREEN OUTLINE */
+.worker-card {
+    padding: 18px 20px;
+    background: #FFFFFF;
+    border: 2px solid #2e7d32;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: all 0.2s;
+}
+
+.worker-card:hover {
+    box-shadow: 0 4px 12px rgba(46, 125, 50, 0.15);
+    transform: translateY(-1px);
+}
+
+.worker-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.worker-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.worker-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #0A0A0A;
+}
+
+.worker-period {
+    font-size: 13px;
+    color: #64748B;
+}
+
+/* Status Badge */
+.status-badge {
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 20px;
+}
+
+.status-badge.paid {
+    background: #e8f5e9;
+    color: #2e7d32;
+}
+
+/* Worker Stats Row */
+.worker-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.stat-item .stat-label {
+    font-size: 12px;
+    color: #64748B;
+    margin-bottom: 0;
+}
+
+.stat-item .stat-value {
+    font-size: 16px;
+    font-weight: 600;
+    color: #0A0A0A;
+}
+
+.stat-item.total .stat-value {
+    color: #2e7d32;
+    font-weight: 700;
+}
+
+/* Payment Summary Card */
+.payment-summary {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    margin-top: 20px;
+}
+
+.payment-summary .section-title {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.summary-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.summary-row .label {
+    font-size: 14px;
+    color: #64748B;
+}
+
+.summary-row .value {
+    font-size: 14px;
+    font-weight: 500;
+    color: #0A0A0A;
+}
+
+.summary-divider {
+    height: 1px;
+    background: #e2e8f0;
+    margin: 12px 0;
+}
+
+.summary-row.total {
+    margin-top: 8px;
+}
+
+.summary-row.total .label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #0A0A0A;
+}
+
+.summary-row.total .value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #2e7d32;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .dashboard {
+        padding: 16px;
+    }
+
+    .worker-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .worker-info {
+        flex-direction: column;
+        gap: 12px;
+    }
+}

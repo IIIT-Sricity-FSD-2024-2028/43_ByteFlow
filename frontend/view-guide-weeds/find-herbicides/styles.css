@@ -1,0 +1,293 @@
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+.main-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: var(--card-background, #fff);
+    border: 1px solid var(--border-color, #E2E8F0);
+    border-radius: 12px;
+    margin-bottom: 24px;
+}
+
+.back-button {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--background-color, #F8FAFC);
+    border: 1px solid var(--border-color, #E2E8F0);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.back-button:hover {
+    background: #EDE9FE;
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.header-icon {
+    width: 32px;
+    height: 32px;
+}
+
+.page-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary, #0F172A);
+    margin: 0;
+}
+
+.main-content {
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.search-section {
+    background: var(--card-background, #fff);
+    border: 1px solid var(--border-color, #E2E8F0);
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.search-input-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-icon {
+    position: absolute;
+    left: 12px;
+    pointer-events: none;
+}
+
+.search-input {
+    width: 100%;
+    padding: 12px 12px 12px 44px;
+    border: 1px solid var(--border-color, #E2E8F0);
+    border-radius: 8px;
+    font-size: 14px;
+    background: var(--background-color, #F8FAFC);
+    color: var(--text-primary, #0F172A);
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #7C3AED;
+}
+
+.target-weed {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+    border-radius: 8px;
+    border: 1px solid #F59E0B;
+}
+
+.target-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #92400E;
+}
+
+.target-weed-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #B45309;
+}
+
+.herbicide-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.herbicide-card {
+    background: var(--card-background, #fff);
+    border: 1px solid var(--border-color, #E2E8F0);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.herbicide-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.herbicide-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary, #0F172A);
+    margin: 0;
+}
+
+.herbicide-type {
+    padding: 4px 10px;
+    background: #DCFCE7;
+    color: #15803D;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.herbicide-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.detail-label {
+    font-size: 13px;
+    color: var(--text-secondary, #64748B);
+}
+
+.detail-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary, #0F172A);
+}
+
+.effectiveness {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.effectiveness.high {
+    color: #15803D;
+}
+
+.effectiveness.medium {
+    color: #F59E0B;
+}
+
+.effectiveness.low {
+    color: #DC2626;
+}
+
+.herbicide-actions {
+.herbicide-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.action-btn {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.view-details {
+    background: var(--background-color, #F8FAFC);
+    border: 1px solid var(--border-color, #E2E8F0);
+    color: var(--text-primary, #0F172A);
+}
+
+.view-details:hover {
+    background: #EDE9FE;
+    border-color: #7C3AED;
+}
+
+.buy-now {
+    background: #7C3AED;
+    border: none;
+    color: white;
+}
+
+.buy-now:hover {
+    background: #6D28D9;
+}
+
+.tips-section {
+    background: var(--card-background, #fff);
+    border: 1px solid var(--border-color, #E2E8F0);
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.tips-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary, #0F172A);
+    margin: 0 0 16px 0;
+}
+
+.tips-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.tip-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--background-color, #F8FAFC);
+    border-radius: 8px;
+}
+
+.tip-number {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #7C3AED;
+    color: white;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.tip-card p {
+    font-size: 13px;
+    color: var(--text-primary, #0F172A);
+    margin: 0;
+}
+
+@media (max-width: 768px) {
+    .herbicide-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tips-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .herbicide-actions {
+        flex-direction: column;
+    }
+}

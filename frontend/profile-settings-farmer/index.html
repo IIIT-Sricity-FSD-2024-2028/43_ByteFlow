@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile Settings - FarmOps</title>
+    <link rel="stylesheet" href="../global/global.css">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="page-header">
+            <button class="back-button" id="backBtn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+            </button>
+            <div class="header-content">
+                <h1 class="page-title">Profile Settings</h1>
+            </div>
+            <button class="settings-button" id="settingsBtn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
+        </header>
+
+        <main class="main-content">
+            <div class="settings-cards">
+                <div class="settings-card">
+                    <div class="profile-header">
+                        <div class="profile-avatar">RM</div>
+                        <div class="profile-info">
+                            <h2 class="profile-name">Raman Patel</h2>
+                            <p class="profile-email">ramanPatel@farm.com</p>
+                            <p class="profile-phone">+91 98765 43210</p>
+                            <p class="profile-location">Village Rampur, Gujarat</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <h3 class="card-title">Farm Details</h3>
+                    <div class="farm-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Farm Name</span>
+                            <span class="detail-value">Green Valley Farm</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Total Area</span>
+                            <span class="detail-value">25 acres</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Farm Type</span>
+                            <span class="detail-value">Mixed Crop & Vegetable</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Soil Type</span>
+                            <span class="detail-value">Black Soil</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Terrain Type</span>
+                            <span class="detail-value">Mountain</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Last Year Crop</span>
+                            <span class="detail-value">Rice</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Weather Type</span>
+                            <span class="detail-value">Humid</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Irrigation Source</span>
+                            <span class="detail-value">River</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <h3 class="card-title">Change Password</h3>
+                    <form class="password-form">
+                        <div class="form-group">
+                            <label>Current Password</label>
+                            <input type="password" placeholder="Enter current password">
+                        </div>
+                        <div class="form-group">
+                            <label>New Password</label>
+                            <input type="password" placeholder="Enter new password">
+                        </div>
+                        <div class="form-group">
+                            <label>Confirm New Password</label>
+                            <input type="password" placeholder="Confirm new password">
+                        </div>
+                    </form>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary">Cancel</button>
+                    <button type="button" class="btn btn-primary">Save Changes</button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
