@@ -1,0 +1,226 @@
+# Domain: Agriculture
+# Problem Statement: Farm Operations & Activity Management Platform
+# Last Updated: 31-01-2026
+
+
+Name : “Activity Reminders”
+definition: 
+        A notification mechanism designed to alert farmers about time-sensitive
+        farm operations such as irrigation, fertilization and harvesting.
+examples:
+        - A farmer receiving an alert for scheduled irrigation of a crop field.
+aliases:
+        - Task Alerts
+
+Name : “Warnings”
+definition: 
+        A system-generated alert framework that informs users about potential risks
+        including adverse weather conditions   
+examples:
+         - A warning notification issued for an upcoming heavy rainfall event.
+aliases:
+         - Risk Alerts
+         - Hazard Notifications
+
+Name : “Crop Planning and Scheduling”
+definition: 
+        A structured planning process that assists farmers in selecting suitable crops
+        and defining sowing, growth, and harvesting schedules based on seasonal and
+    resource considerations.
+Examples:
+ - A system creates a sowing and harvesting schedule for the Kharif season.
+    - Scheduling weekly irrigation and fertilizer application for a vegetable crop.
+
+aliases:
+    - Crop Activity Scheduling
+    
+Name : “Crop Timeline”
+definition: 
+        A season-wise, high-level chronological view of farm operations that
+        displays which crops are being cultivated in each agricultural season
+        and their overall progression, without detailing individual crop schedules.
+examples:
+       - Viewing a yearly timeline showing Kharif, Rabi, and Zaid seasons with associated crops.
+aliases:
+       - Seasonal Farm Timeline
+    
+Name : “Pre-Sowing Activities”
+definition: 
+        Activities carried out before seeds are sown , to prepare the land
+        and create suitable conditions for seed germination and healthy
+        crop growth.
+examples:
+        - Land preparation and soil testing before cultivation.
+        - Application of organic manure prior to sowing.
+aliases:
+        - Land Preparation Activities
+        - Pre-Planting Operations
+
+Name : “Sowing”
+definition: 
+        Activities related to planting seeds in the field, involving
+        placing seeds at the correct depth, spacing, and appropriate time
+        to ensure proper germination.
+examples:
+        - Drilling seeds at recommended depth and spacing.
+        - Broadcasting seeds in a prepared field.
+aliases:
+        - Seed Planting
+       
+Name : “Post-Sowing Activities”
+definition: 
+        Activities carried out after sowing until harvest, aimed at
+        supporting crop growth, protecting crops, and maximizing yield.
+examples:
+        - Irrigation and fertilizer application during crop growth.
+        - Pest and weed management practices.
+aliases:
+        - Crop Management Activities
+        - Crop Maintenance Operations
+
+Name : “Economic Threshold Level (ETL)”
+definition: 
+        The pest population level at which control measures must be applied
+        to prevent economic damage to the crop.
+examples:
+        - Applying pesticide when pest count crosses the ETL value.
+aliases:
+        - Pest Action Threshold
+        - Economic Injury Threshold
+
+Name : “Inventory Management”
+definition: 
+       The systematic monitoring and tracking of agricultural inputs such as seeds,
+    fertilizers, equipment, and water to optimize usage and minimize wastage.
+  examples:
+    - Tracking fertilizer stock levels for an ongoing cultivation cycle.
+  aliases:
+    - Resource Tracking
+
+Name : “Financial Management”
+definition: 
+       The recording and analysis of farm-related expenses, income, profits, and losses
+    to support informed financial decision-making.
+examples:
+       - Reviewing monthly expenditure on labor and fertilizers.
+aliases:
+       - Expense Tracking
+
+Name : “Crop Disease & Treatment Advisory”
+  definition: 
+    A chatbot-enabled advisory module that allows farmers to interactively
+    report crop symptoms and receive information on probable crop diseases,
+    along with recommended preventive and corrective treatment measures.
+  examples:
+    - A farmer using the chatbot to describe leaf discoloration and receiving suggested pesticide treatment.
+  aliases:
+    - Disease Diagnosis Chatbot
+    - Crop Health Advisory
+
+Name : “Farm Reports & Analytics”
+definition: 
+        The generation of analytical insights and summary reports related to crop yield,
+    productivity trends, resource consumption.
+examples:
+       - Viewing a seasonal yield comparison report.
+aliases:
+       - Farm Analytics
+       - Performance Reports
+
+Name : “Worker Task & Labor Management”
+definition: 
+       A coordinated system for assigning farm tasks, tracking worker attendance,
+    and managing labor activities efficiently.
+examples:
+       - Assigning harvesting tasks to field workers.
+aliases:
+       - Workforce Management
+
+Name : “Pesticide & Fertilizer Usage Guidance”
+definition: 
+        An advisory system that provides recommendations on appropriate dosage,
+    application timing, and safe usage of pesticides and fertilizers.
+examples:
+       - Guidance on fertilizer application during the vegetative stage of crops.
+aliases:
+      - Agrochemical Guidance
+
+Name : “Weed Identification & Control”
+definition: 
+        A decision-support feature that assists farmers in identifying weeds
+        and recommending appropriate mechanical or chemical control methods.
+examples:
+       - Identifying invasive weeds in a paddy field.
+aliases:
+       - Weed Management
+       - Weed Control Advisory
+
+Name : “Supervisor–Farmer Communication System”
+definition: 
+        A secure digital communication channel enabling direct interaction
+        between supervisors and farmers for advisory and coordination purposes.
+examples:
+      - A supervisor providing cultivation advice through chat.
+aliases:
+      - Advisory Chat
+      - Farmer Support Communication
+     
+Name : “Supervisor Task Planning & Follow-up”
+definition: 
+       A task management system for supervisors to schedule inspections,
+    track follow-ups, and plan field visits.
+examples:
+      - Scheduling a crop inspection visit for the upcoming week.
+aliases:
+      - Supervisor To-Do List
+      - Inspection Planner
+
+Name : “Worker Attendance & Leave Management”
+definition: 
+        A digital mechanism for recording worker attendance, managing leave
+    requests, and maintaining workforce availability records.
+examples:
+      - A worker applying for leave due to medical reasons.
+aliases:
+      - Attendance Tracking
+      - Leave Records
+
+Name : “Worker Wages & Payment Dashboard”
+definition: 
+        A financial overview system displaying worker work hours,
+    wage calculations, and payment history.
+examples:
+       - Viewing weekly wage payment details.
+aliases:
+      - Wage Management
+      - Payment Records
+
+Name : “Worker Issue Reporting System”
+definition: 
+        A reporting mechanism that allows workers to raise concerns
+    related to equipment damage, crop issues, or safety risks.
+examples:
+        - Reporting damaged irrigation equipment.
+aliases:
+        - Issue Logging
+        - Field Incident Reporting
+
+Name : “Worker To-Do List”
+definition: 
+       A personalized task list that displays assigned daily
+    farm activities and work schedules for workers.
+examples:
+       - A worker viewing assigned spraying tasks for the day.
+aliases:
+      - Task Assignment List
+      - Daily Work Schedule
+
+
+
+
+
+
+
+
+
+
