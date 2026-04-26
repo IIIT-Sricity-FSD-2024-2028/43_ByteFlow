@@ -21,13 +21,13 @@
                     </svg>
                 </button>
                 <div class="header-title-row">
-                    <h1 class="page-title">Plow Field A</h1>
+                    <h1 class="page-title" id="taskTitle">Loading...</h1>
                     <div class="header-badges">
-                        <span class="badge badge-in-progress">In Progress</span>
-                        <span class="badge badge-high">High</span>
+                        <span class="badge badge-in-progress" id="taskStatusBadge">Loading...</span>
+                        <span class="badge badge-high" id="taskPriorityBadge">Loading...</span>
                     </div>
                 </div>
-                <p class="page-subtitle">Prepare field for wheat sowing</p>
+                <p class="page-subtitle" id="taskDescription">Loading...</p>
             </div>
 
         </header>
@@ -40,15 +40,15 @@
                 <div class="overview-cards">
                     <div class="overview-card">
                         <span class="overview-label">Area</span>
-                        <span class="overview-value">2 acre</span>
+                        <span class="overview-value" id="taskArea">-</span>
                     </div>
                     <div class="overview-card">
                         <span class="overview-label">Workers</span>
-                        <span class="overview-value">3/5</span>
+                        <span class="overview-value" id="taskWorkers">-</span>
                     </div>
                     <div class="overview-card">
                         <span class="overview-label">Deadline</span>
-                        <span class="overview-value">6:00 PM</span>
+                        <span class="overview-value" id="taskDeadline">-</span>
                     </div>
                 </div>
 
@@ -58,28 +58,26 @@
                     <div class="detail-grid">
                         <div class="detail-item">
                             <span class="detail-label">Field Location</span>
-                            <span class="detail-value">Field A, Section 2</span>
+                            <span class="detail-value" id="taskLocation">-</span>
                         </div>
                     </div>
                     <div class="detail-item full-width">
                         <span class="detail-label">Task Description</span>
-                        <p class="detail-description">Prepare the field using disc plough for wheat sowing. Ensure proper levelling and remove any debris. The field should be ready for seeding by tomorrow morning.</p>
+                        <p class="detail-description" id="taskDetailDesc">-</p>
                     </div>
                     <div class="detail-item">
                         <span class="detail-label">Equipment Required</span>
-                        <div class="equipment-tags">
-                            <span class="equipment-tag">Tractor</span>
-                            <span class="equipment-tag">Disc Plow</span>
-                            <span class="equipment-tag">Leveler</span>
+                        <div class="equipment-tags" id="taskEquipment">
+                            <!-- Dynamic equipment tags -->
                         </div>
                     </div>
                     <div class="progress-section">
                         <div class="progress-header">
                             <span class="progress-label">Task Progress</span>
-                            <span class="progress-value">60%</span>
+                            <span class="progress-value" id="taskProgress">0%</span>
                         </div>
                         <div class="progress-bar">
-                            <div class="progress-fill" style="width: 60%"></div>
+                            <div class="progress-fill" id="taskProgressBar" style="width: 0%"></div>
                         </div>
                     </div>
                 </div>
@@ -191,6 +189,7 @@
         </div>
     </div>
 
+    <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

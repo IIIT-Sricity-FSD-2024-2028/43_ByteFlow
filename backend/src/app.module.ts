@@ -1,0 +1,50 @@
+import { Module } from "@nestjs/common";
+import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
+import { ConfigModule } from "@nestjs/config";
+import { UsersModule } from "./users/users.module";
+import { TasksModule } from "./tasks/tasks.module";
+import { CropsModule } from "./crops/crops.module";
+import { ResourcesModule } from "./resources/resources.module";
+import { IssuesModule } from "./issues/issues.module";
+import { AttendanceModule } from "./attendance/attendance.module";
+import { WagesModule } from "./wages/wages.module";
+import { LeavesModule } from "./leaves/leaves.module";
+import { InspectionsModule } from "./inspections/inspections.module";
+import { FinanceModule } from "./finance/finance.module";
+import { CommonModule } from "./common/common.module";
+import { AuthModule } from "./auth/auth.module";
+import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
+import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
+import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
+    UsersModule,
+    TasksModule,
+    CropsModule,
+    ResourcesModule,
+    IssuesModule,
+    AttendanceModule,
+    WagesModule,
+    LeavesModule,
+    InspectionsModule,
+    FinanceModule,
+    CommonModule,
+    AuthModule,
+  ],
+  providers: [
+    BroadcastGateway,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ResponseInterceptor,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: ValidationExceptionFilter,
+    },
+  ],
+})
+export class AppModule {}

@@ -1,3 +1,5 @@
+let isSubmitting = false;
+
 document.addEventListener('DOMContentLoaded', function() {
   const backBtn = document.getElementById('backBtn');
   const cancelBtn = document.getElementById('cancelBtn');
@@ -13,7 +15,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   issueDesc.addEventListener('input', function() {
     const len = this.value.length;
-    charCount.textContent = len;
+    if (charCount) charCount.textContent = len;
     if (len >= 20) {
       this.closest('.form-group').classList.remove('has-error');
     }
@@ -25,32 +27,81 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
 
-  submitBtn.addEventListener('click', function() {
+  submitBtn.addEventListener('click', async function() {
+    if (isSubmitting) return;
+    
     let valid = true;
 
     const type = document.getElementById('issueType');
-    if (!type.value) { type.closest('.form-group').classList.add('has-error'); valid = false; }
+    if (!type.value) { 
+      type.closest('.form-group').classList.add('has-error'); 
+      valid = false; 
+    }
 
     const title = document.getElementById('issueTitle');
-    if (!title.value.trim()) { title.closest('.form-group').classList.add('has-error'); valid = false; }
+    if (!title.value.trim()) { 
+      title.closest('.form-group').classList.add('has-error'); 
+      valid = false; 
+    }
 
     const location = document.getElementById('issueLocation');
-    if (!location.value.trim()) { location.closest('.form-group').classList.add('has-error'); valid = false; }
+    if (!location.value.trim()) { 
+      location.closest('.form-group').classList.add('has-error'); 
+      valid = false; 
+    }
 
     const priority = document.getElementById('issuePriority');
-    if (!priority.value) { priority.closest('.form-group').classList.add('has-error'); valid = false; }
+    if (!priority.value) { 
+      priority.closest('.form-group').classList.add('has-error'); 
+      valid = false; 
+    }
 
     const desc = issueDesc.value.trim();
-    if (desc.length < 20) { issueDesc.closest('.form-group').classList.add('has-error'); valid = false; }
+    if (desc.length < 20) { 
+      issueDesc.closest('.form-group').classList.add('has-error'); 
+      valid = false; 
+    }
 
     if (!valid) return;
 
-    console.log('Issue reported:', {
-      type: type.value, title: title.value, location: location.value,
-      priority: priority.value, description: desc
-    });
+    isSubmitting = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting...';
 
-    toast.classList.add('show');
-    setTimeout(function() { toast.classList.remove('show'); setTimeout(goBack, 300); }, 2000);
+    try {
+      const issueData = {
+        title: title.value.trim(),
+        description: desc,
+        category: type.value,
+        priority: priority.value,
+        location: location.value.trim(),
+        status: 'open'
+      };
+
+      await api.createIssue(issueData);
+      console.log('Issue reported via API:', issueData);
+
+      showToast('Issue reported successfully!');
+      setTimeout(goBack, 2000);
+    } catch (error) {
+      console.error('Failed to report issue:', error);
+      showToast('Failed to report issue. Please try again.', 'error');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Submit Report';
+    } finally {
+      isSubmitting = false;
+    }
   });
+
+  function showToast(message, type = 'success') {
+    if (!toast) return;
+    
+    const toastMessage = toast.querySelector('.toast-message');
+    if (toastMessage) toastMessage.textContent = message;
+    
+    toast.classList.add('show');
+    setTimeout(function() { 
+      toast.classList.remove('show'); 
+    }, 3000);
+  }
 });

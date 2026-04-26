@@ -1,37 +1,62 @@
-document.addEventListener('DOMContentLoaded', function() {
-  const roleData = {
+document.addEventListener('DOMContentLoaded', async function() {
+  let roleData = {
     superuser: {
       name: 'Superuser',
       desc: 'Full system access with ability to manage users, roles, and system configurations.',
-      users: [
-        { name: 'Admin One', email: 'admin1@farmops.com', status: 'Active', lastLogin: '2 hours ago' },
-        { name: 'Admin Two', email: 'admin2@farmops.com', status: 'Active', lastLogin: '1 day ago' },
-        { name: 'Admin Three', email: 'admin3@farmops.com', status: 'Active', lastLogin: '3 days ago' }
-      ]
+      users: []
     },
     supervisor: {
       name: 'Supervisor',
       desc: 'Manage field operations, assign tasks, review reports, and oversee farmer activities.',
-      users: [
-        { name: 'John Smith', email: 'john.smith@farmops.com', status: 'Active', lastLogin: '1 hour ago' },
-        { name: 'Sarah Johnson', email: 'sarah.j@farmops.com', status: 'Active', lastLogin: '5 hours ago' },
-        { name: 'Mike Davis', email: 'mike.d@farmops.com', status: 'Active', lastLogin: '2 days ago' },
-        { name: 'Emily Chen', email: 'emily.c@farmops.com', status: 'Pending', lastLogin: 'Never' },
-        { name: 'Robert Wilson', email: 'robert.w@farmops.com', status: 'Active', lastLogin: '1 day ago' }
-      ]
+      users: []
     },
     farmer: {
       name: 'Farmer Worker',
       desc: 'Access assigned tasks, submit reports, view personal dashboard, and track progress.',
-      users: [
-        { name: 'Rajesh Kumar', email: 'rajesh.k@farmops.com', status: 'Active', lastLogin: '30 min ago' },
-        { name: 'Priya Sharma', email: 'priya.s@farmops.com', status: 'Active', lastLogin: '2 hours ago' },
-        { name: 'Amit Patel', email: 'amit.p@farmops.com', status: 'Active', lastLogin: '1 day ago' },
-        { name: 'Sunita Devi', email: 'sunita.d@farmops.com', status: 'Pending', lastLogin: 'Never' },
-        { name: 'Vikram Singh', email: 'vikram.s@farmops.com', status: 'Blocked', lastLogin: '30 days ago' }
-      ]
+      users: []
     }
   };
+
+  try {
+    const allUsers = await api.getUsers();
+    if (allUsers && allUsers.length > 0) {
+      roleData.superuser.users = allUsers.filter(u => u.role === 'SUPERUSER').map(u => ({
+        name: u.name || 'Unknown',
+        email: u.email || '',
+        status: u.isActive !== false ? 'Active' : 'Inactive',
+        lastLogin: u.lastLogin || 'Never'
+      }));
+      roleData.supervisor.users = allUsers.filter(u => u.role === 'SUPERVISOR').map(u => ({
+        name: u.name || 'Unknown',
+        email: u.email || '',
+        status: u.isActive !== false ? 'Active' : 'Inactive',
+        lastLogin: u.lastLogin || 'Never'
+      }));
+      roleData.farmer.users = allUsers.filter(u => u.role === 'FARMER' || u.role === 'Worker').map(u => ({
+        name: u.name || 'Unknown',
+        email: u.email || '',
+        status: u.isActive !== false ? 'Active' : 'Inactive',
+        lastLogin: u.lastLogin || 'Never'
+      }));
+
+      document.querySelectorAll('.role-card-badge').forEach(function(badge) {
+        const card = badge.closest('.role-card');
+        const roleTitle = card.querySelector('.role-card-title').textContent.toLowerCase();
+        let count = 0;
+        if (roleTitle === 'superuser') count = roleData.superuser.users.length;
+        else if (roleTitle === 'supervisor') count = roleData.supervisor.users.length;
+        else if (roleTitle === 'farmer worker') count = roleData.farmer.users.length;
+        badge.textContent = count + ' users';
+      });
+    const moduleCount = document.querySelectorAll('#permissionMatrixBody tr').length;
+      const footerInfo = document.querySelector('.table-footer-info');
+      if (footerInfo) {
+        footerInfo.textContent = moduleCount + ' modules configured';
+      }
+    }
+  } catch (error) {
+    console.error('Failed to load users from API:', error);
+  }
 
   const permissionState = {};
   let hasChanges = false;

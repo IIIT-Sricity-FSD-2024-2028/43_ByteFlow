@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if (confirmBtn) {
-        confirmBtn.addEventListener('click', function() {
+        confirmBtn.addEventListener('click', async function() {
             const firstName = firstNameInput?.value.trim() || '';
             const lastName = lastNameInput?.value.trim() || '';
             const phone = phoneInput?.value.trim() || '';
@@ -62,31 +62,37 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            const STORAGE_KEY = 'workers_data';
-            const workers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-            
-            const maxId = workers.reduce((max, w) => w.id > max ? w.id : max, 0);
-            
+            // Map frontend role to backend role
+            const roleMap = {
+                'Field Worker': 'WORKER',
+                'Irrigation Specialist': 'WORKER',
+                'Harvest Lead': 'WORKER',
+                'Pest Control': 'WORKER',
+                'Machinery Operator': 'WORKER',
+                'Supervisor': 'SUPERVISOR',
+                'Farmer': 'FARMER'
+            };
+            const backendRole = roleMap[role] || 'WORKER';
+
             const newWorker = {
-                id: maxId + 1,
-                name: firstName + ' ' + lastName,
-                role: role,
-                field: document.getElementById('assignedLocation')?.value || 'Not assigned',
+                firstName: firstName,
+                lastName: lastName,
                 phone: phone,
-                email: email,
-                status: 'active',
-                attendance: 0,
-                tasks: 0,
-                joinedDate: document.getElementById('joiningDate')?.value || 'Mar 2026'
+                email: email || undefined,
+                role: backendRole,
+                field: document.getElementById('assignedLocation')?.value || 'Field A'
             };
             
-            workers.push(newWorker);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(workers));
-            
-            showToast('Worker added successfully!', 'success');
-            setTimeout(() => {
-                window.location.href = '../worker-management-farmer/index.html';
-            }, 1500);
+            try {
+                await api.createUser(newWorker);
+                showToast('Worker added successfully!', 'success');
+                setTimeout(() => {
+                    window.location.href = '../worker-management-farmer/index.html';
+                }, 1500);
+            } catch (error) {
+                console.error('Failed to create worker:', error);
+                showToast('Failed to add worker. Please try again.', 'error');
+            }
         });
     }
 
@@ -152,3 +158,14 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 });
+
+function showToast(message, type = 'success') {
+    const toast = document.getElementById('toast');
+    if (toast) {
+        toast.querySelector('.toast-message').innerHTML = message;
+        toast.className = `toast toast-${type} show`;
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+}

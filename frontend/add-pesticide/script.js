@@ -8,13 +8,12 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
         e.preventDefault();
 
         const formData = {
-            id: Date.now(),
             name: document.getElementById('pesticideName').value.trim(),
-            type: document.getElementById('pesticideType').value,
+            type: 'pesticide',
             brand: document.getElementById('brandName').value.trim(),
             targetPests: document.getElementById('targetPests').value.trim(),
             suitableCrops: document.getElementById('suitableCrops').value.trim(),
@@ -22,8 +21,10 @@ document.addEventListener('DOMContentLoaded', function() {
             dosage: document.getElementById('dosage').value.trim(),
             preHarvestInterval: document.getElementById('preHarvestInterval').value,
             residualEffect: document.getElementById('residualEffect').value.trim(),
-            description: document.getElementById('description').value.trim(),
-            createdAt: new Date().toISOString()
+            notes: document.getElementById('description').value.trim(),
+            quantity: 0,
+            unit: 'units',
+            threshold: 10
         };
 
         if (!formData.name || !formData.type) {
@@ -31,11 +32,13 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        const pesticides = JSON.parse(localStorage.getItem('customPesticides') || '[]');
-        pesticides.push(formData);
-        localStorage.setItem('customPesticides', JSON.stringify(pesticides));
-
-        alert('Pesticide added successfully!');
-        window.location.href = '../pesticides/index.html';
+        try {
+            await api.createResource(formData);
+            alert('Pesticide added successfully!');
+            window.location.href = '../pesticides/index.html';
+        } catch (error) {
+            console.error('Failed to save pesticide:', error);
+            alert('Failed to save pesticide. Please try again.');
+        }
     });
 });

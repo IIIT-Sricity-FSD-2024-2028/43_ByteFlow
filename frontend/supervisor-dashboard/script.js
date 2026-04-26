@@ -1,164 +1,185 @@
-document.addEventListener('DOMContentLoaded', function() {
+/**
+ * Supervisor Dashboard - Dynamic Farm Overview
+ * Loads real data from backend API
+ */
+
+let overviewData = null;
+let supervisorId = null;
+let isLoading = false;
+
+document.addEventListener('DOMContentLoaded', async function() {
     const viewAllBtn = document.querySelector('.view-all-btn');
     const inspectBtns = document.querySelectorAll('.inspect-btn');
     const addBtn = document.querySelector('.add-btn');
-    const iconBtns = document.querySelectorAll('.icon-btn');
 
-    if (viewAllBtn) {
-        viewAllBtn.addEventListener('click', function() {
-            const farmsList = document.querySelector('.farms-list');
-            const isExpanded = farmsList.classList.toggle('expanded');
-            viewAllBtn.classList.toggle('expanded', isExpanded);
-            viewAllBtn.textContent = isExpanded ? 'Show Less' : 'View All';
-        });
+    supervisorId = parseInt(localStorage.getItem('userId'));
+    
+    await loadOverview();
+    attachEventHandlers();
+
+    async function loadOverview() {
+        if (isLoading) return;
+        isLoading = true;
+        
+        try {
+            overviewData = await api.getFarmersOverview(supervisorId);
+            renderOverview();
+        } catch (error) {
+            console.error('Failed to load overview:', error);
+            renderHardcodedFallback();
+        } finally {
+            isLoading = false;
+        }
     }
 
-    const farmSlugs = {
-        'Green Valley Farm': 'green-valley',
-        'Sunrise Organics': 'sunrise-organics',
-        'Harvest Fields': 'harvest-fields',
-        'Golden Crops Ltd': 'golden-crops',
-        'Maple Ridge Estate': 'maple-ridge',
-        'Riverbend Farms': 'riverbend',
-        'Oakwood Plantations': 'oakwood',
-        'Blue Sky Agri': 'blue-sky',
-        'Emerald Fields Co-op': 'emerald-fields'
-    };
+    function renderOverview() {
+        if (!overviewData) return;
 
-    inspectBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            const farmItem = this.closest('.farm-item');
-            if (farmItem) {
-                const farmName = farmItem.querySelector('.farm-name').textContent;
-                const slug = farmSlugs[farmName] || 'green-valley';
-                window.location.href = `../inspect-supervisor/index.html?farm=${slug}`;
-            }
-        });
-    });
+        const farmsList = document.getElementById('farms-list');
+        const totalFarms = document.getElementById('stat-total-farms');
+        const activeFarms = document.getElementById('stat-active-farms');
+        const pendingInspections = document.getElementById('stat-pending-inspections');
 
-    if (addBtn) {
-        addBtn.addEventListener('click', function() {
-            const modal = document.getElementById('addTaskModal');
-            if (modal) {
-                modal.classList.add('active');
-            }
-        });
-    }
+        if (totalFarms) totalFarms.textContent = overviewData.totalFarmers || 0;
+        if (activeFarms) activeFarms.textContent = overviewData.activeCrops || 0;
+        if (pendingInspections) pendingInspections.textContent = overviewData.pendingInspections || 0;
 
-    const closeModal = document.getElementById('closeModal');
-    const addTaskModal = document.getElementById('addTaskModal');
-    const addTaskForm = document.getElementById('addTaskForm');
-    const todoList = document.querySelector('.todo-list');
-
-    if (closeModal && addTaskModal) {
-        closeModal.addEventListener('click', function() {
-            addTaskModal.classList.remove('active');
-        });
-
-        addTaskModal.addEventListener('click', function(e) {
-            if (e.target === addTaskModal) {
-                addTaskModal.classList.remove('active');
-            }
-        });
-    }
-
-    if (addTaskForm && todoList) {
-        addTaskForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-
-            const title = document.getElementById('taskTitle').value;
-            const type = document.getElementById('taskType').value;
-            const date = document.getElementById('taskDate').value;
-            const time = document.getElementById('taskTime').value;
-
-            if (!title || !type || !date) return;
-
-            const dateObj = new Date(date);
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const tomorrow = new Date(today);
-            tomorrow.setDate(tomorrow.getDate() + 1);
-
-            let timeText;
-            if (dateObj.getTime() === today.getTime()) {
-                timeText = 'Today';
-            } else if (dateObj.getTime() === tomorrow.getTime()) {
-                timeText = 'Tomorrow';
-            } else {
-                timeText = dateObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-            }
-
-            if (time) {
-                const timeParts = time.split(':');
-                const hour = parseInt(timeParts[0]);
-                const minute = timeParts[1];
-                const ampm = hour >= 12 ? 'PM' : 'AM';
-                const displayHour = hour % 12 || 12;
-                timeText += `, ${displayHour}:${minute} ${ampm}`;
-            }
-
-            const todoItem = document.createElement('div');
-            todoItem.className = `todo-item ${type === 'follow-up' ? 'followup' : type}`;
-
-            todoItem.innerHTML = `
-                <div class="todo-content">
-                    <h4>${title}</h4>
-                    <span class="todo-time">${timeText}</span>
-                </div>
-                <span class="todo-tag">${type}</span>
-                <button class="complete-btn" title="Mark as Complete">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                </button>
-            `;
-
-            todoList.appendChild(todoItem);
-
-            addTaskForm.reset();
-            addTaskModal.classList.remove('active');
-        });
-    }
-
-    iconBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            const title = btn.getAttribute('title');
-            if (title === 'Profile') {
-                if (confirm('Logout?')) {
-                    localStorage.clear();
-                    window.location.href = '../global/index.html';
-                }
-            } else if (title === 'Notifications') {
-                window.location.href = '../warnings-alerts/index.html';
-            } else if (title === 'Settings') {
-                window.location.href = '../settings-supervisor/index.html';
-            }
-        });
-    });
-
-    if (todoList) {
-        todoList.addEventListener('click', function(e) {
-            const completeBtn = e.target.closest('.complete-btn');
-            if (completeBtn) {
-                const todoItem = completeBtn.closest('.todo-item');
-                if (todoItem) {
-                    todoItem.classList.toggle('completed');
-                }
+        if (farmsList && overviewData.farmers) {
+            if (overviewData.farmers.length === 0) {
+                farmsList.innerHTML = '<div class="no-data">No farms assigned yet</div>';
                 return;
             }
+            farmsList.innerHTML = overviewData.farmers.map(farm => `
+                <div class="farm-item" data-farm-id="${farm.id}">
+                    <div class="farm-icon">
+                        <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
+                            <rect width="48" height="48" rx="10" fill="#EDE9FE"/>
+                            <path d="M24 12L12 20l12 8 12-8-12-8zM12 28l12 8 12-8M12 24l12 8 12-8" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div class="farm-details">
+                        <div class="farm-info-row">
+                            <span class="farm-name">${farm.name || 'Unknown Farm'}</span>
+                            <span class="status-badge active">Active</span>
+                        </div>
+                        <span class="farm-owner">Farmer: ${farm.ownerName || 'Unknown'}</span>
+                        <div class="farm-meta">
+                            <span class="meta-item">${farm.fieldSize || 0} Acres</span>
+                            <span class="meta-item">Last Insp: ${farm.lastInspection || 'N/A'}</span>
+                        </div>
+                    </div>
+                    <button class="inspect-btn" data-farm-id="${farm.id}">Inspect</button>
+                </div>
+            `).join('');
 
-            const todoItem = e.target.closest('.todo-item');
-            if (todoItem && !todoItem.classList.contains('completed')) {
-                const taskName = todoItem.querySelector('h4').textContent;
-                console.log('Todo clicked:', taskName);
+            document.querySelectorAll('.inspect-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const farmId = this.dataset.farmId;
+                    window.location.href = `../inspect-supervisor/index.html?farm=${farmId}`;
+                });
+            });
+        }
+    }
+
+    function renderHardcodedFallback() {
+        console.warn('Using empty state - API failed');
+        const farmsList = document.getElementById('farms-list');
+        if (farmsList) {
+            farmsList.innerHTML = '<div class="no-data">Unable to load farms. Please try again later.</div>';
+        }
+    }
+
+    function attachEventHandlers() {
+        if (viewAllBtn) {
+            viewAllBtn.addEventListener('click', function() {
+                const farmsList = document.querySelector('.farms-list');
+                const isExpanded = farmsList.classList.toggle('expanded');
+                viewAllBtn.classList.toggle('expanded', isExpanded);
+                viewAllBtn.textContent = isExpanded ? 'Show Less' : 'View All';
+            });
+        }
+
+        inspectBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const farmItem = this.closest('.farm-item');
+                if (farmItem) {
+                    const farmId = farmItem.dataset.farmId;
+                    window.location.href = `../inspect-supervisor/index.html?farm=${farmId}`;
+                }
+            });
+        });
+
+        if (addBtn) {
+            addBtn.addEventListener('click', function() {
+                const modal = document.getElementById('addTaskModal');
+                if (modal) {
+                    modal.classList.add('active');
+                }
+            });
+        }
+
+        const closeModal = document.getElementById('closeModal');
+        const addTaskModal = document.getElementById('addTaskModal');
+        const addTaskForm = document.getElementById('addTaskForm');
+
+        if (closeModal) {
+            closeModal.addEventListener('click', function() {
+                addTaskModal?.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        }
+
+        if (addTaskForm) {
+            addTaskForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const taskData = {
+                    title: document.getElementById('taskTitle')?.value,
+                    priority: document.getElementById('taskPriority')?.value,
+                    status: 'pending'
+                };
+                
+                try {
+                    await api.createTask(taskData);
+                    showToast('Task created successfully!');
+                    addTaskModal?.classList.remove('active');
+                    await loadOverview();
+                } catch (error) {
+                    console.error('Failed to create task:', error);
+                    showToast('Failed to create task', 'error');
+                }
+            });
+        }
+
+        if (addTaskModal) {
+            addTaskModal.addEventListener('click', function(e) {
+                if (e.target === addTaskModal) {
+                    addTaskModal.classList.remove('active');
+                    document.body.style.overflow = '';
+                }
+            });
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && addTaskModal?.classList.contains('active')) {
+                addTaskModal.classList.remove('active');
+                document.body.style.overflow = '';
             }
         });
     }
 
-    const analyticsLinks = document.querySelectorAll('[data-link="analytics"], .analytics-btn');
-    analyticsLinks.forEach(link => {
-        link.addEventListener('click', function() {
-            window.location.href = '../supervisor-analytics/index.html';
-        });
-    });
+    function showToast(message, type = 'success') {
+        const toast = document.querySelector('.toast');
+        if (toast) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    }
+
+    api.registerSocket('Supervisor', supervisorId);
+    api.on('users:change', () => loadOverview());
+    api.on('tasks:change', () => loadOverview());
+    api.on('issues:change', () => loadOverview());
+
+    setInterval(loadOverview, 30000);
 });

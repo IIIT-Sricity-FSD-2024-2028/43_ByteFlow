@@ -1,113 +1,24 @@
 /**
  * Task Management CRUD System
- * Uses localStorage to simulate a database
+ * Uses backend API for data persistence
  */
 
 // ============================================================================
-// DATA HANDLING - LocalStorage Functions
+// DATA HANDLING - API Functions
 // ============================================================================
 
 /**
- * Get all tasks from localStorage
+ * Get all tasks from API
  * @returns {Array} Array of task objects
  */
-function getTasks() {
-    const tasksJson = localStorage.getItem('tasks');
-    return tasksJson ? JSON.parse(tasksJson) : [];
-}
-
-/**
- * Save tasks array to localStorage
- * @param {Array} tasks - Array of task objects
- */
-function saveTasks(tasks) {
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-}
-
-/**
- * Initialize with sample data if localStorage is empty
- */
-function initializeSampleData() {
-    const sampleTasks = [
-        {
-            id: 1711977600000,
-            title: "Plow Field A - Wheat Preparation",
-            shortDesc: "Prepare field for wheat sowing using disc plough",
-            status: "in-progress",
-            priority: "high",
-            fieldLocation: "Field A, Section 2",
-            detailedDesc: "Use disc plough to prepare soil for wheat sowing. Ensure proper depth and soil turn.",
-            equipment: "Tractor, Disc Plough",
-            distance: 5,
-            fieldSize: 10,
-            deadlineDate: "2026-04-02",
-            deadlineTime: "18:00",
-            duration: 8,
-            assignedWorkers: ["Ramu", "Suraj"],
-            currentWorkers: 2,
-            totalWorkers: 3,
-            createdAt: "2026-03-28T10:00:00Z"
-        },
-        {
-            id: 1712064000000,
-            title: "Irrigation System Check",
-            shortDesc: "Inspect drip irrigation system in Field B",
-            status: "pending",
-            priority: "medium",
-            fieldLocation: "Field B, Section 1",
-            detailedDesc: "Check all drip lines for leaks and blockages.",
-            equipment: "Leak detector, Repair kit",
-            distance: 3,
-            fieldSize: 8,
-            deadlineDate: "2026-04-05",
-            deadlineTime: "12:00",
-            duration: 4,
-            assignedWorkers: ["Mohan"],
-            currentWorkers: 1,
-            totalWorkers: 2,
-            createdAt: "2026-03-29T14:30:00Z"
-        },
-        {
-            id: 1712150400000,
-            title: "Fertilizer Application",
-            shortDesc: "Apply urea fertilizer to wheat crop",
-            status: "completed",
-            priority: "high",
-            fieldLocation: "Field C, Section 1",
-            detailedDesc: "Apply urea at 100 kg/acre rate.",
-            equipment: "Fertilizer spreader",
-            distance: 2,
-            fieldSize: 15,
-            deadlineDate: "2026-03-25",
-            deadlineTime: "10:00",
-            duration: 6,
-            assignedWorkers: ["Ramu", "Mohan"],
-            currentWorkers: 2,
-            totalWorkers: 2,
-            createdAt: "2026-03-20T09:00:00Z"
-        },
-        {
-            id: 1712236800000,
-            title: "Pest Control Spray",
-            shortDesc: "Spray pesticides on rice fields",
-            status: "in-progress",
-            priority: "medium",
-            fieldLocation: "Field D, Section 1",
-            detailedDesc: "Apply pesticide mix for pest control.",
-            equipment: "Sprayer, Pesticides",
-            distance: 4,
-            fieldSize: 12,
-            deadlineDate: "2026-04-08",
-            deadlineTime: "08:00",
-            duration: 5,
-            assignedWorkers: ["Suraj", "Mohan"],
-            currentWorkers: 2,
-            totalWorkers: 2,
-            createdAt: "2026-03-25T11:00:00Z"
-        }
-    ];
-    
-    saveTasks(sampleTasks);
+async function getTasks() {
+    try {
+        const tasks = await api.getTasks();
+        return tasks || [];
+    } catch (error) {
+        console.error('Failed to fetch tasks:', error);
+        return [];
+    }
 }
 
 // ============================================================================
@@ -117,7 +28,7 @@ function initializeSampleData() {
 /**
  * Create a new task from form inputs
  */
-function createTask() {
+async function createTask() {
     const taskTitle = document.getElementById('taskTitle').value.trim();
     const shortDesc = document.getElementById('shortDesc').value.trim();
     const status = document.getElementById('status').value;
@@ -132,9 +43,7 @@ function createTask() {
     const duration = document.getElementById('duration').value;
     const currentWorkers = document.getElementById('currentWorkers').value;
     const totalWorkers = document.getElementById('totalWorkers').value;
-    const assignedWorkers = currentTaskWorkers;
 
-    // Validation
     if (!taskTitle) {
         alert('Task title is required!');
         return false;
@@ -144,42 +53,34 @@ function createTask() {
         return false;
     }
 
-    // Get existing tasks
-    const tasks = getTasks();
-
-    // Create new task object with unique ID
     const newTask = {
-        id: Date.now(),
         title: taskTitle,
-        shortDesc: shortDesc,
+        description: shortDesc,
+        detailedDescription: detailedDesc,
         status: status,
         priority: priority,
-        fieldLocation: fieldLocation,
-        detailedDesc: detailedDesc,
-        equipment: equipment,
-        distance: distance,
+        location: fieldLocation,
         fieldSize: fieldSize,
-        deadlineDate: deadlineDate,
-        deadlineTime: deadlineTime,
+        distance: distance,
         duration: duration,
-        assignedWorkers: assignedWorkers,
-        currentWorkers: currentWorkers || 0,
-        totalWorkers: totalWorkers || 1,
-        createdAt: new Date().toISOString()
+        deadline: deadlineDate,
+        deadlineTime: deadlineTime,
+        equipment: equipment ? equipment.split(',').map(e => e.trim()) : [],
+        currentWorkers: parseInt(currentWorkers) || 0,
+        totalWorkers: parseInt(totalWorkers) || 1
     };
 
-    // Add to tasks array
-    tasks.push(newTask);
-
-    // Save to localStorage
-    saveTasks(tasks);
-
-    // Clear form and refresh UI
-    clearForm();
-    renderTasks();
-    
-    alert('Task created successfully!');
-    return true;
+    try {
+        await api.createTask(newTask);
+        clearForm();
+        await renderTasks();
+        alert('Task created successfully!');
+        return true;
+    } catch (error) {
+        console.error('Failed to create task:', error);
+        alert('Failed to create task. Please try again.');
+        return false;
+    }
 }
 
 // ============================================================================
@@ -187,16 +88,16 @@ function createTask() {
 // ============================================================================
 
 /**
- * Render all tasks from localStorage to the page
+ * Render all tasks from API to the page
  */
-function renderTasks() {
+async function renderTasks() {
     const tasksGrid = document.getElementById('tasksGrid');
     if (!tasksGrid) {
         console.error('Tasks grid container not found!');
         return;
     }
 
-    const tasks = getTasks();
+    const tasks = await getTasks();
     tasksGrid.innerHTML = '';
 
     if (tasks.length === 0) {
@@ -242,21 +143,19 @@ function createTaskCard(task) {
     div.className = 'task-card';
     div.setAttribute('data-id', task.id);
 
-    // Format deadline
     let deadlineText = 'No deadline';
-    if (task.deadlineDate) {
-        const date = new Date(task.deadlineDate);
+    if (task.deadline) {
+        const date = new Date(task.deadline);
         deadlineText = `Due: ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
         if (task.deadlineTime) {
             deadlineText += `, ${task.deadlineTime}`;
         }
     }
 
-    // Generate worker tags
     let workerTags = '';
     if (task.assignedWorkers && task.assignedWorkers.length > 0) {
-        workerTags = task.assignedWorkers.map(worker => 
-            `<span class="worker-tag">${escapeHtml(worker)}</span>`
+        workerTags = task.assignedWorkers.map(worker =>
+            `<span class="worker-tag">${escapeHtml(String(worker))}</span>`
         ).join('');
     } else {
         workerTags = '<span class="worker-tag">Unassigned</span>';
@@ -266,7 +165,7 @@ function createTaskCard(task) {
         <div class="task-header">
             <div class="task-info">
                 <h3>${escapeHtml(task.title)}</h3>
-                <p>${escapeHtml(task.shortDesc)}</p>
+                <p>${escapeHtml(task.description || '')}</p>
             </div>
             <div class="task-badges">
                 <span class="badge ${task.priority}">${capitalizeFirst(task.priority)}</span>
@@ -286,7 +185,7 @@ function createTaskCard(task) {
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
                     <circle cx="12" cy="10" r="3"/>
                 </svg>
-                ${task.fieldLocation || 'No location specified'}
+                ${task.location || 'No location specified'}
             </span>
         </div>
         <div class="worker-tags">
@@ -323,65 +222,54 @@ function updateSummaryCards(total, inProgress, completed) {
  * Edit an existing task - pre-fills the form
  * @param {number} id - Task ID
  */
-function editTask(id) {
-    const tasks = getTasks();
-    const task = tasks.find(t => t.id === id);
+async function editTask(id) {
+    try {
+        const task = await api.getTask(id);
+        if (!task) {
+            alert('Task not found!');
+            return;
+        }
 
-    if (!task) {
-        alert('Task not found!');
-        return;
+        const taskModal = document.getElementById('taskModal');
+        const modalTitle = document.querySelector('.header-title h2');
+        const submitBtn = document.getElementById('submitBtn');
+
+        taskModal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        if (modalTitle) modalTitle.textContent = 'Edit Task';
+        if (submitBtn) submitBtn.textContent = 'Update Task';
+
+        document.getElementById('taskTitle').value = task.title || '';
+        document.getElementById('shortDesc').value = task.description || '';
+        document.getElementById('status').value = task.status || 'pending';
+        document.getElementById('priority').value = task.priority || 'low';
+        document.getElementById('fieldLocation').value = task.location || '';
+        document.getElementById('detailedDesc').value = task.detailedDescription || '';
+        document.getElementById('equipment').value = (task.equipment || []).join(', ');
+        document.getElementById('distance').value = task.distance || '';
+        document.getElementById('fieldSize').value = task.fieldSize || '';
+        document.getElementById('deadlineDate').value = task.deadline || '';
+        document.getElementById('deadlineTime').value = task.deadlineTime || '';
+        document.getElementById('duration').value = task.duration || '';
+        document.getElementById('currentWorkers').value = task.currentWorkers || '';
+        document.getElementById('totalWorkers').value = task.totalWorkers || '';
+
+        currentTaskWorkers = task.assignedWorkers || [];
+        renderAssignedWorkers();
+
+        window.editingTaskId = id;
+    } catch (error) {
+        console.error('Failed to load task:', error);
+        alert('Failed to load task details.');
     }
-
-    // Open modal
-    const taskModal = document.getElementById('taskModal');
-    const modalTitle = document.querySelector('.header-title h2');
-    const submitBtn = document.getElementById('submitBtn');
-    
-    taskModal.classList.add('active');
-    document.body.style.overflow = 'hidden';
-
-    // Update modal title and button
-    if (modalTitle) modalTitle.textContent = 'Edit Task';
-    if (submitBtn) submitBtn.textContent = 'Update Task';
-
-    // Pre-fill form with task data
-    document.getElementById('taskTitle').value = task.title || '';
-    document.getElementById('shortDesc').value = task.shortDesc || '';
-    document.getElementById('status').value = task.status || 'pending';
-    document.getElementById('priority').value = task.priority || 'low';
-    document.getElementById('fieldLocation').value = task.fieldLocation || '';
-    document.getElementById('detailedDesc').value = task.detailedDesc || '';
-    document.getElementById('equipment').value = task.equipment || '';
-    document.getElementById('distance').value = task.distance || '';
-    document.getElementById('fieldSize').value = task.fieldSize || '';
-    document.getElementById('deadlineDate').value = task.deadlineDate || '';
-    document.getElementById('deadlineTime').value = task.deadlineTime || '';
-    document.getElementById('duration').value = task.duration || '';
-    document.getElementById('currentWorkers').value = task.currentWorkers || '';
-    document.getElementById('totalWorkers').value = task.totalWorkers || '';
-
-    // Set current workers for the edit mode
-    currentTaskWorkers = task.assignedWorkers ? [...task.assignedWorkers] : [];
-    renderAssignedWorkers();
-
-    // Store the editing task ID
-    window.editingTaskId = id;
 }
 
 /**
- * Update an existing task in localStorage
+ * Update an existing task via API
  * @param {number} id - Task ID
  */
-function updateTask(id) {
-    const tasks = getTasks();
-    const taskIndex = tasks.findIndex(t => t.id === id);
-
-    if (taskIndex === -1) {
-        alert('Task not found!');
-        return;
-    }
-
-    // Get form values
+async function updateTask(id) {
     const taskTitle = document.getElementById('taskTitle').value.trim();
     const shortDesc = document.getElementById('shortDesc').value.trim();
 
@@ -394,88 +282,82 @@ function updateTask(id) {
         return;
     }
 
-    // Update task object
-    tasks[taskIndex] = {
-        ...tasks[taskIndex],
+    const updatedTask = {
         title: taskTitle,
-        shortDesc: shortDesc,
+        description: shortDesc,
+        detailedDescription: document.getElementById('detailedDesc').value.trim(),
         status: document.getElementById('status').value,
         priority: document.getElementById('priority').value,
-        fieldLocation: document.getElementById('fieldLocation').value.trim(),
-        detailedDesc: document.getElementById('detailedDesc').value.trim(),
-        equipment: document.getElementById('equipment').value.trim(),
-        distance: document.getElementById('distance').value,
+        location: document.getElementById('fieldLocation').value.trim(),
         fieldSize: document.getElementById('fieldSize').value,
-        deadlineDate: document.getElementById('deadlineDate').value,
-        deadlineTime: document.getElementById('deadlineTime').value,
+        distance: document.getElementById('distance').value,
         duration: document.getElementById('duration').value,
-        assignedWorkers: currentTaskWorkers,
-        currentWorkers: document.getElementById('currentWorkers').value,
-        totalWorkers: document.getElementById('totalWorkers').value,
-        updatedAt: new Date().toISOString()
+        deadline: document.getElementById('deadlineDate').value,
+        deadlineTime: document.getElementById('deadlineTime').value,
+        equipment: document.getElementById('equipment').value.trim().split(',').map(e => e.trim()),
+        currentWorkers: parseInt(document.getElementById('currentWorkers').value) || 0,
+        totalWorkers: parseInt(document.getElementById('totalWorkers').value) || 1
     };
 
-    // Save to localStorage
-    saveTasks(tasks);
-
-    // Clear form and refresh UI
-    resetModalState();
-    clearForm();
-    renderTasks();
-
-    alert('Task updated successfully!');
+    try {
+        await api.updateTask(id, updatedTask);
+        resetModalState();
+        clearForm();
+        await renderTasks();
+        alert('Task updated successfully!');
+    } catch (error) {
+        console.error('Failed to update task:', error);
+        alert('Failed to update task. Please try again.');
+    }
 }
 
 /**
  * View task details (read-only)
  * @param {number} id - Task ID
  */
-function viewTask(id) {
-    const tasks = getTasks();
-    const task = tasks.find(t => t.id === id);
+async function viewTask(id) {
+    try {
+        const task = await api.getTask(id);
+        if (!task) {
+            alert('Task not found!');
+            return;
+        }
 
-    if (!task) {
-        alert('Task not found!');
-        return;
+        const taskModal = document.getElementById('taskModal');
+        taskModal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        document.getElementById('taskTitle').value = task.title || '';
+        document.getElementById('shortDesc').value = task.description || '';
+        document.getElementById('status').value = task.status || 'pending';
+        document.getElementById('priority').value = task.priority || 'low';
+        document.getElementById('fieldLocation').value = task.location || '';
+        document.getElementById('detailedDesc').value = task.detailedDescription || '';
+        document.getElementById('equipment').value = (task.equipment || []).join(', ');
+        document.getElementById('distance').value = task.distance || '';
+        document.getElementById('fieldSize').value = task.fieldSize || '';
+        document.getElementById('deadlineDate').value = task.deadline || '';
+        document.getElementById('deadlineTime').value = task.deadlineTime || '';
+        document.getElementById('duration').value = task.duration || '';
+        document.getElementById('currentWorkers').value = task.currentWorkers || '';
+        document.getElementById('totalWorkers').value = task.totalWorkers || '';
+
+        const inputs = document.querySelectorAll('#taskModal input, #taskModal select, #taskModal textarea');
+        inputs.forEach(input => input.readOnly = true);
+
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.textContent = 'Close';
+        submitBtn.setAttribute('data-view-mode', 'true');
+
+        currentTaskWorkers = task.assignedWorkers || [];
+        renderAssignedWorkers();
+
+        const assignBtn = document.getElementById('assignWorkersBtn');
+        if (assignBtn) assignBtn.style.display = 'none';
+    } catch (error) {
+        console.error('Failed to load task:', error);
+        alert('Failed to load task details.');
     }
-
-    // Open modal in view mode (reuse edit function with view-only display)
-    const taskModal = document.getElementById('taskModal');
-    taskModal.classList.add('active');
-    document.body.style.overflow = 'hidden';
-
-    // Pre-fill form with task data (read-only)
-    document.getElementById('taskTitle').value = task.title || '';
-    document.getElementById('shortDesc').value = task.shortDesc || '';
-    document.getElementById('status').value = task.status || 'pending';
-    document.getElementById('priority').value = task.priority || 'low';
-    document.getElementById('fieldLocation').value = task.fieldLocation || '';
-    document.getElementById('detailedDesc').value = task.detailedDesc || '';
-    document.getElementById('equipment').value = task.equipment || '';
-    document.getElementById('distance').value = task.distance || '';
-    document.getElementById('fieldSize').value = task.fieldSize || '';
-    document.getElementById('deadlineDate').value = task.deadlineDate || '';
-    document.getElementById('deadlineTime').value = task.deadlineTime || '';
-    document.getElementById('duration').value = task.duration || '';
-    document.getElementById('currentWorkers').value = task.currentWorkers || '';
-    document.getElementById('totalWorkers').value = task.totalWorkers || '';
-
-    // Make fields readonly
-    const inputs = document.querySelectorAll('#taskModal input, #taskModal select, #taskModal textarea');
-    inputs.forEach(input => input.readOnly = true);
-
-    // Update button to close modal
-    const submitBtn = document.getElementById('submitBtn');
-    submitBtn.textContent = 'Close';
-    submitBtn.setAttribute('data-view-mode', 'true');
-
-    // Set workers for display (read-only)
-    currentTaskWorkers = task.assignedWorkers ? [...task.assignedWorkers] : [];
-    renderAssignedWorkers();
-
-    // Hide assign workers button in view mode
-    const assignBtn = document.getElementById('assignWorkersBtn');
-    if (assignBtn) assignBtn.style.display = 'none';
 }
 
 /**
@@ -511,11 +393,11 @@ function closeModalHandler() {
 // ============================================================================
 
 /**
- * Delete a task from localStorage
+ * Delete a task via API
  * @param {number} id - Task ID
  */
-function deleteTask(id) {
-    const tasks = getTasks();
+async function deleteTask(id) {
+    const tasks = await getTasks();
     const task = tasks.find(t => t.id === id);
 
     if (!task) {
@@ -527,11 +409,8 @@ function deleteTask(id) {
     const confirmDelete = confirm(`Are you sure you want to delete "${task.title}"?`);
     if (!confirmDelete) return;
 
-    // Filter out the task
-    const updatedTasks = tasks.filter(t => t.id !== id);
-
-    // Save to localStorage
-    saveTasks(updatedTasks);
+    // Delete via API
+    await api.deleteTask(id);
 
     // Refresh UI
     renderTasks();
@@ -612,19 +491,61 @@ function formatStatus(status) {
     return status.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase());
 }
 
+let isLoadingTasks = false;
+
+async function refreshTasks() {
+    if (isLoadingTasks) return;
+    isLoadingTasks = true;
+    showTasksLoading(true);
+    try {
+        await renderTasks();
+    } finally {
+        isLoadingTasks = false;
+        showTasksLoading(false);
+    }
+}
+
+function showTasksLoading(show) {
+    const grid = document.getElementById('tasksGrid');
+    if (!grid) return;
+    if (show) {
+        grid.innerHTML = '<div class="loading"><p>Loading tasks...</p></div>';
+    }
+}
+
+function showTasksError(message) {
+    const grid = document.getElementById('tasksGrid');
+    if (grid) {
+        grid.innerHTML = `<div class="error"><p>${message}</p><button onclick="refreshTasks()">Retry</button></div>`;
+    }
+}
+
+async function handleTasksApiError(error, operation = 'fetch') {
+    console.error(`Failed to ${operation} tasks:`, error);
+    showTasksError(`Failed to ${operation} tasks. Please try again.`);
+}
+
 // ============================================================================
 // EVENT LISTENERS & INITIALIZATION
 // ============================================================================
 
 // Initialize when DOM is loaded
-document.addEventListener('DOMContentLoaded', function() {
-    // Initialize sample data if empty
-    if (getTasks().length === 0) {
-        initializeSampleData();
-    }
+document.addEventListener('DOMContentLoaded', async function() {
+    // Render tasks on page load (fetched from API)
+    await renderTasks();
 
-    // Render tasks on page load
-    renderTasks();
+    // WebSocket auto-refresh on task changes
+    api.on('tasks:change', ({ action, data }) => {
+        console.log('Task change received:', action, data);
+        refreshTasks();
+    });
+    api.registerSocket('Supervisor');
+    
+    // Fallback polling every 30 seconds
+    setInterval(() => {
+        console.log('Auto-refreshing tasks...');
+        refreshTasks();
+    }, 30000);
 
     // Modal elements
     const createTaskBtn = document.getElementById('createTaskBtn');
@@ -719,35 +640,40 @@ window.removeWorker = removeWorker;
 // WORKER SELECTION MODAL
 // ============================================================================
 
-// Available workers list
-const availableWorkers = [
-    { id: 1, name: "Rajesh Kumar", role: "Supervisor" },
-    { id: 2, name: "Priya Singh", role: "Worker" },
-    { id: 3, name: "Amit Patel", role: "Worker" },
-    { id: 4, name: "Vikram Reddy", role: "Technician" },
-    { id: 5, name: "Sunita Devi", role: "Worker" },
-    { id: 6, name: "Ramu Pandu", role: "Worker" },
-    { id: 7, name: "Suraj Patel", role: "Worker" },
-    { id: 8, name: "Mohan Singh", role: "Worker" }
-];
-
 // Current selected workers for this task
 let currentTaskWorkers = [];
+let availableWorkers = [];
+
+/**
+ * Load workers from API
+ */
+async function loadWorkers() {
+    try {
+        const users = await api.getUsers();
+        availableWorkers = users.filter(u => u.role === 'Worker' || u.role === 'Supervisor');
+    } catch (error) {
+        console.error('Failed to load workers:', error);
+        availableWorkers = [];
+    }
+}
 
 /**
  * Open worker selection modal
  */
-function openWorkerSelectionModal() {
-    // Get current task's workers if editing
+async function openWorkerSelectionModal() {
+    await loadWorkers();
+
     if (window.editingTaskId) {
-        const tasks = getTasks();
-        const task = tasks.find(t => t.id === window.editingTaskId);
-        currentTaskWorkers = task && task.assignedWorkers ? [...task.assignedWorkers] : [];
+        try {
+            const task = await api.getTask(window.editingTaskId);
+            currentTaskWorkers = task && task.assignedWorkers ? [...task.assignedWorkers] : [];
+        } catch (error) {
+            currentTaskWorkers = [];
+        }
     } else {
         currentTaskWorkers = [];
     }
 
-    // Create modal if not exists
     let modal = document.getElementById('workerSelectModal');
     if (!modal) {
         createWorkerModal();

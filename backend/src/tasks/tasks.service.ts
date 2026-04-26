@@ -1,0 +1,111 @@
+import { Injectable, NotFoundException, Inject, forwardRef } from "@nestjs/common";
+import { TasksRepository } from "./tasks.repository";
+import { Task, TaskStatus, TaskPriority } from "./entities/task.entity";
+import { CreateTaskDto } from "./dto/create-task.dto";
+import { UpdateTaskDto } from "./dto/update-task.dto";
+import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import { normalizeDate } from "../common/utils/date.utils";
+
+function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
+  const normalized: any = { ...task };
+  
+  if (task.taskName && !task.title) {
+    normalized.title = task.taskName;
+  } else if (task.title && !task.taskName) {
+    normalized.taskName = task.title;
+  }
+  
+  if (task.workerId && !normalized.assignedWorkers) {
+    normalized.assignedWorkers = [task.workerId];
+  }
+  
+  if (task.dueDate && !task.deadline) {
+    normalized.deadline = task.dueDate;
+  } else if (task.deadline && !task.dueDate) {
+    normalized.dueDate = task.deadline;
+  }
+  
+  if (task.field && !task.location) {
+    normalized.location = task.field;
+  } else if (task.location && !task.field) {
+    normalized.field = task.location;
+  }
+  
+  if (normalized.desc && !normalized.description) {
+    normalized.description = normalized.desc;
+  } else if (normalized.description && !normalized.desc) {
+    normalized.desc = normalized.description;
+  }
+  
+  if (normalized.shortDesc && !normalized.description) {
+    normalized.description = normalized.shortDesc;
+  } else if (normalized.description && !normalized.shortDesc) {
+    normalized.shortDesc = normalized.description;
+  }
+  
+  if (normalized.deadline) normalized.deadline = normalizeDate(normalized.deadline);
+  if (normalized.dueDate) normalized.dueDate = normalizeDate(normalized.dueDate);
+  
+  return normalized;
+}
+
+@Injectable()
+export class TasksService {
+  constructor(
+    private readonly tasksRepository: TasksRepository,
+    @Inject(forwardRef(() => BroadcastGateway))
+    private readonly broadcastGateway: BroadcastGateway,
+  ) {}
+
+  async createTask(dto: CreateTaskDto, creatorId?: number): Promise<Task> {
+    const normalizedDto = normalizeTaskInput(dto);
+    const task = await this.tasksRepository.create(normalizedDto, creatorId);
+    this.broadcastGateway.broadcastTaskChange('created', task);
+    return task;
+  }
+
+  async getAllTasks(): Promise<Task[]> {
+    return this.tasksRepository.findAll();
+  }
+
+  async getTaskById(id: number): Promise<Task> {
+    const task = await this.tasksRepository.findById(id);
+    if (!task) throw new NotFoundException(`Task #${id} not found`);
+    return task;
+  }
+
+  async getTasksByStatus(status: TaskStatus): Promise<Task[]> {
+    return this.tasksRepository.findByStatus(status);
+  }
+
+  async getTasksByPriority(priority: TaskPriority): Promise<Task[]> {
+    return this.tasksRepository.findByPriority(priority);
+  }
+
+  async getWorkerTasks(workerId: number): Promise<Task[]> {
+    return this.tasksRepository.findByAssignee(workerId);
+  }
+
+  async updateTask(id: number, dto: UpdateTaskDto): Promise<Task> {
+    const normalizedDto = normalizeTaskInput(dto);
+    const task = await this.tasksRepository.update(id, normalizedDto);
+    this.broadcastGateway.broadcastTaskChange('updated', task);
+    return task;
+  }
+
+  async updateTaskStatus(id: number, status: TaskStatus): Promise<Task> {
+    const task = await this.tasksRepository.update(id, { status });
+    this.broadcastGateway.broadcastTaskChange('updated', task);
+    return task;
+  }
+
+  async deleteTask(id: number): Promise<boolean> {
+    const task = await this.tasksRepository.findById(id);
+    if (!task) throw new NotFoundException(`Task #${id} not found`);
+    const result = await this.tasksRepository.delete(id);
+    if (result) {
+      this.broadcastGateway.broadcastTaskChange('deleted', { id });
+    }
+    return result;
+  }
+}

@@ -41,27 +41,27 @@
             </div>
         </header>
 
-        <!-- Main Content -->
+<!-- Main Content -->
         <main class="main-content">
             <!-- Stats Row -->
             <div class="stats-row">
                 <div class="stat-card gradient-green">
                    <img src = "checkmark.png">
                         <span class="stat-label">Active Tasks</span>
-                        <span class="stat-value">2</span>
+                        <span class="stat-value" id="stat-active-tasks">-</span>
                 </div>
                 <div class="stat-card gradient-blue">
                     <img src = "people.png">
                     <div class="stat-content">
                         <p class="stat-label">Active Workers</p>
-                        <h2 class="stat-value">4</h2>
+                        <h2 class="stat-value" id="stat-active-workers">-</h2>
                     </div>
                 </div>
                 <div class="stat-card gradient-red">
                    <img src = "warnings-white.png">
                     <div class="stat-content">
                         <span class="stat-label">High Alerts</span>
-                        <span class="stat-value">2</span>
+                        <span class="stat-value" id="stat-high-alerts">-</span>
                     </div>
                 </div>
             </div>
@@ -73,96 +73,28 @@
                     <div class="card-header">
                         <h3 class="card-title">Reminders</h3>
                     </div>
-                    <div class="reminders-list">
-                        <div class="reminder-item">
-                            <img src = "calendar.png">
-                            <div class="reminder-content">
-                                <span class="reminder-title">Irrigate Wheat Field</span>
-                                <span class="reminder-time">Today 4:00 PM</span>
-                            </div>
-                            <span class="priority-badge high">high</span>
-                        </div>
-                        <div class="reminder-item">
-                            <img src = "calendar.png">
-                            <div class="reminder-content">
-                                <span class="reminder-title">Apply Fertilizer to Corn</span>
-                                <span class="reminder-time">Tomorrow 10:00 AM</span>
-                            </div>
-                            <span class="priority-badge high">high</span>
-                        </div>
-                        <div class="reminder-item">
-                            <img src = "calendar.png">
-                            <div class="reminder-content">
-                                <span class="reminder-title">Harvest Tomatoes</span>
-                                <span class="reminder-time">March 5</span>
-                            </div>
-                            <span class="priority-badge medium">medium</span>
-                        </div>
-                        <div class="reminder-item">
-                           <img src = "calendar.png">
-                            <div class="reminder-content">
-                                <span class="reminder-title">Worker Salary Payment</span>
-                                <span class="reminder-time">March 7</span>
-                            </div>
-                            <span class="priority-badge high">high</span>
-                        </div>
+                    <div class="reminders-list" id="reminders-list">
+                        <div class="loading">Loading reminders...</div>
                     </div>
                 </div>
- 
+  
                 <!-- Warnings Card -->
                 <div class="card warnings-card">
                     <div class="card-header">
                         <h3 class="card-title">Warnings</h3>
                     </div>
-                    <div class="warnings-list">
-                        <div class="warning-item">
-                           <img src = "warnings.png">
-                            <div class="warning-content">
-                                <span class="warning-title">Heavy Rain Expected</span>
-                                <span class="warning-desc">Rainfall expected in next 48 hours</span>
-                            </div>
-                        </div>
-                        <div class="warning-item">
-                            <img src = "warnings.png">
-                            <div class="warning-content">
-                                <span class="warning-title">Fertilizer Stock Low</span>
-                                <span class="warning-desc">NPK fertilizer below 20% capacity</span>
-                            </div>
-                        </div>
-                        <div class="warning-item">
-                           <img src = "warnings.png">
-                            <div class="warning-content">
-                                <span class="warning-title">Aphid Infestation Risk</span>
-                                <span class="warning-desc">Neighboring farms reporting aphids</span>
-                            </div>
-                        </div>
+                    <div class="warnings-list" id="warnings-list">
+                        <div class="loading">Loading warnings...</div>
                     </div>
                 </div>
 
                 <!-- Current Crop Card -->
                 <div class="card crops-card">
                     <div class="card-header">
-                        <h3 class="card-title">Current Crop</h3>
+                        <h3 class="card-title">Current Crops</h3>
                     </div>
-                    <div class="crops-list">
-                        <div class="crop-item">
-                            <div class="crop-icon"><img src = "plant.png"></div>
-                            <div class="crop-details">
-                                <span class="crop-name">Wheat – Field A</span>
-                                <span class="crop-info">Growth Stage: Vegetative</span>
-                                <span class="crop-info">Sowing Date: Feb 10</span>
-                                <span class="crop-info">Next Action: Irrigation in 2 days</span>
-                            </div>
-                        </div>
-                        <div class="crop-item">
-                            <div class="crop-icon"><img src = "plant.png"></div>
-                            <div class="crop-details">
-                                <span class="crop-name">Corn – Field B</span>
-                                <span class="crop-info">Growth Stage: Flowering</span>
-                                <span class="crop-info">Sowing Date: Jan 13</span>
-                                <span class="crop-info">Next Action: Fertilizer application</span>
-                            </div>
-                        </div>
+                    <div class="crops-list" id="crops-list">
+                        <div class="loading">Loading crops...</div>
                     </div>
                 </div>
             </div>
@@ -291,6 +223,8 @@
         </div>
     </div>
 
+    <script src="../api-client.js"></script>
+    <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

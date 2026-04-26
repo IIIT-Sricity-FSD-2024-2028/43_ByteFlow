@@ -1,9 +1,11 @@
-document.addEventListener('DOMContentLoaded', function() {
+let pesticides = [];
+
+document.addEventListener('DOMContentLoaded', async function() {
+    await loadPesticides();
+
     const tabButtons = document.querySelectorAll('.tab-button');
     const filterButtons = document.querySelectorAll('.filter-button');
     const searchInput = document.querySelector('.search-input');
-    const pesticideCards = document.querySelectorAll('.pesticide-card');
-    const safetyButtons = document.querySelectorAll('.safety-button');
 
     tabButtons.forEach(button => {
         button.addEventListener('click', function() {
@@ -25,42 +27,23 @@ document.addEventListener('DOMContentLoaded', function() {
         button.addEventListener('click', function() {
             filterButtons.forEach(btn => btn.classList.remove('active'));
             this.classList.add('active');
-            
-            const filter = this.dataset.filter;
-            
-            pesticideCards.forEach(card => {
-                if (filter === 'all' || card.dataset.category === filter) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
+            renderPesticides();
         });
     });
 
     if (searchInput) {
         searchInput.addEventListener('input', function(e) {
-            const searchTerm = e.target.value.toLowerCase();
-            
-            pesticideCards.forEach(card => {
-                const cardText = card.textContent.toLowerCase();
-                
-                if (cardText.includes(searchTerm)) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
+            renderPesticides(e.target.value.toLowerCase());
         });
     }
 
-    safetyButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            const pesticideName = this.closest('.pesticide-card').querySelector('.pesticide-name').textContent;
-            console.log(`View safety data for: ${pesticideName}`);
-            alert(`Safety Data Sheet for ${pesticideName} would open here.`);
-        });
+    api.on('resources:change', ({ action, data }) => {
+        console.log('Resource change received:', action, data);
+        loadPesticides();
     });
+    api.registerSocket('Farmer');
+
+    setInterval(loadPesticides, 30000);
 
     const backButton = document.querySelector('.back-button');
     if (backButton) {
@@ -74,3 +57,145 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 });
+
+async function loadPesticides() {
+    try {
+        pesticides = await api.getPesticides() || [];
+        renderPesticides();
+    } catch (error) {
+        console.error('Failed to load pesticides:', error);
+    }
+}
+
+function renderPesticides(searchTerm = '') {
+    const pesticideList = document.querySelector('.pesticide-list');
+    if (!pesticideList) return;
+
+    const activeFilter = document.querySelector('.filter-button.active')?.dataset.filter || 'all';
+    
+    let filtered = pesticides;
+    
+    if (activeFilter !== 'all') {
+        filtered = filtered.filter(p => p.modeOfAction?.toLowerCase().includes(activeFilter));
+    }
+    
+    if (searchTerm) {
+        filtered = filtered.filter(p => 
+            p.name?.toLowerCase().includes(searchTerm) ||
+            p.brand?.toLowerCase().includes(searchTerm) ||
+            p.targetPests?.toLowerCase().includes(searchTerm)
+        );
+    }
+
+    if (filtered.length === 0) {
+        pesticideList.innerHTML = `
+            <div class="no-results" style="text-align: center; padding: 40px; color: #666;">
+                <p>No pesticides found${searchTerm ? ' matching your search' : ''}</p>
+            </div>
+        `;
+        return;
+    }
+
+    const categoryMap = {
+        'Contact & Systemic': 'insecticides',
+        'Systemic': 'insecticides',
+        'Contact': 'insecticides',
+        'Pre-emergence': 'herbicides',
+        'Post-emergence': 'herbicides',
+        'Fungicide': 'fungicides'
+    };
+
+    pesticideList.innerHTML = filtered.map(p => {
+        const category = getCategory(p.modeOfAction);
+        const categoryLabel = getCategoryLabel(category);
+        
+        return `
+            <div class="pesticide-card" data-category="${category}">
+                <div class="category-header ${category}">
+                    <span class="category-icon">${getCategoryIcon(category)}</span>
+                    <h3 class="category-title">${categoryLabel}</h3>
+                </div>
+                <div class="pesticide-content">
+                    <div class="pesticide-header">
+                        <div class="pesticide-name-row">
+                            <h4 class="pesticide-name">${escapeHtml(p.name || 'Unknown')}</h4>
+                            <span class="type-tag ${category}-tag">${categoryLabel}</span>
+                        </div>
+                        <p class="brand-name">Brand: ${escapeHtml(p.brand || 'N/A')}</p>
+                    </div>
+                    <div class="pesticide-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Target Pests:</span>
+                            <span class="detail-text">${escapeHtml(p.targetPests || 'N/A')}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Suitable Crops:</span>
+                            <span class="detail-text">${escapeHtml(p.suitableCrops || 'N/A')}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Mode of Action:</span>
+                            <span class="detail-text">${escapeHtml(p.modeOfAction || 'N/A')}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Dosage:</span>
+                            <span class="detail-text">${escapeHtml(p.dosage || 'N/A')}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Pre-Harvest Interval:</span>
+                            <span class="detail-text">${escapeHtml(p.preHarvestInterval || 'N/A')}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Residual Effect:</span>
+                            <span class="detail-text">${escapeHtml(p.residualEffect || 'N/A')}</span>
+                        </div>
+                    </div>
+                    <div class="effectiveness-badge">
+                        <span>Effectiveness: ${p.effectiveness || 0}%</span>
+                    </div>
+                    <button class="safety-button" onclick="viewSafetyData('${escapeHtml(p.name || '')}')">View Safety Data</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function getCategory(modeOfAction) {
+    if (!modeOfAction) return 'insecticides';
+    const lower = modeOfAction.toLowerCase();
+    if (lower.includes('herbicide') || lower.includes('pre-emergence') || lower.includes('post-emergence')) {
+        return 'herbicides';
+    }
+    if (lower.includes('fungicide')) {
+        return 'fungicides';
+    }
+    return 'insecticides';
+}
+
+function getCategoryLabel(category) {
+    const labels = {
+        'insecticides': 'INSECTICIDE',
+        'herbicides': 'HERBICIDE',
+        'fungicides': 'FUNGICIDE'
+    };
+    return labels[category] || 'PESTICIDE';
+}
+
+function getCategoryIcon(category) {
+    const icons = {
+        'insecticides': '🐛',
+        'herbicides': '🌾',
+        'fungicides': '🍄'
+    };
+    return icons[category] || '🧪';
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function viewSafetyData(name) {
+    alert(`Safety Data Sheet for ${name} would open here.`);
+}

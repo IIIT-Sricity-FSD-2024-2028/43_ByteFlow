@@ -1,39 +1,112 @@
 // Edit Task Page JavaScript
+let taskId = null;
 
-function saveTask() {
-    // Get form values
+async function loadTask() {
+    const params = new URLSearchParams(window.location.search);
+    taskId = params.get('id');
+
+    if (!taskId) {
+        alert('No task specified');
+        window.location.href = '../tasks-allotment/index.html';
+        return;
+    }
+
+    try {
+        const task = await api.getTask(parseInt(taskId));
+        if (!task) {
+            alert('Task not found');
+            window.location.href = '../tasks-allotment/index.html';
+            return;
+        }
+
+        document.getElementById('taskTitle').value = task.title || '';
+        document.getElementById('shortDesc').value = task.description || '';
+        document.getElementById('status').value = task.status || 'pending';
+        document.getElementById('priority').value = task.priority || 'low';
+        document.getElementById('fieldLocation').value = task.location || '';
+        document.getElementById('detailedDesc').value = task.detailedDescription || '';
+        document.getElementById('equipment').value = (task.equipment || []).join(', ');
+        document.getElementById('distance').value = task.distance || '';
+        document.getElementById('fieldSize').value = task.fieldSize || '';
+        document.getElementById('deadlineDate').value = task.deadline || '';
+        document.getElementById('deadlineTime').value = task.deadlineTime || '';
+        document.getElementById('duration').value = task.duration || '';
+        document.getElementById('currentWorkers').value = task.currentWorkers || '';
+        document.getElementById('totalWorkers').value = task.totalWorkers || '';
+    } catch (error) {
+        console.error('Failed to load task:', error);
+        alert('Failed to load task details');
+        window.location.href = '../tasks-allotment/index.html';
+    }
+}
+
+async function saveTask() {
+    if (!taskId) {
+        alert('No task loaded');
+        return;
+    }
+
     const taskData = {
         title: document.getElementById('taskTitle').value,
         description: document.getElementById('shortDesc').value,
         status: document.getElementById('status').value,
         priority: document.getElementById('priority').value,
-        fieldLocation: document.getElementById('fieldLocation').value,
+        location: document.getElementById('fieldLocation').value,
         detailedDescription: document.getElementById('detailedDesc').value,
+        equipment: document.getElementById('equipment').value.split(',').map(e => e.trim()).filter(e => e),
         distance: document.getElementById('distance').value,
+        deadline: document.getElementById('deadlineDate').value,
         deadlineTime: document.getElementById('deadlineTime').value,
         duration: document.getElementById('duration').value,
         fieldSize: document.getElementById('fieldSize').value,
-        currentWorkers: document.getElementById('currentWorkers').value,
-        totalWorkers: document.getElementById('totalWorkers').value
+        currentWorkers: parseInt(document.getElementById('currentWorkers').value) || 0,
+        totalWorkers: parseInt(document.getElementById('totalWorkers').value) || 1
     };
-    
-    console.log('Task updated:', taskData);
-    
-    // Show save confirmation
-    const submitBtn = document.querySelector('.submit-btn');
-    const originalText = submitBtn.textContent;
-    submitBtn.textContent = 'Saved!';
-    submitBtn.style.background = '#256327';
-    
-    setTimeout(() => {
-        submitBtn.textContent = originalText;
-        submitBtn.style.background = '';
-        window.location.href = '../tasks-allotment/index.html';
-    }, 1500);
+
+    try {
+        await api.updateTask(parseInt(taskId), taskData);
+
+        const submitBtn = document.querySelector('.submit-btn');
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = 'Saved!';
+        submitBtn.style.background = '#256327';
+
+        setTimeout(() => {
+            submitBtn.textContent = originalText;
+            submitBtn.style.background = '';
+            window.location.href = '../tasks-allotment/index.html';
+        }, 1500);
+    } catch (error) {
+        console.error('Failed to save task:', error);
+        alert('Failed to save task. Please try again.');
+    }
 }
 
-// Add button functionality for equipment
-document.addEventListener('DOMContentLoaded', function() {
+async function deleteTask() {
+    if (!taskId) return;
+
+    if (confirm('Are you sure you want to delete this task? This action cannot be undone.')) {
+        try {
+            await api.deleteTask(parseInt(taskId));
+            window.location.href = '../tasks-allotment/index.html';
+        } catch (error) {
+            console.error('Failed to delete task:', error);
+            alert('Failed to delete task. Please try again.');
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', async function() {
+    api.registerSocket('Supervisor');
+    
+    api.on('tasks:change', async (data) => {
+        if (data.data.id === parseInt(taskId)) {
+            await loadTask();
+        }
+    });
+    
+    await loadTask();
+
     const addBtn = document.querySelector('.add-btn');
     if (addBtn) {
         addBtn.addEventListener('click', function() {
@@ -44,45 +117,35 @@ document.addEventListener('DOMContentLoaded', function() {
                 newTag.className = 'equipment-tag';
                 newTag.innerHTML = `${input.value} <span class="tag-remove">×</span>`;
                 tagsContainer.appendChild(newTag);
-                
-                // Add remove functionality to new tag
+
                 newTag.querySelector('.tag-remove').addEventListener('click', function() {
                     newTag.remove();
                 });
-                
+
                 input.value = '';
             }
         });
     }
-    
-    // Remove worker button
+
     const removeBtns = document.querySelectorAll('.remove-btn');
     removeBtns.forEach(btn => {
         btn.addEventListener('click', function() {
             this.closest('.worker-item').remove();
         });
     });
-    
-    // Assign workers button
+
     const assignBtn = document.querySelector('.assign-workers-btn');
     if (assignBtn) {
         assignBtn.addEventListener('click', function() {
             alert('Worker assignment modal would open here');
         });
     }
-    
-    // Delete button
+
     const deleteBtn = document.querySelector('.delete-btn');
     if (deleteBtn) {
-        deleteBtn.addEventListener('click', function() {
-            if (confirm('Are you sure you want to delete this task? This action cannot be undone.')) {
-                alert('Task deleted successfully!');
-                window.location.href = '../tasks-allotment/index.html';
-            }
-        });
+        deleteBtn.addEventListener('click', deleteTask);
     }
-    
-    // Equipment tag remove functionality
+
     const tagRemoves = document.querySelectorAll('.tag-remove');
     tagRemoves.forEach(btn => {
         btn.addEventListener('click', function() {
@@ -90,3 +153,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+
+window.saveTask = saveTask;
+window.deleteTask = deleteTask;

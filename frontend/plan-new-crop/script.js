@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', function() {
         window.location.href = '../crop-planning/index.html';
     });
 
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
         e.preventDefault();
         clearAllErrors();
 
@@ -17,12 +17,22 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (isValid) {
             const formData = getFormData();
-            saveCrop(formData);
-            showToast('success', 'Crop plan created successfully!');
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving...';
 
-            setTimeout(() => {
-                window.location.href = '../crop-planning/index.html';
-            }, 1500);
+            try {
+                await saveCrop(formData);
+                showToast('success', 'Crop plan created successfully!');
+
+                setTimeout(() => {
+                    window.location.href = '../crop-planning/index.html';
+                }, 1500);
+            } catch (error) {
+                showToast('error', 'Failed to save crop. Please try again.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Create Plan';
+            }
         } else {
             const firstError = form.querySelector('.error');
             if (firstError) {
@@ -74,6 +84,10 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         if (!validateRequired('harvestDate', 'Harvest date is required')) {
+            isValid = false;
+        }
+
+        if (!validateRequired('field', 'Field location is required')) {
             isValid = false;
         }
 
@@ -149,28 +163,19 @@ document.addEventListener('DOMContentLoaded', function() {
             area: parseFloat(document.getElementById('area').value),
             sowingDate: document.getElementById('plantingDate').value,
             harvestDate: document.getElementById('harvestDate').value,
+            field: document.getElementById('field').value,
             irrigationType: document.getElementById('irrigationType').value,
             soilType: document.getElementById('soilType').value,
             estimatedBudget: parseFloat(document.getElementById('estimatedBudget').value) || 0,
             expectedYield: parseFloat(document.getElementById('expectedYield').value) || 0,
-            notes: document.getElementById('notes').value.trim(),
-            status: 'growing',
-            health: Math.floor(Math.random() * 15) + 80,
-            field: 'Field A'
+            notes: document.getElementById('notes').value.trim()
         };
     }
 
-    function saveCrop(crop) {
-        const STORAGE_KEY = 'crops_data';
-        const crops = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-        
-        const maxId = crops.length > 0 ? Math.max(...crops.map(c => c.id)) : 0;
-        crop.id = maxId + 1;
-        
-        crops.unshift(crop);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(crops));
-        console.log('Crop saved:', crop);
-        console.log('Total crops:', crops.length);
+    async function saveCrop(crop) {
+        const response = await api.createCrop(crop);
+        console.log('Crop saved via API:', response);
+        return response;
     }
 
     function showToast(type, message) {

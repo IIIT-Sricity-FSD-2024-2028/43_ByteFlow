@@ -1,71 +1,21 @@
-const STORAGE_KEY = 'crops_data';
-
-const defaultCrops = [
-    {
-        id: 1,
-        name: 'Wheat',
-        area: 15,
-        sowingDate: '2025-11-15',
-        harvestDate: '2026-04-20',
-        status: 'growing',
-        health: 85,
-        season: 'Rabi',
-        field: 'Field A'
-    },
-    {
-        id: 2,
-        name: 'Rice',
-        area: 20,
-        sowingDate: '2025-06-10',
-        harvestDate: '2025-10-15',
-        status: 'harvested',
-        health: 100,
-        season: 'Kharif',
-        field: 'Field B'
-    },
-    {
-        id: 3,
-        name: 'Corn',
-        area: 10,
-        sowingDate: '2026-02-01',
-        harvestDate: '2026-06-15',
-        status: 'growing',
-        health: 72,
-        season: 'Rabi',
-        field: 'Field C'
-    },
-    {
-        id: 4,
-        name: 'Tomatoes',
-        area: 5,
-        sowingDate: '2025-12-01',
-        harvestDate: '2026-03-15',
-        status: 'ready',
-        health: 95,
-        season: 'Rabi',
-        field: 'Field D'
+async function getCrops() {
+    try {
+        const crops = await api.getCrops();
+        return crops || [];
+    } catch (error) {
+        console.error('Failed to fetch crops:', error);
+        return [];
     }
-];
-
-function getCrops() {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-        return JSON.parse(stored);
-    }
-    return [...defaultCrops];
 }
 
-function saveCrops(data) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
+let crops = [];
+let isLoading = false;
 
-let crops = getCrops();
-
-function renderCrops() {
+async function renderCrops() {
     const grid = document.getElementById('cropsGrid');
     if (!grid) return;
     
-    crops = getCrops();
+    crops = await getCrops();
     
     if (crops.length === 0) {
         grid.innerHTML = '<div class="no-crops">No crops found. Add a new crop to get started.</div>';
@@ -78,17 +28,28 @@ function renderCrops() {
         'Corn': 'corn.png',
         'Tomatoes': 'tomato.png'
     };
+    const cropEmojis = {
+        'Wheat': '🌾',
+        'Rice': '🍚',
+        'Corn': '🌽',
+        'Tomatoes': '🍅',
+        'Cotton': '🧵',
+        'Sugarcane': '🎋',
+        'Potatoes': '🥔',
+        'Onions': '🧅'
+    };
     
     grid.innerHTML = crops.map(crop => {
         const statusClass = crop.status === 'harvested' ? 'badge-harvested' : 
                            crop.status === 'ready' ? 'badge-ready' : 'badge-growing';
-        const imgSrc = cropImages[crop.name] || 'wheat.png';
+        const imgSrc = cropImages[crop.name] || '';
+        const emoji = cropEmojis[crop.name] || '🌱';
         
         return `
             <div class="crop-card">
                 <div class="crop-header">
                     <div class="crop-title-row">
-                        <img src="${imgSrc}" width="32" height="32">
+                        ${imgSrc ? `<img src="${imgSrc}" width="32" height="32">` : `<span style="font-size: 24px;">${emoji}</span>`}
                         <h3 class="crop-name">${crop.name}</h3>
                         <span class="crop-area">${crop.area} acres</span>
                     </div>
@@ -131,30 +92,13 @@ function renderCrops() {
 function renderSchedule() {
     const list = document.getElementById('scheduleList');
     if (!list) return;
-    
+
     const plannedCrops = crops.filter(c => c.status === 'planned');
-    
+
     if (plannedCrops.length === 0) {
         list.innerHTML = `
-            <div class="schedule-item schedule-blue">
-                <div class="schedule-info">
-                    <img src="wheat.png" height="32" width="32">
-                    <div class="schedule-details">
-                        <span class="schedule-name">Wheat (Rabi)</span>
-                        <span class="schedule-date">Planned: Nov 2026</span>
-                    </div>
-                </div>
-                <span class="schedule-badge">Planned</span>
-            </div>
-            <div class="schedule-item schedule-green">
-                <div class="schedule-info">
-                    <img src="rice.png" width="32" height="32">
-                    <div class="schedule-details">
-                        <span class="schedule-name">Rice (Kharif)</span>
-                        <span class="schedule-date">Planned: June 2026</span>
-                    </div>
-                </div>
-                <span class="schedule-badge">Planned</span>
+            <div class="no-schedule" style="text-align: center; padding: 20px; color: #666;">
+                <p>No crops planned yet. Add a new crop to get started.</p>
             </div>
         `;
     } else {
@@ -164,7 +108,7 @@ function renderSchedule() {
                     <img src="wheat.png" height="32" width="32">
                     <div class="schedule-details">
                         <span class="schedule-name">${crop.name} (${crop.season || 'Rabi'})</span>
-                        <span class="schedule-date">Planned: ${crop.sowingDate}</span>
+                        <span class="schedule-date">Planned: ${crop.sowingDate || 'Not set'}</span>
                     </div>
                 </div>
                 <span class="schedule-badge">Planned</span>
@@ -174,7 +118,7 @@ function renderSchedule() {
 }
 
 function updateStats() {
-    const crops = getCrops();
+    // Use the already fetched crops array
     const totalCrops = crops.length;
     const growing = crops.filter(c => c.status === 'growing').length;
     const ready = crops.filter(c => c.status === 'ready').length;
@@ -193,8 +137,8 @@ function viewCrop(id) {
     window.location.href = `./crop-review/index.html?id=${id}`;
 }
 
-function editCrop(id) {
-    crops = getCrops();
+async function editCrop(id) {
+    crops = await getCrops();
     const crop = crops.find(c => c.id === id);
     if (crop) {
         const newName = prompt('Enter crop name:', crop.name);
@@ -230,23 +174,77 @@ function editCrop(id) {
         crop.status = newStatus;
         crop.health = parseInt(newHealth) || 0;
         
-        saveCrops(crops);
+        await api.updateCrop(id, crop);
         renderCrops();
         alert('Crop updated successfully!');
     }
 }
 
-function deleteCrop(id) {
-    if (confirm('Are you sure you want to delete this crop?')) {
-        crops = getCrops();
-        crops = crops.filter(c => c.id !== id);
-        saveCrops(crops);
-        renderCrops();
+async function deleteCrop(id) {
+    try {
+        await api.deleteCrop(id);
+        await renderCrops();
         alert('Crop deleted successfully!');
+    } catch (error) {
+        handleApiError(error, 'delete');
+    }
+}
+
+async function refreshCrops() {
+    if (isLoading) return;
+    isLoading = true;
+    showLoading(true);
+    try {
+        await renderCrops();
+    } finally {
+        isLoading = false;
+        showLoading(false);
+    }
+}
+
+function showLoading(show) {
+    const grid = document.getElementById('cropsGrid');
+    if (!grid) return;
+    if (show) {
+        grid.innerHTML = '<div class="loading"><p>Loading crops...</p></div>';
+    }
+}
+
+function showError(message) {
+    const grid = document.getElementById('cropsGrid');
+    if (grid) {
+        grid.innerHTML = `<div class="error"><p>${message}</p><button onclick="refreshCrops()">Retry</button></div>`;
+    }
+}
+
+async function handleApiError(error, operation = 'fetch') {
+    console.error(`Failed to ${operation} crops:`, error);
+    showError(`Failed to ${operation} crops. Please try again.`);
+}
+
+if (confirm('Are you sure you want to delete this crop?')) {
+    try {
+        await api.deleteCrop(id);
+        await renderCrops();
+        alert('Crop deleted successfully!');
+    } catch (error) {
+        handleApiError(error, 'delete');
     }
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    saveCrops(crops);
     renderCrops();
+    
+    // WebSocket auto-refresh on crop changes
+    api.on('crops:change', ({ action, data }) => {
+        console.log('Crop change received:', action, data);
+        refreshCrops();
+    });
+    api.registerSocket('Farmer');
+    
+    // Fallback polling every 30 seconds
+    setInterval(() => {
+        console.log('Auto-refreshing crops...');
+        refreshCrops();
+    }, 30000);
 });

@@ -57,29 +57,9 @@
                 <div class="clear"></div>
             </div>
             <div id="crop-list">
-                <div class="crop-item">
-                    <div class="crop-name">🌾 Wheat</div>
-                    <div class="crop-details">15 acres - Growing</div>
-                    <div class="crop-progress">85%</div>
-                    <div class="clear"></div>
-                </div>
-                <div class="crop-item">
-                    <div class="crop-name">🍚 Rice</div>
-                    <div class="crop-details">20 acres - Harvested</div>
-                    <div class="crop-progress">✓ Done</div>
-                    <div class="clear"></div>
-                </div>
-                <div class="crop-item">
-                    <div class="crop-name">🌽 Corn</div>
-                    <div class="crop-details">10 acres - Growing</div>
-                    <div class="crop-progress">72%</div>
-                    <div class="clear"></div>
-                </div>
-                <div class="crop-item">
-                    <div class="crop-name">🍅 Tomatoes</div>
-                    <div class="crop-details">5 acres - Ready</div>
-                    <div class="crop-progress">88%</div>
-                    <div class="clear"></div>
+                <!-- Crops loaded dynamically -->
+                <div class="crop-item loading-crops">
+                    <div class="crop-name">Loading crops...</div>
                 </div>
             </div>
             <div style="margin-top: 10px; font-size: 12px; color: #888; text-align: center;" id="current-date"></div>
@@ -291,6 +271,7 @@
     </div>
 </div>
 
-<script src="index.js"></script>
+<script src="../api-client.js"></script>
+  <script src="index.js"></script>
 </body>
 </html>

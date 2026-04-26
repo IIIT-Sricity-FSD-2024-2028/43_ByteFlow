@@ -1,0 +1,59 @@
+import { Injectable } from "@nestjs/common";
+import { Attendance } from "./entities/attendance.entity";
+import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
+
+export interface MarkAttendanceDto {
+  userId: number;
+  date?: string;
+}
+
+@Injectable()
+export class AttendanceRepository {
+
+  async findByUser(userId: number): Promise<Attendance[]> {
+    return inMemoryStore.attendance.filter(a => a.userId === userId);
+  }
+
+  async findByUserAndDate(userId: number, date: string): Promise<Attendance | null> {
+    return inMemoryStore.attendance.find(a => a.userId === userId && a.date === date) || null;
+  }
+
+  async checkIn(dto: MarkAttendanceDto, userId?: number): Promise<Attendance> {
+    const targetUserId = userId || dto.userId;
+    const date = dto.date || new Date().toISOString().split("T")[0];
+    const existing = await this.findByUserAndDate(targetUserId, date);
+    if (existing) return existing;
+
+    const id = getNextId('attendance');
+    const attendance: any = {
+      id,
+      userId: targetUserId,
+      date,
+      checkIn: new Date().toTimeString().split(" ")[0],
+      status: "present",
+      createdAt: new Date(),
+    };
+    inMemoryStore.attendance.push(attendance);
+    await saveStore();
+    return attendance;
+  }
+
+  async checkOut(id: number): Promise<Attendance> {
+    const index = inMemoryStore.attendance.findIndex(a => a.id === id);
+    if (index === -1) throw new Error("Attendance not found");
+
+    inMemoryStore.attendance[index].checkOut = new Date().toTimeString().split(" ")[0];
+    await saveStore();
+    return inMemoryStore.attendance[index];
+  }
+
+  async update(id: number, dto: MarkAttendanceDto): Promise<Attendance> {
+    const index = inMemoryStore.attendance.findIndex(a => a.id === id);
+    if (index === -1) throw new Error("Attendance not found");
+
+    if (dto.userId) inMemoryStore.attendance[index].userId = dto.userId;
+    if (dto.date) inMemoryStore.attendance[index].date = dto.date;
+    await saveStore();
+    return inMemoryStore.attendance[index];
+  }
+}

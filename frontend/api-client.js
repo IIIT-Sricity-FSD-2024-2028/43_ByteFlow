@@ -1,0 +1,262 @@
+/**
+ * ByteFlow API Client
+ * Use this to replace all localStorage mock data with backend API calls
+ */
+
+// Load socket.io-client from CDN
+if (typeof io === 'undefined') {
+  document.write('<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"><\/script>');
+}
+
+const API_BASE_URL = 'http://localhost:3000/api';
+const WS_URL = 'http://localhost:3000';
+
+const MAX_RETRIES = 3;
+const RETRY_DELAYS = [1000, 2000, 4000];
+
+class ApiClient {
+  constructor() {
+    this.socket = null;
+    this.socketListeners = new Map();
+    this.retryCount = 0;
+    this.messageQueue = [];
+    this.connected = false;
+  }
+
+  getRole() {
+    return localStorage.getItem('userRole') || 'Worker';
+  }
+
+  getUserId() {
+    return localStorage.getItem('userId') || '';
+  }
+
+  getSocket() {
+    if (!this.socket && typeof io !== 'undefined') {
+      try {
+        this.socket = io(WS_URL, {
+          query: { role: this.getRole() },
+          transports: ['websocket', 'polling'],
+          reconnection: true,
+          reconnectionAttempts: MAX_RETRIES,
+          reconnectionDelay: 1000
+        });
+
+        this.socket.on('connect', () => {
+          this.retryCount = 0;
+          this.connected = true;
+          console.log('Socket.io connected:', this.socket.id);
+          this.flushMessageQueue();
+        });
+
+        this.socket.on('disconnect', () => {
+          console.log('Socket.io disconnected');
+          this.connected = false;
+          this.socket = null;
+        });
+
+        this.socket.on('connect_error', (error) => {
+          console.log('Socket.io connection error:', error.message);
+          this.retryCount++;
+        });
+
+        this.socket.onAny((eventName, data) => {
+          try {
+            const listeners = this.socketListeners.get(eventName);
+            if (listeners) {
+              listeners.forEach(callback => callback(data));
+            }
+          } catch (e) { console.error('Socket event error:', e); }
+        });
+      } catch (e) { console.error('Socket.io connection failed:', e); }
+    }
+    return this.socket;
+  }
+
+  flushMessageQueue() {
+    while (this.messageQueue.length > 0) {
+      const msg = this.messageQueue.shift();
+      if (this.socket && this.connected) {
+        this.socket.emit(msg.event, msg.data);
+      }
+    }
+  }
+
+  on(event, callback) {
+    if (!this.socketListeners.has(event)) {
+      this.socketListeners.set(event, new Set());
+    }
+    this.socketListeners.get(event).add(callback);
+  }
+
+  off(event, callback) {
+    if (callback) {
+      this.socketListeners.get(event).delete(callback);
+    } else {
+      this.socketListeners.delete(event);
+    }
+  }
+
+  registerSocket(role, userId) {
+    const registrationData = { role, userId: userId ? parseInt(userId) : undefined };
+    if (this.socket && this.connected) {
+      this.socket.emit('register', registrationData);
+    } else {
+      this.messageQueue.push({ event: 'register', data: registrationData });
+    }
+  }
+
+  enableAutoRefresh(callbacks) {
+    if (callbacks.users) {
+      this.on('users:change', callbacks.users);
+    }
+    if (callbacks.tasks) {
+      this.on('tasks:change', callbacks.tasks);
+    }
+    if (callbacks.crops) {
+      this.on('crops:change', callbacks.crops);
+    }
+    if (callbacks.resources) {
+      this.on('resources:change', callbacks.resources);
+    }
+    if (callbacks.issues) {
+      this.on('issues:change', callbacks.issues);
+    }
+  }
+
+  disableAutoRefresh() {
+    this.socketListeners.clear();
+  }
+
+  async request(endpoint, options = {}) {
+    let lastError = null;
+
+    for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+      try {
+        const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+          ...options,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-role': this.getRole(),
+            'x-user-id': this.getUserId(),
+            ...options.headers,
+          },
+        });
+
+        const data = await response.json();
+
+        if (!data.success && response.status === 401) {
+          throw new Error('Role required - set x-role header');
+        }
+        if (!data.success && response.status === 403) {
+          throw new Error('Insufficient permissions');
+        }
+        if (!data.success) {
+          throw new Error(data.message || 'API Error');
+        }
+
+        this.retryCount = 0;
+        return data.data;
+      } catch (error) {
+        lastError = error;
+        console.error(`API attempt ${attempt + 1} failed:`, error);
+
+        if (attempt < MAX_RETRIES - 1) {
+          await new Promise(resolve => setTimeout(resolve, RETRY_DELAYS[attempt]));
+        }
+      }
+    }
+
+    this.retryCount++;
+    throw lastError || new Error('Max retries exceeded');
+  }
+
+  // USERS
+  async getUsers() { return this.request('/users'); }
+  async getUser(id) { return this.request(`/users/${id}`); }
+  async getFarmersOverview(supervisorId) {
+    return this.request(`/users/farmers/overview?supervisorId=${supervisorId || ''}`);
+  }
+  async getFarmersBySupervisor(supervisorId) {
+    return this.request(`/users/supervisor/${supervisorId}/farmers`);
+  }
+  async getUsersByRole(role) {
+    return this.request(`/users/role/${role}`);
+  }
+  async createUser(data) { return this.request('/users', { method: 'POST', body: JSON.stringify(data) }); }
+  async updateUser(id, data) { return this.request(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+  async deleteUser(id) { return this.request(`/users/${id}`, { method: 'DELETE' }); }
+
+  // TASKS
+  async getTasks() { return this.request('/tasks'); }
+  async getTask(id) { return this.request(`/tasks/${id}`); }
+  async getWorkerTasks(workerId) { return this.request(`/tasks/worker/${workerId}`); }
+  async createTask(data) { return this.request('/tasks', { method: 'POST', body: JSON.stringify(data) }); }
+  async updateTask(id, data) { return this.request(`/tasks/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+  async updateTaskStatus(id, status) { return this.request(`/tasks/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); }
+  async deleteTask(id) { return this.request(`/tasks/${id}`, { method: 'DELETE' }); }
+
+  // CROPS
+  async getCrops() { return this.request('/crops'); }
+  async getCrop(id) { return this.request(`/crops/${id}`); }
+  async getCropsByField(field) { return this.request(`/crops/field/${field}`); }
+  async getCropsBySeason(season) { return this.request(`/crops/season/${season}`); }
+  async createCrop(data) { return this.request('/crops', { method: 'POST', body: JSON.stringify(data) }); }
+  async updateCrop(id, data) { return this.request(`/crops/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+  async deleteCrop(id) { return this.request(`/crops/${id}`, { method: 'DELETE' }); }
+
+  // RESOURCES
+  async getResources() { return this.request('/resources'); }
+  async getResource(id) { return this.request(`/resources/${id}`); }
+  async getResourcesByType(type) { return this.request(`/resources/type/${type}`); }
+  async getPesticides() { return this.request('/resources/pesticides'); }
+  async getFertilizers() { return this.request('/resources/fertilizers'); }
+  async getLowStockResources() { return this.request('/resources/low-stock/all'); }
+  async createResource(data) { return this.request('/resources', { method: 'POST', body: JSON.stringify(data) }); }
+  async updateResource(id, data) { return this.request(`/resources/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+  async deleteResource(id) { return this.request(`/resources/${id}`, { method: 'DELETE' }); }
+
+  // ISSUES
+  async getIssues() { return this.request('/issues'); }
+  async getIssue(id) { return this.request(`/issues/${id}`); }
+  async getIssuesByStatus(status) { return this.request(`/issues/status/${status}`); }
+  async getIssuesByCategory(category) { return this.request(`/issues/category/${category}`); }
+  async createIssue(data) { return this.request('/issues', { method: 'POST', body: JSON.stringify(data) }); }
+  async updateIssue(id, data) { return this.request(`/issues/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+  async updateIssueStatus(id, status) { return this.request(`/issues/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); }
+  async deleteIssue(id) { return this.request(`/issues/${id}`, { method: 'DELETE' }); }
+
+  // ATTENDANCE
+  async checkIn(userId) { return this.request('/attendance/check-in', { method: 'POST', body: JSON.stringify({ userId }) }); }
+  async checkOut(userId) { return this.request('/attendance/check-out', { method: 'PATCH', body: JSON.stringify({ id: userId }) }); }
+  async getAttendance(userId) { return this.request(`/attendance/${userId}`); }
+
+  // WAGES
+  async getWages(userId) { return this.request(`/wages/${userId}`); }
+  async calculateWage(data) { return this.request('/wages/calculate', { method: 'POST', body: JSON.stringify(data) }); }
+  async markWagePaid(id) { return this.request(`/wages/${id}/paid`, { method: 'PATCH' }); }
+
+  // LEAVES
+  async getLeaves(userId) { return this.request(`/leaves/${userId}`); }
+  async getPendingLeaves() { return this.request('/leaves/pending/all'); }
+  async applyLeave(data) { return this.request('/leaves', { method: 'POST', body: JSON.stringify(data) }); }
+  async approveLeave(id) { return this.request(`/leaves/${id}/approve`, { method: 'PATCH' }); }
+  async rejectLeave(id) { return this.request(`/leaves/${id}/reject`, { method: 'PATCH' }); }
+
+  // INSPECTIONS
+  async getInspections() { return this.request('/inspections'); }
+  async getInspection(id) { return this.request(`/inspections/${id}`); }
+  async createInspection(data) { return this.request('/inspections', { method: 'POST', body: JSON.stringify(data) }); }
+  async updateInspection(id, data) { return this.request(`/inspections/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+  async deleteInspection(id) { return this.request(`/inspections/${id}`, { method: 'DELETE' }); }
+
+  // FINANCE
+  async getFinance() { return this.request('/finance'); }
+  async getFinanceSummary() { return this.request('/finance/summary'); }
+  async saveFinance(data) { return this.request('/finance', { method: 'POST', body: JSON.stringify(data) }); }
+  async updateFinance(data) { return this.request('/finance', { method: 'PUT', body: JSON.stringify(data) }); }
+}
+
+// Create and expose the api instance globally
+const api = new ApiClient();
+window.api = api;

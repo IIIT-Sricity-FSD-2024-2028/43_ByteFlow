@@ -98,82 +98,8 @@
             </div>
           </div>
           <div class="tasks-list" id="tasksList">
-            <!-- Task 1: In Progress -->
-            <div class="task-card" data-task-id="1" data-status="in-progress">
-              <div class="task-card-top">
-                <div class="task-info">
-                  <div class="task-title-row">
-                    <h3>Plow Field A</h3>
-                    <span class="priority-badge high">HIGH</span>
-                    <span class="status-badge in-progress">In Progress</span>
-                  </div>
-                  <p class="task-desc">Prepare the western section of Field A for sowing spring crops. Ensure soil depth of 15-20cm.</p>
-                </div>
-                <div class="task-meta">
-                  <div class="meta-item">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <span>Deadline: 6:00 PM</span>
-                  </div>
-                  <div class="meta-item">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <span class="time-remaining">3h 24m remaining</span>
-                  </div>
-                  <div class="meta-item">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                    <span>Field A, West Section</span>
-                  </div>
-                </div>
-              </div>
-              <div class="task-card-bottom">
-                <div class="equipment-chips">
-                  <span class="chip">Tractor</span>
-                  <span class="chip">Disc Plow</span>
-                </div>
-                <div class="task-actions">
-                  <button class="btn-action btn-update-progress" data-task-id="1">Update Progress</button>
-                  <button class="btn-action btn-mark-complete" data-task-id="1">Mark Complete</button>
-                  <button class="btn-action btn-view-details" data-task-id="1">View Details</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Task 2: Pending -->
-            <div class="task-card" data-task-id="2" data-status="pending">
-              <div class="task-card-top">
-                <div class="task-info">
-                  <div class="task-title-row">
-                    <h3>Irrigate Field B</h3>
-                    <span class="priority-badge medium">MEDIUM</span>
-                    <span class="status-badge pending">Pending</span>
-                  </div>
-                  <p class="task-desc">Set up drip irrigation for Field B. Check water pressure and ensure even coverage across all rows.</p>
-                </div>
-                <div class="task-meta">
-                  <div class="meta-item">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <span>Deadline: 8:00 PM</span>
-                  </div>
-                  <div class="meta-item">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <span class="time-remaining">5h 24m remaining</span>
-                  </div>
-                  <div class="meta-item">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                    <span>Field B, North Section</span>
-                  </div>
-                </div>
-              </div>
-              <div class="task-card-bottom">
-                <div class="equipment-chips">
-                  <span class="chip">Drip Lines</span>
-                  <span class="chip">Water Pump</span>
-                </div>
-                <div class="task-actions">
-                  <button class="btn-action btn-start-task" data-task-id="2">Start Task</button>
-                  <button class="btn-action btn-view-details" data-task-id="2">View Details</button>
-                </div>
-              </div>
-            </div>
+            <!-- Tasks loaded dynamically via script.js -->
+            <div class="loading-tasks">Loading tasks...</div>
           </div>
         </section>
 
@@ -334,6 +260,8 @@
     <span id="toastMessage">Action completed!</span>
   </div>
 
-  <script src="script.js"></script>
+  <script src="../api-client.js"></script>
+    <script src="../api-client.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>

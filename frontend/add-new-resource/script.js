@@ -1,11 +1,8 @@
 document.addEventListener('DOMContentLoaded', function() {
-    const STORAGE_KEY = 'resources_data';
-    
     const addResourceBtn = document.getElementById('addResourceBtn');
-    const resourceForm = document.getElementById('resourceForm');
     
     if (addResourceBtn) {
-        addResourceBtn.addEventListener('click', function() {
+        addResourceBtn.addEventListener('click', async function() {
             const type = document.getElementById('resourceType').value;
             const name = document.getElementById('resourceName').value.trim();
             const quantity = parseInt(document.getElementById('resourceQuantity').value) || 0;
@@ -33,29 +30,39 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             
-            const resources = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-            
-            const maxId = resources.reduce((max, r) => r.id > max ? r.id : max, 0);
+            // Map frontend type to backend enum
+            const typeMap = {
+                'seeds': 'SEEDS',
+                'fertilizer': 'FERTILIZER',
+                'pesticide': 'PESTICIDE',
+                'equipment': 'EQUIPMENT',
+                'water': 'WATER',
+                'fuel': 'FUEL',
+                'other': 'OTHER'
+            };
+            const backendType = typeMap[type] || 'OTHER';
             
             const newResource = {
-                id: maxId + 1,
                 name: name,
-                type: type,
+                type: backendType,
                 quantity: quantity,
                 unit: unit,
                 threshold: threshold,
                 location: location,
-                notes: notes,
-                status: quantity <= threshold ? 'low' : 'good'
+                notes: notes || undefined
             };
             
-            resources.push(newResource);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(resources));
-            
-            alert('Resource added successfully!');
-            window.location.href = '../resource-management/index.html';
+            try {
+                await api.createResource(newResource);
+                alert('Resource added successfully!');
+                window.location.href = '../resource-management/index.html';
+            } catch (error) {
+                console.error('Failed to create resource:', error);
+                alert('Failed to add resource. Please try again.');
+            }
         });
     }
     
     console.log('Add New Resource page loaded');
+});
 });

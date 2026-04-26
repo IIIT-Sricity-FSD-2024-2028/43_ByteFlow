@@ -1,18 +1,21 @@
 const container = document.getElementById("task-container");
+let tasks = [];
 
-// GET TASKS
-function getTasks() {
-    return JSON.parse(localStorage.getItem("tasks")) || [];
+async function getTasks() {
+    try {
+        return await api.getTasks() || [];
+    } catch (error) {
+        console.error('Failed to get tasks:', error);
+        return [];
+    }
 }
 
-// SAVE TASKS
-function saveTasks(tasks) {
-    localStorage.setItem("tasks", JSON.stringify(tasks));
+async function saveTasks() {
+    console.log('Tasks synced with backend');
 }
 
-// LOAD TASKS
-function loadTasks() {
-    const tasks = getTasks();
+async function loadTasks() {
+    tasks = await getTasks();
 
     container.innerHTML = "";
 
@@ -27,7 +30,7 @@ function loadTasks() {
 
         div.innerHTML = `
             <div class="task-info">
-                <span class="task-name">${task.title}</span>
+                <span class="task-name">${task.title || task.taskName}</span>
                 <div class="task-badges">
                     <span class="badge">${task.status}</span>
                     <span class="badge">${task.priority || "low"}</span>
@@ -52,8 +55,7 @@ function loadTasks() {
     });
 }
 
-// ADD
-window.handleAdd = function () {
+window.handleAdd = async function () {
     const title = document.getElementById("title").value;
     const worker = document.getElementById("worker").value;
     const dueDate = document.getElementById("dueDate").value;
@@ -65,57 +67,65 @@ window.handleAdd = function () {
         return;
     }
 
-    const tasks = getTasks();
+    try {
+        await api.createTask({
+            title,
+            taskName: title,
+            assignedTo: worker,
+            dueDate,
+            priority,
+            instructions,
+            status: "pending"
+        });
 
-    const newTask = {
-        id: Date.now(), // unique id
-        title,
-        assignedTo: worker,
-        dueDate,
-        priority,
-        instructions,
-        status: "pending"
-    };
-
-    tasks.push(newTask);
-    saveTasks(tasks);
-
-    clearForm();
-    loadTasks();
+        clearForm();
+        await loadTasks();
+    } catch (error) {
+        console.error('Failed to add task:', error);
+        alert('Failed to add task. Please try again.');
+    }
 };
 
-// DELETE
-window.handleDelete = function (id) {
-    let tasks = getTasks();
+window.handleDelete = async function (id) {
+    if (!confirm('Delete this task?')) return;
 
-    tasks = tasks.filter(task => task.id !== id);
-
-    saveTasks(tasks);
-    loadTasks();
+    try {
+        await api.deleteTask(id);
+        await loadTasks();
+    } catch (error) {
+        console.error('Failed to delete task:', error);
+        alert('Failed to delete task. Please try again.');
+    }
 };
 
-// EDIT
-window.handleEdit = function (id) {
-    const tasks = getTasks();
+window.handleEdit = async function (id) {
     const task = tasks.find(t => t.id === id);
+    if (!task) return;
 
     const newTitle = prompt("Edit title:", task.title);
 
     if (!newTitle || !newTitle.trim()) return;
 
-    task.title = newTitle;
-
-    saveTasks(tasks);
-    loadTasks();
+    try {
+        await api.updateTask(id, { title: newTitle });
+        await loadTasks();
+    } catch (error) {
+        console.error('Failed to update task:', error);
+        alert('Failed to update task. Please try again.');
+    }
 };
 
-// CLEAR FORM
 function clearForm() {
-    document.getElementById("title").value = "";
-    document.getElementById("worker").value = "";
-    document.getElementById("dueDate").value = "";
-    document.getElementById("instructions").value = "";
+    const titleInput = document.getElementById("title");
+    const workerInput = document.getElementById("worker");
+    const dueDateInput = document.getElementById("dueDate");
+    const instructionsInput = document.getElementById("instructions");
+
+    if (titleInput) titleInput.value = "";
+    if (workerInput) workerInput.value = "";
+    if (dueDateInput) dueDateInput.value = "";
+    if (instructionsInput) instructionsInput.value = "";
 }
 
-// INIT
+setInterval(loadTasks, 30000);
 loadTasks();

@@ -8,21 +8,22 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
         e.preventDefault();
 
         const formData = {
-            id: Date.now(),
             name: document.getElementById('fertilizerName').value.trim(),
-            type: document.getElementById('fertilizerType').value,
+            type: 'fertilizer',
             nutrientContent: document.getElementById('nutrientContent').value.trim(),
             suitableCrops: document.getElementById('suitableCrops').value.trim(),
             applicationMethod: document.getElementById('applicationMethod').value,
             dosage: document.getElementById('dosage').value.trim(),
             timing: document.getElementById('timing').value.trim(),
             cropsStage: document.getElementById('crops').value.trim(),
-            description: document.getElementById('description').value.trim(),
-            createdAt: new Date().toISOString()
+            notes: document.getElementById('description').value.trim(),
+            quantity: 0,
+            unit: 'kg',
+            threshold: 100
         };
 
         if (!formData.name || !formData.type) {
@@ -30,11 +31,13 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        const fertilizers = JSON.parse(localStorage.getItem('customFertilizers') || '[]');
-        fertilizers.push(formData);
-        localStorage.setItem('customFertilizers', JSON.stringify(fertilizers));
-
-        alert('Fertilizer added successfully!');
-        window.location.href = '../fertilizers/index.html';
+        try {
+            await api.createResource(formData);
+            alert('Fertilizer added successfully!');
+            window.location.href = '../fertilizers/index.html';
+        } catch (error) {
+            console.error('Failed to save fertilizer:', error);
+            alert('Failed to save fertilizer. Please try again.');
+        }
     });
 });

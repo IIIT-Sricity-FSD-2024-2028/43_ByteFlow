@@ -1,173 +1,200 @@
-document.addEventListener('DOMContentLoaded', function() {
-  const wageData = [
-    {
-      date: '1 February 2026',
-      daysWorked: 6,
-      dailyRate: 150,
-      amount: 900,
-      status: 'paid'
-    },
-    {
-      date: '28 January 2026',
-      daysWorked: 5,
-      dailyRate: 150,
-      amount: 750,
-      status: 'pending'
-    },
-    {
-      date: '20 January 2026',
-      daysWorked: 6,
-      dailyRate: 150,
-      amount: 900,
-      status: 'paid'
-    },
-    {
-      date: '12 January 2026',
-      daysWorked: 4,
-      dailyRate: 150,
-      amount: 600,
-      status: 'paid'
-    },
-    {
-      date: '5 January 2026',
-      daysWorked: 6,
-      dailyRate: 150,
-      amount: 900,
-      status: 'paid'
-    }
-  ];
+/**
+ * Worker My Wages - Personal Wage History
+ * Loads wage data from backend API
+ */
 
-  const backBtn = document.getElementById('backBtn');
-  const downloadBtn = document.getElementById('downloadBtn');
-  const wageList = document.getElementById('wageList');
-  const filterTabs = document.querySelectorAll('.filter-tab');
+let wageData = [];
+let workerId = null;
+let isLoading = false;
 
-  let currentFilter = 'all';
+document.addEventListener('DOMContentLoaded', async function() {
+    const backBtn = document.getElementById('backBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
 
-  function formatCurrency(amount) {
-    return '₹' + amount.toLocaleString('en-IN');
-  }
+    workerId = parseInt(localStorage.getItem('userId'));
+    
+    await loadWages();
+    attachEventHandlers();
 
-  function calculateTotals() {
-    const total = wageData.reduce((sum, item) => sum + item.amount, 0);
-    const thisMonth = wageData
-      .filter(item => item.date.includes('February'))
-      .reduce((sum, item) => sum + item.amount, 0);
-    const pending = wageData
-      .filter(item => item.status === 'pending')
-      .reduce((sum, item) => sum + item.amount, 0);
-
-    return { total, thisMonth, pending };
-  }
-
-  function updateSummary() {
-    const { total, thisMonth, pending } = calculateTotals();
-    document.getElementById('totalEarnings').textContent = formatCurrency(total);
-    document.getElementById('thisMonth').textContent = formatCurrency(thisMonth);
-    document.getElementById('pendingAmount').textContent = formatCurrency(pending);
-  }
-
-  function createWageCard(item) {
-    const card = document.createElement('div');
-    card.className = 'wage-card';
-    card.dataset.status = item.status;
-
-    card.innerHTML = `
-      <div class="wage-card-top">
-        <span class="wage-date">${item.date}</span>
-        <span class="status-badge ${item.status}">${item.status}</span>
-      </div>
-      <div class="wage-details">
-        <div class="wage-info">
-          <span class="wage-days">${item.daysWorked} days</span>
-          <span class="wage-breakdown">₹${item.dailyRate} × ${item.daysWorked} days</span>
-        </div>
-        <div class="wage-amount">
-          <span class="amount">${formatCurrency(item.amount)}</span>
-        </div>
-      </div>
-      <div class="wage-action">
-        <button class="btn-view-details" onclick="viewDetails('${item.date}', ${item.daysWorked}, ${item.dailyRate}, ${item.amount}, '${item.status}')">
-          View Details
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        </button>
-      </div>
-    `;
-
-    return card;
-  }
-
-  function renderWages(filter = 'all') {
-    wageList.innerHTML = '';
-
-    let filteredData = wageData;
-    if (filter !== 'all') {
-      filteredData = wageData.filter(item => item.status === filter);
+    async function loadWages() {
+        if (isLoading) return;
+        isLoading = true;
+        
+        try {
+            if (workerId) {
+                wageData = await api.getWages(workerId) || [];
+            }
+            
+            renderWages();
+            updateSummary();
+        } catch (error) {
+            console.error('Failed to load wages:', error);
+            wageData = [];
+            renderWages();
+        } finally {
+            isLoading = false;
+        }
     }
 
-    if (filteredData.length === 0) {
-      wageList.innerHTML = `
-        <div class="empty-state">
-          <p>No payment records found</p>
-        </div>
-      `;
-      return;
+    function formatCurrency(amount) {
+        return '₹' + (amount || 0).toLocaleString('en-IN');
     }
 
-    filteredData.forEach(item => {
-      wageList.appendChild(createWageCard(item));
-    });
-  }
+    function calculateTotals() {
+        const total = wageData.reduce((sum, item) => sum + (item.amount || 0), 0);
+        const thisMonth = wageData
+            .filter(item => {
+                const date = new Date(item.createdAt || item.date);
+                const now = new Date();
+                return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+            })
+            .reduce((sum, item) => sum + (item.amount || 0), 0);
+        const pending = wageData
+            .filter(item => item.status === 'pending')
+            .reduce((sum, item) => sum + (item.amount || 0), 0);
 
-  window.viewDetails = function(date, days, rate, amount, status) {
-    document.getElementById('detailDate').textContent = date;
-    document.getElementById('detailDays').textContent = days + ' days';
-    document.getElementById('detailRate').textContent = '₹' + rate;
-    document.getElementById('detailAmount').textContent = '₹' + amount;
-    const statusEl = document.getElementById('detailStatus');
-    statusEl.textContent = status.charAt(0).toUpperCase() + status.slice(1);
-    statusEl.className = 'status-badge ' + status;
-    document.getElementById('detailsModal').classList.add('active');
-  };
-
-  // Modal close handlers
-  document.getElementById('closeModal').addEventListener('click', function() {
-    document.getElementById('detailsModal').classList.remove('active');
-  });
-
-  document.getElementById('closeModalBtn').addEventListener('click', function() {
-    document.getElementById('detailsModal').classList.remove('active');
-  });
-
-  document.getElementById('detailsModal').addEventListener('click', function(e) {
-    if (e.target === this) {
-      this.classList.remove('active');
+        return { total, thisMonth, pending };
     }
-  });
 
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-      document.getElementById('detailsModal').classList.remove('active');
+    function updateSummary() {
+        const { total, thisMonth, pending } = calculateTotals();
+        
+        const totalEl = document.getElementById('totalEarnings');
+        const thisMonthEl = document.getElementById('thisMonth');
+        const pendingEl = document.getElementById('pendingAmount');
+
+        if (totalEl) totalEl.textContent = formatCurrency(total);
+        if (thisMonthEl) thisMonthEl.textContent = formatCurrency(thisMonth);
+        if (pendingEl) pendingEl.textContent = formatCurrency(pending);
     }
-  });
 
-  backBtn.addEventListener('click', function() {
-    window.location.href = '../index.html';
-  });
+    function createWageCard(item) {
+        const card = document.createElement('div');
+        card.className = 'wage-card';
+        card.dataset.status = item.status || 'pending';
 
-  downloadBtn.addEventListener('click', function() {
-    alert('Downloading report...');
-  });
+        const date = item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-IN', { 
+            day: 'numeric', 
+            month: 'long', 
+            year: 'numeric' 
+        }) : (item.date || 'N/A');
 
-  filterTabs.forEach(tab => {
-    tab.addEventListener('click', function() {
-      filterTabs.forEach(t => t.classList.remove('active'));
-      this.classList.add('active');
-      currentFilter = this.dataset.filter;
-      renderWages(currentFilter);
-    });
-  });
+        const daysWorked = item.daysWorked || item.workingDays || 0;
+        const dailyRate = item.dailyRate || 0;
+        const amount = item.amount || 0;
+        const status = item.status || 'pending';
 
-  updateSummary();
-  renderWages();
+        card.innerHTML = `
+            <div class="wage-card-top">
+                <span class="wage-date">${date}</span>
+                <span class="status-badge ${status}">${status}</span>
+            </div>
+            <div class="wage-details">
+                <div class="wage-info">
+                    <span class="wage-days">${daysWorked} days</span>
+                    <span class="wage-breakdown">₹${dailyRate} × ${daysWorked} days</span>
+                </div>
+                <div class="wage-amount">
+                    <span class="amount">${formatCurrency(amount)}</span>
+                </div>
+            </div>
+            <div class="wage-action">
+                <button class="btn-view-details" onclick="viewDetails(${item.id || 0}, '${date}', ${daysWorked}, ${dailyRate}, ${amount}, '${status}')">
+                    View Details
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+        `;
+
+        return card;
+    }
+
+    function renderWages(filter = 'all') {
+        const wageList = document.getElementById('wageList');
+        if (!wageList) return;
+
+        wageList.innerHTML = '';
+
+        let filteredData = wageData;
+        if (filter !== 'all') {
+            filteredData = wageData.filter(item => item.status === filter);
+        }
+
+        if (filteredData.length === 0) {
+            wageList.innerHTML = `
+                <div class="empty-state">
+                    <p>No payment records found</p>
+                </div>
+            `;
+            return;
+        }
+
+        filteredData.forEach(item => {
+            wageList.appendChild(createWageCard(item));
+        });
+    }
+
+    window.viewDetails = function(id, date, days, rate, amount, status) {
+        const detailDate = document.getElementById('detailDate');
+        const detailDays = document.getElementById('detailDays');
+        const detailRate = document.getElementById('detailRate');
+        const detailAmount = document.getElementById('detailAmount');
+        const detailStatus = document.getElementById('detailStatus');
+        const detailsModal = document.getElementById('detailsModal');
+
+        if (detailDate) detailDate.textContent = date;
+        if (detailDays) detailDays.textContent = days + ' days';
+        if (detailRate) detailRate.textContent = '₹' + rate;
+        if (detailAmount) detailAmount.textContent = '₹' + amount;
+        if (detailStatus) {
+            detailStatus.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+            detailStatus.className = 'status-badge ' + status;
+        }
+        
+        if (detailsModal) detailsModal.classList.add('active');
+    };
+
+    function attachEventHandlers() {
+        if (backBtn) {
+            backBtn.addEventListener('click', function() {
+                window.location.href = '../index.html';
+            });
+        }
+
+        if (downloadBtn) {
+            downloadBtn.addEventListener('click', function() {
+                alert('Downloading wage report...');
+            });
+        }
+
+        const filterTabs = document.querySelectorAll('.filter-tab');
+        filterTabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                filterTabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                const currentFilter = this.dataset.filter || 'all';
+                renderWages(currentFilter);
+            });
+        });
+
+        const closeModal = document.getElementById('closeModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const detailsModal = document.getElementById('detailsModal');
+
+        closeModal?.addEventListener('click', () => detailsModal?.classList.remove('active'));
+        closeModalBtn?.addEventListener('click', () => detailsModal?.classList.remove('active'));
+        
+        detailsModal?.addEventListener('click', function(e) {
+            if (e.target === this) this.classList.remove('active');
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') detailsModal?.classList.remove('active');
+        });
+    }
+
+    api.registerSocket('Worker', workerId);
+    api.on('wages:change', () => loadWages());
+    
+    setInterval(loadWages, 30000);
 });

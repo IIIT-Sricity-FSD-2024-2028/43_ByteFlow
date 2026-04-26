@@ -1,0 +1,67 @@
+import { NestFactory } from "@nestjs/core";
+import { ValidationPipe } from "@nestjs/common";
+import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
+import { AppModule } from "./app.module";
+import { initStore } from "./common/data-store";
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  await initStore();
+
+  app.enableCors({
+    origin: [
+      "http://localhost:3000",
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+    ],
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-role"],
+  });
+
+  app.setGlobalPrefix("api");
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  );
+
+  const config = new DocumentBuilder()
+    .setTitle("ByteFlow Farm Management API")
+    .setDescription(
+      "Farm Operations & Activity Management Platform API Documentation",
+    )
+    .setVersion("1.0")
+    .addApiKey(
+      {
+        type: "apiKey",
+        name: "x-role",
+        in: "header",
+        description:
+          "User role for authorization (Superuser/Supervisor/Farmer/Worker)",
+      },
+      "x-role",
+    )
+    .addTag("Users", "User management - Workers, Farmers, Supervisors")
+    .addTag("Tasks", "Task management - Assignment and tracking")
+    .addTag("Crops", "Crop planning and field management")
+    .addTag("Resources", "Resource and inventory management")
+    .addTag("Issues", "Issue reporting and tracking")
+    .addTag("Attendance", "Worker attendance tracking")
+    .addTag("Wages", "Worker wage calculation")
+    .addTag("Leaves", "Leave application and approval")
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup("api/docs", app, document);
+
+  const port = process.env.PORT || 3000;
+  await app.listen(port);
+  console.log(`🚀 ByteFlow API running on: http://localhost:${port}/api`);
+  console.log(`📚 Swagger docs at: http://localhost:${port}/api/docs`);
+}
+bootstrap();

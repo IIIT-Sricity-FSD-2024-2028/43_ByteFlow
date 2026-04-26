@@ -1,19 +1,11 @@
 /**
- * Create Task Page - CRUD Integration
- * Uses localStorage to store tasks (shared with tasks-allotment)
+ * Create Task Page - API Integration
  */
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Get tasks from localStorage (shared with tasks-allotment)
-    function getTasks() {
-        const tasksJson = localStorage.getItem('tasks');
-        return tasksJson ? JSON.parse(tasksJson) : [];
-    }
-
-    function saveTasks(tasks) {
-        localStorage.setItem('tasks', JSON.stringify(tasks));
-    }
-
+    const userRole = localStorage.getItem('userRole') || 'Supervisor';
+    api.registerSocket(userRole);
+    
     // Form submission
     const form = document.getElementById('taskForm');
     const submitBtn = document.getElementById('submitBtn');
@@ -34,7 +26,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Create task function
-    function createTask() {
+    async function createTask() {
         const taskTitle = document.getElementById('taskTitle').value.trim();
         const shortDesc = document.getElementById('shortDesc').value.trim();
 
@@ -47,33 +39,29 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        const tasks = getTasks();
-
         const newTask = {
-            id: Date.now(),
             title: taskTitle,
-            shortDesc: shortDesc,
+            description: shortDesc,
             status: document.getElementById('status').value,
             priority: document.getElementById('priority').value,
-            fieldLocation: document.getElementById('fieldLocation').value.trim(),
-            detailedDesc: document.getElementById('detailedDesc').value.trim(),
-            equipment: document.getElementById('equipment').value.trim(),
+            location: document.getElementById('fieldLocation').value.trim(),
+            detailedDescription: document.getElementById('detailedDesc').value.trim(),
+            equipment: document.getElementById('equipment').value.trim() ? [document.getElementById('equipment').value.trim()] : [],
             distance: document.getElementById('distance').value,
             fieldSize: document.getElementById('fieldSize').value,
-            deadlineDate: document.getElementById('deadlineDate').value,
+            deadline: document.getElementById('deadlineDate').value,
             deadlineTime: document.getElementById('deadlineTime').value,
             duration: document.getElementById('duration').value,
-            assignedWorkers: [],
-            currentWorkers: document.getElementById('currentWorkers').value || 0,
-            totalWorkers: document.getElementById('totalWorkers').value || 1,
-            createdAt: new Date().toISOString()
+            totalWorkers: document.getElementById('totalWorkers').value || 1
         };
 
-        tasks.push(newTask);
-        saveTasks(tasks);
-
-        alert('Task created successfully!');
-        window.location.href = '../tasks-allotment/index.html';
+        try {
+            await api.createTask(newTask);
+            alert('Task created successfully!');
+            window.location.href = '../tasks-allotment/index.html';
+        } catch (error) {
+            alert('Failed to create task: ' + error.message);
+        }
     }
 
     // Cancel button

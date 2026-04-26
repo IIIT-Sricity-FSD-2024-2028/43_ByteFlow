@@ -1,0 +1,319 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "firstName": "Admin",
+      "lastName": "User",
+      "name": "Admin User",
+      "email": "admin@farmops.com",
+      "phone": "9876543210",
+      "password": "admin123",
+      "role": "Superuser",
+      "status": "active",
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 2,
+      "firstName": "Supervisor",
+      "lastName": "Raj",
+      "name": "Supervisor Raj",
+      "email": "supervisor@farmops.com",
+      "phone": "9876543211",
+      "password": "super123",
+      "role": "Supervisor",
+      "status": "active",
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 3,
+      "firstName": "Farmer",
+      "lastName": "John",
+      "name": "Farmer John",
+      "email": "farmer@farmops.com",
+      "phone": "9876543212",
+      "password": "farmer123",
+      "role": "Farmer",
+      "status": "active",
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 4,
+      "firstName": "Worker",
+      "lastName": "Ramu",
+      "name": "Worker Ramu",
+      "phone": "9876543213",
+      "password": "worker123",
+      "role": "Worker",
+      "status": "active",
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 5,
+      "firstName": "Worker",
+      "lastName": "Priya",
+      "name": "Worker Priya",
+      "phone": "9876543214",
+      "password": "worker123",
+      "role": "Worker",
+      "status": "active",
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 6,
+      "name": "Test Worker",
+      "firstName": "Test",
+      "lastName": "Worker",
+      "phone": "9998887777",
+      "role": "Worker",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-04-26",
+      "createdBy": null,
+      "createdAt": "2026-04-26T12:03:19.929Z"
+    }
+  ],
+  "crops": [
+    {
+      "id": 1,
+      "name": "Wheat",
+      "variety": "HD-2967",
+      "area": 15,
+      "season": "Rabi",
+      "status": "growing",
+      "health": 85,
+      "sowingDate": "2025-11-15",
+      "harvestDate": "2026-04-20",
+      "field": "Field A",
+      "soilType": "Alluvial",
+      "irrigationType": "Drip",
+      "createdBy": 1,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 2,
+      "name": "Rice",
+      "variety": "Basmati 1121",
+      "area": 20,
+      "season": "Kharif",
+      "status": "harvested",
+      "health": 100,
+      "sowingDate": "2025-06-01",
+      "harvestDate": "2025-10-15",
+      "field": "Field B",
+      "soilType": "Alluvial",
+      "irrigationType": "Flood",
+      "createdBy": 1,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Plow Field A",
+      "description": "Prepare the western section of Field A for sowing spring crops",
+      "status": "in-progress",
+      "priority": "high",
+      "location": "Field A",
+      "deadlineTime": "6:00 PM",
+      "deadline": "2026-04-25",
+      "createdBy": 2,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 2,
+      "title": "Irrigate Field B",
+      "description": "Set up drip irrigation for Field B",
+      "status": "pending",
+      "priority": "medium",
+      "location": "Field B",
+      "deadlineTime": "8:00 PM",
+      "deadline": "2026-04-26",
+      "createdBy": 2,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 3,
+      "title": "Fertilizer Application",
+      "description": "Apply urea fertilizer to wheat crop",
+      "status": "pending",
+      "priority": "high",
+      "location": "Field A",
+      "deadlineTime": "10:00 AM",
+      "deadline": "2026-04-27",
+      "createdBy": 3,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    }
+  ],
+  "resources": [
+    {
+      "id": 1,
+      "name": "Urea Fertilizer",
+      "type": "fertilizer",
+      "quantity": 500,
+      "unit": "kg",
+      "threshold": 100,
+      "status": "good",
+      "createdBy": 1,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 2,
+      "name": "DAP Fertilizer",
+      "type": "fertilizer",
+      "quantity": 300,
+      "unit": "kg",
+      "threshold": 100,
+      "status": "good",
+      "createdBy": 1,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 3,
+      "name": "Imidacloprid",
+      "type": "pesticide",
+      "quantity": 50,
+      "unit": "liters",
+      "threshold": 20,
+      "status": "good",
+      "createdBy": 1,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 4,
+      "name": "Glyphosate",
+      "type": "pesticide",
+      "quantity": 30,
+      "unit": "liters",
+      "threshold": 20,
+      "status": "low",
+      "createdBy": 1,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 5,
+      "name": "Wheat Seeds",
+      "type": "seeds",
+      "quantity": 200,
+      "unit": "kg",
+      "threshold": 50,
+      "status": "good",
+      "createdBy": 1,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    }
+  ],
+  "issues": [
+    {
+      "id": 1,
+      "title": "Pest infestation in Field A",
+      "description": "Signs of pest attack observed in wheat crop",
+      "category": "crop",
+      "priority": "High",
+      "status": "open",
+      "reporterId": 4,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    },
+    {
+      "id": 2,
+      "title": "Water logging in Field B",
+      "description": "Excess water accumulation after heavy rain",
+      "category": "water",
+      "priority": "Medium",
+      "status": "resolved",
+      "reporterId": 3,
+      "createdAt": "2026-04-26T11:27:04.637Z"
+    }
+  ],
+  "attendance": [
+    {
+      "id": 1,
+      "userId": 4,
+      "date": "2026-04-26",
+      "checkIn": "09:00",
+      "checkOut": "17:00",
+      "status": "present",
+      "createdAt": "2026-04-26T11:27:04.638Z"
+    },
+    {
+      "id": 2,
+      "userId": 5,
+      "date": "2026-04-26",
+      "checkIn": "09:15",
+      "checkOut": "17:30",
+      "status": "present",
+      "createdAt": "2026-04-26T11:27:04.638Z"
+    }
+  ],
+  "wages": [
+    {
+      "id": 1,
+      "userId": 4,
+      "month": "April",
+      "year": 2026,
+      "basicWage": 15000,
+      "bonus": 2000,
+      "deductions": 500,
+      "netWage": 16500,
+      "status": "paid",
+      "createdAt": "2026-04-26T11:27:04.638Z"
+    },
+    {
+      "id": 2,
+      "userId": 5,
+      "month": "April",
+      "year": 2026,
+      "basicWage": 12000,
+      "bonus": 1500,
+      "deductions": 300,
+      "netWage": 13200,
+      "status": "paid",
+      "createdAt": "2026-04-26T11:27:04.638Z"
+    },
+    {
+      "id": 3,
+      "userId": 4,
+      "month": "2026-04",
+      "hoursWorked": 160,
+      "dailyRate": 500,
+      "totalAmount": 80000,
+      "paymentStatus": "pending",
+      "createdBy": null,
+      "createdAt": "2026-04-26T12:03:34.980Z"
+    }
+  ],
+  "leaves": [
+    {
+      "id": 1,
+      "userId": 4,
+      "leaveType": "Sick",
+      "startDate": "2026-04-20",
+      "endDate": "2026-04-22",
+      "status": "approved",
+      "reason": "Medical emergency",
+      "createdAt": "2026-04-26T11:27:04.638Z"
+    }
+  ],
+  "inspections": [
+    {
+      "id": 1,
+      "cropId": 1,
+      "inspectorId": 2,
+      "date": "2026-04-15",
+      "status": "completed",
+      "findings": "Crop health is good, no major issues",
+      "createdAt": "2026-04-26T11:27:04.638Z"
+    }
+  ],
+  "finance": [],
+  "idCounters": {
+    "users": 6,
+    "crops": 2,
+    "tasks": 3,
+    "resources": 5,
+    "issues": 2,
+    "attendance": 2,
+    "wages": 3,
+    "leaves": 1,
+    "inspections": 1
+  }
+}

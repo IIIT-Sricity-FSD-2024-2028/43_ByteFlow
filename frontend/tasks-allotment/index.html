@@ -21,13 +21,21 @@
                 </button>
                 <h1>Tasks Allotment and Management</h1>
             </div>
-            <button class="create-task-btn" id="createTaskBtn" onclick="window.location.href='../create-task/index.html'">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="12" y1="5" x2="12" y2="19"/>
-                    <line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
-                Create Task
-            </button>
+            <div class="header-actions">
+                <button class="refresh-btn" onclick="refreshTasks()" title="Refresh">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M23 4v6h-6M1 20v-6h6"/>
+                        <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+                    </svg>
+                </button>
+                <button class="create-task-btn" id="createTaskBtn" onclick="window.location.href='../create-task/index.html'">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    Create Task
+                </button>
+            </div>
         </header>
 
         <!-- Summary Cards -->
@@ -236,6 +244,7 @@
         </main>
     </div>
 
+    <script src="../api-client.js"></script>
     <script src="task-crud.js"></script>
 </body>
 </html>

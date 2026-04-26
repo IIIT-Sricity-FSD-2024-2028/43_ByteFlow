@@ -57,7 +57,7 @@
                     </div>
                     <div class="stat-content">
                         <span class="stat-label">Total Farms</span>
-                        <span class="stat-value">04</span>
+                        <span class="stat-value" id="stat-total-farms">-</span>
                     </div>
                 </div>
                 <div class="stat-card gradient-purple">
@@ -69,7 +69,7 @@
                     </div>
                     <div class="stat-content">
                         <span class="stat-label">Active Farms</span>
-                        <span class="stat-value">03</span>
+                        <span class="stat-value" id="stat-active-farms">-</span>
                     </div>
                 </div>
                 <div class="stat-card gradient-red">
@@ -81,7 +81,7 @@
                     </div>
                     <div class="stat-content">
                         <span class="stat-label">Pending Inspections</span>
-                        <span class="stat-value">01</span>
+                        <span class="stat-value" id="stat-pending-inspections">-</span>
                     </div>
                 </div>
             </div>
@@ -92,36 +92,10 @@
                         <h3 class="card-title">Farm Overview</h3>
                         <button class="view-all-btn">View All</button>
                     </div>
-                    <div class="farms-list">
-                        <div class="farm-item">
-                            <div class="farm-icon">
-                                <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
-                                    <rect width="48" height="48" rx="10" fill="#EDE9FE"/>
-                                    <path d="M24 12L12 20l12 8 12-8-12-8zM12 28l12 8 12-8M12 24l12 8 12-8" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </div>
-                            <div class="farm-details">
-                                <div class="farm-info-row">
-                                    <span class="farm-name">Green Valley Farm</span>
-                                    <span class="status-badge active">Active</span>
-                                </div>
-                                <span class="farm-owner">Farmer: Ram Singh</span>
-                                <div class="farm-meta">
-                                    <span class="meta-item">50 Acres</span>
-                                    <span class="meta-item">Last Insp: 2024-03-01</span>
-                                </div>
-                            </div>
-                            <button class="inspect-btn">Inspect</button>
-                        </div>
-
-                        <div class="farm-item">
-                            <div class="farm-icon">
-                                <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
-                                    <rect width="48" height="48" rx="10" fill="#EDE9FE"/>
-                                    <path d="M24 12L12 20l12 8 12-8-12-8zM12 28l12 8 12-8M12 24l12 8 12-8" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </div>
-                            <div class="farm-details">
+                    <div class="farms-list" id="farms-list">
+                        <div class="loading">Loading farms...</div>
+                    </div>
+                </div>
                                 <div class="farm-info-row">
                                     <span class="farm-name">Sunrise Organics</span>
                                     <span class="status-badge active">Active</span>
@@ -475,6 +449,8 @@
             <p>© 2024 AgriTrack Systems. All rights reserved. Enterprise Version 2.4.0</p>
         </footer>
     </div>
+    <script src="../api-client.js"></script>
+    <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

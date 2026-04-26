@@ -2,7 +2,37 @@ document.addEventListener('DOMContentLoaded', function() {
   initNavigationCards();
   initSystemControlCards();
   initLogoutModal();
+  loadDashboardStats();
 });
+
+async function loadDashboardStats() {
+  try {
+    const users = await api.getUsers();
+    const workers = users.filter(u => u.role === 'Worker');
+    const activeWorkers = workers.filter(u => u.status === 'Active').length;
+
+    const crops = await api.getCrops();
+    const tasks = await api.getTasks();
+
+    const totalUsers = users.length;
+    document.getElementById('total-users').textContent = totalUsers.toLocaleString();
+    document.getElementById('users-footer').textContent = `${activeWorkers} active workers`;
+
+    const activeSystems = 24;
+    const totalSystems = 26;
+    document.getElementById('active-systems').textContent = `${activeSystems} / ${totalSystems}`;
+    document.getElementById('systems-footer').textContent = `${Math.round((activeSystems / totalSystems) * 100)}% System Uptime`;
+
+    const pendingActions = tasks.filter(t => t.status === 'Pending').length;
+    document.getElementById('pending-actions').textContent = pendingActions;
+    document.getElementById('pending-footer').textContent = pendingActions > 0 ? 'Requires attention' : 'All caught up';
+  } catch (error) {
+    console.error('Failed to load dashboard stats:', error);
+    document.getElementById('total-users').textContent = '?';
+    document.getElementById('active-systems').textContent = '?';
+    document.getElementById('pending-actions').textContent = '?';
+  }
+}
 
 function initNavigationCards() {
   document.querySelectorAll('.management-card').forEach(card => {

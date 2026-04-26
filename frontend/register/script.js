@@ -57,12 +57,24 @@ document.addEventListener('DOMContentLoaded', function() {
             
             console.log('Registration attempt:', { userType, name, email, phone });
             
-            localStorage.setItem('registeredUser', JSON.stringify({
-                userType,
+            const userData = {
                 name,
                 email,
-                phone
-            }));
+                phone,
+                password,
+                role: userType
+            };
+            
+            api.createUser(userData).then(result => {
+                console.log('User created:', result);
+                showToast('Registration successful! Redirecting to login...', 'success');
+                setTimeout(() => {
+                    window.location.href = redirectUrl;
+                }, 2000);
+            }).catch(error => {
+                console.error('Registration failed:', error);
+                showToast('Registration failed. Please try again.', 'error');
+            });
             
             let redirectUrl = '../farmer-login/index.html';
             if (userType === 'supervisor') {

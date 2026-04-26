@@ -1,66 +1,105 @@
-document.addEventListener('DOMContentLoaded', function() {
-  const backBtn = document.getElementById('backBtn');
-  const backToListBtn = document.getElementById('backToListBtn');
+document.addEventListener('DOMContentLoaded', async function() {
+    const backBtn = document.getElementById('backBtn');
+    const backToListBtn = document.getElementById('backToListBtn');
 
-  function goBack() {
-    window.location.href = '../../index.html';
-  }
-
-  backBtn.addEventListener('click', goBack);
-  backToListBtn.addEventListener('click', goBack);
-
-  // Load task data from URL params
-  const params = new URLSearchParams(window.location.search);
-  const taskId = params.get('id') || '1';
-
-  const taskData = {
-    '1': {
-      title: 'Plow Field A',
-      priority: 'high',
-      priorityLabel: 'HIGH',
-      status: 'in-progress',
-      statusLabel: 'In Progress',
-      desc: 'Prepare the western section of Field A for sowing spring crops. Ensure soil depth of 15-20cm.',
-      deadline: '6:00 PM',
-      location: 'Field A, West Section',
-      equipment: ['Tractor', 'Disc Plow'],
-      progress: 50
-    },
-    '2': {
-      title: 'Irrigate Field B',
-      priority: 'medium',
-      priorityLabel: 'MEDIUM',
-      status: 'pending',
-      statusLabel: 'Pending',
-      desc: 'Set up drip irrigation for Field B. Check water pressure and ensure even coverage across all rows.',
-      deadline: '8:00 PM',
-      location: 'Field B, North Section',
-      equipment: ['Drip Lines', 'Water Pump'],
-      progress: 0
+    function goBack() {
+        window.location.href = '../../index.html';
     }
-  };
 
-  const task = taskData[taskId] || taskData['1'];
+    if (backBtn) backBtn.addEventListener('click', goBack);
+    if (backToListBtn) backToListBtn.addEventListener('click', goBack);
 
-  document.getElementById('taskTitle').textContent = task.title;
-  document.getElementById('taskPriority').textContent = task.priorityLabel;
-  document.getElementById('taskPriority').className = 'priority-badge ' + task.priority;
-  document.getElementById('taskStatus').textContent = task.statusLabel;
-  document.getElementById('taskStatus').className = 'status-badge ' + task.status;
-  document.getElementById('taskDesc').textContent = task.desc;
-  document.getElementById('taskDeadline').textContent = task.deadline;
-  document.getElementById('taskLocation').textContent = task.location;
-  document.getElementById('taskProgress').style.width = task.progress + '%';
-  document.getElementById('taskProgressText').textContent = task.progress + '% complete';
+    const params = new URLSearchParams(window.location.search);
+    const taskId = params.get('id');
 
-  const equipContainer = document.getElementById('taskEquipment');
-  equipContainer.innerHTML = '';
-  task.equipment.forEach(function(item) {
-    const chip = document.createElement('span');
-    chip.className = 'chip';
-    chip.textContent = item;
-    equipContainer.appendChild(chip);
-  });
+    if (taskId) {
+        await loadTask(taskId);
+    } else {
+        showNotFound();
+    }
 
-  document.title = task.title + ' - Details';
+    async function loadTask(id) {
+        try {
+            const task = await api.getTask(id);
+            if (!task) {
+                showNotFound();
+                return;
+            }
+            populateTask(task);
+        } catch (error) {
+            console.error('Failed to load task:', error);
+            showNotFound();
+        }
+    }
+
+    function populateTask(task) {
+        const populate = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        };
+
+        populate('taskTitle', task.title || task.taskName || 'Untitled Task');
+        
+        const priorityEl = document.getElementById('taskPriority');
+        if (priorityEl) {
+            const priority = (task.priority || 'medium').toUpperCase();
+            priorityEl.textContent = priority;
+            priorityEl.className = 'priority-badge ' + (task.priority || 'medium');
+        }
+        
+        const statusEl = document.getElementById('taskStatus');
+        if (statusEl) {
+            const status = formatStatus(task.status);
+            statusEl.textContent = status;
+            statusEl.className = 'status-badge ' + (task.status || 'pending');
+        }
+        
+        populate('taskDesc', task.description || task.detailedDescription || task.shortDesc || '');
+        populate('taskDeadline', task.deadlineTime || task.deadline || '-');
+        populate('taskLocation', task.location || '-');
+
+        const progressEl = document.getElementById('taskProgress');
+        const progressTextEl = document.getElementById('taskProgressText');
+        const progress = task.progress || 0;
+        if (progressEl) progressEl.style.width = progress + '%';
+        if (progressTextEl) progressTextEl.textContent = progress + '% complete';
+
+        const equipContainer = document.getElementById('taskEquipment');
+        if (equipContainer) {
+            equipContainer.innerHTML = '';
+            const equipment = task.equipment || [];
+            if (equipment.length > 0) {
+                equipment.forEach(function(item) {
+                    const chip = document.createElement('span');
+                    chip.className = 'chip';
+                    chip.textContent = item;
+                    equipContainer.appendChild(chip);
+                });
+            } else {
+                equipContainer.innerHTML = '<span class="chip">Manual</span>';
+            }
+        }
+
+        document.title = (task.title || 'Task') + ' - Details';
+    }
+
+    function showNotFound() {
+        const titleEl = document.getElementById('taskTitle');
+        if (titleEl) titleEl.textContent = 'Task not found';
+    }
+
+    function formatStatus(status) {
+        const map = { 'pending': 'Pending', 'in-progress': 'In Progress', 'completed': 'Completed' };
+        return map[status] || 'Pending';
+    }
+
+    const userRole = localStorage.getItem('userRole') || 'Worker';
+    const userId = parseInt(localStorage.getItem('userId'));
+    api.registerSocket(userRole, userId);
+
+    api.on('tasks:change', async (data) => {
+        if (data.data && taskId && data.data.id === parseInt(taskId)) {
+            await loadTask(taskId);
+        }
+    });
 });

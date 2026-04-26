@@ -1,43 +1,78 @@
-document.addEventListener('DOMContentLoaded', function() {
-    const STORAGE_KEY = 'workers_data';
-    const TASKS_KEY = 'tasks_data';
-    
+let currentWorker = null;
+let workerTasks = [];
+let isLoading = false;
+
+document.addEventListener('DOMContentLoaded', async function() {
     const params = new URLSearchParams(window.location.search);
     let workerId = params.get('workerId') || params.get('id');
     
-    let currentWorker = null;
-    
     if (workerId) {
-        const workers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-        currentWorker = workers.find(w => w.id === parseInt(workerId));
-        
-        if (currentWorker) {
-            const initials = currentWorker.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-            const statusText = currentWorker.status === 'on-leave' ? 'On Leave' : 'Active';
-            const statusClass = currentWorker.status === 'on-leave' ? 'on-leave' : 'active';
-            
-            document.querySelector('.worker-avatar').textContent = initials;
-            document.querySelector('.worker-name').textContent = currentWorker.name;
-            
-            const statusBadge = document.querySelector('.worker-status');
-            statusBadge.textContent = statusText;
-            statusBadge.className = 'worker-status ' + statusClass;
-            
-            document.querySelector('.worker-subtitle').textContent = (currentWorker.role || 'Worker') + ' • Joined January 15, 2024';
-            
-            const workerSelect = document.getElementById('assignTo');
-            if (workerSelect) {
-                workerSelect.innerHTML = `<option value="${currentWorker.id}">${currentWorker.name}</option>`;
-                workerSelect.disabled = true;
-            }
-            
-            loadWorkerTasks(currentWorker.id);
-        }
+        await loadWorker(parseInt(workerId));
     }
     
-    function loadWorkerTasks(workerId) {
-        const tasks = JSON.parse(localStorage.getItem(TASKS_KEY)) || [];
-        const workerTasks = tasks.filter(t => t.workerId == workerId);
+    const assignBtn = document.querySelector('.btn-primary');
+    if (assignBtn) {
+        assignBtn.addEventListener('click', function() {
+            assignTask();
+        });
+    }
+    
+    console.log('Assign Task page loaded');
+});
+
+async function loadWorker(workerId) {
+    if (isLoading) return;
+    isLoading = true;
+    
+    try {
+        currentWorker = await api.getUser(workerId);
+        
+        if (!currentWorker) {
+            await showToast('Worker not found', 'error');
+            window.location.href = '../worker-management-farmer/index.html';
+            return;
+        }
+        
+        const name = currentWorker.name || currentWorker.firstName + ' ' + currentWorker.lastName;
+        const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+        const statusText = currentWorker.status === 'on-leave' ? 'On Leave' : 'Active';
+        const statusClass = currentWorker.status === 'on-leave' ? 'on-leave' : 'active';
+        
+        const workerAvatar = document.querySelector('.worker-avatar');
+        const workerName = document.querySelector('.worker-name');
+        const workerStatus = document.querySelector('.worker-status');
+        const workerSubtitle = document.querySelector('.worker-subtitle');
+        
+        if (workerAvatar) workerAvatar.textContent = initials;
+        if (workerName) workerName.textContent = name;
+        if (workerStatus) {
+            workerStatus.textContent = statusText;
+            workerStatus.className = 'worker-status ' + statusClass;
+        }
+        if (workerSubtitle) {
+            workerSubtitle.textContent = (currentWorker.role || 'Worker') + ' • Joined January 15, 2024';
+        }
+        
+        const workerSelect = document.getElementById('assignTo');
+        if (workerSelect) {
+            workerSelect.innerHTML = `<option value="${currentWorker.id}">${name}</option>`;
+            workerSelect.disabled = true;
+        }
+        
+        await loadWorkerTasks(workerId);
+        
+    } catch (error) {
+        console.error('Failed to load worker:', error);
+        await showToast('Failed to load worker. Please refresh.', 'error');
+    } finally {
+        isLoading = false;
+    }
+}
+
+async function loadWorkerTasks(workerId) {
+    try {
+        const tasks = await api.getTasks();
+        workerTasks = tasks.filter(t => t.workerId == workerId);
         
         const activeCount = workerTasks.filter(t => t.status === 'in-progress' || t.status === 'pending').length;
         const completedCount = workerTasks.filter(t => t.status === 'completed').length;
@@ -57,10 +92,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 tasksList.innerHTML = workerTasks.map(task => `
                     <div class="task-item">
                         <div class="task-info">
-                            <span class="task-name">${task.taskName}</span>
+                            <span class="task-name">${task.taskName || task.title}</span>
                             <div class="task-badges">
                                 <span class="badge badge-${task.status}">${task.status === 'in-progress' ? 'In Progress' : task.status === 'pending' ? 'Pending' : 'Completed'}</span>
-                                <span class="badge badge-${task.priority}">${task.priority || 'Medium'}</span>
+                                <span class="badge badge-${task.priority || 'medium'}">${task.priority || 'Medium'}</span>
                             </div>
                         </div>
                         <span class="task-deadline">Due: ${task.dueDate || 'Not set'}</span>
@@ -68,53 +103,73 @@ document.addEventListener('DOMContentLoaded', function() {
                 `).join('');
             }
         }
+        
+    } catch (error) {
+        console.error('Failed to load tasks:', error);
+    }
+}
+
+async function assignTask() {
+    const taskName = document.getElementById('selectTask').value;
+    const workerSelect = document.getElementById('assignTo').value;
+    const dueDate = document.getElementById('dueDate').value;
+    const priority = document.getElementById('priority').value;
+    const instructions = document.getElementById('instructions').value;
+    
+    if (taskName === 'Select a task...' || !dueDate) {
+        await showToast('Please select a task and due date', 'error');
+        return;
     }
     
-    const assignBtn = document.querySelector('.btn-primary');
-    if (assignBtn) {
-        assignBtn.addEventListener('click', function() {
-            const taskName = document.getElementById('selectTask').value;
-            const workerSelect = document.getElementById('assignTo').value;
-            const dueDate = document.getElementById('dueDate').value;
-            const priority = document.getElementById('priority').value;
-            const instructions = document.getElementById('instructions').value;
-            
-            if (taskName === 'Select a task...' || !dueDate) {
-                alert('Please select a task and due date');
-                return;
-            }
-            
-            if (!workerSelect) {
-                alert('No worker selected');
-                return;
-            }
-            
-            const tasks = JSON.parse(localStorage.getItem(TASKS_KEY)) || [];
-            
-            const newTask = {
-                id: Date.now(),
-                workerId: parseInt(workerSelect),
-                taskName: taskName,
-                dueDate: dueDate,
-                priority: priority,
-                instructions: instructions,
-                status: 'pending',
-                createdAt: new Date().toISOString()
-            };
-            
-            tasks.push(newTask);
-            localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
-            
-            assignBtn.textContent = 'Assigned!';
-            assignBtn.style.background = '#256327';
-            
-            setTimeout(() => {
-                assignBtn.textContent = 'Assign Task';
-                assignBtn.style.background = '';
-                window.location.href = '../worker-management-farmer/index.html';
-            }, 1500);
+    if (!workerSelect) {
+        await showToast('No worker selected', 'error');
+        return;
+    }
+    
+    try {
+        await api.createTask({
+            workerId: parseInt(workerSelect),
+            title: taskName,
+            taskName: taskName,
+            dueDate: dueDate,
+            priority: priority,
+            instructions: instructions,
+            status: 'pending'
         });
+        
+        await showToast('Task assigned successfully!');
+        
+        setTimeout(() => {
+            window.location.href = '../worker-management-farmer/index.html';
+        }, 1500);
+        
+    } catch (error) {
+        console.error('Failed to assign task:', error);
+        await showToast('Failed to assign task. Please try again.', 'error');
     }
-    
-    console.log('Assign Task page loaded');
-});
+}
+
+function showToast(message, type = 'success') {
+    return new Promise(resolve => {
+        const existingToast = document.querySelector('.toast');
+        if (existingToast) existingToast.remove();
+
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.innerHTML = `<span>${message}</span><button class="toast-close">&times;</button>`;
+        document.body.appendChild(toast);
+
+        setTimeout(() => toast.classList.add('show'), 10);
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+
+        toast.querySelector('.toast-close').addEventListener('click', () => {
+            toast.remove();
+            resolve();
+        });
+
+        resolve();
+    });
+}

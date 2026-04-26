@@ -20,10 +20,15 @@
                     <p class="page-subtitle">Manage your farm crops</p>
                 </div>
             </div>
-            <button class="add-crop-btn" onclick="window.location.href='../plan-new-crop/index.html'">
-                <img src = "./Assets/add.png">
-                Add Crop
-            </button>
+            <div class="header-actions">
+                <button class="refresh-btn" onclick="refreshCrops()" title="Refresh">
+                    <img src="./Assets/refresh.png">
+                </button>
+                <button class="add-crop-btn" onclick="window.location.href='../plan-new-crop/index.html'">
+                    <img src = "./Assets/add.png">
+                    Add Crop
+                </button>
+            </div>
         </header>
 
         <main class="main-content">
@@ -63,6 +68,7 @@
         </main>
     </div>
 
+    <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

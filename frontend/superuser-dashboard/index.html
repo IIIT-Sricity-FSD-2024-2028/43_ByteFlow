@@ -50,7 +50,7 @@
         <div class="stat-card-header">
           <div class="stat-card-info">
             <span class="stat-card-label">Total Users</span>
-            <span class="stat-card-value">1,248</span>
+            <span class="stat-card-value" id="total-users">-</span>
           </div>
           <div class="stat-card-icon green">
             <svg viewBox="0 0 24 24" fill="none" stroke="#00A955" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -61,14 +61,14 @@
             </svg>
           </div>
         </div>
-        <div class="stat-card-footer">+12% this month</div>
+        <div class="stat-card-footer" id="users-footer">Loading...</div>
       </div>
 
       <div class="stat-card">
         <div class="stat-card-header">
           <div class="stat-card-info">
             <span class="stat-card-label">Active Systems</span>
-            <span class="stat-card-value">24 / 26</span>
+            <span class="stat-card-value" id="active-systems">-</span>
           </div>
           <div class="stat-card-icon blue">
             <svg viewBox="0 0 24 24" fill="none" stroke="#155DFC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -78,14 +78,14 @@
             </svg>
           </div>
         </div>
-        <div class="stat-card-footer">92% System Uptime</div>
+        <div class="stat-card-footer" id="systems-footer">Loading...</div>
       </div>
 
       <div class="stat-card">
         <div class="stat-card-header">
           <div class="stat-card-info">
             <span class="stat-card-label">Pending Actions</span>
-            <span class="stat-card-value">18</span>
+            <span class="stat-card-value" id="pending-actions">-</span>
           </div>
           <div class="stat-card-icon orange">
             <svg viewBox="0 0 24 24" fill="none" stroke="#894B00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -95,7 +95,7 @@
             </svg>
           </div>
         </div>
-        <div class="stat-card-footer">Requires attention</div>
+        <div class="stat-card-footer" id="pending-footer">Loading...</div>
       </div>
     </section>
 
@@ -151,6 +151,7 @@
     </section>
   </main>
 
+  <script src="../api-client.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

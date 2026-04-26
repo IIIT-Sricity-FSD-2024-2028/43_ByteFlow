@@ -1,9 +1,11 @@
-document.addEventListener('DOMContentLoaded', function() {
+let fertilizers = [];
+
+document.addEventListener('DOMContentLoaded', async function() {
+    await loadFertilizers();
+
     const tabButtons = document.querySelectorAll('.tab-button');
     const filterButtons = document.querySelectorAll('.filter-button');
     const searchInput = document.querySelector('.search-input');
-    const categoryCards = document.querySelectorAll('.category-card');
-    const guideButtons = document.querySelectorAll('.guide-button');
 
     tabButtons.forEach(button => {
         button.addEventListener('click', function() {
@@ -16,7 +18,7 @@ document.addEventListener('DOMContentLoaded', function() {
             } else if (tabName === 'pesticides') {
                 window.location.href = '../pesticides/index.html';
             } else if (tabName === 'weeds') {
-                window.location.href = '../weeds-guide/index.html';
+                window.location.href = '../view-guide-weeds/index.html';
             }
         });
     });
@@ -25,58 +27,23 @@ document.addEventListener('DOMContentLoaded', function() {
         button.addEventListener('click', function() {
             filterButtons.forEach(btn => btn.classList.remove('active'));
             this.classList.add('active');
-            
-            const filter = this.dataset.filter;
-            
-            categoryCards.forEach(card => {
-                if (filter === 'all' || card.dataset.category === filter) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
+            renderFertilizers();
         });
     });
 
     if (searchInput) {
         searchInput.addEventListener('input', function(e) {
-            const searchTerm = e.target.value.toLowerCase();
-            
-            categoryCards.forEach(card => {
-                const cardText = card.textContent.toLowerCase();
-                const fertilizerItems = card.querySelectorAll('.fertilizer-item');
-                
-                if (cardText.includes(searchTerm)) {
-                    card.style.display = 'block';
-                } else {
-                    let hasMatch = false;
-                    fertilizerItems.forEach(item => {
-                        const itemText = item.textContent.toLowerCase();
-                        if (itemText.includes(searchTerm)) {
-                            item.style.display = 'flex';
-                            hasMatch = true;
-                        } else {
-                            item.style.display = 'none';
-                        }
-                    });
-                    
-                    if (hasMatch || searchTerm === '') {
-                        card.style.display = 'block';
-                    } else {
-                        card.style.display = 'none';
-                    }
-                }
-            });
+            renderFertilizers(e.target.value.toLowerCase());
         });
     }
 
-    guideButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            const fertilizerName = this.closest('.fertilizer-item').querySelector('.fertilizer-name').textContent;
-            console.log(`View application guide for: ${fertilizerName}`);
-            alert(`Application Guide for ${fertilizerName} would open here.`);
-        });
+    api.on('resources:change', ({ action, data }) => {
+        console.log('Resource change received:', action, data);
+        loadFertilizers();
     });
+    api.registerSocket('Farmer');
+
+    setInterval(loadFertilizers, 30000);
 
     const backButton = document.querySelector('.back-button');
     if (backButton) {
@@ -90,3 +57,148 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 });
+
+async function loadFertilizers() {
+    try {
+        fertilizers = await api.getFertilizers() || [];
+        renderFertilizers();
+    } catch (error) {
+        console.error('Failed to load fertilizers:', error);
+    }
+}
+
+function renderFertilizers(searchTerm = '') {
+    const categoriesContainer = document.querySelector('.fertilizer-categories');
+    if (!categoriesContainer) return;
+
+    const activeFilter = document.querySelector('.filter-button.active')?.dataset.filter || 'all';
+    
+    let filtered = fertilizers;
+    
+    if (searchTerm) {
+        filtered = filtered.filter(f => 
+            f.name?.toLowerCase().includes(searchTerm) ||
+            f.nutrientContent?.toLowerCase().includes(searchTerm) ||
+            f.suitableCrops?.toLowerCase().includes(searchTerm)
+        );
+    }
+
+    if (filtered.length === 0) {
+        categoriesContainer.innerHTML = `
+            <div class="no-results" style="text-align: center; padding: 40px; color: #666;">
+                <p>No fertilizers found${searchTerm ? ' matching your search' : ''}</p>
+            </div>
+        `;
+        return;
+    }
+
+    const grouped = {};
+    filtered.forEach(f => {
+        const category = getCategory(f.nutrientContent, f.applicationMethod);
+        if (!grouped[category]) grouped[category] = [];
+        grouped[category].push(f);
+    });
+
+    const categoryConfigs = {
+        'nitrogen': { label: 'NITROGEN', icon: '🌱', class: 'nitrogen' },
+        'phosphorus': { label: 'PHOSPHORUS', icon: '🌿', class: 'phosphorus' },
+        'potassium': { label: 'POTASSIUM', icon: '🍂', class: 'potassium' },
+        'complex': { label: 'COMPLEX FERTILIZERS', icon: '⚗️', class: 'complex' },
+        'micronutrient': { label: 'MICRONUTRIENTS', icon: '🔬', class: 'micronutrient' },
+        'organic': { label: 'ORGANIC FERTILIZERS', icon: '🌾', class: 'organic' }
+    };
+
+    let html = '';
+    for (const [category, items] of Object.entries(grouped)) {
+        const config = categoryConfigs[category] || { label: category.toUpperCase(), icon: '⚗️', class: category };
+        
+        html += `
+            <div class="category-card" data-category="${category}">
+                <div class="category-header ${config.class}">
+                    <span class="category-icon">${config.icon}</span>
+                    <h3 class="category-title">${config.label}</h3>
+                </div>
+                <div class="fertilizer-list">
+                    ${items.map(f => `
+                        <article class="fertilizer-item">
+                            <div class="fertilizer-header">
+                                <div class="fertilizer-name-row">
+                                    <h4 class="fertilizer-name">${escapeHtml(f.name || 'Unknown')}</h4>
+                                    <span class="nutrient-tag ${config.class}-tag">${config.label.split(' ')[0]}</span>
+                                </div>
+                                <p class="fertilizer-formula">Formula: ${escapeHtml(f.nutrientContent || 'N/A')}</p>
+                            </div>
+                            <div class="nutrients-info">
+                                <span class="nutrients-label">Nutrients: ${escapeHtml(f.nutrientContent || 'N/A')}</span>
+                            </div>
+                            <div class="fertilizer-details">
+                                <div class="detail-row">
+                                    <span class="detail-label">Purpose:</span>
+                                    <span class="detail-text">${escapeHtml(f.cropsStage || 'General purpose')}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Suitable Crops:</span>
+                                    <span class="detail-text">${escapeHtml(f.suitableCrops || 'N/A')}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Application Method:</span>
+                                    <span class="detail-text">${escapeHtml(f.applicationMethod || 'N/A')}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Dosage:</span>
+                                    <span class="detail-text">${escapeHtml(f.dosage || 'N/A')}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Application Timing:</span>
+                                    <span class="detail-text">${escapeHtml(f.timing || 'N/A')}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Suitable Soil:</span>
+                                    <span class="detail-text">${escapeHtml(f.notes || 'All soil types')}</span>
+                                </div>
+                            </div>
+                            <button class="guide-button" onclick="viewApplicationGuide('${escapeHtml(f.name || '')}')">Application Guide</button>
+                        </article>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    categoriesContainer.innerHTML = html;
+}
+
+function getCategory(nutrientContent, applicationMethod) {
+    if (!nutrientContent) return 'complex';
+    const lower = nutrientContent.toLowerCase();
+    if (lower.includes('zn') || lower.includes('iron') || lower.includes('boron') || lower.includes('micronutrient')) {
+        return 'micronutrient';
+    }
+    if (lower.includes('organic') || lower.includes('vermi') || lower.includes('compost')) {
+        return 'organic';
+    }
+    if (lower.includes('n-p') || lower.includes('npk') || (lower.includes('10') && lower.includes('26'))) {
+        return 'complex';
+    }
+    if (lower.includes('k') || lower.includes('potash') || lower.includes('k₂o')) {
+        return 'potassium';
+    }
+    if (lower.includes('p') || lower.includes('phosph')) {
+        return 'phosphorus';
+    }
+    if (lower.includes('n') || lower.includes('urea') || lower.includes('nitrogen')) {
+        return 'nitrogen';
+    }
+    return 'complex';
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function viewApplicationGuide(name) {
+    alert(`Application Guide for ${name} would open here.`);
+}

@@ -1,5 +1,42 @@
 // ==================== BASIC JAVASCRIPT - NO FRAMEWORKS ====================
 
+// Crop emojis mapping
+const cropEmojis = {
+    'Wheat': '🌾', 'Rice': '🍚', 'Corn': '🌽', 'Tomatoes': '🍅',
+    'Cotton': '🧵', 'Sugarcane': '🎋', 'Potatoes': '🥔', 'Onions': '🧅'
+};
+
+// Function to load crops from API
+async function loadCrops() {
+    const container = document.getElementById('crop-list');
+    if (!container) return;
+
+    try {
+        const crops = await api.getCrops();
+        
+        if (!crops || crops.length === 0) {
+            container.innerHTML = '<div class="crop-item"><div class="crop-name">No crops found</div><div class="crop-details">Add a new crop to get started</div></div>';
+            return;
+        }
+
+        container.innerHTML = crops.map(crop => {
+            const emoji = cropEmojis[crop.name] || '🌱';
+            const statusText = crop.status === 'harvested' ? '✓ Done' : `${crop.health || 85}%`;
+            return `
+                <div class="crop-item">
+                    <div class="crop-name">${emoji} ${crop.name}</div>
+                    <div class="crop-details">${crop.area || 0} acres - ${crop.status || 'Growing'}</div>
+                    <div class="crop-progress">${statusText}</div>
+                    <div class="clear"></div>
+                </div>
+            `;
+        }).join('');
+    } catch (error) {
+        console.error('Failed to load crops:', error);
+        container.innerHTML = '<div class="crop-item"><div class="crop-name">Failed to load crops</div></div>';
+    }
+}
+
 // Function to display current date
 function displayCurrentDate() {
     var dateElement = document.getElementById('current-date');
@@ -9,7 +46,6 @@ function displayCurrentDate() {
         var formattedDate = today.toLocaleDateString('en-US', options);
         dateElement.innerHTML = formattedDate;
         
-        // Also update attendance date
         var attendanceDateElement = document.getElementById('attendance-date');
         if (attendanceDateElement) {
             attendanceDateElement.innerHTML = formattedDate;
@@ -22,14 +58,46 @@ function showAlert(message) {
     alert(message);
 }
 
-// Function to update expenses (demonstrates dynamic data update)
-function updateExpenses() {
-    var labour = prompt("Enter Labour Wages:", "45000");
-    var fertilizer = prompt("Enter Fertilizer Cost:", "22000");
-    var equipment = prompt("Enter Equipment Cost:", "18000");
-    var seeds = prompt("Enter Seeds Cost:", "15000");
-    var water = prompt("Enter Water/Irrigation Cost:", "8000");
-    var others = prompt("Enter Other Expenses:", "12000");
+// Function to load expense/revenue data from backend
+async function loadFinanceData() {
+    try {
+        const summary = await api.getFinanceSummary();
+        
+        if (summary && summary.data) {
+            const finance = summary.data;
+            
+            if (finance.expenses) {
+                document.getElementById('expense-labour').innerHTML = '₹' + (finance.expenses.labour || 45000).toLocaleString('en-IN');
+                document.getElementById('expense-fertilizer').innerHTML = '₹' + (finance.expenses.fertilizer || 22000).toLocaleString('en-IN');
+                document.getElementById('expense-equipment').innerHTML = '₹' + (finance.expenses.equipment || 18000).toLocaleString('en-IN');
+                document.getElementById('expense-seeds').innerHTML = '₹' + (finance.expenses.seeds || 15000).toLocaleString('en-IN');
+                document.getElementById('expense-water').innerHTML = '₹' + (finance.expenses.water || 8000).toLocaleString('en-IN');
+                document.getElementById('expense-others').innerHTML = '₹' + (finance.expenses.others || 12000).toLocaleString('en-IN');
+            }
+            
+            if (finance.revenue) {
+                document.getElementById('revenue-amount').innerHTML = '₹' + finance.revenue.toLocaleString('en-IN');
+            }
+            
+            if (finance.netIncome !== undefined) {
+                document.getElementById('net-income').innerHTML = '₹' + finance.netIncome.toLocaleString('en-IN');
+            } else {
+                calculateNetIncome();
+            }
+        }
+    } catch (error) {
+        console.log('Using default finance data');
+    }
+}
+
+// Function to update expenses (keeps manual input, saves to backend)
+async function updateExpenses() {
+    var labour = prompt("Enter Labour Wages:", document.getElementById('expense-labour').innerHTML.replace('₹', '').replace(/,/g, '') || "45000");
+    var fertilizer = prompt("Enter Fertilizer Cost:", document.getElementById('expense-fertilizer').innerHTML.replace('₹', '').replace(/,/g, '') || "22000");
+    var equipment = prompt("Enter Equipment Cost:", document.getElementById('expense-equipment').innerHTML.replace('₹', '').replace(/,/g, '') || "18000");
+    var seeds = prompt("Enter Seeds Cost:", document.getElementById('expense-seeds').innerHTML.replace('₹', '').replace(/,/g, '') || "15000");
+    var water = prompt("Enter Water/Irrigation Cost:", document.getElementById('expense-water').innerHTML.replace('₹', '').replace(/,/g, '') || "8000");
+    var others = prompt("Enter Other Expenses:", document.getElementById('expense-others').innerHTML.replace('₹', '').replace(/,/g, '') || "12000");
     
     if (labour !== null && !isNaN(parseFloat(labour))) {
         document.getElementById('expense-labour').innerHTML = '₹' + parseFloat(labour).toLocaleString('en-IN');
@@ -50,71 +118,101 @@ function updateExpenses() {
         document.getElementById('expense-others').innerHTML = '₹' + parseFloat(others).toLocaleString('en-IN');
     }
     
-    // Recalculate total revenue and net income
+    try {
+        await api.saveFinance({
+            expenses: {
+                labour: parseFloat(labour) || 45000,
+                fertilizer: parseFloat(fertilizer) || 22000,
+                equipment: parseFloat(equipment) || 18000,
+                seeds: parseFloat(seeds) || 15000,
+                water: parseFloat(water) || 8000,
+                others: parseFloat(others) || 12000
+            }
+        });
+    } catch (e) {
+        console.log('Could not save to backend');
+    }
+    
     calculateNetIncome();
     showAlert("Expenses updated successfully!");
 }
 
 // Function to calculate net income
 function calculateNetIncome() {
-    var labour = parseFloat(document.getElementById('expense-labour').innerHTML.replace('₹', '').replace(/,/g, ''));
-    var fertilizer = parseFloat(document.getElementById('expense-fertilizer').innerHTML.replace('₹', '').replace(/,/g, ''));
-    var equipment = parseFloat(document.getElementById('expense-equipment').innerHTML.replace('₹', '').replace(/,/g, ''));
-    var seeds = parseFloat(document.getElementById('expense-seeds').innerHTML.replace('₹', '').replace(/,/g, ''));
-    var water = parseFloat(document.getElementById('expense-water').innerHTML.replace('₹', '').replace(/,/g, ''));
-    var others = parseFloat(document.getElementById('expense-others').innerHTML.replace('₹', '').replace(/,/g, ''));
+    var labour = parseFloat(document.getElementById('expense-labour').innerHTML.replace('₹', '').replace(/,/g, '')) || 0;
+    var fertilizer = parseFloat(document.getElementById('expense-fertilizer').innerHTML.replace('₹', '').replace(/,/g, '')) || 0;
+    var equipment = parseFloat(document.getElementById('expense-equipment').innerHTML.replace('₹', '').replace(/,/g, '')) || 0;
+    var seeds = parseFloat(document.getElementById('expense-seeds').innerHTML.replace('₹', '').replace(/,/g, '')) || 0;
+    var water = parseFloat(document.getElementById('expense-water').innerHTML.replace('₹', '').replace(/,/g, '')) || 0;
+    var others = parseFloat(document.getElementById('expense-others').innerHTML.replace('₹', '').replace(/,/g, '')) || 0;
     
     var totalExpenses = labour + fertilizer + equipment + seeds + water + others;
-    var revenue = 244000; // Base revenue
+    var revenue = parseFloat(document.getElementById('revenue-amount').innerHTML.replace('₹', '').replace(/,/g, '')) || 244000;
     var netIncome = revenue - totalExpenses;
     
     document.getElementById('net-income').innerHTML = '₹' + netIncome.toLocaleString('en-IN');
 }
 
-// Function to toggle attendance (simulate marking attendance)
-var attendanceMarked = false;
-function toggleAttendance() {
-    var attendanceList = document.getElementById('attendance-list');
-    if (!attendanceMarked) {
-        // Mark all as present with current time
+// Function to load workers from API
+async function loadWorkers() {
+    const attendanceList = document.getElementById('attendance-list');
+    if (!attendanceList) return;
+
+    try {
+        const users = await api.getUsers();
+        const workers = users.filter(u => u.role === 'Worker');
+        
+        if (!workers || workers.length === 0) {
+            attendanceList.innerHTML = '<li>No workers found</li>';
+            return;
+        }
+        
         var currentTime = new Date();
         var hours = currentTime.getHours();
         var minutes = currentTime.getMinutes();
         var timeString = hours + 'h ' + (minutes > 0 ? minutes + 'm' : '');
         
-        var workers = [
-            'Ramu Pandu',
-            'Priya Singh',
-            'Amit Gupta',
-            'Sunita Devi',
-            'Vikram Reddy'
-        ];
-        
         attendanceList.innerHTML = '';
         for (var i = 0; i < workers.length; i++) {
             var li = document.createElement('li');
-            li.innerHTML = workers[i] + ' <span class="status-present">Present · ' + timeString + '</span>';
+            li.innerHTML = (workers[i].name || workers[i].firstName + ' ' + workers[i].lastName) + ' <span class="status-present">Present · ' + timeString + '</span>';
             attendanceList.appendChild(li);
         }
+    } catch (error) {
+        console.error('Failed to load workers:', error);
+    }
+}
+
+// Function to toggle attendance (simulate marking attendance)
+var attendanceMarked = false;
+async function toggleAttendance() {
+    var attendanceList = document.getElementById('attendance-list');
+    if (!attendanceMarked) {
+        await loadWorkers();
         
         attendanceMarked = true;
-        showAlert("Attendance marked for today! All workers are present.");
+        showAlert("Attendance marked for today!");
     } else {
         showAlert("Attendance already marked for today. Come back tomorrow!");
     }
 }
 
-// Function to update stats dynamically
-function updateFarmStats() {
-    // Simulate updating farm statistics
-    var workerCount = document.getElementById('worker-count');
-    var fieldCount = document.getElementById('field-count');
-    var cropCount = document.getElementById('crop-count');
-    var areaCount = document.getElementById('area-count');
-    
-    if (workerCount && fieldCount && cropCount && areaCount) {
-        // You can add dynamic updates here
-        console.log("Farm stats loaded");
+// Function to update stats dynamically from API
+async function updateFarmStats() {
+    try {
+        const [users, crops] = await Promise.all([
+            api.getUsers(),
+            api.getCrops()
+        ]);
+        
+        const workers = users.filter(u => u.role === 'Worker');
+        const totalArea = crops.reduce((sum, c) => sum + (c.area || 0), 0);
+        
+        document.getElementById('worker-count').textContent = workers.length;
+        document.getElementById('crop-count').textContent = crops.length;
+        document.getElementById('area-count').textContent = totalArea;
+    } catch (error) {
+        console.log('Using default farm stats');
     }
 }
 
@@ -147,13 +245,17 @@ function checkCropProgress() {
 }
 
 // Function to initialize all interactive elements
-function initializeApp() {
+async function initializeApp() {
     displayCurrentDate();
-    updateFarmStats();
+    await Promise.all([
+        updateFarmStats(),
+        loadFinanceData(),
+        loadCrops(),
+        loadWorkers()
+    ]);
     addHoverEffects();
     checkCropProgress();
     
-    // Add click handlers for feature boxes
     var featureBoxes = document.getElementsByClassName('feature-box');
     for (var i = 0; i < featureBoxes.length; i++) {
         featureBoxes[i].addEventListener('click', function(e) {
@@ -162,7 +264,6 @@ function initializeApp() {
         });
     }
     
-    // Add click handlers for role cards
     var roleCards = document.getElementsByClassName('role-card');
     for (var i = 0; i < roleCards.length; i++) {
         roleCards[i].addEventListener('click', function(e) {
@@ -199,11 +300,19 @@ if (document.readyState === 'loading') {
     window.addEventListener('resize', handleResize);
 }
 
-// Additional utility functions
-function updateRevenue() {
-    var newRevenue = prompt("Enter total revenue for this month:", "244000");
+// Function to update revenue (keeps manual input, saves to backend)
+async function updateRevenue() {
+    var currentRevenue = document.getElementById('revenue-amount').innerHTML.replace('₹', '').replace(/,/g, '') || "244000";
+    var newRevenue = prompt("Enter total revenue for this month:", currentRevenue);
     if (newRevenue !== null && !isNaN(parseFloat(newRevenue))) {
         document.getElementById('revenue-amount').innerHTML = '₹' + parseFloat(newRevenue).toLocaleString('en-IN');
+        
+        try {
+            await api.saveFinance({ revenue: parseFloat(newRevenue) });
+        } catch (e) {
+            console.log('Could not save to backend');
+        }
+        
         calculateNetIncome();
         showAlert("Revenue updated successfully!");
     }

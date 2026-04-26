@@ -1,4 +1,11 @@
 document.addEventListener('DOMContentLoaded', function() {
+    const userRole = localStorage.getItem('userRole') || 'Supervisor';
+    api.registerSocket(userRole);
+    
+    api.on('inspections:change', async () => {
+        console.log('Inspection data changed, refreshing...');
+    });
+    
     const form = document.getElementById('inspectionForm');
     const btnCancel = document.getElementById('btnCancel');
     const btnDraft = document.getElementById('btnDraft');
@@ -21,46 +28,45 @@ document.addEventListener('DOMContentLoaded', function() {
     const farmStatus = document.getElementById('farmStatus');
     const inspectionId = document.getElementById('inspectionId');
 
-    function loadFarmData() {
+    async function loadFarmData() {
         const params = new URLSearchParams(window.location.search);
         const farm = params.get('farm');
 
-        const farmData = {
-            'green-valley': {
-                name: 'Green Valley Farm',
-                owner: 'Farmer: Ram Singh',
-                area: '50 Acres',
-                lastInsp: 'Last Insp: 2024-03-01',
-                status: 'Active'
-            },
-            'sunrise-organics': {
-                name: 'Sunrise Organics',
-                owner: 'Farmer: Vikram Sahay',
-                area: '45 Acres',
-                lastInsp: 'Last Insp: 2024-03-02',
-                status: 'Active'
-            },
-            'harvest-fields': {
-                name: 'Harvest Fields',
-                owner: 'Farmer: Arjun Patel',
-                area: '60 Acres',
-                lastInsp: 'Last Insp: 2024-02-15',
-                status: 'Needs Inspection'
-            },
-            'golden-crops': {
-                name: 'Golden Crops Ltd',
-                owner: 'Farmer: Priya Sharma',
-                area: '120 Acres',
-                lastInsp: 'Last Insp: 2024-02-28',
-                status: 'Active'
+        let farmData = {};
+        
+        try {
+            const farmers = await api.getUsersByRole('farmer');
+            if (farmers && farmers.length > 0) {
+                farmers.forEach((farmer) => {
+                    const key = `farm-${farmer.id}`;
+                    farmData[key] = {
+                        name: farmer.name ? `${farmer.name}'s Farm` : 'Unknown Farm',
+                        owner: `Farmer: ${farmer.name || 'Unknown'}`,
+                        area: '50 Acres',
+                        lastInsp: 'Last Insp: N/A',
+                        status: 'Active'
+                    };
+                });
             }
-        };
+        } catch (error) {
+            console.error('Failed to load farm data:', error);
+        }
+
+        if (Object.keys(farmData).length === 0) {
+            farmName.textContent = 'No Farms Found';
+            farmOwner.textContent = 'Please add farmers to the system';
+            farmArea.textContent = '-';
+            farmLastInsp.textContent = 'N/A';
+            farmStatus.textContent = 'No Data';
+            return;
+        }
 
         let data;
         if (farm && farmData[farm]) {
             data = farmData[farm];
         } else {
-            data = farmData['green-valley'];
+            const firstKey = Object.keys(farmData)[0];
+            data = farmData[firstKey];
         }
 
         farmName.textContent = data.name;
@@ -136,23 +142,26 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    btnDraft.addEventListener('click', function() {
+    btnDraft.addEventListener('click', async function() {
         const formData = {
             farmName: farmName.textContent,
+            farmId: new URLSearchParams(window.location.search).get('farm') || 'unknown',
             inspectionDate: document.getElementById('inspectionDate').value,
             inspectorName: document.getElementById('inspectorName').value,
-            score: inspectionScore.value,
+            score: parseInt(inspectionScore.value) || 0,
             status: 'draft'
         };
 
-        const drafts = JSON.parse(localStorage.getItem('inspectionDrafts') || '[]');
-        drafts.push(formData);
-        localStorage.setItem('inspectionDrafts', JSON.stringify(drafts));
-
-        alert('Inspection saved as draft!');
+        try {
+            await api.createInspection(formData);
+            alert('Inspection saved as draft!');
+        } catch (error) {
+            console.error('Failed to save draft:', error);
+            alert('Failed to save draft. Please try again.');
+        }
     });
 
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
         e.preventDefault();
 
         const checkedItems = form.querySelectorAll('input[name="compliance"]:checked');
@@ -168,31 +177,35 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const formData = {
-            inspectionId: inspectionId.textContent,
             farmName: farmName.textContent,
+            farmId: new URLSearchParams(window.location.search).get('farm') || 'unknown',
             inspectionDate: document.getElementById('inspectionDate').value,
             inspectorName: document.getElementById('inspectorName').value,
             weather: document.getElementById('weather').value,
             inspectionType: document.getElementById('inspectionType').value,
-            score: inspectionScore.value,
+            score: parseInt(inspectionScore.value) || 0,
             complianceItems: Array.from(checkedItems).map(cb => cb.value),
             observations: document.getElementById('observations').value,
             recommendations: document.getElementById('recommendations').value,
             followUpRequired: followUpRequired.value,
             followUpDate: followUpRequired.value === 'yes' ? document.getElementById('followUpDate').value : null,
             priority: document.getElementById('priority').value,
-            submittedAt: new Date().toISOString()
+            submittedAt: new Date().toISOString(),
+            status: 'submitted'
         };
 
         console.log('Inspection submitted:', formData);
 
-        const inspections = JSON.parse(localStorage.getItem('inspections') || '[]');
-        inspections.push(formData);
-        localStorage.setItem('inspections', JSON.stringify(inspections));
-
-        document.getElementById('successMessage').textContent =
-            `Inspection for ${formData.farmName} submitted with score ${formData.score}%.`;
-        successModal.classList.add('active');
+        try {
+            await api.createInspection(formData);
+            
+            document.getElementById('successMessage').textContent =
+                `Inspection for ${formData.farmName} submitted with score ${formData.score}%.`;
+            successModal.classList.add('active');
+        } catch (error) {
+            console.error('Failed to submit inspection:', error);
+            alert('Failed to submit inspection. Please try again.');
+        }
     });
 
     btnViewReport.addEventListener('click', function() {

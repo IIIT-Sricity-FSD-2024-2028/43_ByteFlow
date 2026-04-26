@@ -28,27 +28,27 @@
                 <div class="current-month-card">
                     <div class="month-header">
                         <div>
-                            <h2>March 2026</h2>
+                            <h2 id="current-month-title">Loading...</h2>
                             <p class="month-subtitle">Current Month Overview</p>
                         </div>
-                        <span class="status-badge pending">Pending</span>
+                        <span class="status-badge" id="month-status-badge">Pending</span>
                     </div>
                     <div class="month-stats">
                         <div class="stat-item">
                             <span class="stat-label">Days Worked</span>
-                            <span class="stat-value">22</span>
+                            <span class="stat-value" id="days-worked">-</span>
                         </div>
                         <div class="stat-item">
                             <span class="stat-label">Total Hours</span>
-                            <span class="stat-value">176 hrs</span>
+                            <span class="stat-value" id="total-hours">-</span>
                         </div>
                         <div class="stat-item">
                             <span class="stat-label">Daily Rate</span>
-                            <span class="stat-value">₹500</span>
+                            <span class="stat-value" id="daily-rate">-</span>
                         </div>
                         <div class="stat-item">
                             <span class="stat-label">Pending Amount</span>
-                            <span class="stat-value highlight">₹12,500</span>
+                            <span class="stat-value highlight" id="pending-amount">-</span>
                         </div>
                     </div>
                 </div>
@@ -58,7 +58,7 @@
                         <div class="section-header">
                             <h3>Payment History</h3>
                         </div>
-                        <div class="history-list">
+                        <div class="history-list" id="payment-history-list">
                             <div class="history-card">
                                 <div class="history-info">
                                     <span class="history-month">February 2026</span>
@@ -107,7 +107,7 @@
                             <div class="section-header">
                                 <h3>Earnings Summary</h3>
                             </div>
-                            <div class="earnings-list">
+                            <div class="earnings-list" id="earnings-list">
                                 <div class="earning-item">
                                     <span class="earning-label">Base Wage</span>
                                     <span class="earning-value">₹10,000</span>
@@ -176,6 +176,7 @@
         </main>
     </div>
 
+    <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
