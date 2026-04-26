@@ -35,7 +35,7 @@
                     </div>
                     <div class="stat-content">
                         <span class="stat-label">Total Crops</span>
-                        <span class="stat-value">5</span>
+                        <span class="stat-value" id="totalCrops">-</span>
                     </div>
                 </div>
                 <div class="stat-card">
@@ -47,7 +47,7 @@
                     </div>
                     <div class="stat-content">
                         <span class="stat-label">Active Tasks</span>
-                        <span class="stat-value">4</span>
+                        <span class="stat-value" id="activeTasks">-</span>
                     </div>
                 </div>
                 <div class="stat-card">
@@ -61,7 +61,7 @@
                     </div>
                     <div class="stat-content">
                         <span class="stat-label">Workers</span>
-                        <span class="stat-value">4</span>
+                        <span class="stat-value" id="totalWorkers">-</span>
                     </div>
                 </div>
                 <div class="stat-card">
@@ -73,7 +73,7 @@
                     </div>
                     <div class="stat-content">
                         <span class="stat-label">Net Profit</span>
-                        <span class="stat-value">₹71,000</span>
+                        <span class="stat-value" id="netProfit">-</span>
                     </div>
                 </div>
             </div>
@@ -207,6 +207,7 @@
     </main>
 
     <script src="../global/navbar.js"></script>
+    <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
