@@ -25,167 +25,49 @@
 
         <div class="stats-container">
             <div class="stat-card primary">
-                <div class="stat-label">Total Wages (Today)</div>
-                <div class="stat-value">₹5,700</div>
+                <div class="stat-label">Total Wages (<span id="currentMonth">February 2026</span>)</div>
+                <div class="stat-value" id="totalWages">₹0</div>
                 <div class="stat-footer">
                     <span class="stat-info">Total Workers</span>
-                    <span class="stat-number">5</span>
+                    <span class="stat-number" id="workerCount">0</span>
                 </div>
             </div>
         </div>
 
         <div class="wages-section">
             <div class="section-header">
-                <h2 class="section-title">All Workers Wages - February 2026</h2>
+                <h2 class="section-title" id="sectionTitle">All Workers Wages</h2>
             </div>
 
-            <div class="workers-list">
-                <div class="worker-card">
-                    <div class="worker-info">
-                        <div class="worker-details">
-                            <h3 class="worker-name">Rajesh Kumar</h3>
-                            <span class="worker-period">February 2026</span>
-                        </div>
-                        <span class="status-badge paid">paid</span>
-                    </div>
-                    <div class="worker-stats">
-                        <div class="stat-item">
-                            <span class="stat-label">Hours Worked</span>
-                            <span class="stat-value">8 hrs</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">Rate/Hour</span>
-                            <span class="stat-value">₹150</span>
-                        </div>
-                        <div class="stat-item total">
-                            <span class="stat-label">Total Amount</span>
-                            <span class="stat-value">₹1,200</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="worker-card">
-                    <div class="worker-info">
-                        <div class="worker-details">
-                            <h3 class="worker-name">Priya Singh</h3>
-                            <span class="worker-period">February 2026</span>
-                        </div>
-                        <span class="status-badge paid">paid</span>
-                    </div>
-                    <div class="worker-stats">
-                        <div class="stat-item">
-                            <span class="stat-label">Hours Worked</span>
-                            <span class="stat-value">8 hrs</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">Rate/Hour</span>
-                            <span class="stat-value">₹150</span>
-                        </div>
-                        <div class="stat-item total">
-                            <span class="stat-label">Total Amount</span>
-                            <span class="stat-value">₹1,200</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="worker-card">
-                    <div class="worker-info">
-                        <div class="worker-details">
-                            <h3 class="worker-name">Amit Patel</h3>
-                            <span class="worker-period">February 2026</span>
-                        </div>
-                        <span class="status-badge paid">paid</span>
-                    </div>
-                    <div class="worker-stats">
-                        <div class="stat-item">
-                            <span class="stat-label">Hours Worked</span>
-                            <span class="stat-value">8 hrs</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">Rate/Hour</span>
-                            <span class="stat-value">₹150</span>
-                        </div>
-                        <div class="stat-item total">
-                            <span class="stat-label">Total Amount</span>
-                            <span class="stat-value">₹1,200</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="worker-card">
-                    <div class="worker-info">
-                        <div class="worker-details">
-                            <h3 class="worker-name">Sunita Devi</h3>
-                            <span class="worker-period">February 2026</span>
-                        </div>
-                        <span class="status-badge paid">paid</span>
-                    </div>
-                    <div class="worker-stats">
-                        <div class="stat-item">
-                            <span class="stat-label">Hours Worked</span>
-                            <span class="stat-value">6 hrs</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">Rate/Hour</span>
-                            <span class="stat-value">₹150</span>
-                        </div>
-                        <div class="stat-item total">
-                            <span class="stat-label">Total Amount</span>
-                            <span class="stat-value">₹900</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="worker-card">
-                    <div class="worker-info">
-                        <div class="worker-details">
-                            <h3 class="worker-name">Vikram Reddy</h3>
-                            <span class="worker-period">February 2026</span>
-                        </div>
-                        <span class="status-badge paid">paid</span>
-                    </div>
-                    <div class="worker-stats">
-                        <div class="stat-item">
-                            <span class="stat-label">Hours Worked</span>
-                            <span class="stat-value">8 hrs</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">Rate/Hour</span>
-                            <span class="stat-value">₹150</span>
-                        </div>
-                        <div class="stat-item total">
-                            <span class="stat-label">Total Amount</span>
-                            <span class="stat-value">₹1,200</span>
-                        </div>
-                    </div>
-                </div>
+            <div class="workers-list" id="workersList">
+                <div class="loading">Loading wages...</div>
             </div>
         </div>
 
-        <!-- Payment Summary Card -->
         <div class="payment-summary">
             <h3 class="section-title">Payment Summary</h3>
             <div class="summary-rows">
                 <div class="summary-row">
                     <span class="label">Total Workers</span>
-                    <span class="value">5</span>
+                    <span class="value" id="summaryWorkers">0</span>
                 </div>
                 <div class="summary-row">
                     <span class="label">Total Hours</span>
-                    <span class="value">38</span>
+                    <span class="value" id="summaryHours">0</span>
                 </div>
                 <div class="summary-row">
                     <span class="label">Avg Rate</span>
-                    <span class="value">₹150</span>
+                    <span class="value" id="summaryAvgRate">₹0</span>
                 </div>
             </div>
             <div class="summary-divider"></div>
             <div class="summary-row total">
                 <span class="label">Total Payment</span>
-                <span class="value">₹5,700</span>
+                <span class="value" id="summaryTotal">₹0</span>
             </div>
         </div>
     </div>
+    <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

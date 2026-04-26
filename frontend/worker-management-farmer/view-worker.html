@@ -406,214 +406,216 @@
         <div class="no-data">Loading worker details...</div>
     </div>
 
+    <script src="../../api-client.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const STORAGE_KEY = 'workers_data';
-            const TASKS_KEY = 'tasks_data';
-            
+        document.addEventListener('DOMContentLoaded', async function() {
             const params = new URLSearchParams(window.location.search);
             const workerId = params.get('id');
-            
+
             if (!workerId) {
                 document.getElementById('workerDetailsPage').innerHTML = '<div class="no-data">No worker specified. <a href="index.html">Go back</a></div>';
                 return;
             }
-            
-            const workers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-            const worker = workers.find(w => w.id === parseInt(workerId));
-            
-            if (!worker) {
-                document.getElementById('workerDetailsPage').innerHTML = '<div class="no-data">Worker not found. <a href="index.html">Go back</a></div>';
-                return;
+
+            try {
+                const worker = await api.getUser(parseInt(workerId));
+
+                if (!worker) {
+                    document.getElementById('workerDetailsPage').innerHTML = '<div class="no-data">Worker not found. <a href="index.html">Go back</a></div>';
+                    return;
+                }
+
+                const tasks = await api.getWorkerTasks(parseInt(workerId));
+                const activeTasks = tasks.filter(t => t.status === 'in-progress' || t.status === 'pending');
+                const completedTasks = tasks.filter(t => t.status === 'completed');
+
+                const initials = (worker.firstName || worker.name || 'UN').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+                const statusText = worker.status === 'on-leave' ? 'On Leave' : 'Active';
+                const statusClass = worker.status === 'on-leave' ? 'on-leave' : '';
+                const joinDate = worker.joinedDate ? new Date(worker.joinedDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Not specified';
+
+                const tasksHtml = tasks.length > 0
+                    ? tasks.map(task => `
+                        <div class="task-item">
+                            <div class="task-info">
+                                <span class="task-name">${task.title || 'Untitled Task'}</span>
+                                <div class="task-badges">
+                                    <span class="badge badge-${task.status}">${task.status === 'in-progress' ? 'In Progress' : task.status === 'pending' ? 'Pending' : 'Completed'}</span>
+                                    <span class="badge badge-${task.priority || 'medium'}">${task.priority || 'Medium'}</span>
+                                </div>
+                            </div>
+                            <span class="task-deadline">Due: ${task.deadline || 'Not set'}</span>
+                        </div>
+                    `).join('')
+                    : '<div class="no-tasks-msg">No tasks assigned yet</div>';
+
+                document.getElementById('workerDetailsPage').innerHTML = `
+                    <!-- HEADER -->
+                    <div class="header-bar">
+                        <button class="back-btn" onclick="window.location.href='index.html'">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M19 12H5M12 19l-7-7 7-7"/>
+                            </svg>
+                        </button>
+                        <div class="profile-avatar">${initials}</div>
+                        <div class="profile-info">
+                            <div class="profile-name-row">
+                                <h1 class="profile-name">${worker.name || worker.firstName || 'Unknown Worker'}</h1>
+                                <span class="status-badge ${statusClass}">${statusText}</span>
+                            </div>
+                            <p class="profile-subtitle">${worker.role || 'Worker'} • Joined ${joinDate}</p>
+                        </div>
+                    </div>
+
+                    <!-- STATS -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">Tasks Active</span>
+                            <span class="stat-value">${activeTasks.length}</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Completed</span>
+                            <span class="stat-value">${completedTasks.length}</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Attendance</span>
+                            <span class="stat-value stat-highlight">${worker.attendance || 90}%</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Rating</span>
+                            <span class="stat-value">4.8</span>
+                        </div>
+                    </div>
+
+                    <!-- MAIN LAYOUT -->
+                    <div class="dashboard-body">
+
+                        <!-- LEFT COLUMN -->
+                        <div class="left-column">
+
+                            <div class="card">
+                                <h2 class="card-title">Personal Information</h2>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <span class="info-label">Phone Number</span>
+                                        <span class="info-value">${worker.phone || 'Not provided'}</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">Email Address</span>
+                                        <span class="info-value">${worker.email || 'Not provided'}</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">Field Assigned</span>
+                                        <span class="info-value">${worker.field || 'Not assigned'}</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">Status</span>
+                                        <span class="info-value">${statusText}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <h2 class="card-title">Current Tasks</h2>
+                                <div class="task-list">
+                                    ${tasksHtml}
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <h2 class="card-title">Recent Activity</h2>
+                                <div class="activity-list">
+                                    <div class="activity-item">
+                                        <div class="activity-icon">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                                <polyline points="22 4 12 14.01 9 11.01"/>
+                                            </svg>
+                                        </div>
+                                        <div class="activity-content">
+                                            <span class="activity-text">Completed daily task</span>
+                                            <span class="activity-time">Today - 2:30 PM</span>
+                                        </div>
+                                    </div>
+                                    <div class="activity-item">
+                                        <div class="activity-icon">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10"/>
+                                                <polyline points="12 6 12 12 16 14"/>
+                                            </svg>
+                                        </div>
+                                        <div class="activity-content">
+                                            <span class="activity-text">Clocked in at 6:00 AM</span>
+                                            <span class="activity-time">Today - 6:00 AM</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- RIGHT COLUMN -->
+                        <div class="right-column">
+
+                            <div class="card">
+                                <h2 class="card-title">Employment Details</h2>
+                                <div class="panel-info-list">
+                                    <div class="panel-info-item">
+                                        <span class="panel-info-label">Role</span>
+                                        <span class="panel-info-value">${worker.role || 'Worker'}</span>
+                                    </div>
+                                    <div class="panel-info-item">
+                                        <span class="panel-info-label">Experience</span>
+                                        <span class="panel-info-value">Not specified</span>
+                                    </div>
+                                    <div class="panel-info-item">
+                                        <span class="panel-info-label">Salary</span>
+                                        <span class="panel-info-value">Not specified</span>
+                                    </div>
+                                    <div class="panel-info-item">
+                                        <span class="panel-info-label">Working Hours</span>
+                                        <span class="panel-info-value">8 hours/day</span>
+                                    </div>
+                                    <div class="panel-info-item">
+                                        <span class="panel-info-label">Location</span>
+                                        <span class="panel-info-value">${worker.field || 'Main Field'}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <h2 class="card-title">Skills & Expertise</h2>
+                                <div class="skills-tags">
+                                    <span class="skill-tag">Farming</span>
+                                    <span class="skill-tag">Physical Work</span>
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <h2 class="card-title">Emergency Contact</h2>
+                                <div class="emergency-contact">
+                                    <div class="emergency-item">
+                                        <span class="emergency-label">Name</span>
+                                        <span class="emergency-value">Not provided</span>
+                                    </div>
+                                    <div class="emergency-item">
+                                        <span class="emergency-label">Phone Number</span>
+                                        <span class="emergency-value">Not provided</span>
+                                    </div>
+                                    <div class="emergency-item">
+                                        <span class="emergency-label">Relationship</span>
+                                        <span class="emergency-value">Not provided</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Failed to load worker:', error);
+                document.getElementById('workerDetailsPage').innerHTML = '<div class="no-data">Failed to load worker details. <a href="index.html">Go back</a></div>';
             }
-            
-            const tasks = JSON.parse(localStorage.getItem(TASKS_KEY)) || [];
-            const workerTasks = tasks.filter(t => t.workerId === parseInt(workerId));
-            const activeTasks = workerTasks.filter(t => t.status === 'in-progress' || t.status === 'pending');
-            const completedTasks = workerTasks.filter(t => t.status === 'completed');
-            
-            const initials = worker.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-            const statusText = worker.status === 'on-leave' ? 'On Leave' : 'Active';
-            const statusClass = worker.status === 'on-leave' ? 'on-leave' : '';
-            
-            const tasksHtml = workerTasks.length > 0 
-                ? workerTasks.map(task => `
-                    <div class="task-item">
-                        <div class="task-info">
-                            <span class="task-name">${task.taskName}</span>
-                            <div class="task-badges">
-                                <span class="badge badge-${task.status}">${task.status === 'in-progress' ? 'In Progress' : task.status === 'pending' ? 'Pending' : 'Completed'}</span>
-                                <span class="badge badge-${task.priority || 'medium'}">${task.priority || 'Medium'}</span>
-                            </div>
-                        </div>
-                        <span class="task-deadline">Due: ${task.dueDate || 'Not set'}</span>
-                    </div>
-                `).join('')
-                : '<div class="no-tasks-msg">No tasks assigned yet</div>';
-            
-            document.getElementById('workerDetailsPage').innerHTML = `
-                <!-- HEADER -->
-                <div class="header-bar">
-                    <button class="back-btn" onclick="window.location.href='index.html'">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M19 12H5M12 19l-7-7 7-7"/>
-                        </svg>
-                    </button>
-                    <div class="profile-avatar">${initials}</div>
-                    <div class="profile-info">
-                        <div class="profile-name-row">
-                            <h1 class="profile-name">${worker.name}</h1>
-                            <span class="status-badge ${statusClass}">${statusText}</span>
-                        </div>
-                        <p class="profile-subtitle">${worker.role || 'Worker'} • Joined January 15, 2024</p>
-                    </div>
-                </div>
-
-                <!-- STATS -->
-                <div class="stats-grid">
-                    <div class="stat-card">
-                        <span class="stat-label">Tasks Active</span>
-                        <span class="stat-value">${activeTasks.length}</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Completed</span>
-                        <span class="stat-value">${completedTasks.length}</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Attendance</span>
-                        <span class="stat-value stat-highlight">${worker.attendance || 90}%</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Rating</span>
-                        <span class="stat-value">4.8</span>
-                    </div>
-                </div>
-
-                <!-- MAIN LAYOUT -->
-                <div class="dashboard-body">
-                    
-                    <!-- LEFT COLUMN -->
-                    <div class="left-column">
-                        
-                        <div class="card">
-                            <h2 class="card-title">Personal Information</h2>
-                            <div class="info-grid">
-                                <div class="info-item">
-                                    <span class="info-label">Phone Number</span>
-                                    <span class="info-value">${worker.phone || 'Not provided'}</span>
-                                </div>
-                                <div class="info-item">
-                                    <span class="info-label">Email Address</span>
-                                    <span class="info-value">${worker.email || 'Not provided'}</span>
-                                </div>
-                                <div class="info-item">
-                                    <span class="info-label">Field Assigned</span>
-                                    <span class="info-value">${worker.field || 'Not assigned'}</span>
-                                </div>
-                                <div class="info-item">
-                                    <span class="info-label">Status</span>
-                                    <span class="info-value">${statusText}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="card">
-                            <h2 class="card-title">Current Tasks</h2>
-                            <div class="task-list">
-                                ${tasksHtml}
-                            </div>
-                        </div>
-
-                        <div class="card">
-                            <h2 class="card-title">Recent Activity</h2>
-                            <div class="activity-list">
-                                <div class="activity-item">
-                                    <div class="activity-icon">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                                            <polyline points="22 4 12 14.01 9 11.01"/>
-                                        </svg>
-                                    </div>
-                                    <div class="activity-content">
-                                        <span class="activity-text">Completed daily task</span>
-                                        <span class="activity-time">Today - 2:30 PM</span>
-                                    </div>
-                                </div>
-                                <div class="activity-item">
-                                    <div class="activity-icon">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <circle cx="12" cy="12" r="10"/>
-                                            <polyline points="12 6 12 12 16 14"/>
-                                        </svg>
-                                    </div>
-                                    <div class="activity-content">
-                                        <span class="activity-text">Clocked in at 6:00 AM</span>
-                                        <span class="activity-time">Today - 6:00 AM</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- RIGHT COLUMN -->
-                    <div class="right-column">
-                        
-                        <div class="card">
-                            <h2 class="card-title">Employment Details</h2>
-                            <div class="panel-info-list">
-                                <div class="panel-info-item">
-                                    <span class="panel-info-label">Role</span>
-                                    <span class="panel-info-value">${worker.role || 'Worker'}</span>
-                                </div>
-                                <div class="panel-info-item">
-                                    <span class="panel-info-label">Experience</span>
-                                    <span class="panel-info-value">Not specified</span>
-                                </div>
-                                <div class="panel-info-item">
-                                    <span class="panel-info-label">Salary</span>
-                                    <span class="panel-info-value">Not specified</span>
-                                </div>
-                                <div class="panel-info-item">
-                                    <span class="panel-info-label">Working Hours</span>
-                                    <span class="panel-info-value">8 hours/day</span>
-                                </div>
-                                <div class="panel-info-item">
-                                    <span class="panel-info-label">Location</span>
-                                    <span class="panel-info-value">${worker.field || 'Main Field'}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="card">
-                            <h2 class="card-title">Skills & Expertise</h2>
-                            <div class="skills-tags">
-                                <span class="skill-tag">Farming</span>
-                                <span class="skill-tag">Physical Work</span>
-                            </div>
-                        </div>
-
-                        <div class="card">
-                            <h2 class="card-title">Emergency Contact</h2>
-                            <div class="emergency-contact">
-                                <div class="emergency-item">
-                                    <span class="emergency-label">Name</span>
-                                    <span class="emergency-value">Not provided</span>
-                                </div>
-                                <div class="emergency-item">
-                                    <span class="emergency-label">Phone Number</span>
-                                    <span class="emergency-value">Not provided</span>
-                                </div>
-                                <div class="emergency-item">
-                                    <span class="emergency-label">Relationship</span>
-                                    <span class="emergency-value">Not provided</span>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            `;
         });
     </script>
 </body>
