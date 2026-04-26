@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             console.log('Worker login attempt:', { email: email });
             
-            localStorage.setItem('userType', 'worker');
+            localStorage.setItem('userRole', 'Worker');
             localStorage.setItem('userEmail', email);
             
             window.location.href = '../worker-dashboard/index.html';

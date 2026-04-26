@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             console.log('Supervisor login attempt:', { email: email });
             
-            localStorage.setItem('userType', 'supervisor');
+            localStorage.setItem('userRole', 'Supervisor');
             localStorage.setItem('userEmail', email);
             
             window.location.href = '../supervisor-dashboard/index.html';

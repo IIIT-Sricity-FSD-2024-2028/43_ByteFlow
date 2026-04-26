@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             console.log('Superuser login attempt:', { email: email });
             
-            localStorage.setItem('userType', 'superuser');
+            localStorage.setItem('userRole', 'Superuser');
             localStorage.setItem('userEmail', email);
             
             window.location.href = '../superuser-dashboard/index.html';

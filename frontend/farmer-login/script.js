@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             console.log('Farmer login attempt:', { email: email });
             
-            localStorage.setItem('userType', 'farmer');
+            localStorage.setItem('userRole', 'Farmer');
             localStorage.setItem('userEmail', email);
             
             window.location.href = '../farmer-dashboard/index.html';
