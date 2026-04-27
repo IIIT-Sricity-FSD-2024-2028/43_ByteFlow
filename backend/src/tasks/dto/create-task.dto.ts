@@ -90,6 +90,16 @@ export class CreateTaskDto {
   @IsOptional()
   workerId?: number;
 
+  @ApiPropertyOptional({ example: 3 })
+  @IsNumber()
+  @IsOptional()
+  cropId?: number;
+
+  @ApiPropertyOptional({ example: 4 })
+  @IsNumber()
+  @IsOptional()
+  assignedTo?: number;
+
   @ApiPropertyOptional({ example: 2 })
   @IsNumber()
   @IsOptional()

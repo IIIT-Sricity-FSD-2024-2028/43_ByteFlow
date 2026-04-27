@@ -72,7 +72,11 @@ async function loadWorker(workerId) {
 async function loadWorkerTasks(workerId) {
     try {
         const tasks = await api.getTasks();
-        workerTasks = tasks.filter(t => t.workerId == workerId);
+        workerTasks = tasks.filter(t => 
+            t.assignedWorkers?.includes(workerId) || 
+            t.assignedWorkers?.includes(String(workerId)) ||
+            t.assignedWorkers?.includes(currentWorker?.name)
+        );
         
         const activeCount = workerTasks.filter(t => t.status === 'in-progress' || t.status === 'pending').length;
         const completedCount = workerTasks.filter(t => t.status === 'completed').length;

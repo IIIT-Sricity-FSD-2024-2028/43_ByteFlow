@@ -16,7 +16,7 @@ export class AuthService {
 
   async validateUser(email: string, password: string): Promise<User> {
     const users = await this.usersService.getAllUsers();
-    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    const user = users.find(u => u.email && u.email.toLowerCase() === email.toLowerCase());
     
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
@@ -66,7 +66,7 @@ export class AuthService {
     role?: string;
   }): Promise<{ user: any; accessToken: string }> {
     const existingUsers = await this.usersService.getAllUsers();
-    const existing = existingUsers.find(u => u.email.toLowerCase() === data.email.toLowerCase());
+    const existing = existingUsers.find(u => u.email && u.email.toLowerCase() === data.email.toLowerCase());
     
     if (existing) {
       throw new BadRequestException('Email already registered');

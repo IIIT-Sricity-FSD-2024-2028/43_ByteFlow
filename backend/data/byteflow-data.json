@@ -7,10 +7,10 @@
       "name": "Admin User",
       "email": "admin@farmops.com",
       "phone": "9876543210",
-      "password": "admin123",
+      "password": "$2a$10$gVW2zZE0B5c2GhABdM9l3ehVxninNDSYKpb2CeiqGMAcRb19nPnji",
       "role": "Superuser",
       "status": "active",
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 2,
@@ -19,10 +19,10 @@
       "name": "Supervisor Raj",
       "email": "supervisor@farmops.com",
       "phone": "9876543211",
-      "password": "super123",
+      "password": "$2a$10$ysXXy.7RRPPTnllt9F3lxuXVoezLXq1c7F/Fmt.KyxD5NvPHR092G",
       "role": "Supervisor",
       "status": "active",
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 3,
@@ -31,10 +31,11 @@
       "name": "Farmer John",
       "email": "farmer@farmops.com",
       "phone": "9876543212",
-      "password": "farmer123",
+      "password": "$2a$10$j4uJ6u65TKVr8WqohAOjKeKarS.AM2NzZDM8aIYoyZljw5Oo8Rrrm",
       "role": "Farmer",
       "status": "active",
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "assignedSupervisorId": 2,
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 4,
@@ -42,10 +43,10 @@
       "lastName": "Ramu",
       "name": "Worker Ramu",
       "phone": "9876543213",
-      "password": "worker123",
+      "password": "$2a$10$Nw6JNPWIheVzXop2Z61YpuK65e8y4RXD3MZKoyPrP4badihSkNrz.",
       "role": "Worker",
       "status": "active",
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 5,
@@ -53,24 +54,10 @@
       "lastName": "Priya",
       "name": "Worker Priya",
       "phone": "9876543214",
-      "password": "worker123",
+      "password": "$2a$10$QTgjxW6T1uSUY7JrYBG/7u.bI8mge3xh.nDFB03C.nPwB4SYCZRLa",
       "role": "Worker",
       "status": "active",
-      "createdAt": "2026-04-26T11:27:04.637Z"
-    },
-    {
-      "id": 6,
-      "name": "Test Worker",
-      "firstName": "Test",
-      "lastName": "Worker",
-      "phone": "9998887777",
-      "role": "Worker",
-      "status": "active",
-      "attendance": 0,
-      "tasks": 0,
-      "joinedDate": "2026-04-26",
-      "createdBy": null,
-      "createdAt": "2026-04-26T12:03:19.929Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     }
   ],
   "crops": [
@@ -88,7 +75,7 @@
       "soilType": "Alluvial",
       "irrigationType": "Drip",
       "createdBy": 1,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 2,
@@ -104,7 +91,7 @@
       "soilType": "Alluvial",
       "irrigationType": "Flood",
       "createdBy": 1,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     }
   ],
   "tasks": [
@@ -118,7 +105,7 @@
       "deadlineTime": "6:00 PM",
       "deadline": "2026-04-25",
       "createdBy": 2,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 2,
@@ -130,7 +117,7 @@
       "deadlineTime": "8:00 PM",
       "deadline": "2026-04-26",
       "createdBy": 2,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 3,
@@ -142,7 +129,7 @@
       "deadlineTime": "10:00 AM",
       "deadline": "2026-04-27",
       "createdBy": 3,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     }
   ],
   "resources": [
@@ -155,7 +142,7 @@
       "threshold": 100,
       "status": "good",
       "createdBy": 1,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 2,
@@ -166,7 +153,7 @@
       "threshold": 100,
       "status": "good",
       "createdBy": 1,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 3,
@@ -177,7 +164,7 @@
       "threshold": 20,
       "status": "good",
       "createdBy": 1,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 4,
@@ -188,7 +175,7 @@
       "threshold": 20,
       "status": "low",
       "createdBy": 1,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 5,
@@ -199,7 +186,7 @@
       "threshold": 50,
       "status": "good",
       "createdBy": 1,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     }
   ],
   "issues": [
@@ -211,7 +198,7 @@
       "priority": "High",
       "status": "open",
       "reporterId": 4,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 2,
@@ -221,7 +208,7 @@
       "priority": "Medium",
       "status": "resolved",
       "reporterId": 3,
-      "createdAt": "2026-04-26T11:27:04.637Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     }
   ],
   "attendance": [
@@ -232,7 +219,7 @@
       "checkIn": "09:00",
       "checkOut": "17:00",
       "status": "present",
-      "createdAt": "2026-04-26T11:27:04.638Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 2,
@@ -241,7 +228,7 @@
       "checkIn": "09:15",
       "checkOut": "17:30",
       "status": "present",
-      "createdAt": "2026-04-26T11:27:04.638Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     }
   ],
   "wages": [
@@ -255,7 +242,7 @@
       "deductions": 500,
       "netWage": 16500,
       "status": "paid",
-      "createdAt": "2026-04-26T11:27:04.638Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     },
     {
       "id": 2,
@@ -267,18 +254,7 @@
       "deductions": 300,
       "netWage": 13200,
       "status": "paid",
-      "createdAt": "2026-04-26T11:27:04.638Z"
-    },
-    {
-      "id": 3,
-      "userId": 4,
-      "month": "2026-04",
-      "hoursWorked": 160,
-      "dailyRate": 500,
-      "totalAmount": 80000,
-      "paymentStatus": "pending",
-      "createdBy": null,
-      "createdAt": "2026-04-26T12:03:34.980Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     }
   ],
   "leaves": [
@@ -290,7 +266,7 @@
       "endDate": "2026-04-22",
       "status": "approved",
       "reason": "Medical emergency",
-      "createdAt": "2026-04-26T11:27:04.638Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     }
   ],
   "inspections": [
@@ -301,18 +277,42 @@
       "date": "2026-04-15",
       "status": "completed",
       "findings": "Crop health is good, no major issues",
-      "createdAt": "2026-04-26T11:27:04.638Z"
+      "createdAt": "2026-04-26T15:37:58.298Z"
     }
   ],
-  "finance": [],
+  "finance": [
+    {
+      "id": 1,
+      "revenue": 244000,
+      "expenses": {
+        "labour": 45000,
+        "fertilizer": 22000,
+        "equipment": 18000,
+        "seeds": 15000,
+        "water": 8000,
+        "others": 12000
+      },
+      "expenseCategories": [
+        "labour",
+        "fertilizer",
+        "equipment",
+        "seeds",
+        "water",
+        "others"
+      ],
+      "createdBy": 1,
+      "createdAt": "2026-04-26T15:37:58.298Z",
+      "updatedAt": "2026-04-26T15:37:58.298Z"
+    }
+  ],
   "idCounters": {
-    "users": 6,
+    "users": 5,
     "crops": 2,
     "tasks": 3,
     "resources": 5,
     "issues": 2,
     "attendance": 2,
-    "wages": 3,
+    "wages": 2,
     "leaves": 1,
     "inspections": 1
   }

@@ -29,8 +29,11 @@ import { UpdateCropDto } from "./dto/update-crop.dto";
 @Controller("crops")
 @UseGuards(RolesGuard)
 @ApiBearerAuth("x-role")
-@ApiHeader({ name: 'x-role', description: 'User role: Superuser, Supervisor, Farmer, or Worker', required: true })
-@ApiHeader({ name: 'x-user-id', description: 'User ID making the request', required: false })
+@ApiHeader({
+  name: "x-role",
+  description: "User role for authorization (Superuser/Supervisor/Farmer/Worker)",
+  required: true,
+})
 export class CropsController {
   constructor(private readonly cropsService: CropsService) {}
 

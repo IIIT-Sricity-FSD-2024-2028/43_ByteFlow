@@ -19,6 +19,14 @@ function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
     normalized.assignedWorkers = [task.workerId];
   }
   
+  if (task.assignedTo && !normalized.assignedWorkers) {
+    normalized.assignedWorkers = [task.assignedTo];
+  }
+
+  if (task.assignedTo && !normalized.workerId) {
+    normalized.workerId = task.assignedTo;
+  }
+  
   if (task.dueDate && !task.deadline) {
     normalized.deadline = task.dueDate;
   } else if (task.deadline && !task.dueDate) {

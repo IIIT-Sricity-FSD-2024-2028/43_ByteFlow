@@ -360,34 +360,6 @@ async function viewTask(id) {
     }
 }
 
-/**
- * Close modal handler
- */
-function closeModalHandler() {
-    const taskModal = document.getElementById('taskModal');
-    const modalTitle = document.querySelector('.header-title h2');
-    const submitBtn = document.getElementById('submitBtn');
-
-    taskModal.classList.remove('active');
-    document.body.style.overflow = '';
-
-    if (modalTitle) modalTitle.textContent = 'Create New Task';
-    if (submitBtn) {
-        submitBtn.textContent = 'Create Task';
-        submitBtn.removeAttribute('data-view-mode');
-    }
-
-    // Reset workers
-    currentTaskWorkers = [];
-    renderAssignedWorkers();
-    
-    // Show assign button again
-    const assignBtn = document.getElementById('assignWorkersBtn');
-    if (assignBtn) assignBtn.style.display = 'inline-block';
-
-    window.editingTaskId = null;
-}
-
 // ============================================================================
 // DELETE - Remove Task
 // ============================================================================
@@ -451,12 +423,17 @@ function resetModalState() {
     window.editingTaskId = null;
 }
 
-/**
- * Close modal handler
- */
 function closeModalHandler() {
     resetModalState();
     clearForm();
+
+    // Reset workers
+    currentTaskWorkers = [];
+    if (typeof renderAssignedWorkers === 'function') renderAssignedWorkers();
+
+    // Show assign button again
+    const assignBtn = document.getElementById('assignWorkersBtn');
+    if (assignBtn) assignBtn.style.display = 'inline-block';
 }
 
 /**
@@ -631,7 +608,6 @@ window.editTask = editTask;
 window.viewTask = viewTask;
 window.clearForm = clearForm;
 window.getTasks = getTasks;
-window.saveTasks = saveTasks;
 window.openWorkerSelectionModal = openWorkerSelectionModal;
 window.selectWorker = selectWorker;
 window.removeWorker = removeWorker;

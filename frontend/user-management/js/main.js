@@ -114,8 +114,9 @@ function showToast(message, type = 'success') {
 }
 
 function getRoleBadgeClass(role) {
-    const map = { 'SUPERUSER': 'badge-superuser', 'SUPERVISOR': 'badge-supervisor', 'FARMER': 'badge-farmer', 'WORKER': 'badge-farmer' };
-    return map[role] || 'badge-farmer';
+    const r = (role || '').toLowerCase();
+    const map = { 'superuser': 'badge-superuser', 'supervisor': 'badge-supervisor', 'farmer': 'badge-farmer', 'worker': 'badge-farmer' };
+    return map[r] || 'badge-farmer';
 }
 
 function getStatusBadgeClass(status) {
@@ -124,8 +125,9 @@ function getStatusBadgeClass(status) {
 }
 
 function formatRole(role) {
-    const map = { 'SUPERUSER': 'Superuser', 'SUPERVISOR': 'Supervisor', 'FARMER': 'Farmer', 'WORKER': 'Worker' };
-    return map[role] || role || 'Worker';
+    const r = (role || '').toLowerCase();
+    const map = { 'superuser': 'Superuser', 'supervisor': 'Supervisor', 'farmer': 'Farmer', 'worker': 'Worker' };
+    return map[r] || role || 'Worker';
 }
 
 function formatStatus(status) {
@@ -364,10 +366,10 @@ async function showEditModal(userId) {
                 <div class="form-group">
                     <label for="editRole">Role</label>
                     <select id="editRole" class="form-input">
-                        <option value="SUPERUSER" ${user.role === 'SUPERUSER' ? 'selected' : ''}>Superuser</option>
-                        <option value="SUPERVISOR" ${user.role === 'SUPERVISOR' ? 'selected' : ''}>Supervisor</option>
-                        <option value="FARMER" ${user.role === 'FARMER' ? 'selected' : ''}>Farmer</option>
-                        <option value="WORKER" ${user.role === 'WORKER' ? 'selected' : ''}>Worker</option>
+                        <option value="Superuser" ${(user.role || '').toLowerCase() === 'superuser' ? 'selected' : ''}>Superuser</option>
+                        <option value="Supervisor" ${(user.role || '').toLowerCase() === 'supervisor' ? 'selected' : ''}>Supervisor</option>
+                        <option value="Farmer" ${(user.role || '').toLowerCase() === 'farmer' ? 'selected' : ''}>Farmer</option>
+                        <option value="Worker" ${(user.role || '').toLowerCase() === 'worker' ? 'selected' : ''}>Worker</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -495,10 +497,10 @@ function showFilterModal() {
                     <label for="filterRole">Role</label>
                     <select id="filterRole" class="form-input">
                         <option value="">All Roles</option>
-                        <option value="SUPERUSER" ${activeFilters.role === 'SUPERUSER' ? 'selected' : ''}>Superuser</option>
-                        <option value="SUPERVISOR" ${activeFilters.role === 'SUPERVISOR' ? 'selected' : ''}>Supervisor</option>
-                        <option value="FARMER" ${activeFilters.role === 'FARMER' ? 'selected' : ''}>Farmer</option>
-                        <option value="WORKER" ${activeFilters.role === 'WORKER' ? 'selected' : ''}>Worker</option>
+                        <option value="Superuser" ${activeFilters.role === 'Superuser' ? 'selected' : ''}>Superuser</option>
+                        <option value="Supervisor" ${activeFilters.role === 'Supervisor' ? 'selected' : ''}>Supervisor</option>
+                        <option value="Farmer" ${activeFilters.role === 'Farmer' ? 'selected' : ''}>Farmer</option>
+                        <option value="Worker" ${activeFilters.role === 'Worker' ? 'selected' : ''}>Worker</option>
                     </select>
                 </div>
                 <div class="form-group">

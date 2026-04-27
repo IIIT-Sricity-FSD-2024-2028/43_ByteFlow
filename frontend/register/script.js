@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const passwordInput = document.getElementById('password');
 
     if (registerForm) {
-        registerForm.addEventListener('submit', function(e) {
+        registerForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             
             const userType = userTypeSelect.value;
@@ -55,38 +55,59 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             
-            console.log('Registration attempt:', { userType, name, email, phone });
+            // Map frontend role to backend role values
+            const roleMap = {
+                'farmer': 'Farmer',
+                'supervisor': 'Supervisor',
+                'worker': 'Worker',
+                'Farmer': 'Farmer',
+                'Supervisor': 'Supervisor',
+                'Worker': 'Worker',
+            };
+
+            const nameParts = name.split(' ');
+            const firstName = nameParts[0];
+            const lastName = nameParts.slice(1).join(' ') || firstName;
             
             const userData = {
-                name,
+                firstName,
+                lastName,
                 email,
                 phone,
                 password,
-                role: userType
+                role: roleMap[userType] || 'Worker'
             };
-            
-            api.createUser(userData).then(result => {
-                console.log('User created:', result);
+
+            const submitBtn = registerForm.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Registering...';
+            }
+
+            try {
+                const result = await api.register(userData);
+                console.log('Registration successful:', result);
+                
                 showToast('Registration successful! Redirecting to login...', 'success');
+                
+                let redirectUrl = '../farmer-login/index.html';
+                if (userType === 'supervisor' || userType === 'Supervisor') {
+                    redirectUrl = '../supervisor-login/index.html';
+                } else if (userType === 'worker' || userType === 'Worker') {
+                    redirectUrl = '../worker-login/index.html';
+                }
+                
                 setTimeout(() => {
                     window.location.href = redirectUrl;
                 }, 2000);
-            }).catch(error => {
+            } catch (error) {
                 console.error('Registration failed:', error);
-                showToast('Registration failed. Please try again.', 'error');
-            });
-            
-            let redirectUrl = '../farmer-login/index.html';
-            if (userType === 'supervisor') {
-                redirectUrl = '../supervisor-login/index.html';
-            } else if (userType === 'worker') {
-                redirectUrl = '../worker-login/index.html';
+                showToast(error.message || 'Registration failed. Please try again.', 'error');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Register';
+                }
             }
-            
-            showToast('Registration successful! Redirecting to login...', 'success');
-            setTimeout(() => {
-                window.location.href = redirectUrl;
-            }, 2000);
         });
     }
 

@@ -11,36 +11,39 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { CropStatus, CropSeason } from "../../common/enums/crop-status.enum";
 
 export class CreateCropDto {
-  @ApiPropertyOptional({ example: "Wheat" })
+  @ApiProperty({ example: "Wheat" })
   @IsString()
-  @IsOptional()
-  name?: string;
+  @IsNotEmpty()
+  name: string;
 
   @ApiPropertyOptional({ example: "Wheat" })
   @IsString()
   @IsOptional()
   cropName?: string;
 
-  @ApiPropertyOptional({ example: 15 })
-  @IsNumber()
-  @Min(0)
-  @IsOptional()
-  area?: number;
-
-  @ApiPropertyOptional({ example: "Field A" })
+  @ApiPropertyOptional({ example: "HD-2967" })
   @IsString()
   @IsOptional()
-  field?: string;
+  variety?: string;
+
+  @ApiProperty({ example: 15 })
+  @IsNumber()
+  @Min(0)
+  area: number;
+
+  @ApiProperty({ example: "Field A" })
+  @IsString()
+  @IsNotEmpty()
+  field: string;
 
   @ApiPropertyOptional({ example: "Field A" })
   @IsString()
   @IsOptional()
   fieldLocation?: string;
 
-  @ApiPropertyOptional({ enum: CropSeason, example: CropSeason.RABI })
+  @ApiProperty({ enum: CropSeason, example: CropSeason.RABI })
   @IsEnum(CropSeason)
-  @IsOptional()
-  season?: CropSeason;
+  season: CropSeason;
 
   @ApiPropertyOptional({ example: "2025-11-15" })
   @IsString()
@@ -90,11 +93,6 @@ export class CreateCropDto {
   @Min(0)
   @IsOptional()
   expectedYield?: number;
-
-  @ApiPropertyOptional({ example: "HD-2967" })
-  @IsString()
-  @IsOptional()
-  variety?: string;
 
   @ApiPropertyOptional({ example: "Some notes" })
   @IsString()

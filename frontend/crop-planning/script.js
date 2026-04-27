@@ -222,16 +222,6 @@ async function handleApiError(error, operation = 'fetch') {
     showError(`Failed to ${operation} crops. Please try again.`);
 }
 
-if (confirm('Are you sure you want to delete this crop?')) {
-    try {
-        await api.deleteCrop(id);
-        await renderCrops();
-        alert('Crop deleted successfully!');
-    } catch (error) {
-        handleApiError(error, 'delete');
-    }
-}
-
 document.addEventListener('DOMContentLoaded', function() {
     renderCrops();
     

@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const passwordInput = document.getElementById('password');
 
     if (loginForm) {
-        loginForm.addEventListener('submit', function(e) {
+        loginForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             
             const email = emailInput.value.trim();
@@ -33,12 +33,31 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             
-            console.log('Farmer login attempt:', { email: email });
-            
-            localStorage.setItem('userRole', 'Farmer');
-            localStorage.setItem('userEmail', email);
-            
-            window.location.href = '../farmer-dashboard/index.html';
+            const submitBtn = loginForm.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Signing in...';
+            }
+
+            try {
+                const result = await api.login(email, password);
+                console.log('Farmer login successful:', result);
+                
+                // Ensure role is set correctly for farmer
+                localStorage.setItem('userRole', 'Farmer');
+                
+                showToast('Login successful! Redirecting...', 'success');
+                setTimeout(() => {
+                    window.location.href = '../farmer-dashboard/index.html';
+                }, 1000);
+            } catch (error) {
+                console.error('Login failed:', error);
+                showToast(error.message || 'Login failed. Please check your credentials.', 'error');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Login';
+                }
+            }
         });
     }
 

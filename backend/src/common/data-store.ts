@@ -1,4 +1,5 @@
 import { loadData, saveData } from './data-file';
+import * as bcrypt from 'bcryptjs';
 
 export function getSeedData() {
   return {
@@ -87,7 +88,13 @@ export async function initStore(): Promise<void> {
     inMemoryStore.idCounters = loadedData.idCounters || getSeedData().idCounters;
     console.log('📂 Data loaded from file');
   } else {
+    // Hash seed user passwords before saving
+    for (const user of inMemoryStore.users) {
+      if (user.password && !user.password.startsWith('$2a$') && !user.password.startsWith('$2b$')) {
+        user.password = bcrypt.hashSync(user.password, 10);
+      }
+    }
     await saveStore();
-    console.log('📂 Seed data initialized and saved to file');
+    console.log('📂 Seed data initialized with hashed passwords and saved to file');
   }
 }

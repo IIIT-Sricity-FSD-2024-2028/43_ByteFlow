@@ -17,7 +17,7 @@ async function bootstrap() {
     ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "x-role"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-role", "x-user-id"],
   });
 
   app.setGlobalPrefix("api");

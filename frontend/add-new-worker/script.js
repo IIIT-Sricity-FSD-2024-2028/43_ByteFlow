@@ -64,15 +64,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // Map frontend role to backend role
             const roleMap = {
-                'Field Worker': 'WORKER',
-                'Irrigation Specialist': 'WORKER',
-                'Harvest Lead': 'WORKER',
-                'Pest Control': 'WORKER',
-                'Machinery Operator': 'WORKER',
-                'Supervisor': 'SUPERVISOR',
-                'Farmer': 'FARMER'
+                'Field Worker': 'Worker',
+                'Irrigation Specialist': 'Worker',
+                'Harvest Lead': 'Worker',
+                'Pest Control': 'Worker',
+                'Machinery Operator': 'Worker',
+                'Supervisor': 'Supervisor',
+                'Farmer': 'Farmer'
             };
-            const backendRole = roleMap[role] || 'WORKER';
+            const backendRole = roleMap[role] || 'Worker';
 
             const newWorker = {
                 firstName: firstName,

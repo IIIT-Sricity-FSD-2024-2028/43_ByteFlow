@@ -171,6 +171,45 @@ class ApiClient {
     throw lastError || new Error('Max retries exceeded');
   }
 
+  // AUTH
+  async login(email, password) {
+    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || 'Login failed');
+    }
+    // Store user session info
+    const user = data.data ? data.data.user : data.user;
+    const token = data.data ? data.data.accessToken : data.accessToken;
+    if (user) {
+      localStorage.setItem('userId', user.id);
+      localStorage.setItem('userRole', user.role);
+      localStorage.setItem('userEmail', user.email);
+      localStorage.setItem('userName', user.name);
+    }
+    if (token) {
+      localStorage.setItem('accessToken', token);
+    }
+    return data.data || data;
+  }
+
+  async register(userData) {
+    const response = await fetch(`${API_BASE_URL}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userData),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || 'Registration failed');
+    }
+    return data.data || data;
+  }
+
   // USERS
   async getUsers() { return this.request('/users'); }
   async getUser(id) { return this.request(`/users/${id}`); }

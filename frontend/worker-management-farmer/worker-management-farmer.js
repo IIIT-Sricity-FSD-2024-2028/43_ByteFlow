@@ -1,4 +1,3 @@
-const STORAGE_KEY = 'workers_data';
 let isLoadingWorkers = false;
 
 async function getWorkers() {
