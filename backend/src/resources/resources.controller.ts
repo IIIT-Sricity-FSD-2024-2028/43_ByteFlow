@@ -27,8 +27,11 @@ export class ResourcesController {
   constructor(private readonly service: ResourcesService) {}
 
   @Get()
-  findAll() {
-    return this.service.getAll();
+  findAll(@Headers('x-user-id') userId: string, @Headers('x-role') role: string) {
+    return this.service.getAll(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get("pesticides")
@@ -68,13 +71,31 @@ export class ResourcesController {
 
   @Put(":id")
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
-  update(@Headers('x-user-id') userId: string, @Param("id") id: string, @Body() dto: UpdateResourceDto) {
-    return this.service.update(+id, dto);
+  update(
+    @Headers('x-user-id') userId: string,
+    @Param("id") id: string,
+    @Body() dto: UpdateResourceDto,
+    @Headers('x-role') role: string,
+  ) {
+    return this.service.update(
+      +id,
+      dto,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Delete(":id")
   @Roles(UserRole.SUPERUSER)
-  remove(@Headers('x-user-id') userId: string, @Param("id") id: string) {
-    return this.service.delete(+id);
+  remove(
+    @Headers('x-user-id') userId: string,
+    @Param("id") id: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.service.delete(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 }

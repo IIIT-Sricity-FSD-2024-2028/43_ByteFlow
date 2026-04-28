@@ -2,11 +2,18 @@ import { Injectable } from "@nestjs/common";
 import { Inspection, InspectionStatus } from "./entities/inspection.entity";
 import { CreateInspectionDto, UpdateInspectionDto } from "./dto/inspection.dto";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
+import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class InspectionsRepository {
 
-  async findAll(): Promise<Inspection[]> {
+  async findAll(userId?: number, role?: UserRole): Promise<Inspection[]> {
+    if (role === UserRole.SUPERUSER || role === UserRole.SUPERVISOR) {
+      return [...inMemoryStore.inspections];
+    }
+    if (userId) {
+      return inMemoryStore.inspections.filter(i => i.createdBy === userId);
+    }
     return [...inMemoryStore.inspections];
   }
 

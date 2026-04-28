@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Inject, forwardRef } from "@nestjs/common";
+import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from "@nestjs/common";
 import {
   IssuesRepository,
   CreateIssueDto,
@@ -6,6 +6,7 @@ import {
 } from "./issues.repository";
 import { Issue, IssueStatus, IssueCategory } from "./entities/issue.entity";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class IssuesService {
@@ -21,13 +22,21 @@ export class IssuesService {
     return issue;
   }
 
-  async getAll(): Promise<Issue[]> {
-    return this.repository.findAll();
+  async getAll(userId?: number, role?: UserRole): Promise<Issue[]> {
+    return this.repository.findAll(userId, role);
   }
 
-  async getById(id: number): Promise<Issue> {
+  async getById(id: number, userId?: number, role?: UserRole): Promise<Issue> {
     const issue = await this.repository.findById(id);
     if (!issue) throw new NotFoundException(`Issue #${id} not found`);
+    
+    if (role === UserRole.FARMER && userId) {
+      const canView = issue.reporterId === userId;
+      if (!canView) {
+        throw new ForbiddenException('You can only view your own issues');
+      }
+    }
+    
     return issue;
   }
 
@@ -39,21 +48,40 @@ export class IssuesService {
     return this.repository.findByCategory(category);
   }
 
-  async update(id: number, dto: UpdateIssueDto): Promise<Issue> {
+  async update(id: number, dto: UpdateIssueDto, userId?: number, role?: UserRole): Promise<Issue> {
+    const existingIssue = await this.repository.findById(id);
+    if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
+    
+    if (role !== UserRole.SUPERUSER && existingIssue.reporterId !== userId) {
+      throw new ForbiddenException('You can only update your own issues');
+    }
+    
     const issue = await this.repository.update(id, dto);
     this.broadcastGateway.broadcastIssueChange('updated', issue);
     return issue;
   }
 
-  async updateStatus(id: number, status: IssueStatus, user: string): Promise<Issue> {
+  async updateStatus(id: number, status: IssueStatus, user: string, userId?: number, role?: UserRole): Promise<Issue> {
+    const existingIssue = await this.repository.findById(id);
+    if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
+    
+    if (role !== UserRole.SUPERUSER && existingIssue.reporterId !== userId) {
+      throw new ForbiddenException('You can only update your own issues');
+    }
+    
     const issue = await this.repository.updateStatus(id, status, user);
     this.broadcastGateway.broadcastIssueChange('updated', issue);
     return issue;
   }
 
-  async delete(id: number): Promise<boolean> {
-    const issue = await this.repository.findById(id);
-    if (!issue) throw new NotFoundException(`Issue #${id} not found`);
+  async delete(id: number, userId?: number, role?: UserRole): Promise<boolean> {
+    const existingIssue = await this.repository.findById(id);
+    if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
+    
+    if (role !== UserRole.SUPERUSER && existingIssue.reporterId !== userId) {
+      throw new ForbiddenException('You can only delete your own issues');
+    }
+    
     const result = await this.repository.delete(id);
     if (result) {
       this.broadcastGateway.broadcastIssueChange('deleted', { id });

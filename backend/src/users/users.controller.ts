@@ -37,8 +37,11 @@ export class UsersController {
   @Get()
   @ApiOperation({ summary: "Get all users" })
   @ApiResponse({ status: 200, description: "Users retrieved successfully" })
-  async findAll() {
-    return this.usersService.getAllUsers();
+  async findAll(@Headers('x-user-id') userId: string, @Headers('x-role') role: string) {
+    return this.usersService.getAllUsers(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get(":id")
@@ -52,8 +55,16 @@ export class UsersController {
   @Get("role/:role")
   @ApiOperation({ summary: "Get users by role" })
   @ApiResponse({ status: 200, description: "Users retrieved by role" })
-  async findByRole(@Param("role") role: UserRole) {
-    return this.usersService.getUsersByRole(role);
+  async findByRole(
+    @Param("role") role: UserRole,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') roleHeader: string,
+  ) {
+    return this.usersService.getUsersByRole(
+      role,
+      userId ? parseInt(userId, 10) : undefined,
+      roleHeader as any,
+    );
   }
 
   @Get("search/query")
@@ -83,7 +94,7 @@ export class UsersController {
   }
 
   @Post()
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Create new user" })
   @ApiResponse({ status: 201, description: "User created successfully" })
   @ApiResponse({ status: 400, description: "Invalid input data" })
@@ -93,7 +104,7 @@ export class UsersController {
   }
 
   @Put(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Update user" })
   @ApiResponse({ status: 200, description: "User updated successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -102,7 +113,7 @@ export class UsersController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
   @ApiOperation({ summary: "Delete user" })
   @ApiResponse({ status: 200, description: "User deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })

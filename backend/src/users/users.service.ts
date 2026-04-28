@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Inject, forwardRef } from "@nestjs/common";
+import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from "@nestjs/common";
 import { UsersRepository } from "./users.repository";
 import { User, UserRole } from "./entities/user.entity";
 import { CreateUserDto } from "./dto/create-user.dto";
@@ -55,8 +55,8 @@ export class UsersService {
     return user;
   }
 
-  async getAllUsers(): Promise<User[]> {
-    return this.usersRepository.findAll();
+  async getAllUsers(userId?: number, role?: UserRole): Promise<User[]> {
+    return this.usersRepository.findAll(userId, role);
   }
 
   async getUserById(id: number): Promise<User> {
@@ -65,8 +65,8 @@ export class UsersService {
     return user;
   }
 
-  async getUsersByRole(role: UserRole): Promise<User[]> {
-    return this.usersRepository.findByRole(role);
+  async getUsersByRole(role: UserRole, userId?: number, roleType?: UserRole): Promise<User[]> {
+    return this.usersRepository.findByRole(role, userId, roleType);
   }
 
   async searchUsers(query: string): Promise<User[]> {
@@ -83,6 +83,9 @@ export class UsersService {
   async deleteUser(id: number, deletedBy?: number): Promise<boolean> {
     const user = await this.usersRepository.findById(id);
     if (!user) throw new NotFoundException(`User #${id} not found`);
+    if (user.createdBy && user.createdBy !== deletedBy) {
+      throw new ForbiddenException('You can only delete workers you created');
+    }
     const result = await this.usersRepository.delete(id);
     if (result) {
       this.broadcastGateway.broadcastUserChange('deleted', { id });

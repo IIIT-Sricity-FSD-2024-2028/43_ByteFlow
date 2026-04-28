@@ -3,6 +3,35 @@
  * Use this to replace all localStorage mock data with backend API calls
  */
 
+(function() {
+  const PUBLIC_ROUTES = ['login', 'register', 'global', 'getting-started'];
+  
+  const currentPath = window.location.pathname;
+  const isRootIndex = currentPath === '/' || currentPath === '/index.html' || currentPath.endsWith('/43_ByteFlow/frontend/') || currentPath.endsWith('/43_ByteFlow/frontend/index.html');
+  
+  const isPublicPage = PUBLIC_ROUTES.some(keyword => currentPath.includes(keyword)) || isRootIndex;
+  
+  if (isPublicPage) return;
+  
+  const userId = localStorage.getItem('userId');
+  const userRole = localStorage.getItem('userRole');
+  
+  if (!userId || !userRole) {
+    const pathParts = currentPath.split('/').filter(p => p && p !== '..');
+    const frontendIndex = pathParts.indexOf('frontend');
+    let levelsUp;
+    
+    if (frontendIndex !== -1) {
+      levelsUp = pathParts.length - frontendIndex - 2;
+    } else {
+      levelsUp = pathParts.length - 1;
+    }
+    
+    const relativePath = (levelsUp > 0 ? '../'.repeat(levelsUp) : '') + 'global/index.html';
+    window.location.href = relativePath;
+  }
+})();
+
 // Load socket.io-client from CDN
 if (typeof io === 'undefined') {
   document.write('<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"><\/script>');
@@ -34,8 +63,9 @@ class ApiClient {
   getSocket() {
     if (!this.socket && typeof io !== 'undefined') {
       try {
+        const userId = this.getUserId();
         this.socket = io(WS_URL, {
-          query: { role: this.getRole() },
+          query: { role: this.getRole(), userId: userId ? parseInt(userId) : undefined },
           transports: ['websocket', 'polling'],
           reconnection: true,
           reconnectionAttempts: MAX_RETRIES,
@@ -130,6 +160,7 @@ class ApiClient {
 
   async request(endpoint, options = {}) {
     let lastError = null;
+    const token = localStorage.getItem('accessToken');
 
     for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
       try {
@@ -139,6 +170,7 @@ class ApiClient {
             'Content-Type': 'application/json',
             'x-role': this.getRole(),
             'x-user-id': this.getUserId(),
+            ...(token && { 'Authorization': `Bearer ${token}` }),
             ...options.headers,
           },
         });
@@ -267,8 +299,9 @@ class ApiClient {
 
   // ATTENDANCE
   async checkIn(userId) { return this.request('/attendance/check-in', { method: 'POST', body: JSON.stringify({ userId }) }); }
-  async checkOut(userId) { return this.request('/attendance/check-out', { method: 'PATCH', body: JSON.stringify({ id: userId }) }); }
-  async getAttendance(userId) { return this.request(`/attendance/${userId}`); }
+  async checkOut() { return this.request('/attendance/check-out', { method: 'PATCH' }); }
+  async getAttendance(userId) { return this.request(`/attendance/user/${userId}`); }
+  async getAttendanceByDate(date) { return this.request(`/attendance/by-date/${date}`); }
 
   // WAGES
   async getWages(userId) { return this.request(`/wages/${userId}`); }

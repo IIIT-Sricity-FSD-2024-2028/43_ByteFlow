@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { Attendance } from "./entities/attendance.entity";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
@@ -38,9 +38,10 @@ export class AttendanceRepository {
     return attendance;
   }
 
-  async checkOut(id: number): Promise<Attendance> {
-    const index = inMemoryStore.attendance.findIndex(a => a.id === id);
-    if (index === -1) throw new Error("Attendance not found");
+  async checkOut(userId: number): Promise<Attendance> {
+    const today = new Date().toISOString().split("T")[0];
+    const index = inMemoryStore.attendance.findIndex(a => a.userId === userId && a.date === today);
+    if (index === -1) throw new NotFoundException("Attendance not found");
 
     inMemoryStore.attendance[index].checkOut = new Date().toTimeString().split(" ")[0];
     await saveStore();
@@ -49,11 +50,15 @@ export class AttendanceRepository {
 
   async update(id: number, dto: MarkAttendanceDto): Promise<Attendance> {
     const index = inMemoryStore.attendance.findIndex(a => a.id === id);
-    if (index === -1) throw new Error("Attendance not found");
+    if (index === -1) throw new NotFoundException("Attendance not found");
 
     if (dto.userId) inMemoryStore.attendance[index].userId = dto.userId;
     if (dto.date) inMemoryStore.attendance[index].date = dto.date;
     await saveStore();
     return inMemoryStore.attendance[index];
+  }
+
+  async findByDate(date: string): Promise<Attendance[]> {
+    return inMemoryStore.attendance.filter(a => a.date === date);
   }
 }

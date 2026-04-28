@@ -15,7 +15,7 @@
                 <img src = "logo.png">
                 <div class="header-title-group">
                     <h1>Farmer Dashboard</h1>
-                    <p>Welcome back, Rajat</p>
+                    <p id="welcomeMessage">Welcome back</p>
                 </div>
             </div>
             <div class="header-actions">
@@ -154,20 +154,17 @@
 
                 <!-- Financial Management -->
                 <div class="action-card">
-    <div class="action-header">
-        <img src="./Assets/rupee.png">
-        <div class="action-title-group">
-            <h4 class="action-title">Financial Management</h4>
-            <p class="action-desc">Track expenses and income</p>
-        </div>    
-    </div>
-
-    <a href="../finiancial_managment_index.html">
-        <button class="action-button green-btn">
-            View Finances
-        </button>
-    </a>
-</div>
+                    <div class="action-header">
+                        <img src="./Assets/rupee.png">
+                        <div class="action-title-group">
+                            <h4 class="action-title">Financial Management</h4>
+                            <p class="action-desc">Track expenses and income</p>
+                        </div>    
+                    </div>
+                    <button class="action-button green-btn" onclick="window.location.href='../finiancial_managment_index.html'">
+                        View Finances
+                    </button>
+                </div>
 
                 <!-- Reports & Analytics -->
                 <div class="action-card">
@@ -223,7 +220,6 @@
         </div>
     </div>
 
-    <script src="../api-client.js"></script>
     <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>

@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { Issue, IssueStatus, IssuePriority, IssueCategory } from "./entities/issue.entity";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
+import { UserRole } from "../common/enums/role.enum";
 
 export interface CreateIssueDto {
   title: string;
@@ -22,8 +23,24 @@ export interface UpdateIssueDto {
 @Injectable()
 export class IssuesRepository {
 
-  async findAll(): Promise<Issue[]> {
-    return [...inMemoryStore.issues];
+  async findAll(userId?: number, role?: UserRole): Promise<Issue[]> {
+    if (role === UserRole.SUPERUSER || role === UserRole.SUPERVISOR) {
+      return [...inMemoryStore.issues];
+    }
+    if (role === UserRole.FARMER && userId) {
+      const farmersWorkers = inMemoryStore.users.filter(u => 
+        (u.assignedFarmerId === userId || u.createdBy === userId) && 
+        u.role === 'Worker'
+      );
+      const workerIds = farmersWorkers.map(w => w.id);
+      return inMemoryStore.issues.filter(i => 
+        i.reporterId === userId || workerIds.includes(i.reporterId)
+      );
+    }
+    if (userId) {
+      return inMemoryStore.issues.filter(i => i.reporterId === userId);
+    }
+    return [];
   }
 
   async findById(id: number): Promise<Issue | null> {

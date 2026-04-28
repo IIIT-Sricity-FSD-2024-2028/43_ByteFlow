@@ -20,17 +20,16 @@ document.addEventListener('DOMContentLoaded', async function() {
         try {
             const users = await api.getUsers();
             const workers = users.filter(u => u.role === 'WORKER');
+            const today = new Date().toISOString().split('T')[0];
             
-            const attendancePromises = workers.map(async worker => {
-                try {
-                    const record = await api.getAttendance(worker.id);
-                    return { worker, attendance: record };
-                } catch {
-                    return { worker, attendance: null };
-                }
-            });
+            const allAttendance = await api.getAttendanceByDate(today);
+            const attendanceMap = new Map(allAttendance.map(a => [a.userId, a]));
             
-            attendanceData = await Promise.all(attendancePromises);
+            attendanceData = workers.map(worker => ({
+                worker,
+                attendance: attendanceMap.get(worker.id) || null
+            }));
+            
             renderAttendance();
             updateStats();
         } catch (error) {
@@ -124,9 +123,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     };
 
     api.on('attendance:change', () => loadAttendance());
-    api.registerSocket('Farmer');
-
-    setInterval(loadAttendance, 15000);
+    const farmerId = parseInt(localStorage.getItem('userId'));
+    api.registerSocket('Farmer', farmerId);
 });
 
 function formatDate(date) {

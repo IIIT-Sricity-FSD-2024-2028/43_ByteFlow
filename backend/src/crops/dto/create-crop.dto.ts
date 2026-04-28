@@ -104,4 +104,8 @@ export class CreateCropDto {
   @Min(1)
   @IsOptional()
   createdBy?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  activities?: any[];
 }

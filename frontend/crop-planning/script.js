@@ -8,6 +8,27 @@ async function getCrops() {
     }
 }
 
+const cropImages = {
+    'Wheat': 'wheat.png',
+    'Rice': 'rice.png',
+    'Corn': 'corn.png',
+    'Tomatoes': 'tomato.png',
+    'Cotton': 'cotton.png',
+    'Sugarcane': 'sugarcane.png',
+    'Potatoes': 'potato.png',
+    'Onions': 'onion.png'
+};
+const cropEmojis = {
+    'Wheat': '🌾',
+    'Rice': '🍚',
+    'Corn': '🌽',
+    'Tomatoes': '🍅',
+    'Cotton': '🧵',
+    'Sugarcane': '🎋',
+    'Potatoes': '🥔',
+    'Onions': '🧅'
+};
+
 let crops = [];
 let isLoading = false;
 
@@ -22,28 +43,11 @@ async function renderCrops() {
         return;
     }
     
-    const cropImages = {
-        'Wheat': 'wheat.png',
-        'Rice': 'rice.png',
-        'Corn': 'corn.png',
-        'Tomatoes': 'tomato.png'
-    };
-    const cropEmojis = {
-        'Wheat': '🌾',
-        'Rice': '🍚',
-        'Corn': '🌽',
-        'Tomatoes': '🍅',
-        'Cotton': '🧵',
-        'Sugarcane': '🎋',
-        'Potatoes': '🥔',
-        'Onions': '🧅'
-    };
-    
     grid.innerHTML = crops.map(crop => {
         const statusClass = crop.status === 'harvested' ? 'badge-harvested' : 
                            crop.status === 'ready' ? 'badge-ready' : 'badge-growing';
-        const imgSrc = cropImages[crop.name] || '';
-        const emoji = cropEmojis[crop.name] || '🌱';
+        const imgSrc = cropImages[crop.name] || cropImages[crop.cropName] || '';
+        const emoji = cropEmojis[crop.name] || cropEmojis[crop.cropName] || '🌱';
         
         return `
             <div class="crop-card">
@@ -102,12 +106,14 @@ function renderSchedule() {
             </div>
         `;
     } else {
-        list.innerHTML = plannedCrops.map(crop => `
+        list.innerHTML = plannedCrops.map(crop => {
+        const imgSrc = cropImages[crop.name] || cropImages[crop.cropName] || 'wheat.png';
+        return `
             <div class="schedule-item schedule-blue">
                 <div class="schedule-info">
-                    <img src="wheat.png" height="32" width="32">
+                    <img src="${imgSrc}" height="32" width="32">
                     <div class="schedule-details">
-                        <span class="schedule-name">${crop.name} (${crop.season || 'Rabi'})</span>
+                        <span class="schedule-name">${crop.name || crop.cropName} (${crop.season || 'Rabi'})</span>
                         <span class="schedule-date">Planned: ${crop.sowingDate || 'Not set'}</span>
                     </div>
                 </div>
@@ -138,46 +144,7 @@ function viewCrop(id) {
 }
 
 async function editCrop(id) {
-    crops = await getCrops();
-    const crop = crops.find(c => c.id === id);
-    if (crop) {
-        const newName = prompt('Enter crop name:', crop.name);
-        if (newName === null) return;
-        
-        const newArea = prompt('Enter area (acres):', crop.area);
-        if (newArea === null) return;
-        
-        const newSeason = prompt('Enter season (Kharif/Rabi/Zaid):', crop.season || 'Rabi');
-        if (newSeason === null) return;
-        
-        const newField = prompt('Enter field:', crop.field || 'Field A');
-        if (newField === null) return;
-        
-        const newSowing = prompt('Enter sowing date (YYYY-MM-DD):', crop.sowingDate);
-        if (newSowing === null) return;
-        
-        const newHarvest = prompt('Enter harvest date (YYYY-MM-DD):', crop.harvestDate);
-        if (newHarvest === null) return;
-        
-        const newStatus = prompt('Enter status (growing/ready/harvested/planned):', crop.status);
-        if (newStatus === null) return;
-        
-        const newHealth = prompt('Enter health (%):', crop.health);
-        if (newHealth === null) return;
-        
-        crop.name = newName;
-        crop.area = parseInt(newArea) || 0;
-        crop.season = newSeason;
-        crop.field = newField;
-        crop.sowingDate = newSowing;
-        crop.harvestDate = newHarvest;
-        crop.status = newStatus;
-        crop.health = parseInt(newHealth) || 0;
-        
-        await api.updateCrop(id, crop);
-        renderCrops();
-        alert('Crop updated successfully!');
-    }
+    window.location.href = '../plan-new-crop/index.html?edit=' + id;
 }
 
 async function deleteCrop(id) {
@@ -230,7 +197,7 @@ document.addEventListener('DOMContentLoaded', function() {
         console.log('Crop change received:', action, data);
         refreshCrops();
     });
-    api.registerSocket('Farmer');
+    api.registerSocket(api.getRole(), api.getUserId());
     
     // Fallback polling every 30 seconds
     setInterval(() => {

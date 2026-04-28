@@ -7,40 +7,54 @@ let dashboardData = { crops: [], tasks: [], users: [], issues: [] };
 let isLoading = false;
 
 document.addEventListener('DOMContentLoaded', async function() {
-    const headerButtons = document.querySelectorAll('.header-button');
+    const headerButtons = document.querySelectorAll('.action-btn');
     const actionButtons = document.querySelectorAll('.action-button');
     const quickActionBtns = document.querySelectorAll('.quick-action-btn');
-    const newCropBtn = document.querySelector('.new-crop-btn');
-    const reminderItems = document.querySelectorAll('.reminder-item');
-    const warningItems = document.querySelectorAll('.warning-item');
+    const newCropBtn = document.querySelector('.add-crop-btn');
+    const remindersList = document.getElementById('reminders-list');
+    const warningsList = document.getElementById('warnings-list');
 
     await loadDashboardData();
     attachEventHandlers();
+
+    const userName = localStorage.getItem('userName');
+    const welcomeMsg = document.getElementById('welcomeMessage');
+    if (welcomeMsg && userName) {
+        welcomeMsg.textContent = `Welcome back, ${userName}`;
+    }
 
     async function loadDashboardData() {
         if (isLoading) return;
         isLoading = true;
         
         try {
-            const [crops, tasks, users, issues] = await Promise.all([
-                api.getCrops(),
-                api.getTasks(),
-                api.getUsers(),
-                api.getIssues()
+            const results = await Promise.allSettled([
+                api.getCrops().catch(e => { console.error('Crops fetch failed:', e); return []; }),
+                api.getTasks().catch(e => { console.error('Tasks fetch failed:', e); return []; }),
+                api.getUsers().catch(e => { console.error('Users fetch failed:', e); return []; }),
+                api.getIssues().catch(e => { console.error('Issues fetch failed:', e); return []; })
             ]);
             
             dashboardData = {
-                crops: crops || [],
-                tasks: tasks || [],
-                users: users || [],
-                issues: issues || []
+                crops: results[0].status === 'fulfilled' ? results[0].value : [],
+                tasks: results[1].status === 'fulfilled' ? results[1].value : [],
+                users: results[2].status === 'fulfilled' ? results[2].value : [],
+                issues: results[3].status === 'fulfilled' ? results[3].value : []
             };
             
             renderDashboard();
         } catch (error) {
             console.error('Failed to load dashboard data:', error);
+            showErrorState();
         } finally {
             isLoading = false;
+        }
+    }
+
+    function showErrorState() {
+        const statsRow = document.querySelector('.stats-row');
+        if (statsRow) {
+            statsRow.innerHTML = '<div class="error-message">Failed to load some data. <button onclick="loadDashboardData()">Retry</button></div>';
         }
     }
 
@@ -148,17 +162,19 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
 
         actionButtons.forEach(btn => {
-            btn.addEventListener('click', function() {
-                const btnText = this.textContent;
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const btnText = this.textContent.trim();
                 if (btnText === 'Manage Crops') {
                     window.location.href = '../crop-planning/index.html';
                 } else if (btnText === 'Manage Workers') {
                     window.location.href = '../worker-management-farmer/index.html';
                 } else if (btnText === 'View Timeline') {
+                    window.location.href = '../wheat-crop-activity/index.html';
                 } else if (btnText === 'Manage Resources') {
                     window.location.href = '../resource-management/index.html';
                 } else if (btnText === 'View Finances') {
-                    window.location.href = '../farmer-wages-management/index.html';
+                    window.location.href = '../finiancial_managment_index.html';
                 } else if (btnText === 'View Reports') {
                     window.location.href = '../report-analytics/index.html';
                 }
@@ -172,6 +188,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                     window.location.href = '../tasks-allotment/index.html';
                 } else if (btnText === 'Attendance') {
                     window.location.href = '../attendance-management/index.html';
+                } else if (btnText === 'Wages') {
+                    window.location.href = '../worker-wages/index.html';
                 } else if (btnText === 'Issues') {
                     window.location.href = '../farmer-issue-dashboard/index.html';
                 }
@@ -184,18 +202,24 @@ document.addEventListener('DOMContentLoaded', async function() {
             });
         }
 
-        reminderItems.forEach(item => {
-            item.addEventListener('click', function() {
-                const title = this.querySelector('.reminder-title');
-                console.log('Reminder clicked:', title?.textContent);
+        if (remindersList) {
+            remindersList.addEventListener('click', function(e) {
+                const item = e.target.closest('.reminder-item');
+                if (item) {
+                    const title = item.querySelector('.reminder-title');
+                    console.log('Reminder clicked:', title?.textContent);
+                }
             });
-        });
+        }
 
-        warningItems.forEach(item => {
-            item.addEventListener('click', function() {
-                window.location.href = '../warnings-alerts/index.html';
+        if (warningsList) {
+            warningsList.addEventListener('click', function(e) {
+                const item = e.target.closest('.warning-item');
+                if (item) {
+                    window.location.href = '../warnings-alerts/index.html';
+                }
             });
-        });
+        }
 
         const userAvatar = document.querySelector('.user-avatar');
         if (userAvatar) {
@@ -257,7 +281,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     api.on('tasks:change', () => loadDashboardData());
     api.on('users:change', () => loadDashboardData());
     api.on('issues:change', () => loadDashboardData());
-    api.registerSocket('Farmer');
+    
+    const farmerId = parseInt(localStorage.getItem('userId'));
+    api.registerSocket('Farmer', farmerId);
 
     setInterval(loadDashboardData, 30000);
 });

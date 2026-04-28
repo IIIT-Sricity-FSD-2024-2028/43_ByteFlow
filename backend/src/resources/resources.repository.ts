@@ -3,11 +3,18 @@ import { Resource, ResourceType } from "./entities/resource.entity";
 import { CreateResourceDto } from "./dto/create-resource.dto";
 import { UpdateResourceDto } from "./dto/update-resource.dto";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
+import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class ResourcesRepository {
 
-  async findAll(): Promise<Resource[]> {
+  async findAll(userId?: number, role?: UserRole): Promise<Resource[]> {
+    if (role === UserRole.SUPERUSER || role === UserRole.SUPERVISOR || role === UserRole.FARMER) {
+      return [...inMemoryStore.resources];
+    }
+    if (userId) {
+      return inMemoryStore.resources.filter(r => r.createdBy === userId);
+    }
     return [...inMemoryStore.resources];
   }
 

@@ -7,11 +7,91 @@ document.addEventListener('DOMContentLoaded', async function() {
     let userTasks = [];
     let workerId = null;
     let isLoading = false;
+    let currentAttendance = null;
 
     workerId = parseInt(localStorage.getItem('userId'));
     
+    await loadCurrentAttendance();
     await loadTasks();
     attachEventHandlers();
+
+    async function loadCurrentAttendance() {
+        if (!workerId) return;
+        
+        try {
+            const records = await api.getAttendance(workerId);
+            const today = new Date().toISOString().split('T')[0];
+            currentAttendance = records?.find(r => r.date === today);
+            updateAttendanceButtons(currentAttendance);
+            updateWeeklyAttendance(records);
+        } catch (error) {
+            console.error('Failed to load current attendance:', error);
+        }
+    }
+    
+    function updateAttendanceButtons(attendance) {
+        const checkinBtn = document.getElementById('checkinBtn');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        
+        if (!checkinBtn || !checkoutBtn) return;
+        
+        if (attendance?.checkIn && !attendance?.checkOut) {
+            checkinBtn.textContent = 'Checked In';
+            checkinBtn.style.background = '#10b981';
+            checkinBtn.disabled = true;
+            checkoutBtn.disabled = false;
+            checkoutBtn.style.background = '';
+            checkoutBtn.textContent = 'Check Out';
+        } else if (attendance?.checkOut) {
+            checkinBtn.disabled = true;
+            checkinBtn.textContent = 'Checked In';
+            checkinBtn.style.background = '#10b981';
+            checkoutBtn.textContent = 'Checked Out';
+            checkoutBtn.style.background = '#10b981';
+            checkoutBtn.disabled = true;
+        } else {
+            checkinBtn.disabled = false;
+            checkinBtn.textContent = 'Check In';
+            checkinBtn.style.background = '';
+            checkoutBtn.disabled = true;
+            checkoutBtn.textContent = 'Check Out';
+        }
+    }
+
+    async function loadTodayStatus() {
+        if (!workerId) return;
+        try {
+            const records = await api.getAttendance(workerId);
+            const today = new Date().toISOString().split('T')[0];
+            const todayRecord = records?.find(r => r.date === today);
+            
+            const checkinBtn = document.getElementById('checkinBtn');
+            const checkoutBtn = document.getElementById('checkoutBtn');
+            
+            if (todayRecord?.checkIn && !todayRecord?.checkOut) {
+                if (checkinBtn) {
+                    checkinBtn.textContent = 'Checked In';
+                    checkinBtn.style.background = '#10b981';
+                    checkinBtn.disabled = true;
+                }
+                if (checkoutBtn) {
+                    checkoutBtn.disabled = false;
+                    checkoutBtn.textContent = 'Check Out';
+                }
+            } else if (todayRecord?.checkOut) {
+                if (checkinBtn) {
+                    checkinBtn.textContent = 'Completed';
+                    checkinBtn.disabled = true;
+                }
+                if (checkoutBtn) {
+                    checkoutBtn.textContent = 'Checked Out';
+                    checkoutBtn.disabled = true;
+                }
+            }
+        } catch (error) {
+            console.error('Failed to load today status:', error);
+        }
+    }
 
     async function loadTasks() {
         if (isLoading) return;
@@ -38,6 +118,49 @@ document.addEventListener('DOMContentLoaded', async function() {
         } finally {
             isLoading = false;
         }
+    }
+
+    function updateWeeklyAttendance(records) {
+        if (!records || !records.length) return;
+        
+        const dayMap = { 'mon': 0, 'tue': 1, 'wed': 2, 'thu': 3, 'fri': 4, 'sat': 5, 'sun': 6 };
+        const dayNames = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+        const today = new Date();
+        const currentDayOfWeek = today.getDay();
+        const monday = new Date(today);
+        monday.setDate(today.getDate() - ((currentDayOfWeek + 6) % 7));
+        
+        records.forEach(record => {
+            const recordDate = new Date(record.date);
+            const daysDiff = Math.floor((recordDate - monday) / (1000 * 60 * 60 * 24));
+            const dayIndex = daysDiff;
+            
+            if (dayIndex >= 0 && dayIndex <= 6) {
+                const dayEl = document.querySelector(`.attendance-day[data-day="${dayNames[dayIndex]}"]`);
+                if (!dayEl) return;
+                
+                const statusEl = dayEl.querySelector('.day-status');
+                const hoursEl = dayEl.querySelector('.day-hours');
+                
+                if (record.checkIn) {
+                    statusEl.className = 'day-status present';
+                    statusEl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>';
+                    
+                    if (record.checkOut) {
+                        const checkIn = new Date(record.checkIn);
+                        const checkOut = new Date(record.checkOut);
+                        const hours = ((checkOut - checkIn) / (1000 * 60 * 60)).toFixed(1);
+                        hoursEl.textContent = hours + 'h';
+                    } else {
+                        hoursEl.textContent = '—';
+                    }
+                } else {
+                    statusEl.className = 'day-status absent';
+                    statusEl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+                    hoursEl.textContent = '—';
+                }
+            }
+        });
     }
 
     function renderTasks(tasks) {
@@ -173,17 +296,47 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     function attachEventHandlers() {
+        const checkinBtn = document.getElementById('checkinBtn');
+        if (checkinBtn) {
+            checkinBtn.addEventListener('click', async function() {
+                try {
+                    if (workerId) {
+                        await api.checkIn(workerId);
+                    }
+                    showToast('You have checked in successfully!');
+                    this.textContent = 'Checked In';
+                    this.style.background = '#10b981';
+                    this.disabled = true;
+                    
+                    const checkoutBtn = document.getElementById('checkoutBtn');
+                    if (checkoutBtn) {
+                        checkoutBtn.disabled = false;
+                        checkoutBtn.style.background = '';
+                        checkoutBtn.textContent = 'Check Out';
+                    }
+                } catch (error) {
+                    console.error('Check-in failed:', error);
+                    showToast('Check-in failed', 'error');
+                }
+            });
+        }
+        
         const checkoutBtn = document.getElementById('checkoutBtn');
         if (checkoutBtn) {
             checkoutBtn.addEventListener('click', async function() {
                 try {
-                    if (workerId) {
-                        await api.checkOut(workerId);
-                    }
+                    await api.checkOut();
                     showToast('You have checked out successfully!');
                     this.textContent = 'Checked Out';
                     this.style.background = '#10b981';
                     this.disabled = true;
+                    
+                    const checkinBtn = document.getElementById('checkinBtn');
+                    if (checkinBtn) {
+                        checkinBtn.disabled = false;
+                        checkinBtn.style.background = '';
+                        checkinBtn.textContent = 'Check In';
+                    }
                 } catch (error) {
                     console.error('Checkout failed:', error);
                     showToast('Checkout failed', 'error');
@@ -294,6 +447,13 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.log('Task change received:', action, data);
         loadTasks();
     });
+    
+    api.on('attendance:change', () => {
+        loadCurrentAttendance();
+    });
 
-    setInterval(loadTasks, 30000);
+    setInterval(async () => {
+        // Only poll tasks, attendance is handled via Socket.io
+        await loadTasks();
+    }, 30000);
 });

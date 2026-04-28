@@ -56,6 +56,9 @@ export class Crop {
   @CreateDateColumn()
   createdAt: Date;
 
+  @Column({ type: 'json', nullable: true })
+  activities?: any[];
+
   @UpdateDateColumn()
   updatedAt: Date;
 }

@@ -26,11 +26,22 @@ import { CreateIssueDto } from "./dto/create-issue.dto";
 export class IssuesController {
   constructor(private readonly service: IssuesService) {}
 
-  @Get() findAll() {
-    return this.service.getAll();
+  @Get() findAll(@Headers('x-user-id') userId: string, @Headers('x-role') role: string) {
+    return this.service.getAll(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
-  @Get(":id") findOne(@Param("id") id: string) {
-    return this.service.getById(+id);
+  @Get(":id") findOne(
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+    @Param("id") id: string,
+  ) {
+    return this.service.getById(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
   @Get("status/:status") findByStatus(@Param("status") status: IssueStatus) {
     return this.service.getByStatus(status);
@@ -55,19 +66,48 @@ export class IssuesController {
 
   @Put(":id")
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
-  update(@Param("id") id: string, @Body() dto: any) {
-    return this.service.update(+id, dto);
+  update(
+    @Param("id") id: string,
+    @Body() dto: any,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.service.update(
+      +id,
+      dto,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Patch(":id/status")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
-  updateStatus(@Param("id") id: string, @Body("status") status: IssueStatus, @Headers('x-user-id') userId: string) {
-    return this.service.updateStatus(+id, status, userId || "Admin");
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  updateStatus(
+    @Param("id") id: string,
+    @Body("status") status: IssueStatus,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.service.updateStatus(
+      +id,
+      status,
+      userId || "Admin",
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER)
-  remove(@Param("id") id: string) {
-    return this.service.delete(+id);
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  remove(
+    @Param("id") id: string,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.service.delete(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 }

@@ -1,27 +1,41 @@
-import { Controller, Get, Post, Put, Body, Headers, HttpCode, HttpStatus } from "@nestjs/common";
+import { Controller, Get, Post, Put, Body, Headers, HttpCode, HttpStatus, UseGuards, ForbiddenException } from "@nestjs/common";
 import { FinanceService } from "./finance.service";
 import { CreateFinanceDto, UpdateFinanceDto } from "./dto/finance.dto";
+import { UserRole } from "../common/enums/role.enum";
+import { RolesGuard } from "../common/guards/roles.guard";
+import { Roles } from "../common/decorators/roles.decorator";
 
 @Controller("finance")
+@UseGuards(RolesGuard)
 export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 
   @Get()
-  async getFinance() {
+  async getFinance(@Headers('x-role') role: string) {
+    if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR && role !== UserRole.FARMER) {
+      throw new ForbiddenException('You do not have permission to view finance data');
+    }
     return this.financeService.getFinance();
   }
 
   @Get("summary")
-  async getSummary() {
+  async getSummary(@Headers('x-role') role: string) {
+    if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR && role !== UserRole.FARMER) {
+      throw new ForbiddenException('You do not have permission to view finance data');
+    }
     return this.financeService.getSummary();
   }
 
   @Get("expenses")
-  async getExpenseCategories() {
+  async getExpenseCategories(@Headers('x-role') role: string) {
+    if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR && role !== UserRole.FARMER) {
+      throw new ForbiddenException('You do not have permission to view finance data');
+    }
     return this.financeService.getExpenseCategories();
   }
 
   @Post()
+  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
   @HttpCode(HttpStatus.OK)
   async saveFinance(
     @Body() dto: CreateFinanceDto,
@@ -31,6 +45,7 @@ export class FinanceController {
   }
 
   @Put()
+  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
   @HttpCode(HttpStatus.OK)
   async updateFinance(
     @Body() dto: UpdateFinanceDto,
@@ -40,6 +55,7 @@ export class FinanceController {
   }
 
   @Put("expenses")
+  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
   @HttpCode(HttpStatus.OK)
   async updateExpenseCategories(@Body() dto: { expenseCategories: string[] }) {
     return this.financeService.updateExpenseCategories(dto.expenseCategories);

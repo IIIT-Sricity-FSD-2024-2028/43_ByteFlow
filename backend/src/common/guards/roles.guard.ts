@@ -24,7 +24,7 @@ export class RolesGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest();
-    const userRole = request.headers["x-role"] as UserRole;
+    const userRole = request.headers["x-role"] as string;
 
     if (!userRole) {
       throw new UnauthorizedException("Role header (x-role) is required");

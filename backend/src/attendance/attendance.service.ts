@@ -22,12 +22,15 @@ export class AttendanceService {
   async getByUser(userId: number): Promise<Attendance[]> {
     return this.repository.findByUser(userId);
   }
-  async checkOut(id: number): Promise<Attendance> {
-    const record = await this.repository.checkOut(id);
+  async checkOut(userId: number): Promise<Attendance> {
+    const record = await this.repository.checkOut(userId);
     this.broadcastGateway.broadcastAttendanceChange('checkOut', record);
     return record;
   }
   async update(id: number, dto: MarkAttendanceDto): Promise<Attendance> {
     return this.repository.update(id, dto);
+  }
+  async getByDate(date: string): Promise<Attendance[]> {
+    return this.repository.findByDate(date);
   }
 }

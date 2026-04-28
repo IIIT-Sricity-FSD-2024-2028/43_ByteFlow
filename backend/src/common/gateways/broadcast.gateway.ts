@@ -50,27 +50,54 @@ export class BroadcastGateway
   }
 
   broadcastUserChange(action: 'created' | 'updated' | 'deleted', user: any) {
-    this.server.emit('users:change', { action, data: user });
+    if (user?.id) {
+      this.notifyUser(user.id, 'users:change', { action, data: user });
+    } else {
+      this.server.emit('users:change', { action, data: user });
+    }
   }
 
   broadcastTaskChange(action: 'created' | 'updated' | 'deleted', task: any) {
-    this.server.emit('tasks:change', { action, data: task });
+    if (task?.createdBy) {
+      this.notifyUser(task.createdBy, 'tasks:change', { action, data: task });
+    }
+    if (task?.assignedWorkers) {
+      task.assignedWorkers.forEach((workerId: number) => {
+        this.server.to(`user:${workerId}`).emit('tasks:change', { action, data: task });
+      });
+    }
+    this.server.to('role:Farmer').emit('tasks:change', { action, data: task });
   }
 
   broadcastCropChange(action: 'created' | 'updated' | 'deleted', crop: any) {
-    this.server.emit('crops:change', { action, data: crop });
+    if (crop?.createdBy) {
+      this.notifyUser(crop.createdBy, 'crops:change', { action, data: crop });
+    }
+    this.server.to('role:Farmer').emit('crops:change', { action, data: crop });
   }
 
   broadcastResourceChange(action: 'created' | 'updated' | 'deleted', resource: any) {
-    this.server.emit('resources:change', { action, data: resource });
+    if (resource?.createdBy) {
+      this.notifyUser(resource.createdBy, 'resources:change', { action, data: resource });
+    }
+    this.server.to('role:Farmer').emit('resources:change', { action, data: resource });
   }
 
   broadcastIssueChange(action: 'created' | 'updated' | 'deleted', issue: any) {
-    this.server.emit('issues:change', { action, data: issue });
+    if (issue?.reporterId) {
+      this.notifyUser(issue.reporterId, 'issues:change', { action, data: issue });
+    }
+    if (issue?.assignedTo) {
+      this.server.to(`user:${issue.assignedTo}`).emit('issues:change', { action, data: issue });
+    }
+    this.server.to('role:Farmer').emit('issues:change', { action, data: issue });
   }
 
   broadcastAttendanceChange(action: 'checkIn' | 'checkOut', record: any) {
-    this.server.emit('attendance:change', { action, data: record });
+    if (record?.userId) {
+      this.notifyUser(record.userId, 'attendance:change', { action, data: record });
+      this.server.to(`user:${record.userId}`).emit('attendance:change', { action, data: record });
+    }
   }
 
   notifyUser(userId: number, event: string, data: any) {

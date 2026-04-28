@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException, Inject, forwardRef } from "@nestjs/common";
+import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from "@nestjs/common";
 import { ResourcesRepository } from "./resources.repository";
 import { Resource, ResourceType } from "./entities/resource.entity";
 import { CreateResourceDto } from "./dto/create-resource.dto";
 import { UpdateResourceDto } from "./dto/update-resource.dto";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class ResourcesService {
@@ -19,8 +20,8 @@ export class ResourcesService {
     return resource;
   }
 
-  async getAll(): Promise<Resource[]> {
-    return this.repository.findAll();
+  async getAll(userId?: number, role?: UserRole): Promise<Resource[]> {
+    return this.repository.findAll(userId, role);
   }
 
   async getById(id: number): Promise<Resource> {
@@ -45,15 +46,27 @@ export class ResourcesService {
     return this.repository.findLowStock();
   }
 
-  async update(id: number, dto: UpdateResourceDto): Promise<Resource> {
+  async update(id: number, dto: UpdateResourceDto, userId?: number, role?: UserRole): Promise<Resource> {
+    const existingResource = await this.repository.findById(id);
+    if (!existingResource) throw new NotFoundException(`Resource #${id} not found`);
+    
+    if (role !== UserRole.SUPERUSER && existingResource.createdBy !== userId) {
+      throw new ForbiddenException('You can only update your own resources');
+    }
+    
     const resource = await this.repository.update(id, dto);
     this.broadcastGateway.broadcastResourceChange('updated', resource);
     return resource;
   }
 
-  async delete(id: number): Promise<boolean> {
-    const resource = await this.repository.findById(id);
-    if (!resource) throw new NotFoundException(`Resource #${id} not found`);
+  async delete(id: number, userId?: number, role?: UserRole): Promise<boolean> {
+    const existingResource = await this.repository.findById(id);
+    if (!existingResource) throw new NotFoundException(`Resource #${id} not found`);
+    
+    if (role !== UserRole.SUPERUSER && existingResource.createdBy !== userId) {
+      throw new ForbiddenException('You can only delete your own resources');
+    }
+    
     const result = await this.repository.delete(id);
     if (result) {
       this.broadcastGateway.broadcastResourceChange('deleted', { id });

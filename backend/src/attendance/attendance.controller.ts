@@ -8,6 +8,7 @@ import {
   UseGuards,
   Patch,
   Headers,
+  ForbiddenException,
 } from "@nestjs/common";
 import { ApiTags, ApiBearerAuth, ApiHeader } from "@nestjs/swagger";
 import { Roles } from "../common/decorators/roles.decorator";
@@ -32,13 +33,32 @@ export class AttendanceController {
 
   @Patch("check-out")
   @Roles(UserRole.WORKER)
-  checkOut(@Headers('x-user-id') userId: string, @Body("id") id: number) {
-    return this.service.checkOut(id);
+  checkOut(@Headers('x-user-id') userId: string) {
+    return this.service.checkOut(userId ? parseInt(userId, 10) : 0);
   }
 
-  @Get(":userId")
-  getByUser(@Param("userId") userId: string) {
-    return this.service.getByUser(+userId);
+  @Get("by-date/:date")
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  getByDate(@Param("date") date: string) {
+    return this.service.getByDate(date);
+  }
+
+  @Get("user/:userId")
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  getByUser(
+    @Headers('x-user-id') requestingUserId: string,
+    @Headers('x-role') requestingUserRole: string,
+    @Param("userId") userId: string,
+  ) {
+    const targetUserId = +userId;
+    const requesterId = requestingUserId ? parseInt(requestingUserId, 10) : 0;
+    const requesterRole = requestingUserRole as UserRole;
+    
+    if (requesterRole === UserRole.FARMER && targetUserId !== requesterId) {
+      throw new ForbiddenException("Farmers can only view their own attendance");
+    }
+    
+    return this.service.getByUser(targetUserId);
   }
 
   @Put(":id")

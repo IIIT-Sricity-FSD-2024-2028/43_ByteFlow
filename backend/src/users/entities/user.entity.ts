@@ -35,6 +35,9 @@ export class User {
   @Column({ nullable: true })
   assignedSupervisorId?: number;
 
+  @Column({ nullable: true })
+  assignedFarmerId?: number;
+
   @Column({ default: 'active' })
   status: "active" | "pending" | "blocked";
 
@@ -49,6 +52,12 @@ export class User {
 
   @Column({ nullable: true })
   createdBy?: number;
+
+  @Column({ nullable: true })
+  jobTitle?: string;
+
+  @Column('simple-array', { nullable: true })
+  skills?: string[];
 
   @CreateDateColumn()
   createdAt: Date;

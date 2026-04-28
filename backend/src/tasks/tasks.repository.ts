@@ -3,12 +3,19 @@ import { Task, TaskStatus, TaskPriority } from "./entities/task.entity";
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
+import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class TasksRepository {
 
-  async findAll(): Promise<Task[]> {
-    return [...inMemoryStore.tasks];
+  async findAll(userId?: number, role?: UserRole): Promise<Task[]> {
+    if (role === UserRole.SUPERUSER || role === UserRole.SUPERVISOR) {
+      return [...inMemoryStore.tasks];
+    }
+    if (userId) {
+      return inMemoryStore.tasks.filter(t => t.createdBy === userId);
+    }
+    return [];
   }
 
   async findById(id: number): Promise<Task | null> {

@@ -59,4 +59,14 @@ export class CreateUserDto {
   @IsString()
   @IsOptional()
   assignedLocation?: string;
+
+  @ApiPropertyOptional({ example: "Field Worker" })
+  @IsString()
+  @IsOptional()
+  jobTitle?: string;
+
+  @ApiPropertyOptional({ example: ["farming", "irrigation"] })
+  @IsString({ each: true })
+  @IsOptional()
+  skills?: string[];
 }

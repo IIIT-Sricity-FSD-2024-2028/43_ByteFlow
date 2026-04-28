@@ -38,16 +38,27 @@ export class TasksController {
   @Get()
   @ApiOperation({ summary: "Get all tasks" })
   @ApiResponse({ status: 200, description: "Tasks retrieved successfully" })
-  findAll() {
-    return this.tasksService.getAllTasks();
+  findAll(@Headers('x-user-id') userId: string, @Headers('x-role') role: string) {
+    return this.tasksService.getAllTasks(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get(":id")
   @ApiOperation({ summary: "Get task by ID" })
   @ApiResponse({ status: 200, description: "Task found" })
   @ApiResponse({ status: 404, description: "Task not found" })
-  findOne(@Param("id") id: string) {
-    return this.tasksService.getTaskById(+id);
+  findOne(
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+    @Param("id") id: string,
+  ) {
+    return this.tasksService.getTaskById(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get("status/:status")
@@ -89,8 +100,18 @@ export class TasksController {
   @ApiOperation({ summary: "Update task" })
   @ApiResponse({ status: 200, description: "Task updated successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  update(@Headers('x-user-id') userId: string, @Param("id") id: string, @Body() updateTaskDto: UpdateTaskDto) {
-    return this.tasksService.updateTask(+id, updateTaskDto);
+  update(
+    @Headers('x-user-id') userId: string,
+    @Param("id") id: string,
+    @Body() updateTaskDto: UpdateTaskDto,
+    @Headers('x-role') role: string,
+  ) {
+    return this.tasksService.updateTask(
+      +id,
+      updateTaskDto,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Patch(":id/status")
@@ -103,16 +124,34 @@ export class TasksController {
   @ApiOperation({ summary: "Update task status" })
   @ApiResponse({ status: 200, description: "Task status updated" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  updateStatus(@Param("id") id: string, @Body("status") status: TaskStatus) {
-    return this.tasksService.updateTaskStatus(+id, status);
+  updateStatus(
+    @Param("id") id: string,
+    @Body("status") status: TaskStatus,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.tasksService.updateTaskStatus(
+      +id,
+      status,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Delete task" })
   @ApiResponse({ status: 200, description: "Task deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  remove(@Headers('x-user-id') userId: string, @Param("id") id: string) {
-    return this.tasksService.deleteTask(+id);
+  remove(
+    @Headers('x-user-id') userId: string,
+    @Param("id") id: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.tasksService.deleteTask(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 }

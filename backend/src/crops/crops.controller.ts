@@ -40,32 +40,59 @@ export class CropsController {
   @Get()
   @ApiOperation({ summary: "Get all crops" })
   @ApiResponse({ status: 200, description: "Crops retrieved successfully" })
-  findAll() {
-    return this.cropsService.getAllCrops();
+  findAll(@Headers('x-user-id') userId: string, @Headers('x-role') role: string) {
+    return this.cropsService.getAllCrops(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get(":id")
   @ApiOperation({ summary: "Get crop by ID" })
   @ApiResponse({ status: 200, description: "Crop found" })
   @ApiResponse({ status: 404, description: "Crop not found" })
-  findOne(@Param("id") id: string) {
-    return this.cropsService.getCropById(+id);
+  findOne(
+    @Param("id") id: string,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.cropsService.getCropById(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get("field/:field")
   @ApiOperation({ summary: "Get crops by field" })
   @ApiParam({ name: "field", description: "Field name" })
   @ApiResponse({ status: 200, description: "Crops by field" })
-  findByField(@Param("field") field: string) {
-    return this.cropsService.getCropsByField(field);
+  findByField(
+    @Param("field") field: string,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.cropsService.getCropsByField(
+      field,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get("season/:season")
   @ApiOperation({ summary: "Get crops by season" })
   @ApiParam({ enum: CropSeason, name: "season" })
   @ApiResponse({ status: 200, description: "Crops by season" })
-  findBySeason(@Param("season") season: CropSeason) {
-    return this.cropsService.getCropsBySeason(season);
+  findBySeason(
+    @Param("season") season: CropSeason,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.cropsService.getCropsBySeason(
+      season,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Post()
@@ -82,16 +109,34 @@ export class CropsController {
   @ApiOperation({ summary: "Update crop" })
   @ApiResponse({ status: 200, description: "Crop updated successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  update(@Param("id") id: string, @Body() updateCropDto: UpdateCropDto) {
-    return this.cropsService.updateCrop(+id, updateCropDto);
+  update(
+    @Param("id") id: string,
+    @Body() updateCropDto: UpdateCropDto,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.cropsService.updateCrop(
+      +id,
+      updateCropDto,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Delete crop" })
   @ApiResponse({ status: 200, description: "Crop deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  remove(@Param("id") id: string) {
-    return this.cropsService.deleteCrop(+id);
+  remove(
+    @Param("id") id: string,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.cropsService.deleteCrop(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 }

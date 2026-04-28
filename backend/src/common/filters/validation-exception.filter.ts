@@ -2,6 +2,7 @@ import {
   ExceptionFilter,
   Catch,
   ArgumentsHost,
+  HttpException,
   HttpStatus,
 } from "@nestjs/common";
 import { Response } from "express";
@@ -13,7 +14,9 @@ export class ValidationExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
 
-    const status = HttpStatus.BAD_REQUEST;
+    const status = exception instanceof HttpException
+      ? exception.getStatus()
+      : HttpStatus.INTERNAL_SERVER_ERROR;
     let message = "Validation failed";
     let errors: { field: string; message: string }[] = [];
 
@@ -25,6 +28,15 @@ export class ValidationExceptionFilter implements ExceptionFilter {
         field: e.property,
         message: Object.values(e.constraints || {}).join(", "),
       }));
+    } else if (
+      exception instanceof HttpException
+    ) {
+      const exceptionResponse = exception.getResponse();
+      if (typeof exceptionResponse === 'string') {
+        message = exceptionResponse;
+      } else if (typeof exceptionResponse === 'object' && exceptionResponse !== null) {
+        message = (exceptionResponse as { message?: string }).message || exception.message;
+      }
     } else if (
       exception &&
       typeof exception === "object" &&

@@ -3,7 +3,47 @@ document.addEventListener('DOMContentLoaded', function() {
     const cancelBtn = document.getElementById('cancelBtn');
     const toast = document.getElementById('toast');
 
-    setMinDates();
+setMinDates();
+
+    function setMinDates() {
+        if (editId) return;
+        
+        const today = new Date().toISOString().split('T')[0];
+        const plantingDate = document.getElementById('plantingDate');
+        plantingDate.setAttribute('min', today);
+
+        plantingDate.addEventListener('change', function() {
+            const harvestDate = document.getElementById('harvestDate');
+            harvestDate.setAttribute('min', this.value);
+            if (harvestDate.value && harvestDate.value <= this.value) {
+                harvestDate.value = '';
+            }
+        });
+    }
+
+    async function loadCropData(id) {
+        try {
+            const crop = await api.getCrop(parseInt(id));
+            if (crop) {
+                document.getElementById('cropName').value = crop.name || crop.cropName || '';
+                document.getElementById('cropVariety').value = crop.variety || '';
+                document.getElementById('season').value = crop.season || '';
+                document.getElementById('area').value = crop.area || '';
+                document.getElementById('plantingDate').value = crop.sowingDate || crop.plantingDate || '';
+                document.getElementById('harvestDate').value = crop.harvestDate || '';
+                document.getElementById('field').value = crop.field || '';
+                document.getElementById('irrigationType').value = crop.irrigationType || '';
+                document.getElementById('soilType').value = crop.soilType || '';
+                document.getElementById('estimatedBudget').value = crop.estimatedBudget || '';
+                document.getElementById('expectedYield').value = crop.expectedYield || '';
+                document.getElementById('notes').value = crop.notes || '';
+            }
+        } catch (error) {
+            console.error('Failed to load crop for editing:', error);
+            showToast('error', 'Failed to load crop data');
+        }
+    }
+
 
     cancelBtn.addEventListener('click', function() {
         window.location.href = '../crop-planning/index.html';
@@ -23,7 +63,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             try {
                 await saveCrop(formData);
-                showToast('success', 'Crop plan created successfully!');
+                showToast('success', editId ? 'Crop plan updated successfully!' : 'Crop plan created successfully!');
 
                 setTimeout(() => {
                     window.location.href = '../crop-planning/index.html';
@@ -31,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function() {
             } catch (error) {
                 showToast('error', 'Failed to save crop. Please try again.');
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Create Plan';
+                submitBtn.textContent = editId ? 'Update Plan' : 'Create Plan';
             }
         } else {
             const firstError = form.querySelector('.error');
@@ -173,7 +213,12 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     async function saveCrop(crop) {
-        const response = await api.createCrop(crop);
+        let response;
+        if (editId) {
+            response = await api.updateCrop(parseInt(editId), crop);
+        } else {
+            response = await api.createCrop(crop);
+        }
         console.log('Crop saved via API:', response);
         return response;
     }

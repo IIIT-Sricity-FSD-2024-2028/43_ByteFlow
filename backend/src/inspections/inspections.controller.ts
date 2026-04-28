@@ -28,8 +28,11 @@ export class InspectionsController {
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get all inspections" })
   @ApiResponse({ status: 200, description: "Return all inspections" })
-  findAll() {
-    return this.service.getAll();
+  findAll(@Headers('x-user-id') userId: string, @Headers('x-role') role: string) {
+    return this.service.getAll(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get(":id")
@@ -54,15 +57,33 @@ export class InspectionsController {
   @Roles(UserRole.SUPERVISOR)
   @ApiOperation({ summary: "Update inspection" })
   @ApiResponse({ status: 200, description: "Inspection updated successfully" })
-  update(@Param("id") id: string, @Body() dto: UpdateInspectionDto) {
-    return this.service.update(+id, dto);
+  update(
+    @Param("id") id: string,
+    @Body() dto: UpdateInspectionDto,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.service.update(
+      +id,
+      dto,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Delete(":id")
   @Roles(UserRole.SUPERVISOR)
   @ApiOperation({ summary: "Delete inspection" })
   @ApiResponse({ status: 200, description: "Inspection deleted successfully" })
-  remove(@Param("id") id: string) {
-    return this.service.delete(+id);
+  remove(
+    @Param("id") id: string,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.service.delete(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 }
