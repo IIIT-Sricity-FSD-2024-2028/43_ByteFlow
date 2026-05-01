@@ -56,6 +56,10 @@ export class UsersService {
   }
 
   async getAllUsers(userId?: number, role?: UserRole): Promise<User[]> {
+    // If no userId and no role provided, return all users (needed for auth validation)
+    if (!userId && !role) {
+      return this.usersRepository.findAllUnfiltered();
+    }
     return this.usersRepository.findAll(userId, role);
   }
 

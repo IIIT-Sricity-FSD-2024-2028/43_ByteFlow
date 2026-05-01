@@ -13,6 +13,7 @@ import { InspectionsModule } from "./inspections/inspections.module";
 import { FinanceModule } from "./finance/finance.module";
 import { CommonModule } from "./common/common.module";
 import { AuthModule } from "./auth/auth.module";
+import { RateLimitModule } from "./common/modules/rate-limit.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
 import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
@@ -34,6 +35,7 @@ import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
     FinanceModule,
     CommonModule,
     AuthModule,
+    RateLimitModule,
   ],
   providers: [
     BroadcastGateway,

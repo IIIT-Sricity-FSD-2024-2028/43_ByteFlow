@@ -112,6 +112,34 @@ class ApiClient {
     }
   }
 
+  async ensureSocketConnected() {
+    if (this.connected && this.socket) return true;
+    
+    return new Promise((resolve) => {
+      if (!this.socket) {
+        this.getSocket();
+      }
+      
+      if (this.connected) {
+        resolve(true);
+        return;
+      }
+      
+      const timeout = setTimeout(() => {
+        resolve(false);
+      }, 5000);
+      
+      if (this.socket) {
+        this.socket.on('connect', () => {
+          clearTimeout(timeout);
+          resolve(true);
+        });
+      } else {
+        setTimeout(() => resolve(false), 1000);
+      }
+    });
+  }
+
   on(event, callback) {
     if (!this.socketListeners.has(event)) {
       this.socketListeners.set(event, new Set());

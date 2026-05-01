@@ -516,7 +516,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.log('Task change received:', action, data);
         refreshTasks();
     });
-    api.registerSocket('Supervisor');
+    api.registerSocket(api.getRole(), api.getUserId());
     
     // Fallback polling every 30 seconds
     setInterval(() => {

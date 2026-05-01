@@ -52,11 +52,18 @@ async function loadWorker(workerId) {
         if (workerSubtitle) {
             workerSubtitle.textContent = (currentWorker.role || 'Worker') + ' • Joined January 15, 2024';
         }
+
+        // Populate sidebar info
+        const workerPhone = document.getElementById('workerPhone');
+        const workerEmail = document.getElementById('workerEmail');
+        const workerRole = document.getElementById('workerRole');
+        if (workerPhone) workerPhone.textContent = currentWorker.phone || 'Not set';
+        if (workerEmail) workerEmail.textContent = currentWorker.email || 'Not set';
+        if (workerRole) workerRole.textContent = currentWorker.role || 'Worker';
         
         const workerSelect = document.getElementById('assignTo');
         if (workerSelect) {
-            workerSelect.innerHTML = `<option value="${currentWorker.id}">${name}</option>`;
-            workerSelect.disabled = true;
+            workerSelect.value = name;
         }
         
         await loadWorkerTasks(workerId);
@@ -88,7 +95,7 @@ async function loadWorkerTasks(workerId) {
             if (cards[1]) cards[1].querySelector('.summary-value').textContent = completedCount;
         }
         
-        const tasksList = document.querySelector('.tasks-list');
+        const tasksList = document.getElementById('task-container');
         if (tasksList) {
             if (workerTasks.length === 0) {
                 tasksList.innerHTML = '<div class="no-tasks">No tasks assigned yet</div>';
@@ -115,24 +122,23 @@ async function loadWorkerTasks(workerId) {
 
 async function assignTask() {
     const taskName = document.getElementById('selectTask').value;
-    const workerSelect = document.getElementById('assignTo').value;
     const dueDate = document.getElementById('dueDate').value;
     const priority = document.getElementById('priority').value;
     const instructions = document.getElementById('instructions').value;
     
-    if (taskName === 'Select a task...' || !dueDate) {
-        await showToast('Please select a task and due date', 'error');
+    if (!taskName || !dueDate) {
+        await showToast('Please enter a task title and due date', 'error');
         return;
     }
     
-    if (!workerSelect) {
-        await showToast('No worker selected', 'error');
+    if (!currentWorker) {
+        await showToast('No worker loaded', 'error');
         return;
     }
     
     try {
         await api.createTask({
-            workerId: parseInt(workerSelect),
+            workerId: currentWorker.id,
             title: taskName,
             taskName: taskName,
             dueDate: dueDate,

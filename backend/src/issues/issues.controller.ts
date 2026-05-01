@@ -43,13 +43,27 @@ export class IssuesController {
       role as any,
     );
   }
-  @Get("status/:status") findByStatus(@Param("status") status: IssueStatus) {
-    return this.service.getByStatus(status);
+  @Get("status/:status") findByStatus(
+    @Param("status") status: IssueStatus,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.service.getByStatus(
+      status,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
   @Get("category/:category") findByCategory(
     @Param("category") category: IssueCategory,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
   ) {
-    return this.service.getByCategory(category);
+    return this.service.getByCategory(
+      category,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Post()

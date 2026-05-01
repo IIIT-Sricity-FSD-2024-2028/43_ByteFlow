@@ -18,6 +18,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     attachEventHandlers();
 
     const userName = localStorage.getItem('userName');
+    const userRole = localStorage.getItem('userRole');
+    const userId = localStorage.getItem('userId');
+    console.log('Farmer dashboard - userName:', userName, 'userRole:', userRole, 'userId:', userId);
     const welcomeMsg = document.getElementById('welcomeMessage');
     if (welcomeMsg && userName) {
         welcomeMsg.textContent = `Welcome back, ${userName}`;
@@ -60,7 +63,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     function renderDashboard() {
         const activeTasks = dashboardData.tasks.filter(t => t.status === 'in-progress' || t.status === 'pending').length;
-        const activeWorkers = dashboardData.users.filter(u => u.role === 'WORKER' && u.status === 'active').length;
+        const activeWorkers = dashboardData.users.filter(u => u.role === 'Worker' && u.status === 'active').length;
         const highAlerts = dashboardData.issues.filter(i => (i.priority === 'high' || i.priority === 'medium') && i.status !== 'resolved').length;
         
         const statTasks = document.getElementById('stat-active-tasks');
@@ -133,7 +136,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         
         container.innerHTML = crops.map(crop => `
-            <div class="crop-item">
+            <div class="crop-item" onclick="window.location.href='../wheat-crop-activity/index.html?id=${crop.id}'" style="cursor: pointer;">
                 <div class="crop-icon"><img src="plant.png"></div>
                 <div class="crop-details">
                     <span class="crop-name">${crop.name || crop.cropName || 'Unnamed Crop'}</span>
@@ -170,7 +173,9 @@ document.addEventListener('DOMContentLoaded', async function() {
                 } else if (btnText === 'Manage Workers') {
                     window.location.href = '../worker-management-farmer/index.html';
                 } else if (btnText === 'View Timeline') {
-                    window.location.href = '../wheat-crop-activity/index.html';
+                    const activeCrop = dashboardData.crops.find(c => c.status === 'growing') || dashboardData.crops[0];
+                    const url = activeCrop ? `../wheat-crop-activity/index.html?id=${activeCrop.id}` : '../wheat-crop-activity/index.html';
+                    window.location.href = url;
                 } else if (btnText === 'Manage Resources') {
                     window.location.href = '../resource-management/index.html';
                 } else if (btnText === 'View Finances') {
@@ -283,7 +288,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     api.on('issues:change', () => loadDashboardData());
     
     const farmerId = parseInt(localStorage.getItem('userId'));
-    api.registerSocket('Farmer', farmerId);
+    api.registerSocket(api.getRole(), farmerId);
 
     setInterval(loadDashboardData, 30000);
 });

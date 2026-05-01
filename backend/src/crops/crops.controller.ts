@@ -18,7 +18,7 @@ import {
   ApiHeader,
 } from "@nestjs/swagger";
 import { UserRole } from "../common/enums/role.enum";
-import { CropSeason } from "../common/enums/crop-status.enum";
+import { CropSeason, CropStatus } from "../common/enums/crop-status.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { CropsService } from "./crops.service";
@@ -90,6 +90,22 @@ export class CropsController {
   ) {
     return this.cropsService.getCropsBySeason(
       season,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
+  }
+
+  @Get("status/:status")
+  @ApiOperation({ summary: "Get crops by status" })
+  @ApiParam({ enum: CropStatus, name: "status" })
+  @ApiResponse({ status: 200, description: "Crops by status" })
+  findByStatus(
+    @Param("status") status: CropStatus,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-role') role: string,
+  ) {
+    return this.cropsService.getCropsByStatus(
+      status,
       userId ? parseInt(userId, 10) : undefined,
       role as any,
     );

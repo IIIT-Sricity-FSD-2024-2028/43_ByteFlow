@@ -45,7 +45,7 @@ async function renderResources() {
                             </div>
                         </div>
                         <div class="card-actions">
-                            <button class="update-stock-btn" onclick="viewResource(${resource.id})">View</button>
+                            <button class="update-stock-btn" onclick="updateStock(${resource.id})">Update Stock</button>
                             <button class="edit-btn" onclick="editResource(${resource.id})">Edit</button>
                             <button class="delete-btn" onclick="deleteResource(${resource.id})">Delete</button>
                         </div>
@@ -129,6 +129,32 @@ async function editResource(id) {
     }
 }
 
+async function updateStock(id) {
+    try {
+        const resource = await api.getResource(id);
+        if (!resource) {
+            showToast('Resource not found', 'error');
+            return;
+        }
+        
+        const newQuantity = prompt('Enter new quantity:', resource.quantity);
+        if (newQuantity === null) return;
+        
+        const quantity = parseInt(newQuantity) || 0;
+        
+        await api.updateResource(id, {
+            quantity: quantity,
+            status: quantity <= resource.threshold ? 'low' : 'good'
+        });
+        
+        await renderResources();
+        showToast('Stock updated successfully!');
+    } catch (error) {
+        console.error('Failed to update stock:', error);
+        showToast('Failed to update stock. Please try again.', 'error');
+    }
+}
+
 async function deleteResource(id) {
     if (!confirm('Are you sure you want to delete this resource?')) return;
     
@@ -194,7 +220,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.log('Resource change received:', action, data);
         renderResources();
     });
-    api.registerSocket('Farmer');
+    api.registerSocket(api.getRole(), api.getUserId());
     
     // Fallback polling every 30 seconds
     setInterval(() => {

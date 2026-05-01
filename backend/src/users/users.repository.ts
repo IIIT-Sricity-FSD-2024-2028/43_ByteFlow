@@ -39,6 +39,10 @@ export class UsersRepository {
     return [];
   }
 
+  async findAllUnfiltered(): Promise<User[]> {
+    return [...inMemoryStore.users];
+  }
+
   async findById(id: number): Promise<User | null> {
     return inMemoryStore.users.find(u => u.id === id) || null;
   }

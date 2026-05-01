@@ -40,12 +40,12 @@ export class IssuesService {
     return issue;
   }
 
-  async getByStatus(status: IssueStatus): Promise<Issue[]> {
-    return this.repository.findByStatus(status);
+  async getByStatus(status: IssueStatus, userId?: number, role?: UserRole): Promise<Issue[]> {
+    return this.repository.findByStatus(status, userId, role);
   }
 
-  async getByCategory(category: IssueCategory): Promise<Issue[]> {
-    return this.repository.findByCategory(category);
+  async getByCategory(category: IssueCategory, userId?: number, role?: UserRole): Promise<Issue[]> {
+    return this.repository.findByCategory(category, userId, role);
   }
 
   async update(id: number, dto: UpdateIssueDto, userId?: number, role?: UserRole): Promise<Issue> {

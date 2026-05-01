@@ -16,10 +16,10 @@
         <button class="back-btn" onclick="window.location.href='../worker-management-farmer/index.html'">
             ←
         </button>
-        <div class="worker-avatar">RP</div>
+        <div class="worker-avatar" id="workerAvatar">-</div>
         <div class="worker-info">
-            <h1 class="worker-name">Ramu Pandu</h1>
-            <p class="worker-subtitle">Lead Worker</p>
+            <h1 class="worker-name" id="workerName">Loading... <span id="workerStatus" class="worker-status"></span></h1>
+            <p class="worker-subtitle" id="workerSubtitle">Loading...</p>
         </div>
     </header>
 
@@ -37,12 +37,12 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label>Task Title</label>
-                            <input id="title" class="form-input" placeholder="Enter task">
+                            <input id="selectTask" class="form-input" placeholder="Enter task">
                         </div>
 
                         <div class="form-group">
                             <label>Assign To</label>
-                            <input id="worker" class="form-input" placeholder="Worker name">
+                            <input id="assignTo" class="form-input" placeholder="Worker name" readonly>
                         </div>
                     </div>
 
@@ -68,7 +68,7 @@
                     </div>
 
                     <div class="form-actions">
-                        <button type="button" class="btn btn-primary" onclick="handleAdd()">
+                        <button type="button" class="btn btn-primary" id="assignBtn">
                             Assign Task
                         </button>
                     </div>
@@ -124,11 +124,11 @@
                 <div class="info-list">
                     <div class="info-item">
                         <span class="info-label">Phone</span>
-                        <span class="info-value">+91 98765 43210</span>
+                        <span id="workerPhone" class="info-value">+91 98765 43210</span>
                     </div>
                     <div class="info-item">
                         <span class="info-label">Email</span>
-                        <span class="info-value">ramu.pandu@email.com</span>
+                        <span id="workerEmail" class="info-value">ramu.pandu@email.com</span>
                     </div>
                 </div>
             </div>
@@ -138,7 +138,7 @@
                 <div class="info-list">
                     <div class="info-item">
                         <span class="info-label">Role</span>
-                        <span class="info-value">Field Worker</span>
+                        <span id="workerRole" class="info-value">Field Worker</span>
                     </div>
                     <div class="info-item">
                         <span class="info-label">Experience</span>
@@ -152,7 +152,8 @@
     </div>
 </div>
 
-<script src="../js/app-task.js"></script>
+<script src="../api-client.js"></script>
+<script src="script.js"></script>
 
 </body>
 </html>

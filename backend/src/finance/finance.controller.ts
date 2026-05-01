@@ -11,19 +11,25 @@ export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 
   @Get()
-  async getFinance(@Headers('x-role') role: string) {
+  async getFinance(
+    @Headers('x-role') role: string,
+    @Headers('x-user-id') userId: string
+  ) {
     if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR && role !== UserRole.FARMER) {
       throw new ForbiddenException('You do not have permission to view finance data');
     }
-    return this.financeService.getFinance();
+    return this.financeService.getFinance(userId ? parseInt(userId, 10) : undefined);
   }
 
   @Get("summary")
-  async getSummary(@Headers('x-role') role: string) {
+  async getSummary(
+    @Headers('x-role') role: string,
+    @Headers('x-user-id') userId: string
+  ) {
     if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR && role !== UserRole.FARMER) {
       throw new ForbiddenException('You do not have permission to view finance data');
     }
-    return this.financeService.getSummary();
+    return this.financeService.getSummary(userId ? parseInt(userId, 10) : undefined);
   }
 
   @Get("expenses")

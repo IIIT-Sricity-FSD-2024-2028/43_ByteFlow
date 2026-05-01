@@ -14,9 +14,12 @@ export interface JwtPayload {
 export class AuthService {
   constructor(private readonly usersService: UsersService) {}
 
-  async validateUser(email: string, password: string): Promise<User> {
+  async validateUser(emailOrPhone: string, password: string): Promise<User> {
     const users = await this.usersService.getAllUsers();
-    const user = users.find(u => u.email && u.email.toLowerCase() === email.toLowerCase());
+    const user = users.find(u => 
+      (u.email && u.email.toLowerCase() === emailOrPhone.toLowerCase()) || 
+      (u.phone && u.phone === emailOrPhone)
+    );
     
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
@@ -30,11 +33,11 @@ export class AuthService {
     return user;
   }
 
-  async login(email: string, password: string): Promise<{
+  async login(emailOrPhone: string, password: string): Promise<{
     accessToken: string;
     user: { id: number; name: string; email: string; role: string };
   }> {
-    const user = await this.validateUser(email, password);
+    const user = await this.validateUser(emailOrPhone, password);
     
     const payload: JwtPayload = {
       sub: user.id,

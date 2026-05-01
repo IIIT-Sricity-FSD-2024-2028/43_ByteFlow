@@ -43,7 +43,7 @@
             <span class="badge badge-active" id="cropStatusBadge">Active</span>
         </div>
 
-        <div class="crop-details">
+        <div class="crop-details" id="cropDetails">
             <div class="detail-item">
                 <div class="detail-icon">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -53,7 +53,7 @@
                 </div>
                 <div>
                     <span class="label">Planted Area</span>
-                    <span class="value">15 acres</span>
+                    <span class="value" id="cropArea">-</span>
                 </div>
             </div>
             <div class="detail-item">
@@ -64,7 +64,7 @@
                 </div>
                 <div>
                     <span class="label">Sowing Date</span>
-                    <span class="value">Nov 15, 2025</span>
+                    <span class="value" id="cropSowingDate">-</span>
                 </div>
             </div>
             <div class="detail-item">
@@ -76,7 +76,7 @@
                 </div>
                 <div>
                     <span class="label">Expected Harvest</span>
-                    <span class="value">Apr 20, 2026</span>
+                    <span class="value" id="cropHarvestDate">-</span>
                 </div>
             </div>
             <div class="detail-item">
@@ -87,7 +87,7 @@
                 </div>
                 <div>
                     <span class="label">Crop Variety</span>
-                    <span class="value">HD-2967</span>
+                    <span class="value" id="cropVariety">-</span>
                 </div>
             </div>
             <div class="detail-item">
@@ -98,7 +98,7 @@
                 </div>
                 <div>
                     <span class="label">Soil Type</span>
-                    <span class="value">Alluvial</span>
+                    <span class="value" id="cropSoilType">-</span>
                 </div>
             </div>
             <div class="detail-item">
@@ -109,7 +109,7 @@
                 </div>
                 <div>
                     <span class="label">Crop Health</span>
-                    <span class="value health-good">85%</span>
+                    <span class="value health-good" id="cropHealth">-</span>
                 </div>
             </div>
         </div>
@@ -209,238 +209,10 @@
 
     <!-- Timeline -->
     <div class="card timeline">
-        <h2>Wheat Cultivation Process</h2>
+        <h2 id="timelineTitle">Wheat Cultivation Process</h2>
 
-        <div class="timeline-list">
-
-            <!-- ITEM -->
-            <div class="timeline-item">
-                <div class="timeline-dot"></div>
-
-                <div class="timeline-card">
-                    <div class="timeline-header">
-                        <h4>Land Preparation & Plowing</h4>
-                        <span class="status completed">Done</span>
-                    </div>
-
-                    <p class="timeline-meta">Oct 15 - Oct 22 • Duration: 7 days</p>
-
-                    <p class="timeline-desc">
-                        Deep plowing, leveling, removing weeds and previous crop residue.
-                        Applied farmyard manure (FYM) at 10 tonnes/acre.
-                    </p>
-
-                    <div class="timeline-box">
-                        <span>Equipment Used</span>
-                        <p>Tractor, Plough, Harrow, Leveler</p>
-                    </div>
-
-                    <div class="timeline-box">
-                        <span>Cost Incurred</span>
-                        <p>₹8,500/acre</p>
-                    </div>
-
-                    <span class="priority">● Priority: High</span>
-                </div>
-            </div>
-
-            <!-- ITEM -->
-            <div class="timeline-item">
-                <div class="timeline-dot"></div>
-
-                <div class="timeline-card">
-                    <div class="timeline-header">
-                        <h4>Seed Treatment</h4>
-                        <span class="status completed">Done</span>
-                    </div>
-
-                    <p class="timeline-meta">Nov 10 • Duration: 1 day</p>
-
-                    <p class="timeline-desc">
-                        Treated seeds with Thiram (2.5 g/kg) and Imidacloprid (7.5 ml/kg) to prevent soil-borne diseases and pests.
-                    </p>
-
-                    <div class="timeline-box">
-                        <span>Inputs Used</span>
-                        <p>Thiram 2.5 g/kg, Imidacloprid 7.5 ml/kg, HD-2967 Seeds (50 kg/acre)</p>
-                    </div>
-
-                    <div class="timeline-box">
-                        <span>Cost Incurred</span>
-                        <p>₹2,200/acre</p>
-                    </div>
-
-                    <span class="priority">● Priority: Medium</span>
-                </div>
-            </div>
-
-            <!-- ITEM -->
-            <div class="timeline-item">
-                <div class="timeline-dot"></div>
-
-                <div class="timeline-card">
-                    <div class="timeline-header">
-                        <h4>Sowing</h4>
-                        <span class="status completed">Done</span>
-                    </div>
-
-                    <p class="timeline-meta">Nov 15 - Nov 18 • Duration: 3 days</p>
-
-                    <p class="timeline-desc">
-                        Sown using seed drill at 5 cm depth with 22.5 cm row spacing.
-                        Applied basal dose of DAP (50 kg/acre) at sowing time.
-                    </p>
-
-                    <div class="timeline-box">
-                        <span>Equipment Used</span>
-                        <p>Seed Drill, Tractor</p>
-                    </div>
-
-                    <div class="timeline-box">
-                        <span>Inputs Used</span>
-                        <p>DAP 50 kg/acre, Seeds 50 kg/acre</p>
-                    </div>
-
-                    <div class="timeline-box">
-                        <span>Cost Incurred</span>
-                        <p>₹4,500/acre</p>
-                    </div>
-
-                    <span class="priority">● Priority: High</span>
-                </div>
-            </div>
-
-            <!-- ITEM -->
-            <div class="timeline-item">
-                <div class="timeline-dot"></div>
-
-                <div class="timeline-card">
-                    <div class="timeline-header">
-                        <h4>First Irrigation & Weed Control</h4>
-                        <span class="status in-progress">In Progress</span>
-                    </div>
-
-                    <p class="timeline-meta">Dec 05 - Dec 08 • Duration: 3 days</p>
-
-                    <p class="timeline-desc">
-                        First irrigation at 21 days after sowing (Crown root initiation stage).
-                        Applied Isoproturon (1 kg/acre) for weed control.
-                    </p>
-
-                    <div class="timeline-box">
-                        <span>Equipment Used</span>
-                        <p>Irrigation pump, Sprayer</p>
-                    </div>
-
-                    <div class="timeline-box">
-                        <span>Inputs Used</span>
-                        <p>Isoproturon 1 kg/acre, Urea 25 kg/acre</p>
-                    </div>
-
-                    <div class="timeline-box">
-                        <span>Estimated Cost</span>
-                        <p>₹3,200/acre</p>
-                    </div>
-
-                    <span class="priority">● Priority: High</span>
-                </div>
-            </div>
-
-            <!-- ITEM -->
-            <div class="timeline-item">
-                <div class="timeline-dot"></div>
-
-                <div class="timeline-card">
-                    <div class="timeline-header">
-                        <h4>Top Dressing (Urea Application)</h4>
-                        <span class="status pending">Pending</span>
-                    </div>
-
-                    <p class="timeline-meta">Jan 15 - Jan 20 • Duration: 5 days</p>
-
-                    <p class="timeline-desc">
-                        Apply remaining urea (50 kg/acre) at tillering stage.
-                        Second irrigation after fertilizer application.
-                    </p>
-
-                    <div class="timeline-box">
-                        <span>Inputs Required</span>
-                        <p>Urea 50 kg/acre</p>
-                    </div>
-
-                    <div class="timeline-box">
-                        <span>Estimated Cost</span>
-                        <p>₹2,800/acre</p>
-                    </div>
-
-                    <span class="priority">● Priority: High</span>
-                </div>
-            </div>
-
-            <!-- ITEM -->
-            <div class="timeline-item">
-                <div class="timeline-dot"></div>
-
-                <div class="timeline-card">
-                    <div class="timeline-header">
-                        <h4>Disease & Pest Management</h4>
-                        <span class="status pending">Pending</span>
-                    </div>
-
-                    <p class="timeline-meta">Feb 10 - Feb 15 • Duration: 5 days</p>
-
-                    <p class="timeline-desc">
-                        Monitor for rust (yellow/brown) and aphid infestation.
-                        Apply Propiconazole (1 ml/L) if rust appears.
-                        Spray Imidacloprid for aphid control if needed.
-                    </p>
-
-                    <div class="timeline-box">
-                        <span>Inputs Required</span>
-                        <p>Propiconazole 1 ml/L, Imidacloprid (if needed)</p>
-                    </div>
-
-                    <div class="timeline-box">
-                        <span>Estimated Cost</span>
-                        <p>₹1,500/acre</p>
-                    </div>
-
-                    <span class="priority">● Priority: Medium</span>
-                </div>
-            </div>
-
-            <!-- ITEM -->
-            <div class="timeline-item">
-                <div class="timeline-dot"></div>
-
-                <div class="timeline-card">
-                    <div class="timeline-header">
-                        <h4>Final Irrigation & Harvest</h4>
-                        <span class="status pending">Pending</span>
-                    </div>
-
-                    <p class="timeline-meta">Apr 15 - Apr 20 • Duration: 5 days</p>
-
-                    <p class="timeline-desc">
-                        Last irrigation 15-20 days before harvest.
-                        Harvest when grains are hard and moisture content is 14%.
-                        Use combine harvester for efficient harvesting.
-                    </p>
-
-                    <div class="timeline-box">
-                        <span>Equipment Required</span>
-                        <p>Combine Harvester, Thresher</p>
-                    </div>
-
-                    <div class="timeline-box">
-                        <span>Estimated Cost</span>
-                        <p>₹5,000/acre</p>
-                    </div>
-
-                    <span class="priority">● Priority: High</span>
-                </div>
-            </div>
-
+        <div class="timeline-list" id="timelineList">
+            <!-- Dynamic activities will be loaded here -->
         </div>
     </div>
 

@@ -29,19 +29,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 alert(errors.join('\n'));
                 return;
             }
-            
             // Map frontend type to backend enum
             const typeMap = {
-                'seeds': 'SEEDS',
-                'fertilizer': 'FERTILIZER',
-                'pesticide': 'PESTICIDE',
-                'equipment': 'EQUIPMENT',
-                'water': 'WATER',
-                'fuel': 'FUEL',
-                'other': 'OTHER'
+                'seeds': 'seeds',
+                'fertilizer': 'fertilizer',
+                'pesticide': 'pesticide',
+                'equipment': 'equipment',
+                'water': 'water',
+                'fuel': 'fuel',
+                'other': 'other'
             };
-            const backendType = typeMap[type] || 'OTHER';
-            
+            const backendType = typeMap[type] || 'other';
+
             const newResource = {
                 name: name,
                 type: backendType,
@@ -51,7 +50,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 location: location,
                 notes: notes || undefined
             };
-            
+
             try {
                 await api.createResource(newResource);
                 alert('Resource added successfully!');
@@ -60,9 +59,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.error('Failed to create resource:', error);
                 alert('Failed to add resource. Please try again.');
             }
-        });
-    }
-    
-    console.log('Add New Resource page loaded');
-});
-});
+            });
+            }
+
+            console.log('Add New Resource page loaded');
+            });

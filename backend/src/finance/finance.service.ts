@@ -7,17 +7,17 @@ import { Finance } from "./entities/finance.entity";
 export class FinanceService {
   constructor(private readonly financeRepository: FinanceRepository) {}
 
-  async getFinance(): Promise<Finance | null> {
-    return this.financeRepository.find();
+  async getFinance(userId?: number): Promise<Finance | null> {
+    return this.financeRepository.find(userId);
   }
 
-  async getSummary(): Promise<{ revenue: number; expenses: any; netIncome: number }> {
-    const finance = await this.financeRepository.find();
+  async getSummary(userId?: number): Promise<{ revenue: number; expenses: any; netIncome: number }> {
+    const finance = await this.financeRepository.find(userId);
     if (!finance) {
-      return { revenue: 244000, expenses: { labour: 45000, fertilizer: 22000, equipment: 18000, seeds: 15000, water: 8000, others: 12000 }, netIncome: 71000 };
+      return { revenue: 0, expenses: {}, netIncome: 0 };
     }
 
-    const expenses = finance.expenses;
+    const expenses = finance.expenses || {};
     const totalExpenses = Object.values(expenses).reduce((sum: number, val: any) => sum + (val || 0), 0);
     const netIncome = finance.revenue - totalExpenses;
 

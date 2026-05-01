@@ -11,6 +11,7 @@ export class CropsRepository {
   private filterByOwnership(crops: Crop[], userId?: number, role?: UserRole): Crop[] {
     if (!userId) return [];
     if (role === UserRole.SUPERUSER) return crops;
+    if (role === UserRole.FARMER) return crops.filter(c => c.createdBy === userId);
     if (role === UserRole.SUPERVISOR) {
       return (crops as any[]).filter(c => c.createdBy === userId || c.assignedSupervisorId === userId);
     }
@@ -27,6 +28,9 @@ export class CropsRepository {
         .map((u: any) => u.id);
       return (inMemoryStore.crops as any[]).filter((c: any) => c.createdBy === userId || assignedFarmers.includes(c.createdBy));
     }
+    if (role === UserRole.FARMER && userId) {
+      return inMemoryStore.crops.filter(c => c.createdBy === userId);
+    }
     if (userId) {
       return (inMemoryStore.crops as any[]).filter((c: any) => c.createdBy === userId);
     }
@@ -38,6 +42,7 @@ export class CropsRepository {
     if (!crop) return null;
     if (!userId) return null;
     if (role === UserRole.SUPERUSER) return crop;
+    if (role === UserRole.FARMER && crop.createdBy === userId) return crop;
     if (role === UserRole.SUPERVISOR) {
       if (crop.createdBy === userId || crop.assignedSupervisorId === userId) return crop;
       const assignedFarmers = inMemoryStore.users.filter((u: any) => u.assignedSupervisorId === userId).map((u: any) => u.id);
@@ -65,12 +70,21 @@ export class CropsRepository {
 
   async create(dto: CreateCropDto, userId?: string): Promise<Crop> {
     const id = getNextId('crops');
+    if (!userId) {
+      throw new Error('User ID is required to create a crop');
+    }
+    const numericUserId = parseInt(userId, 10);
+    
+    const user = inMemoryStore.users.find((u: any) => u.id === numericUserId);
+    const assignedSupervisorId = user?.assignedSupervisorId || null;
+    
     const crop: any = {
       id,
       ...dto,
       status: dto.status || CropStatus.PLANNED,
       health: dto.health || 100,
-      createdBy: userId ? parseInt(userId, 10) : 1,
+      createdBy: numericUserId,
+      assignedSupervisorId,
       createdAt: new Date(),
     };
     inMemoryStore.crops.push(crop);

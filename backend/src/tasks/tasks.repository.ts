@@ -13,7 +13,9 @@ export class TasksRepository {
       return [...inMemoryStore.tasks];
     }
     if (userId) {
-      return inMemoryStore.tasks.filter(t => t.createdBy === userId);
+      return inMemoryStore.tasks.filter(t => 
+        t.createdBy === userId || t.assignedWorkers?.includes(userId)
+      );
     }
     return [];
   }

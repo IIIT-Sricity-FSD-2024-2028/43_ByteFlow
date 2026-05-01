@@ -1,9 +1,14 @@
 async function getCrops() {
     try {
+        const userId = localStorage.getItem('userId');
+        const userRole = localStorage.getItem('userRole');
+        console.log('getCrops - userId:', userId, 'userRole:', userRole);
+        
         const crops = await api.getCrops();
+        console.log('getCrops - result:', crops);
         return crops || [];
     } catch (error) {
-        console.error('Failed to fetch crops:', error);
+        console.error('getCrops error:', error);
         return [];
     }
 }
@@ -36,7 +41,16 @@ async function renderCrops() {
     const grid = document.getElementById('cropsGrid');
     if (!grid) return;
     
-    crops = await getCrops();
+    try {
+        console.log('renderCrops - calling getCrops');
+        grid.innerHTML = '<div class="loading"><p>Loading crops...</p></div>';
+        crops = await getCrops();
+        console.log('renderCrops - crops length:', crops.length);
+    } catch (error) {
+        console.error('renderCrops failed:', error);
+        grid.innerHTML = '<div class="error"><p>Failed to load crops. <button onclick="renderCrops()">Retry</button></p></div>';
+        return;
+    }
     
     if (crops.length === 0) {
         grid.innerHTML = '<div class="no-crops">No crops found. Add a new crop to get started.</div>';
@@ -46,37 +60,39 @@ async function renderCrops() {
     grid.innerHTML = crops.map(crop => {
         const statusClass = crop.status === 'harvested' ? 'badge-harvested' : 
                            crop.status === 'ready' ? 'badge-ready' : 'badge-growing';
-        const imgSrc = cropImages[crop.name] || cropImages[crop.cropName] || '';
-        const emoji = cropEmojis[crop.name] || cropEmojis[crop.cropName] || '🌱';
+        const cropName = crop.name || crop.cropName || 'Unnamed Crop';
+        const imgSrc = cropImages[cropName] || '';
+        const emoji = cropEmojis[cropName] || '🌱';
+        const health = crop.health !== undefined ? crop.health : 100;
         
         return `
             <div class="crop-card">
                 <div class="crop-header">
                     <div class="crop-title-row">
                         ${imgSrc ? `<img src="${imgSrc}" width="32" height="32">` : `<span style="font-size: 24px;">${emoji}</span>`}
-                        <h3 class="crop-name">${crop.name}</h3>
-                        <span class="crop-area">${crop.area} acres</span>
+                        <h3 class="crop-name">${cropName}</h3>
+                        <span class="crop-area">${crop.area || 0} acres</span>
                     </div>
-                    <span class="badge ${statusClass}">${crop.status}</span>
+                    <span class="badge ${statusClass}">${crop.status || 'planned'}</span>
                 </div>
                 <div class="crop-body">
                     <div class="date-row">
                         <div class="date-item">
                             <span class="date-label">Sowing Date</span>
-                            <span class="date-value">${crop.sowingDate}</span>
+                            <span class="date-value">${crop.sowingDate || crop.plantingDate || 'N/A'}</span>
                         </div>
                         <div class="date-item">
                             <span class="date-label">Harvest Date</span>
-                            <span class="date-value">${crop.harvestDate}</span>
+                            <span class="date-value">${crop.harvestDate || 'N/A'}</span>
                         </div>
                     </div>
                     <div class="health-row">
                         <div class="health-info">
                             <span class="health-label">Crop Health</span>
-                            <span class="health-value">${crop.health}%</span>
+                            <span class="health-value">${health}%</span>
                         </div>
                         <div class="health-bar">
-                            <div class="health-fill" style="width: ${crop.health}%"></div>
+                            <div class="health-fill" style="width: ${health}%"></div>
                         </div>
                     </div>
                     <div class="action-buttons">
@@ -107,36 +123,38 @@ function renderSchedule() {
         `;
     } else {
         list.innerHTML = plannedCrops.map(crop => {
-        const imgSrc = cropImages[crop.name] || cropImages[crop.cropName] || 'wheat.png';
-        return `
-            <div class="schedule-item schedule-blue">
-                <div class="schedule-info">
-                    <img src="${imgSrc}" height="32" width="32">
-                    <div class="schedule-details">
-                        <span class="schedule-name">${crop.name || crop.cropName} (${crop.season || 'Rabi'})</span>
-                        <span class="schedule-date">Planned: ${crop.sowingDate || 'Not set'}</span>
+            const imgSrc = cropImages[crop.name] || cropImages[crop.cropName] || 'wheat.png';
+            return `
+                <div class="schedule-item schedule-blue">
+                    <div class="schedule-info">
+                        <img src="${imgSrc}" height="32" width="32">
+                        <div class="schedule-details">
+                            <span class="schedule-name">${crop.name || crop.cropName} (${crop.season || 'Rabi'})</span>
+                            <span class="schedule-date">Planned: ${crop.sowingDate || 'Not set'}</span>
+                        </div>
                     </div>
+                    <span class="schedule-badge">Planned</span>
                 </div>
-                <span class="schedule-badge">Planned</span>
-            </div>
-        `).join('');
+            `;
+        }).join('');
     }
 }
 
 function updateStats() {
-    // Use the already fetched crops array
     const totalCrops = crops.length;
     const growing = crops.filter(c => c.status === 'growing').length;
     const ready = crops.filter(c => c.status === 'ready').length;
     const totalArea = crops.reduce((sum, c) => sum + (c.area || 0), 0);
     
-    const statValues = document.querySelectorAll('.stat-value');
-    if (statValues.length >= 4) {
-        statValues[0].textContent = totalCrops;
-        statValues[1].textContent = growing;
-        statValues[2].textContent = ready;
-        statValues[3].textContent = `${totalArea} acres`;
-    }
+    const statTotal = document.getElementById('stat-total');
+    const statGrowing = document.getElementById('stat-growing');
+    const statReady = document.getElementById('stat-ready');
+    const statArea = document.getElementById('stat-area');
+    
+    if (statTotal) statTotal.textContent = totalCrops;
+    if (statGrowing) statGrowing.textContent = growing;
+    if (statReady) statReady.textContent = ready;
+    if (statArea) statArea.textContent = `${totalArea} acres`;
 }
 
 function viewCrop(id) {
@@ -190,18 +208,31 @@ async function handleApiError(error, operation = 'fetch') {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('Crop Planning page loaded');
+    
+    // Force load userId from localStorage
+    const storedUserId = localStorage.getItem('userId');
+    const storedRole = localStorage.getItem('userRole');
+    console.log('Stored - userId:', storedUserId, 'role:', storedRole);
+    
+    if (!storedUserId || !storedRole) {
+        console.log('Not logged in, redirecting');
+        window.location.href = '../farmer-login/index.html';
+        return;
+    }
+    
     renderCrops();
     
-    // WebSocket auto-refresh on crop changes
+    // WebSocket auto-refresh
     api.on('crops:change', ({ action, data }) => {
-        console.log('Crop change received:', action, data);
+        console.log('crops:change event received');
         refreshCrops();
     });
     api.registerSocket(api.getRole(), api.getUserId());
     
-    // Fallback polling every 30 seconds
+    // Auto refresh every 30 seconds
     setInterval(() => {
-        console.log('Auto-refreshing crops...');
+        console.log('Auto-refresh crops');
         refreshCrops();
     }, 30000);
 });

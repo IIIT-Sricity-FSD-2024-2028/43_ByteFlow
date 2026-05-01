@@ -1,11 +1,12 @@
 import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from "@nestjs/common";
 import { CropsRepository } from "./crops.repository";
-import { Crop, CropSeason } from "./entities/crop.entity";
+import { Crop, CropSeason, CropStatus } from "./entities/crop.entity";
 import { CreateCropDto } from "./dto/create-crop.dto";
 import { UpdateCropDto } from "./dto/update-crop.dto";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { UserRole } from "../common/enums/role.enum";
 import { normalizeDate } from "../common/utils/date.utils";
+import { sanitizeObject } from "../common/utils/sanitize.utils";
 import { inMemoryStore } from "../common/data-store";
 
 function normalizeCropInput(crop: Partial<CreateCropDto | UpdateCropDto>): any {
@@ -67,6 +68,10 @@ export class CropsService {
 
   async getCropsByField(field: string, userId?: number, role?: UserRole): Promise<Crop[]> {
     return this.cropsRepository.findByField(field, userId, role);
+  }
+
+  async getCropsByStatus(status: CropStatus, userId?: number, role?: UserRole): Promise<Crop[]> {
+    return this.cropsRepository.findByStatus(status, userId, role);
   }
 
   async updateCrop(id: number, dto: UpdateCropDto, userId?: number, role?: UserRole): Promise<Crop> {

@@ -86,7 +86,7 @@ export class ResourcesController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
   remove(
     @Headers('x-user-id') userId: string,
     @Param("id") id: string,

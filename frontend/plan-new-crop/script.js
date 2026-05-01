@@ -1,7 +1,22 @@
 document.addEventListener('DOMContentLoaded', function() {
+    // Check if user is logged in
+    const userId = localStorage.getItem('userId');
+    const userRole = localStorage.getItem('userRole');
+    console.log('Page load - userId:', userId, 'userRole:', userRole);
+    
+    if (!userId || !userRole) {
+        console.log('User not logged in, redirecting to login...');
+        window.location.href = '../farmer-login/index.html';
+        return;
+    }
+    
     const form = document.getElementById('cropForm');
     const cancelBtn = document.getElementById('cancelBtn');
     const toast = document.getElementById('toast');
+
+    // Get edit ID from URL if present
+    const urlParams = new URLSearchParams(window.location.search);
+    const editId = urlParams.get('edit');
 
 setMinDates();
 
@@ -46,7 +61,8 @@ setMinDates();
 
 
     cancelBtn.addEventListener('click', function() {
-        window.location.href = '../crop-planning/index.html';
+        const timestamp = new Date().getTime();
+        window.location.href = `../crop-planning/index.html?t=${timestamp}`;
     });
 
     form.addEventListener('submit', async function(e) {
@@ -66,10 +82,13 @@ setMinDates();
                 showToast('success', editId ? 'Crop plan updated successfully!' : 'Crop plan created successfully!');
 
                 setTimeout(() => {
-                    window.location.href = '../crop-planning/index.html';
+                    const timestamp = new Date().getTime();
+                    window.location.href = `../crop-planning/index.html?t=${timestamp}`;
                 }, 1500);
             } catch (error) {
-                showToast('error', 'Failed to save crop. Please try again.');
+                console.error('Failed to save crop:', error);
+                const errorMsg = error.message || 'Failed to save crop. Please check all required fields.';
+                showToast('error', errorMsg);
                 submitBtn.disabled = false;
                 submitBtn.textContent = editId ? 'Update Plan' : 'Create Plan';
             }
@@ -213,14 +232,21 @@ setMinDates();
     }
 
     async function saveCrop(crop) {
+        console.log('Attempting to save crop with data:', crop);
+        console.log('User role:', api.getRole(), 'User ID:', api.getUserId());
         let response;
-        if (editId) {
-            response = await api.updateCrop(parseInt(editId), crop);
-        } else {
-            response = await api.createCrop(crop);
+        try {
+            if (editId) {
+                response = await api.updateCrop(parseInt(editId), crop);
+            } else {
+                response = await api.createCrop(crop);
+            }
+            console.log('Crop saved successfully:', response);
+            return response;
+        } catch (error) {
+            console.error('Error saving crop:', error);
+            throw error;
         }
-        console.log('Crop saved via API:', response);
-        return response;
     }
 
     function showToast(type, message) {

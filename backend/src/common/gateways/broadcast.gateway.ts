@@ -67,6 +67,7 @@ export class BroadcastGateway
       });
     }
     this.server.to('role:Farmer').emit('tasks:change', { action, data: task });
+    this.server.to('role:Supervisor').emit('tasks:change', { action, data: task });
   }
 
   broadcastCropChange(action: 'created' | 'updated' | 'deleted', crop: any) {
@@ -74,6 +75,7 @@ export class BroadcastGateway
       this.notifyUser(crop.createdBy, 'crops:change', { action, data: crop });
     }
     this.server.to('role:Farmer').emit('crops:change', { action, data: crop });
+    this.server.to('role:Supervisor').emit('crops:change', { action, data: crop });
   }
 
   broadcastResourceChange(action: 'created' | 'updated' | 'deleted', resource: any) {
@@ -81,6 +83,7 @@ export class BroadcastGateway
       this.notifyUser(resource.createdBy, 'resources:change', { action, data: resource });
     }
     this.server.to('role:Farmer').emit('resources:change', { action, data: resource });
+    this.server.to('role:Supervisor').emit('resources:change', { action, data: resource });
   }
 
   broadcastIssueChange(action: 'created' | 'updated' | 'deleted', issue: any) {
@@ -91,6 +94,7 @@ export class BroadcastGateway
       this.server.to(`user:${issue.assignedTo}`).emit('issues:change', { action, data: issue });
     }
     this.server.to('role:Farmer').emit('issues:change', { action, data: issue });
+    this.server.to('role:Supervisor').emit('issues:change', { action, data: issue });
   }
 
   broadcastAttendanceChange(action: 'checkIn' | 'checkOut', record: any) {

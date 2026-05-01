@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         try {
             const users = await api.getUsers();
-            const workers = users.filter(u => u.role === 'WORKER');
+            const workers = users.filter(u => u.role === 'Worker');
             const today = new Date().toISOString().split('T')[0];
             
             const allAttendance = await api.getAttendanceByDate(today);

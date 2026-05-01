@@ -47,12 +47,30 @@ export class IssuesRepository {
     return inMemoryStore.issues.find(i => i.id === id) || null;
   }
 
-  async findByStatus(status: IssueStatus): Promise<Issue[]> {
-    return inMemoryStore.issues.filter(i => i.status === status);
+  async findByStatus(status: IssueStatus, userId?: number, role?: UserRole): Promise<Issue[]> {
+    let issues = inMemoryStore.issues.filter(i => i.status === status);
+    return this.filterByOwnership(issues, userId, role);
   }
 
-  async findByCategory(category: IssueCategory): Promise<Issue[]> {
-    return inMemoryStore.issues.filter(i => i.category === category);
+  async findByCategory(category: IssueCategory, userId?: number, role?: UserRole): Promise<Issue[]> {
+    let issues = inMemoryStore.issues.filter(i => i.category === category);
+    return this.filterByOwnership(issues, userId, role);
+  }
+
+  private filterByOwnership(issues: Issue[], userId?: number, role?: UserRole): Issue[] {
+    if (!userId) return [];
+    if (role === UserRole.SUPERUSER || role === UserRole.SUPERVISOR) return issues;
+    if (role === UserRole.FARMER && userId) {
+      const farmersWorkers = inMemoryStore.users.filter(u => 
+        (u.assignedFarmerId === userId || u.createdBy === userId) && 
+        u.role === 'Worker'
+      );
+      const workerIds = farmersWorkers.map(w => w.id);
+      return issues.filter(i => 
+        i.reporterId === userId || workerIds.includes(i.reporterId)
+      );
+    }
+    return issues.filter(i => i.reporterId === userId);
   }
 
   async create(dto: CreateIssueDto, reporterId: number = 1): Promise<Issue> {
