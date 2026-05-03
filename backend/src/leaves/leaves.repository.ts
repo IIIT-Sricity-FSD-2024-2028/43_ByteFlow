@@ -12,21 +12,21 @@ export interface ApplyLeaveDto {
 
 @Injectable()
 export class LeavesRepository {
-
   async findByUser(userId: number): Promise<Leave[]> {
-    return inMemoryStore.leaves.filter(l => l.userId === userId);
+    return inMemoryStore.leaves.filter((l) => l.userId === userId);
   }
 
   async findPending(): Promise<Leave[]> {
-    return inMemoryStore.leaves.filter(l => l.status === "pending");
+    return inMemoryStore.leaves.filter((l) => l.status === "pending");
   }
 
   async apply(dto: ApplyLeaveDto): Promise<Leave> {
     const start = new Date(dto.startDate);
     const end = new Date(dto.endDate);
-    const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    const totalDays =
+      Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 
-    const id = getNextId('leaves');
+    const id = getNextId("leaves");
     const leave: any = {
       id,
       userId: dto.userId,
@@ -44,7 +44,7 @@ export class LeavesRepository {
   }
 
   async approve(id: number, approverId: number): Promise<Leave> {
-    const index = inMemoryStore.leaves.findIndex(l => l.id === id);
+    const index = inMemoryStore.leaves.findIndex((l) => l.id === id);
     if (index === -1) throw new Error("Leave not found");
 
     inMemoryStore.leaves[index].status = "approved";
@@ -55,7 +55,7 @@ export class LeavesRepository {
   }
 
   async reject(id: number, approverId: number): Promise<Leave> {
-    const index = inMemoryStore.leaves.findIndex(l => l.id === id);
+    const index = inMemoryStore.leaves.findIndex((l) => l.id === id);
     if (index === -1) throw new Error("Leave not found");
 
     inMemoryStore.leaves[index].status = "rejected";

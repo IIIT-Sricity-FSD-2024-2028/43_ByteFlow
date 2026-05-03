@@ -16,7 +16,7 @@ export class AttendanceService {
 
   async checkIn(dto: MarkAttendanceDto, userId?: number): Promise<Attendance> {
     const record = await this.repository.checkIn(dto, userId);
-    this.broadcastGateway.broadcastAttendanceChange('checkIn', record);
+    this.broadcastGateway.broadcastAttendanceChange("checkIn", record);
     return record;
   }
   async getByUser(userId: number): Promise<Attendance[]> {
@@ -24,7 +24,7 @@ export class AttendanceService {
   }
   async checkOut(userId: number): Promise<Attendance> {
     const record = await this.repository.checkOut(userId);
-    this.broadcastGateway.broadcastAttendanceChange('checkOut', record);
+    this.broadcastGateway.broadcastAttendanceChange("checkOut", record);
     return record;
   }
   async update(id: number, dto: MarkAttendanceDto): Promise<Attendance> {

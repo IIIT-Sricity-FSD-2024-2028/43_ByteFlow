@@ -5,9 +5,7 @@ import { InspectionsRepository } from "./inspections.repository";
 import { CommonModule } from "../common/common.module";
 
 @Module({
-  imports: [
-    forwardRef(() => CommonModule),
-  ],
+  imports: [forwardRef(() => CommonModule)],
   controllers: [InspectionsController],
   providers: [InspectionsService, InspectionsRepository],
   exports: [InspectionsService, InspectionsRepository],

@@ -9,13 +9,19 @@ export interface MarkAttendanceDto {
 
 @Injectable()
 export class AttendanceRepository {
-
   async findByUser(userId: number): Promise<Attendance[]> {
-    return inMemoryStore.attendance.filter(a => a.userId === userId);
+    return inMemoryStore.attendance.filter((a) => a.userId === userId);
   }
 
-  async findByUserAndDate(userId: number, date: string): Promise<Attendance | null> {
-    return inMemoryStore.attendance.find(a => a.userId === userId && a.date === date) || null;
+  async findByUserAndDate(
+    userId: number,
+    date: string,
+  ): Promise<Attendance | null> {
+    return (
+      inMemoryStore.attendance.find(
+        (a) => a.userId === userId && a.date === date,
+      ) || null
+    );
   }
 
   async checkIn(dto: MarkAttendanceDto, userId?: number): Promise<Attendance> {
@@ -24,7 +30,7 @@ export class AttendanceRepository {
     const existing = await this.findByUserAndDate(targetUserId, date);
     if (existing) return existing;
 
-    const id = getNextId('attendance');
+    const id = getNextId("attendance");
     const attendance: any = {
       id,
       userId: targetUserId,
@@ -40,16 +46,20 @@ export class AttendanceRepository {
 
   async checkOut(userId: number): Promise<Attendance> {
     const today = new Date().toISOString().split("T")[0];
-    const index = inMemoryStore.attendance.findIndex(a => a.userId === userId && a.date === today);
+    const index = inMemoryStore.attendance.findIndex(
+      (a) => a.userId === userId && a.date === today,
+    );
     if (index === -1) throw new NotFoundException("Attendance not found");
 
-    inMemoryStore.attendance[index].checkOut = new Date().toTimeString().split(" ")[0];
+    inMemoryStore.attendance[index].checkOut = new Date()
+      .toTimeString()
+      .split(" ")[0];
     await saveStore();
     return inMemoryStore.attendance[index];
   }
 
   async update(id: number, dto: MarkAttendanceDto): Promise<Attendance> {
-    const index = inMemoryStore.attendance.findIndex(a => a.id === id);
+    const index = inMemoryStore.attendance.findIndex((a) => a.id === id);
     if (index === -1) throw new NotFoundException("Attendance not found");
 
     if (dto.userId) inMemoryStore.attendance[index].userId = dto.userId;
@@ -59,6 +69,6 @@ export class AttendanceRepository {
   }
 
   async findByDate(date: string): Promise<Attendance[]> {
-    return inMemoryStore.attendance.filter(a => a.date === date);
+    return inMemoryStore.attendance.filter((a) => a.date === date);
   }
 }

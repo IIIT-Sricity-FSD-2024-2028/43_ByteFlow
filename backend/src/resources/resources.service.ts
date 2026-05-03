@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  Inject,
+  forwardRef,
+} from "@nestjs/common";
 import { ResourcesRepository } from "./resources.repository";
 import { Resource, ResourceType } from "./entities/resource.entity";
 import { CreateResourceDto } from "./dto/create-resource.dto";
@@ -16,7 +22,7 @@ export class ResourcesService {
 
   async create(dto: CreateResourceDto, userId?: number): Promise<Resource> {
     const resource = await this.repository.create(dto, userId);
-    this.broadcastGateway.broadcastResourceChange('created', resource);
+    this.broadcastGateway.broadcastResourceChange("created", resource);
     return resource;
   }
 
@@ -46,30 +52,37 @@ export class ResourcesService {
     return this.repository.findLowStock();
   }
 
-  async update(id: number, dto: UpdateResourceDto, userId?: number, role?: UserRole): Promise<Resource> {
+  async update(
+    id: number,
+    dto: UpdateResourceDto,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource> {
     const existingResource = await this.repository.findById(id);
-    if (!existingResource) throw new NotFoundException(`Resource #${id} not found`);
-    
+    if (!existingResource)
+      throw new NotFoundException(`Resource #${id} not found`);
+
     if (role !== UserRole.SUPERUSER && existingResource.createdBy !== userId) {
-      throw new ForbiddenException('You can only update your own resources');
+      throw new ForbiddenException("You can only update your own resources");
     }
-    
+
     const resource = await this.repository.update(id, dto);
-    this.broadcastGateway.broadcastResourceChange('updated', resource);
+    this.broadcastGateway.broadcastResourceChange("updated", resource);
     return resource;
   }
 
   async delete(id: number, userId?: number, role?: UserRole): Promise<boolean> {
     const existingResource = await this.repository.findById(id);
-    if (!existingResource) throw new NotFoundException(`Resource #${id} not found`);
-    
+    if (!existingResource)
+      throw new NotFoundException(`Resource #${id} not found`);
+
     if (role !== UserRole.SUPERUSER && existingResource.createdBy !== userId) {
-      throw new ForbiddenException('You can only delete your own resources');
+      throw new ForbiddenException("You can only delete your own resources");
     }
-    
+
     const result = await this.repository.delete(id);
     if (result) {
-      this.broadcastGateway.broadcastResourceChange('deleted', { id });
+      this.broadcastGateway.broadcastResourceChange("deleted", { id });
     }
     return result;
   }

@@ -4,16 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Crop Details - FarmOps</title>
+    <link rel="stylesheet" href="../../global/global.css">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <div class="crop-details-page">
         <main class="main-content">
             <div class="top-bar">
-                <button class="back-btn" onclick="window.location.href='../index.html'">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                </button>
-                <h1 class="page-title" id="cropTitle">Crop Details</h1>
+                <div class="top-bar-left">
+                    <button class="back-btn" onclick="window.location.href='../index.html'">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <h1 class="page-title" id="cropTitle">Crop Details</h1>
+                </div>
+                <div class="header-actions">
+                    <button id="editCropBtn" class="edit-btn">
+                        Edit Crop
+                    </button>
+                    <button id="manageCropBtn" class="manage-btn">
+                        Manage Timeline
+                    </button>
+                </div>
             </div>
 
             <div class="crop-info-header">
@@ -160,10 +171,13 @@
                             <span class="activity-date">2026-03-01</span>
                         </div>
                         <span class="activity-status completed">Completed</span>
+                    </div>
+                </div>
             </div>
         </main>
     </div>
 
+    <script src="../../api-client.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

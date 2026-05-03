@@ -41,10 +41,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
             try {
                 const result = await api.login(email, password);
-                console.log('Worker login successful:', result);
+                console.log('Login successful:', result);
                 
-                // Ensure role is set correctly for worker
-                localStorage.setItem('userRole', 'Worker');
+                const user = result.user || result;
+                if (user.role !== 'Worker') {
+                    localStorage.clear();
+                    throw new Error(`Access denied. You are registered as a ${user.role}, not a Worker.`);
+                }
                 
                 showToast('Login successful! Redirecting...', 'success');
                 setTimeout(() => {

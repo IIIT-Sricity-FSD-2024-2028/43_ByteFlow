@@ -96,9 +96,9 @@ async function renderCrops() {
                         </div>
                     </div>
                     <div class="action-buttons">
-                        <button class="btn btn-outline" onclick="viewCrop(${crop.id})">View Details</button>
-                        <button class="btn btn-primary" onclick="editCrop(${crop.id})">Edit</button>
-                        <button class="btn btn-danger" onclick="deleteCrop(${crop.id})">Delete</button>
+                        <button class="btn btn-outline" onclick="viewCrop('${crop.id}')">View Details</button>
+                        <button class="btn btn-primary" onclick="editCrop('${crop.id}')">Edit</button>
+                        <button class="btn btn-danger" onclick="deleteCrop('${crop.id}')">Delete</button>
                     </div>
                 </div>
             </div>
@@ -158,7 +158,7 @@ function updateStats() {
 }
 
 function viewCrop(id) {
-    window.location.href = `./crop-review/index.html?id=${id}`;
+    window.location.href = '../crop-planning/crop-review/index.html?id=' + id;
 }
 
 async function editCrop(id) {

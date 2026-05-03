@@ -1,6 +1,11 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn } from "typeorm";
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+} from "typeorm";
 
-@Entity('leaves')
+@Entity("leaves")
 export class Leave {
   @PrimaryGeneratedColumn()
   id: number;
@@ -8,7 +13,7 @@ export class Leave {
   @Column()
   userId: number;
 
-  @Column({ default: 'annual' })
+  @Column({ default: "annual" })
   leaveType: string;
 
   @Column()
@@ -23,7 +28,7 @@ export class Leave {
   @Column({ nullable: true })
   reason: string;
 
-  @Column({ default: 'pending' })
+  @Column({ default: "pending" })
   status: "pending" | "approved" | "rejected";
 
   @Column({ nullable: true })

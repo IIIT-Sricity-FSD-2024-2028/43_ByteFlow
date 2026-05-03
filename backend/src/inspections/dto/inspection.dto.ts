@@ -1,4 +1,10 @@
-import { IsString, IsOptional, IsNumber, IsArray, IsEnum } from "class-validator";
+import {
+  IsString,
+  IsOptional,
+  IsNumber,
+  IsArray,
+  IsEnum,
+} from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { InspectionStatus } from "../entities/inspection.entity";
 
@@ -26,7 +32,7 @@ export class CreateInspectionDto {
   @IsOptional()
   score?: number;
 
-  @ApiPropertyOptional({ enum: InspectionStatus, example: 'draft' })
+  @ApiPropertyOptional({ enum: InspectionStatus, example: "draft" })
   @IsEnum(InspectionStatus)
   @IsOptional()
   status?: InspectionStatus;
@@ -103,7 +109,7 @@ export class UpdateInspectionDto {
   @IsOptional()
   score?: number;
 
-  @ApiPropertyOptional({ enum: InspectionStatus, example: 'draft' })
+  @ApiPropertyOptional({ enum: InspectionStatus, example: "draft" })
   @IsEnum(InspectionStatus)
   @IsOptional()
   status?: InspectionStatus;

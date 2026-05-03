@@ -30,15 +30,26 @@ import { UpdateTaskDto } from "./dto/update-task.dto";
 @Controller("tasks")
 @UseGuards(RolesGuard)
 @ApiBearerAuth("x-role")
-@ApiHeader({ name: 'x-role', description: 'User role: Superuser, Supervisor, Farmer, or Worker', required: true })
-@ApiHeader({ name: 'x-user-id', description: 'User ID making the request', required: false })
+@ApiHeader({
+  name: "x-role",
+  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  required: true,
+})
+@ApiHeader({
+  name: "x-user-id",
+  description: "User ID making the request",
+  required: false,
+})
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
   @Get()
   @ApiOperation({ summary: "Get all tasks" })
   @ApiResponse({ status: 200, description: "Tasks retrieved successfully" })
-  findAll(@Headers('x-user-id') userId: string, @Headers('x-role') role: string) {
+  findAll(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
     return this.tasksService.getAllTasks(
       userId ? parseInt(userId, 10) : undefined,
       role as any,
@@ -50,8 +61,8 @@ export class TasksController {
   @ApiResponse({ status: 200, description: "Task found" })
   @ApiResponse({ status: 404, description: "Task not found" })
   findOne(
-    @Headers('x-user-id') userId: string,
-    @Headers('x-role') role: string,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
     @Param("id") id: string,
   ) {
     return this.tasksService.getTaskById(
@@ -90,7 +101,10 @@ export class TasksController {
   @ApiOperation({ summary: "Create new task" })
   @ApiResponse({ status: 201, description: "Task created successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  create(@Headers('x-user-id') userId: string, @Body() createTaskDto: CreateTaskDto) {
+  create(
+    @Headers("x-user-id") userId: string,
+    @Body() createTaskDto: CreateTaskDto,
+  ) {
     const creatorId = userId ? parseInt(userId, 10) : undefined;
     return this.tasksService.createTask(createTaskDto, creatorId);
   }
@@ -101,10 +115,10 @@ export class TasksController {
   @ApiResponse({ status: 200, description: "Task updated successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   update(
-    @Headers('x-user-id') userId: string,
+    @Headers("x-user-id") userId: string,
     @Param("id") id: string,
     @Body() updateTaskDto: UpdateTaskDto,
-    @Headers('x-role') role: string,
+    @Headers("x-role") role: string,
   ) {
     return this.tasksService.updateTask(
       +id,
@@ -127,8 +141,8 @@ export class TasksController {
   updateStatus(
     @Param("id") id: string,
     @Body("status") status: TaskStatus,
-    @Headers('x-user-id') userId: string,
-    @Headers('x-role') role: string,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
   ) {
     return this.tasksService.updateTaskStatus(
       +id,
@@ -144,9 +158,9 @@ export class TasksController {
   @ApiResponse({ status: 200, description: "Task deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   remove(
-    @Headers('x-user-id') userId: string,
+    @Headers("x-user-id") userId: string,
     @Param("id") id: string,
-    @Headers('x-role') role: string,
+    @Headers("x-role") role: string,
   ) {
     return this.tasksService.deleteTask(
       +id,

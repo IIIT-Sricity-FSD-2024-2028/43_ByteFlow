@@ -56,6 +56,8 @@ async function bootstrap() {
     .addTag("Attendance", "Worker attendance tracking")
     .addTag("Wages", "Worker wage calculation")
     .addTag("Leaves", "Leave application and approval")
+    .addTag("Finance", "Financial tracking and summary")
+    .addTag("Authentication", "User login and registration")
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

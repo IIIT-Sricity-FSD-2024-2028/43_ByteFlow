@@ -1,9 +1,15 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from "typeorm";
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from "typeorm";
 import { UserRole } from "../../common/enums/role.enum";
 
 export { UserRole };
 
-@Entity('users')
+@Entity("users")
 export class User {
   @PrimaryGeneratedColumn()
   id: number;
@@ -26,7 +32,7 @@ export class User {
   @Column({ nullable: true })
   password?: string;
 
-  @Column({ type: 'enum', enum: UserRole })
+  @Column({ type: "enum", enum: UserRole })
   role: UserRole;
 
   @Column({ nullable: true })
@@ -38,7 +44,7 @@ export class User {
   @Column({ nullable: true })
   assignedFarmerId?: number;
 
-  @Column({ default: 'active' })
+  @Column({ default: "active" })
   status: "active" | "pending" | "blocked";
 
   @Column({ default: 0 })
@@ -56,7 +62,7 @@ export class User {
   @Column({ nullable: true })
   jobTitle?: string;
 
-  @Column('simple-array', { nullable: true })
+  @Column("simple-array", { nullable: true })
   skills?: string[];
 
   @CreateDateColumn()

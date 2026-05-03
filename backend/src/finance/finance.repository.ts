@@ -5,15 +5,19 @@ import { inMemoryStore, saveStore } from "../common/data-store";
 
 @Injectable()
 export class FinanceRepository {
-
   async find(userId?: number): Promise<Finance | null> {
     if (!userId) return inMemoryStore.finance?.[0] || null;
-    return inMemoryStore.finance?.find((f: any) => f.createdBy === userId) || null;
+    return (
+      inMemoryStore.finance?.find((f: any) => f.createdBy === userId) || null
+    );
   }
 
-  async createOrUpdate(dto: CreateFinanceDto, userId?: number): Promise<Finance> {
+  async createOrUpdate(
+    dto: CreateFinanceDto,
+    userId?: number,
+  ): Promise<Finance> {
     const existing = await this.find(userId);
-    
+
     if (existing) {
       Object.assign(existing, {
         ...dto,
@@ -38,7 +42,14 @@ export class FinanceRepository {
         water: 0,
         others: 0,
       },
-      expenseCategories: dto.expenseCategories || ['labour', 'fertilizer', 'equipment', 'seeds', 'water', 'others'],
+      expenseCategories: dto.expenseCategories || [
+        "labour",
+        "fertilizer",
+        "equipment",
+        "seeds",
+        "water",
+        "others",
+      ],
       createdBy: userId || 1,
       createdAt: new Date(),
       updatedAt: new Date(),

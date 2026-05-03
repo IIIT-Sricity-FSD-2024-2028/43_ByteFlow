@@ -9,7 +9,13 @@ import {
   UseGuards,
   Headers,
 } from "@nestjs/common";
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse, ApiHeader } from "@nestjs/swagger";
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiHeader,
+} from "@nestjs/swagger";
 import { UserRole } from "../common/enums/role.enum";
 import { ResourceType } from "../common/enums/resource-type.enum";
 import { Roles } from "../common/decorators/roles.decorator";
@@ -22,12 +28,19 @@ import { UpdateResourceDto } from "./dto/update-resource.dto";
 @Controller("resources")
 @UseGuards(RolesGuard)
 @ApiBearerAuth("x-role")
-@ApiHeader({ name: 'x-role', description: 'User role: Superuser, Supervisor, Farmer, or Worker', required: true })
+@ApiHeader({
+  name: "x-role",
+  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  required: true,
+})
 export class ResourcesController {
   constructor(private readonly service: ResourcesService) {}
 
   @Get()
-  findAll(@Headers('x-user-id') userId: string, @Headers('x-role') role: string) {
+  findAll(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
     return this.service.getAll(
       userId ? parseInt(userId, 10) : undefined,
       role as any,
@@ -36,14 +49,20 @@ export class ResourcesController {
 
   @Get("pesticides")
   @ApiOperation({ summary: "Get all pesticides" })
-  @ApiResponse({ status: 200, description: "Pesticides retrieved successfully" })
+  @ApiResponse({
+    status: 200,
+    description: "Pesticides retrieved successfully",
+  })
   findPesticides() {
     return this.service.getPesticides();
   }
 
   @Get("fertilizers")
   @ApiOperation({ summary: "Get all fertilizers" })
-  @ApiResponse({ status: 200, description: "Fertilizers retrieved successfully" })
+  @ApiResponse({
+    status: 200,
+    description: "Fertilizers retrieved successfully",
+  })
   findFertilizers() {
     return this.service.getFertilizers();
   }
@@ -65,17 +84,17 @@ export class ResourcesController {
 
   @Post()
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
-  create(@Headers('x-user-id') userId: string, @Body() dto: CreateResourceDto) {
+  create(@Headers("x-user-id") userId: string, @Body() dto: CreateResourceDto) {
     return this.service.create(dto, userId ? parseInt(userId, 10) : undefined);
   }
 
   @Put(":id")
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
   update(
-    @Headers('x-user-id') userId: string,
+    @Headers("x-user-id") userId: string,
     @Param("id") id: string,
     @Body() dto: UpdateResourceDto,
-    @Headers('x-role') role: string,
+    @Headers("x-role") role: string,
   ) {
     return this.service.update(
       +id,
@@ -88,9 +107,9 @@ export class ResourcesController {
   @Delete(":id")
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
   remove(
-    @Headers('x-user-id') userId: string,
+    @Headers("x-user-id") userId: string,
     @Param("id") id: string,
-    @Headers('x-role') role: string,
+    @Headers("x-role") role: string,
   ) {
     return this.service.delete(
       +id,

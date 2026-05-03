@@ -1,5 +1,5 @@
-import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
-import { RateLimitMiddleware } from '../middleware/rate-limit.middleware';
+import { Module, NestModule, MiddlewareConsumer } from "@nestjs/common";
+import { RateLimitMiddleware } from "../middleware/rate-limit.middleware";
 
 @Module({
   providers: [RateLimitMiddleware],
@@ -7,6 +7,6 @@ import { RateLimitMiddleware } from '../middleware/rate-limit.middleware';
 })
 export class RateLimitModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RateLimitMiddleware).forRoutes('*');
+    consumer.apply(RateLimitMiddleware).forRoutes("*");
   }
 }

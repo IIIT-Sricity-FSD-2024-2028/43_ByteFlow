@@ -1,13 +1,20 @@
-import { Injectable, NestInterceptor, ExecutionContext, CallHandler } from '@nestjs/common';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import {
+  Injectable,
+  NestInterceptor,
+  ExecutionContext,
+  CallHandler,
+} from "@nestjs/common";
+import { Observable } from "rxjs";
+import { map } from "rxjs/operators";
 
 export interface TaskNormalizationOptions {
   mapTaskName?: boolean;
 }
 
 @Injectable()
-export class NormalizeTaskFieldsInterceptor implements NestInterceptor, TaskNormalizationOptions {
+export class NormalizeTaskFieldsInterceptor
+  implements NestInterceptor, TaskNormalizationOptions
+{
   mapTaskName: boolean;
 
   constructor(options: TaskNormalizationOptions = {}) {
@@ -15,9 +22,7 @@ export class NormalizeTaskFieldsInterceptor implements NestInterceptor, TaskNorm
   }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
-    return next.handle().pipe(
-      map((data) => this.normalize(data)),
-    );
+    return next.handle().pipe(map((data) => this.normalize(data)));
   }
 
   normalize(data: any): any {
@@ -35,7 +40,7 @@ export class NormalizeTaskFieldsInterceptor implements NestInterceptor, TaskNorm
   }
 
   private normalizeTask(task: any): any {
-    if (!task || typeof task !== 'object') return task;
+    if (!task || typeof task !== "object") return task;
 
     const normalized = { ...task };
 
@@ -47,7 +52,11 @@ export class NormalizeTaskFieldsInterceptor implements NestInterceptor, TaskNorm
 
     if (task.workerId && !task.assignedWorkers) {
       normalized.assignedWorkers = [task.workerId];
-    } else if (task.assignedWorkers && !task.workerId && task.assignedWorkers.length === 1) {
+    } else if (
+      task.assignedWorkers &&
+      !task.workerId &&
+      task.assignedWorkers.length === 1
+    ) {
       normalized.workerId = task.assignedWorkers[0];
     }
 
@@ -86,9 +95,7 @@ export class NormalizeTaskFieldsInterceptor implements NestInterceptor, TaskNorm
 @Injectable()
 export class NormalizeUserFieldsInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
-    return next.handle().pipe(
-      map((data) => this.normalize(data)),
-    );
+    return next.handle().pipe(map((data) => this.normalize(data)));
   }
 
   normalize(data: any): any {
@@ -106,16 +113,16 @@ export class NormalizeUserFieldsInterceptor implements NestInterceptor {
   }
 
   private normalizeUser(user: any): any {
-    if (!user || typeof user !== 'object') return user;
+    if (!user || typeof user !== "object") return user;
 
     const normalized = { ...user };
 
     if (user.firstName && user.lastName && !user.name) {
       normalized.name = `${user.firstName} ${user.lastName}`;
     } else if (user.name && !user.firstName && !user.lastName) {
-      const parts = user.name.split(' ');
+      const parts = user.name.split(" ");
       normalized.firstName = parts[0];
-      normalized.lastName = parts.slice(1).join(' ') || parts[0];
+      normalized.lastName = parts.slice(1).join(" ") || parts[0];
     }
 
     if (user.phoneNumber && !user.phone) {
@@ -141,9 +148,7 @@ export class NormalizeUserFieldsInterceptor implements NestInterceptor {
 @Injectable()
 export class NormalizeResourceFieldsInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
-    return next.handle().pipe(
-      map((data) => this.normalize(data)),
-    );
+    return next.handle().pipe(map((data) => this.normalize(data)));
   }
 
   normalize(data: any): any {
@@ -161,7 +166,7 @@ export class NormalizeResourceFieldsInterceptor implements NestInterceptor {
   }
 
   private normalizeResource(resource: any): any {
-    if (!resource || typeof resource !== 'object') return resource;
+    if (!resource || typeof resource !== "object") return resource;
 
     const normalized = { ...resource };
 

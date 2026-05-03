@@ -7,39 +7,46 @@ import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class ResourcesRepository {
-
   async findAll(userId?: number, role?: UserRole): Promise<Resource[]> {
-    if (role === UserRole.SUPERUSER || role === UserRole.SUPERVISOR || role === UserRole.FARMER) {
+    if (
+      role === UserRole.SUPERUSER ||
+      role === UserRole.SUPERVISOR ||
+      role === UserRole.FARMER
+    ) {
       return [...inMemoryStore.resources];
     }
     if (userId) {
-      return inMemoryStore.resources.filter(r => r.createdBy === userId);
+      return inMemoryStore.resources.filter((r) => r.createdBy === userId);
     }
     return [...inMemoryStore.resources];
   }
 
   async findById(id: number): Promise<Resource | null> {
-    return inMemoryStore.resources.find(r => r.id === id) || null;
+    return inMemoryStore.resources.find((r) => r.id === id) || null;
   }
 
   async findByType(type: ResourceType): Promise<Resource[]> {
-    return inMemoryStore.resources.filter(r => r.type === type);
+    return inMemoryStore.resources.filter((r) => r.type === type);
   }
 
   async findPesticides(): Promise<Resource[]> {
-    return inMemoryStore.resources.filter(r => r.type === ResourceType.PESTICIDE);
+    return inMemoryStore.resources.filter(
+      (r) => r.type === ResourceType.PESTICIDE,
+    );
   }
 
   async findFertilizers(): Promise<Resource[]> {
-    return inMemoryStore.resources.filter(r => r.type === ResourceType.FERTILIZER);
+    return inMemoryStore.resources.filter(
+      (r) => r.type === ResourceType.FERTILIZER,
+    );
   }
 
   async findLowStock(): Promise<Resource[]> {
-    return inMemoryStore.resources.filter(r => r.quantity <= r.threshold);
+    return inMemoryStore.resources.filter((r) => r.quantity <= r.threshold);
   }
 
   async create(dto: CreateResourceDto, userId?: number): Promise<Resource> {
-    const id = getNextId('resources');
+    const id = getNextId("resources");
     const resource: any = {
       id,
       ...dto,
@@ -53,16 +60,19 @@ export class ResourcesRepository {
   }
 
   async update(id: number, dto: UpdateResourceDto): Promise<Resource> {
-    const index = inMemoryStore.resources.findIndex(r => r.id === id);
+    const index = inMemoryStore.resources.findIndex((r) => r.id === id);
     if (index === -1) throw new Error(`Resource #${id} not found`);
 
-    inMemoryStore.resources[index] = { ...inMemoryStore.resources[index], ...dto };
+    inMemoryStore.resources[index] = {
+      ...inMemoryStore.resources[index],
+      ...dto,
+    };
     await saveStore();
     return inMemoryStore.resources[index];
   }
 
   async delete(id: number): Promise<boolean> {
-    const index = inMemoryStore.resources.findIndex(r => r.id === id);
+    const index = inMemoryStore.resources.findIndex((r) => r.id === id);
     if (index === -1) return false;
     inMemoryStore.resources.splice(index, 1);
     await saveStore();

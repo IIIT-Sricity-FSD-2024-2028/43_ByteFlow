@@ -18,22 +18,21 @@ document.addEventListener('DOMContentLoaded', function() {
     const urlParams = new URLSearchParams(window.location.search);
     const editId = urlParams.get('edit');
 
-setMinDates();
-
-    function setMinDates() {
-        if (editId) return;
-        
-        const today = new Date().toISOString().split('T')[0];
-        const plantingDate = document.getElementById('plantingDate');
-        plantingDate.setAttribute('min', today);
-
-        plantingDate.addEventListener('change', function() {
-            const harvestDate = document.getElementById('harvestDate');
-            harvestDate.setAttribute('min', this.value);
-            if (harvestDate.value && harvestDate.value <= this.value) {
-                harvestDate.value = '';
-            }
-        });
+    if (editId) {
+        document.querySelector('.page-title').textContent = 'Edit Crop Plan';
+        document.querySelector('.page-subtitle').textContent = 'Update your crop plan details';
+        const submitBtn = document.querySelector('button[type="submit"]');
+        submitBtn.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+            Update Plan
+        `;
+        loadCropData(editId);
+    } else {
+        setMinDates();
     }
 
     async function loadCropData(id) {

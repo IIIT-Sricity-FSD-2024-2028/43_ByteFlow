@@ -7,43 +7,42 @@ import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class TasksRepository {
-
   async findAll(userId?: number, role?: UserRole): Promise<Task[]> {
     if (role === UserRole.SUPERUSER || role === UserRole.SUPERVISOR) {
       return [...inMemoryStore.tasks];
     }
     if (userId) {
-      return inMemoryStore.tasks.filter(t => 
-        t.createdBy === userId || t.assignedWorkers?.includes(userId)
+      return inMemoryStore.tasks.filter(
+        (t) => t.createdBy === userId || t.assignedWorkers?.includes(userId),
       );
     }
     return [];
   }
 
   async findById(id: number): Promise<Task | null> {
-    return inMemoryStore.tasks.find(t => t.id === id) || null;
+    return inMemoryStore.tasks.find((t) => t.id === id) || null;
   }
 
   async findByStatus(status: TaskStatus): Promise<Task[]> {
-    return inMemoryStore.tasks.filter(t => t.status === status);
+    return inMemoryStore.tasks.filter((t) => t.status === status);
   }
 
   async findByPriority(priority: TaskPriority): Promise<Task[]> {
-    return inMemoryStore.tasks.filter(t => t.priority === priority);
+    return inMemoryStore.tasks.filter((t) => t.priority === priority);
   }
 
   async findByCreator(userId: number): Promise<Task[]> {
-    return inMemoryStore.tasks.filter(t => t.createdBy === userId);
+    return inMemoryStore.tasks.filter((t) => t.createdBy === userId);
   }
 
   async findByAssignee(workerId: number): Promise<Task[]> {
-    return inMemoryStore.tasks.filter(t => 
-      t.assignedWorkers?.includes(workerId)
+    return inMemoryStore.tasks.filter((t) =>
+      t.assignedWorkers?.includes(workerId),
     );
   }
 
   async create(dto: CreateTaskDto, creatorId?: number): Promise<Task> {
-    const id = getNextId('tasks');
+    const id = getNextId("tasks");
     const task: any = {
       id,
       ...dto,
@@ -60,7 +59,7 @@ export class TasksRepository {
   }
 
   async update(id: number, dto: UpdateTaskDto): Promise<Task> {
-    const index = inMemoryStore.tasks.findIndex(t => t.id === id);
+    const index = inMemoryStore.tasks.findIndex((t) => t.id === id);
     if (index === -1) throw new Error(`Task #${id} not found`);
 
     inMemoryStore.tasks[index] = { ...inMemoryStore.tasks[index], ...dto };
@@ -69,7 +68,7 @@ export class TasksRepository {
   }
 
   async delete(id: number): Promise<boolean> {
-    const index = inMemoryStore.tasks.findIndex(t => t.id === id);
+    const index = inMemoryStore.tasks.findIndex((t) => t.id === id);
     if (index === -1) return false;
     inMemoryStore.tasks.splice(index, 1);
     await saveStore();
@@ -77,7 +76,7 @@ export class TasksRepository {
   }
 
   async assignWorker(taskId: number, workerId: number): Promise<Task> {
-    const index = inMemoryStore.tasks.findIndex(t => t.id === taskId);
+    const index = inMemoryStore.tasks.findIndex((t) => t.id === taskId);
     if (index === -1) throw new Error(`Task #${taskId} not found`);
 
     const task = inMemoryStore.tasks[index];
@@ -90,11 +89,11 @@ export class TasksRepository {
   }
 
   async unassignWorker(taskId: number, workerId: number): Promise<Task> {
-    const index = inMemoryStore.tasks.findIndex(t => t.id === taskId);
+    const index = inMemoryStore.tasks.findIndex((t) => t.id === taskId);
     if (index === -1) throw new Error(`Task #${taskId} not found`);
 
     const task = inMemoryStore.tasks[index];
-    task.assignedWorkers = task.assignedWorkers.filter(w => w !== workerId);
+    task.assignedWorkers = task.assignedWorkers.filter((w) => w !== workerId);
     task.currentWorkers = task.assignedWorkers.length;
     await saveStore();
     return task;

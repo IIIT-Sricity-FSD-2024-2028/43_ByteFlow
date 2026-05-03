@@ -31,6 +31,14 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     const manageBtn = document.getElementById('manageCropBtn');
+    const editBtn = document.getElementById('editCropBtn');
+
+    if (editBtn && cropId) {
+        editBtn.onclick = function() {
+            window.location.href = '../../plan-new-crop/index.html?edit=' + cropId;
+        };
+    }
+
     if (manageBtn && cropId) {
         manageBtn.onclick = function() {
             window.location.href = '../../modify-crop-timeline/index.html?id=' + cropId;

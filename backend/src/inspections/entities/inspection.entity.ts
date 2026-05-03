@@ -1,12 +1,18 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from "typeorm";
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from "typeorm";
 
 export enum InspectionStatus {
   DRAFT = "draft",
   SUBMITTED = "submitted",
-  COMPLETED = "completed"
+  COMPLETED = "completed",
 }
 
-@Entity('inspections')
+@Entity("inspections")
 export class Inspection {
   @PrimaryGeneratedColumn()
   id: number;
@@ -23,10 +29,14 @@ export class Inspection {
   @Column({ nullable: true })
   inspectorName?: string;
 
-  @Column({ type: 'int', default: 0 })
+  @Column({ type: "int", default: 0 })
   score: number;
 
-  @Column({ type: 'enum', enum: InspectionStatus, default: InspectionStatus.DRAFT })
+  @Column({
+    type: "enum",
+    enum: InspectionStatus,
+    default: InspectionStatus.DRAFT,
+  })
   status: InspectionStatus;
 
   @Column({ nullable: true })
@@ -35,16 +45,16 @@ export class Inspection {
   @Column({ nullable: true })
   inspectionType?: string;
 
-  @Column({ type: 'simple-array', nullable: true })
+  @Column({ type: "simple-array", nullable: true })
   complianceItems: string[];
 
-  @Column({ type: 'text', nullable: true })
+  @Column({ type: "text", nullable: true })
   observations?: string;
 
-  @Column({ type: 'text', nullable: true })
+  @Column({ type: "text", nullable: true })
   recommendations?: string;
 
-  @Column({ default: 'no' })
+  @Column({ default: "no" })
   followUpRequired: string;
 
   @Column({ nullable: true })

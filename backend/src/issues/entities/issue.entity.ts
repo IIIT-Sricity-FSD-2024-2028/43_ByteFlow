@@ -1,4 +1,10 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from "typeorm";
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from "typeorm";
 import {
   IssueStatus,
   IssuePriority,
@@ -13,7 +19,7 @@ export interface IssueHistory {
   user: string;
 }
 
-@Entity('issues')
+@Entity("issues")
 export class Issue {
   @PrimaryGeneratedColumn()
   id: number;
@@ -24,13 +30,13 @@ export class Issue {
   @Column({ nullable: true })
   description: string;
 
-  @Column({ type: 'enum', enum: IssueCategory })
+  @Column({ type: "enum", enum: IssueCategory })
   category: IssueCategory;
 
-  @Column({ type: 'enum', enum: IssuePriority })
+  @Column({ type: "enum", enum: IssuePriority })
   priority: IssuePriority;
 
-  @Column({ type: 'enum', enum: IssueStatus, default: IssueStatus.OPEN })
+  @Column({ type: "enum", enum: IssueStatus, default: IssueStatus.OPEN })
   status: IssueStatus;
 
   @Column({ nullable: true })
@@ -42,7 +48,7 @@ export class Issue {
   @Column({ nullable: true })
   assigneeId?: number;
 
-  @Column('simple-json', { default: '[]' })
+  @Column("simple-json", { default: "[]" })
   history: IssueHistory[];
 
   @CreateDateColumn()

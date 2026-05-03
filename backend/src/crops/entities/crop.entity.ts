@@ -1,9 +1,15 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from "typeorm";
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from "typeorm";
 import { CropStatus, CropSeason } from "../../common/enums/crop-status.enum";
 
 export { CropStatus, CropSeason };
 
-@Entity('crops')
+@Entity("crops")
 export class Crop {
   @PrimaryGeneratedColumn()
   id: number;
@@ -14,13 +20,13 @@ export class Crop {
   @Column({ nullable: true })
   variety?: string;
 
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
   area: number;
 
   @Column({ nullable: true })
   field?: string;
 
-  @Column({ type: 'enum', enum: CropSeason })
+  @Column({ type: "enum", enum: CropSeason })
   season: CropSeason;
 
   @Column({ nullable: true })
@@ -29,7 +35,7 @@ export class Crop {
   @Column({ nullable: true })
   harvestDate?: string;
 
-  @Column({ type: 'enum', enum: CropStatus, default: CropStatus.GROWING })
+  @Column({ type: "enum", enum: CropStatus, default: CropStatus.GROWING })
   status: CropStatus;
 
   @Column({ default: 0 })
@@ -41,7 +47,7 @@ export class Crop {
   @Column({ nullable: true })
   soilType?: string;
 
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
   estimatedBudget: number;
 
   @Column({ default: 0 })
@@ -56,7 +62,7 @@ export class Crop {
   @CreateDateColumn()
   createdAt: Date;
 
-  @Column({ type: 'json', nullable: true })
+  @Column({ type: "json", nullable: true })
   activities?: any[];
 
   @UpdateDateColumn()

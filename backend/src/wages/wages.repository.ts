@@ -11,13 +11,12 @@ export interface CreateWageDto {
 
 @Injectable()
 export class WagesRepository {
-
   async findByUser(userId: number): Promise<Wage[]> {
-    return inMemoryStore.wages.filter(w => w.userId === userId);
+    return inMemoryStore.wages.filter((w) => w.userId === userId);
   }
 
   async calculate(dto: CreateWageDto, creatorId?: number): Promise<Wage> {
-    const id = getNextId('wages');
+    const id = getNextId("wages");
     const wage: any = {
       id,
       userId: dto.userId,
@@ -35,11 +34,13 @@ export class WagesRepository {
   }
 
   async markAsPaid(id: number): Promise<Wage> {
-    const index = inMemoryStore.wages.findIndex(w => w.id === id);
+    const index = inMemoryStore.wages.findIndex((w) => w.id === id);
     if (index === -1) throw new Error("Wage record not found");
 
     inMemoryStore.wages[index].paymentStatus = "paid";
-    inMemoryStore.wages[index].paymentDate = new Date().toISOString().split("T")[0];
+    inMemoryStore.wages[index].paymentDate = new Date()
+      .toISOString()
+      .split("T")[0];
     await saveStore();
     return inMemoryStore.wages[index];
   }

@@ -41,10 +41,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
             try {
                 const result = await api.login(email, password);
-                console.log('Superuser login successful:', result);
+                console.log('Login successful:', result);
                 
-                // Ensure role is set correctly for superuser
-                localStorage.setItem('userRole', 'Superuser');
+                const user = result.user || result;
+                if (user.role !== 'Superuser') {
+                    localStorage.clear();
+                    throw new Error(`Access denied. You are registered as a ${user.role}, not a Superuser.`);
+                }
                 
                 showToast('Login successful! Redirecting...', 'success');
                 setTimeout(() => {

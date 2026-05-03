@@ -1,41 +1,105 @@
-import { Controller, Get, Post, Put, Body, Headers, HttpCode, HttpStatus, UseGuards, ForbiddenException } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Body,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  UseGuards,
+  ForbiddenException,
+} from "@nestjs/common";
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiHeader,
+  ApiBody,
+} from "@nestjs/swagger";
 import { FinanceService } from "./finance.service";
 import { CreateFinanceDto, UpdateFinanceDto } from "./dto/finance.dto";
 import { UserRole } from "../common/enums/role.enum";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
 
+@ApiTags("Finance")
+@ApiHeader({
+  name: "x-role",
+  description: "User role: Superuser, Supervisor, Farmer",
+  required: true,
+})
+@ApiHeader({
+  name: "x-user-id",
+  description: "User ID of the requester",
+  required: true,
+})
 @Controller("finance")
 @UseGuards(RolesGuard)
 export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 
   @Get()
+  @ApiOperation({ summary: "Get financial data" })
+  @ApiResponse({ status: 200, description: "Returns financial overview" })
+  @ApiResponse({ status: 403, description: "Forbidden" })
   async getFinance(
-    @Headers('x-role') role: string,
-    @Headers('x-user-id') userId: string
+    @Headers("x-role") role: string,
+    @Headers("x-user-id") userId: string,
   ) {
-    if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR && role !== UserRole.FARMER) {
-      throw new ForbiddenException('You do not have permission to view finance data');
+    if (
+      role !== UserRole.SUPERUSER &&
+      role !== UserRole.SUPERVISOR &&
+      role !== UserRole.FARMER
+    ) {
+      throw new ForbiddenException(
+        "You do not have permission to view finance data",
+      );
     }
-    return this.financeService.getFinance(userId ? parseInt(userId, 10) : undefined);
+    return this.financeService.getFinance(
+      userId ? parseInt(userId, 10) : undefined,
+    );
   }
 
   @Get("summary")
+  @ApiOperation({ summary: "Get financial summary" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns revenue and expense summary",
+  })
   async getSummary(
-    @Headers('x-role') role: string,
-    @Headers('x-user-id') userId: string
+    @Headers("x-role") role: string,
+    @Headers("x-user-id") userId: string,
   ) {
-    if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR && role !== UserRole.FARMER) {
-      throw new ForbiddenException('You do not have permission to view finance data');
+    if (
+      role !== UserRole.SUPERUSER &&
+      role !== UserRole.SUPERVISOR &&
+      role !== UserRole.FARMER
+    ) {
+      throw new ForbiddenException(
+        "You do not have permission to view finance data",
+      );
     }
-    return this.financeService.getSummary(userId ? parseInt(userId, 10) : undefined);
+    return this.financeService.getSummary(
+      userId ? parseInt(userId, 10) : undefined,
+    );
   }
 
   @Get("expenses")
-  async getExpenseCategories(@Headers('x-role') role: string) {
-    if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR && role !== UserRole.FARMER) {
-      throw new ForbiddenException('You do not have permission to view finance data');
+  @ApiOperation({ summary: "Get expense categories" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns list of expense categories",
+  })
+  async getExpenseCategories(@Headers("x-role") role: string) {
+    if (
+      role !== UserRole.SUPERUSER &&
+      role !== UserRole.SUPERVISOR &&
+      role !== UserRole.FARMER
+    ) {
+      throw new ForbiddenException(
+        "You do not have permission to view finance data",
+      );
     }
     return this.financeService.getExpenseCategories();
   }
@@ -43,9 +107,12 @@ export class FinanceController {
   @Post()
   @Roles(UserRole.SUPERUSER, UserRole.FARMER)
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Save or create financial record" })
+  @ApiBody({ type: CreateFinanceDto })
+  @ApiResponse({ status: 200, description: "Finance record saved" })
   async saveFinance(
     @Body() dto: CreateFinanceDto,
-    @Headers("x-user-id") userId: string
+    @Headers("x-user-id") userId: string,
   ) {
     return this.financeService.saveFinance(dto, userId);
   }
@@ -53,9 +120,12 @@ export class FinanceController {
   @Put()
   @Roles(UserRole.SUPERUSER, UserRole.FARMER)
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Update financial record" })
+  @ApiBody({ type: UpdateFinanceDto })
+  @ApiResponse({ status: 200, description: "Finance record updated" })
   async updateFinance(
     @Body() dto: UpdateFinanceDto,
-    @Headers("x-user-id") userId: string
+    @Headers("x-user-id") userId: string,
   ) {
     return this.financeService.updateFinance(dto, userId);
   }
@@ -63,6 +133,16 @@ export class FinanceController {
   @Put("expenses")
   @Roles(UserRole.SUPERUSER, UserRole.FARMER)
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Update expense categories" })
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        expenseCategories: { type: "array", items: { type: "string" } },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: "Categories updated" })
   async updateExpenseCategories(@Body() dto: { expenseCategories: string[] }) {
     return this.financeService.updateExpenseCategories(dto.expenseCategories);
   }

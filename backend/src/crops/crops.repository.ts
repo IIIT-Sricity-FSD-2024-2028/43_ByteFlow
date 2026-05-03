@@ -7,15 +7,21 @@ import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class CropsRepository {
-
-  private filterByOwnership(crops: Crop[], userId?: number, role?: UserRole): Crop[] {
+  private filterByOwnership(
+    crops: Crop[],
+    userId?: number,
+    role?: UserRole,
+  ): Crop[] {
     if (!userId) return [];
     if (role === UserRole.SUPERUSER) return crops;
-    if (role === UserRole.FARMER) return crops.filter(c => c.createdBy === userId);
+    if (role === UserRole.FARMER)
+      return crops.filter((c) => c.createdBy === userId);
     if (role === UserRole.SUPERVISOR) {
-      return (crops as any[]).filter(c => c.createdBy === userId || c.assignedSupervisorId === userId);
+      return (crops as any[]).filter(
+        (c) => c.createdBy === userId || c.assignedSupervisorId === userId,
+      );
     }
-    return (crops as any[]).filter(c => c.createdBy === userId);
+    return (crops as any[]).filter((c) => c.createdBy === userId);
   }
 
   async findAll(userId?: number, role?: UserRole): Promise<Crop[]> {
@@ -26,26 +32,39 @@ export class CropsRepository {
       const assignedFarmers = inMemoryStore.users
         .filter((u: any) => u.assignedSupervisorId === userId)
         .map((u: any) => u.id);
-      return (inMemoryStore.crops as any[]).filter((c: any) => c.createdBy === userId || assignedFarmers.includes(c.createdBy));
+      return (inMemoryStore.crops as any[]).filter(
+        (c: any) =>
+          c.createdBy === userId || assignedFarmers.includes(c.createdBy),
+      );
     }
     if (role === UserRole.FARMER && userId) {
-      return inMemoryStore.crops.filter(c => c.createdBy === userId);
+      return inMemoryStore.crops.filter((c) => c.createdBy === userId);
     }
     if (userId) {
-      return (inMemoryStore.crops as any[]).filter((c: any) => c.createdBy === userId);
+      return (inMemoryStore.crops as any[]).filter(
+        (c: any) => c.createdBy === userId,
+      );
     }
     return [];
   }
 
-  async findById(id: number, userId?: number, role?: UserRole): Promise<Crop | null> {
-    const crop = (inMemoryStore.crops as any[]).find(c => c.id === id) || null;
+  async findById(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop | null> {
+    const crop =
+      (inMemoryStore.crops as any[]).find((c) => c.id === id) || null;
     if (!crop) return null;
     if (!userId) return null;
     if (role === UserRole.SUPERUSER) return crop;
     if (role === UserRole.FARMER && crop.createdBy === userId) return crop;
     if (role === UserRole.SUPERVISOR) {
-      if (crop.createdBy === userId || crop.assignedSupervisorId === userId) return crop;
-      const assignedFarmers = inMemoryStore.users.filter((u: any) => u.assignedSupervisorId === userId).map((u: any) => u.id);
+      if (crop.createdBy === userId || crop.assignedSupervisorId === userId)
+        return crop;
+      const assignedFarmers = inMemoryStore.users
+        .filter((u: any) => u.assignedSupervisorId === userId)
+        .map((u: any) => u.id);
       if (assignedFarmers.includes(crop.createdBy)) return crop;
       return null;
     }
@@ -53,31 +72,49 @@ export class CropsRepository {
     return null;
   }
 
-  async findByField(field: string, userId?: number, role?: UserRole): Promise<Crop[]> {
-    const crops = (inMemoryStore.crops as any[]).filter(c => c.field === field);
+  async findByField(
+    field: string,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop[]> {
+    const crops = (inMemoryStore.crops as any[]).filter(
+      (c) => c.field === field,
+    );
     return this.filterByOwnership(crops, userId, role);
   }
 
-  async findBySeason(season: CropSeason, userId?: number, role?: UserRole): Promise<Crop[]> {
-    const crops = (inMemoryStore.crops as any[]).filter(c => c.season === season);
+  async findBySeason(
+    season: CropSeason,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop[]> {
+    const crops = (inMemoryStore.crops as any[]).filter(
+      (c) => c.season === season,
+    );
     return this.filterByOwnership(crops, userId, role);
   }
 
-  async findByStatus(status: CropStatus, userId?: number, role?: UserRole): Promise<Crop[]> {
-    const crops = (inMemoryStore.crops as any[]).filter(c => c.status === status);
+  async findByStatus(
+    status: CropStatus,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop[]> {
+    const crops = (inMemoryStore.crops as any[]).filter(
+      (c) => c.status === status,
+    );
     return this.filterByOwnership(crops, userId, role);
   }
 
   async create(dto: CreateCropDto, userId?: string): Promise<Crop> {
-    const id = getNextId('crops');
+    const id = getNextId("crops");
     if (!userId) {
-      throw new Error('User ID is required to create a crop');
+      throw new Error("User ID is required to create a crop");
     }
     const numericUserId = parseInt(userId, 10);
-    
+
     const user = inMemoryStore.users.find((u: any) => u.id === numericUserId);
     const assignedSupervisorId = user?.assignedSupervisorId || null;
-    
+
     const crop: any = {
       id,
       ...dto,
@@ -93,7 +130,7 @@ export class CropsRepository {
   }
 
   async update(id: number, dto: UpdateCropDto): Promise<Crop> {
-    const index = inMemoryStore.crops.findIndex(c => c.id === id);
+    const index = inMemoryStore.crops.findIndex((c) => c.id === id);
     if (index === -1) throw new Error(`Crop #${id} not found`);
 
     inMemoryStore.crops[index] = { ...inMemoryStore.crops[index], ...dto };
@@ -102,7 +139,7 @@ export class CropsRepository {
   }
 
   async delete(id: number): Promise<boolean> {
-    const index = inMemoryStore.crops.findIndex(c => c.id === id);
+    const index = inMemoryStore.crops.findIndex((c) => c.id === id);
     if (index === -1) return false;
     inMemoryStore.crops.splice(index, 1);
     await saveStore();

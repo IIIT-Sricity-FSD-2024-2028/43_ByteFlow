@@ -39,11 +39,11 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 
-    function renderAttendance() {
+    function renderAttendance(dataToRender = attendanceData) {
         const tableBody = document.querySelector('.attendance-table tbody, .attendance-list');
         if (!tableBody) return;
 
-        tableBody.innerHTML = attendanceData.map(({ worker, attendance }) => `
+        tableBody.innerHTML = dataToRender.map(({ worker, attendance }) => `
             <tr class="attendance-row" data-worker-id="${worker.id}">
                 <td class="worker-info">
                     <div class="worker-avatar">${getInitials(worker.name || worker.firstName)}</div>
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 <td class="check-out-time">${attendance?.checkOut || '--:--'}</td>
                 <td class="date">${formatDate(attendance?.createdAt)}</td>
                 <td class="actions">
-                    <button class="btn-action" onclick="viewAttendanceDetails(${worker.id})">View</button>
+                    <button class="btn btn-secondary" onclick="viewAttendanceDetails(${worker.id})">View</button>
                 </td>
             </tr>
         `).join('');

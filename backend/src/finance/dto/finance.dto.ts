@@ -1,10 +1,19 @@
-import { IsNumber, IsObject, IsOptional, IsArray, IsString } from 'class-validator';
+import {
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsArray,
+  IsString,
+} from "class-validator";
+import { ApiPropertyOptional } from "@nestjs/swagger";
 
 export class CreateFinanceDto {
+  @ApiPropertyOptional()
   @IsNumber()
   @IsOptional()
   revenue?: number;
 
+  @ApiPropertyOptional()
   @IsObject()
   @IsOptional()
   expenses?: {
@@ -16,6 +25,7 @@ export class CreateFinanceDto {
     others?: number;
   };
 
+  @ApiPropertyOptional({ type: [String] })
   @IsArray()
   @IsString({ each: true })
   @IsOptional()
@@ -23,10 +33,12 @@ export class CreateFinanceDto {
 }
 
 export class UpdateFinanceDto {
+  @ApiPropertyOptional()
   @IsNumber()
   @IsOptional()
   revenue?: number;
 
+  @ApiPropertyOptional()
   @IsObject()
   @IsOptional()
   expenses?: {
@@ -38,6 +50,7 @@ export class UpdateFinanceDto {
     others?: number;
   };
 
+  @ApiPropertyOptional({ type: [String] })
   @IsArray()
   @IsString({ each: true })
   @IsOptional()

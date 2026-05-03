@@ -1,2 +1,2 @@
-export * from './data-store';
-export * from './enums';
+export * from "./data-store";
+export * from "./enums";

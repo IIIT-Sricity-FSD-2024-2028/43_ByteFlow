@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  Inject,
+  forwardRef,
+} from "@nestjs/common";
 import { TasksRepository } from "./tasks.repository";
 import { Task, TaskStatus, TaskPriority } from "./entities/task.entity";
 import { CreateTaskDto } from "./dto/create-task.dto";
@@ -9,17 +15,17 @@ import { UserRole } from "../common/enums/role.enum";
 
 function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
   const normalized: any = { ...task };
-  
+
   if (task.taskName && !task.title) {
     normalized.title = task.taskName;
   } else if (task.title && !task.taskName) {
     normalized.taskName = task.title;
   }
-  
+
   if (task.workerId && !normalized.assignedWorkers) {
     normalized.assignedWorkers = [task.workerId];
   }
-  
+
   if (task.assignedTo && !normalized.assignedWorkers) {
     normalized.assignedWorkers = [task.assignedTo];
   }
@@ -27,34 +33,36 @@ function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
   if (task.assignedTo && !normalized.workerId) {
     normalized.workerId = task.assignedTo;
   }
-  
+
   if (task.dueDate && !task.deadline) {
     normalized.deadline = task.dueDate;
   } else if (task.deadline && !task.dueDate) {
     normalized.dueDate = task.deadline;
   }
-  
+
   if (task.field && !task.location) {
     normalized.location = task.field;
   } else if (task.location && !task.field) {
     normalized.field = task.location;
   }
-  
+
   if (normalized.desc && !normalized.description) {
     normalized.description = normalized.desc;
   } else if (normalized.description && !normalized.desc) {
     normalized.desc = normalized.description;
   }
-  
+
   if (normalized.shortDesc && !normalized.description) {
     normalized.description = normalized.shortDesc;
   } else if (normalized.description && !normalized.shortDesc) {
     normalized.shortDesc = normalized.description;
   }
-  
-  if (normalized.deadline) normalized.deadline = normalizeDate(normalized.deadline);
-  if (normalized.dueDate) normalized.dueDate = normalizeDate(normalized.dueDate);
-  
+
+  if (normalized.deadline)
+    normalized.deadline = normalizeDate(normalized.deadline);
+  if (normalized.dueDate)
+    normalized.dueDate = normalizeDate(normalized.dueDate);
+
   return normalized;
 }
 
@@ -69,7 +77,7 @@ export class TasksService {
   async createTask(dto: CreateTaskDto, creatorId?: number): Promise<Task> {
     const normalizedDto = normalizeTaskInput(dto);
     const task = await this.tasksRepository.create(normalizedDto, creatorId);
-    this.broadcastGateway.broadcastTaskChange('created', task);
+    this.broadcastGateway.broadcastTaskChange("created", task);
     return task;
   }
 
@@ -77,18 +85,22 @@ export class TasksService {
     return this.tasksRepository.findAll(userId, role);
   }
 
-  async getTaskById(id: number, userId?: number, role?: UserRole): Promise<Task> {
+  async getTaskById(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Task> {
     const task = await this.tasksRepository.findById(id);
     if (!task) throw new NotFoundException(`Task #${id} not found`);
-    
+
     if (role === UserRole.FARMER && userId) {
-      const canView = task.createdBy === userId || 
-        task.assignedWorkers?.includes(userId);
+      const canView =
+        task.createdBy === userId || task.assignedWorkers?.includes(userId);
       if (!canView) {
-        throw new ForbiddenException('You can only view your own tasks');
+        throw new ForbiddenException("You can only view your own tasks");
       }
     }
-    
+
     return task;
   }
 
@@ -104,44 +116,66 @@ export class TasksService {
     return this.tasksRepository.findByAssignee(workerId);
   }
 
-  async updateTask(id: number, dto: UpdateTaskDto, userId?: number, role?: UserRole): Promise<Task> {
+  async updateTask(
+    id: number,
+    dto: UpdateTaskDto,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Task> {
     const existingTask = await this.tasksRepository.findById(id);
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
-    
-    if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR && existingTask.createdBy !== userId) {
-      throw new ForbiddenException('You can only update your own tasks');
+
+    if (
+      role !== UserRole.SUPERUSER &&
+      role !== UserRole.SUPERVISOR &&
+      existingTask.createdBy !== userId
+    ) {
+      throw new ForbiddenException("You can only update your own tasks");
     }
-    
+
     const normalizedDto = normalizeTaskInput(dto);
     const task = await this.tasksRepository.update(id, normalizedDto);
-    this.broadcastGateway.broadcastTaskChange('updated', task);
+    this.broadcastGateway.broadcastTaskChange("updated", task);
     return task;
   }
 
-  async updateTaskStatus(id: number, status: TaskStatus, userId?: number, role?: UserRole): Promise<Task> {
+  async updateTaskStatus(
+    id: number,
+    status: TaskStatus,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Task> {
     const existingTask = await this.tasksRepository.findById(id);
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
-    
-    if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR && existingTask.createdBy !== userId) {
-      throw new ForbiddenException('You can only update your own tasks');
+
+    if (
+      role !== UserRole.SUPERUSER &&
+      role !== UserRole.SUPERVISOR &&
+      existingTask.createdBy !== userId
+    ) {
+      throw new ForbiddenException("You can only update your own tasks");
     }
-    
+
     const task = await this.tasksRepository.update(id, { status });
-    this.broadcastGateway.broadcastTaskChange('updated', task);
+    this.broadcastGateway.broadcastTaskChange("updated", task);
     return task;
   }
 
-  async deleteTask(id: number, userId?: number, role?: UserRole): Promise<boolean> {
+  async deleteTask(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<boolean> {
     const existingTask = await this.tasksRepository.findById(id);
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
-    
+
     if (role !== UserRole.SUPERUSER && existingTask.createdBy !== userId) {
-      throw new ForbiddenException('You can only delete your own tasks');
+      throw new ForbiddenException("You can only delete your own tasks");
     }
-    
+
     const result = await this.tasksRepository.delete(id);
     if (result) {
-      this.broadcastGateway.broadcastTaskChange('deleted', { id });
+      this.broadcastGateway.broadcastTaskChange("deleted", { id });
     }
     return result;
   }

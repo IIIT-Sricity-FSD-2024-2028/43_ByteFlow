@@ -29,15 +29,26 @@ import { UpdateUserDto } from "./dto/update-user.dto";
 @Controller("users")
 @UseGuards(RolesGuard)
 @ApiBearerAuth("x-role")
-@ApiHeader({ name: 'x-role', description: 'User role: Superuser, Supervisor, Farmer, or Worker', required: true })
-@ApiHeader({ name: 'x-user-id', description: 'User ID making the request', required: false })
+@ApiHeader({
+  name: "x-role",
+  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  required: true,
+})
+@ApiHeader({
+  name: "x-user-id",
+  description: "User ID making the request",
+  required: false,
+})
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
   @ApiOperation({ summary: "Get all users" })
   @ApiResponse({ status: 200, description: "Users retrieved successfully" })
-  async findAll(@Headers('x-user-id') userId: string, @Headers('x-role') role: string) {
+  async findAll(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
     return this.usersService.getAllUsers(
       userId ? parseInt(userId, 10) : undefined,
       role as any,
@@ -57,8 +68,8 @@ export class UsersController {
   @ApiResponse({ status: 200, description: "Users retrieved by role" })
   async findByRole(
     @Param("role") role: UserRole,
-    @Headers('x-user-id') userId: string,
-    @Headers('x-role') roleHeader: string,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") roleHeader: string,
   ) {
     return this.usersService.getUsersByRole(
       role,
@@ -81,7 +92,7 @@ export class UsersController {
   @ApiResponse({ status: 200, description: "Farmer overview retrieved" })
   async getFarmersOverview(@Query("supervisorId") supervisorId: string) {
     return this.usersService.getFarmersOverviewForSupervisor(
-      supervisorId ? +supervisorId : undefined
+      supervisorId ? +supervisorId : undefined,
     );
   }
 
@@ -99,8 +110,14 @@ export class UsersController {
   @ApiResponse({ status: 201, description: "User created successfully" })
   @ApiResponse({ status: 400, description: "Invalid input data" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  async create(@Headers('x-user-id') userId: string, @Body() createUserDto: CreateUserDto) {
-    return this.usersService.createUser(createUserDto, userId ? parseInt(userId, 10) : undefined);
+  async create(
+    @Headers("x-user-id") userId: string,
+    @Body() createUserDto: CreateUserDto,
+  ) {
+    return this.usersService.createUser(
+      createUserDto,
+      userId ? parseInt(userId, 10) : undefined,
+    );
   }
 
   @Put(":id")
@@ -108,8 +125,16 @@ export class UsersController {
   @ApiOperation({ summary: "Update user" })
   @ApiResponse({ status: 200, description: "User updated successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  async update(@Headers('x-user-id') userId: string, @Param("id") id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.usersService.updateUser(+id, updateUserDto, userId ? parseInt(userId, 10) : undefined);
+  async update(
+    @Headers("x-user-id") userId: string,
+    @Param("id") id: string,
+    @Body() updateUserDto: UpdateUserDto,
+  ) {
+    return this.usersService.updateUser(
+      +id,
+      updateUserDto,
+      userId ? parseInt(userId, 10) : undefined,
+    );
   }
 
   @Delete(":id")
@@ -117,7 +142,10 @@ export class UsersController {
   @ApiOperation({ summary: "Delete user" })
   @ApiResponse({ status: 200, description: "User deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  async remove(@Headers('x-user-id') userId: string, @Param("id") id: string) {
-    return this.usersService.deleteUser(+id, userId ? parseInt(userId, 10) : undefined);
+  async remove(@Headers("x-user-id") userId: string, @Param("id") id: string) {
+    return this.usersService.deleteUser(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+    );
   }
 }

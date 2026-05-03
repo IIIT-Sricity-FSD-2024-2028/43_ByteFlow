@@ -1,9 +1,15 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from "typeorm";
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from "typeorm";
 import { TaskStatus, TaskPriority } from "../../common/enums/task-status.enum";
 
 export { TaskStatus, TaskPriority };
 
-@Entity('tasks')
+@Entity("tasks")
 export class Task {
   @PrimaryGeneratedColumn()
   id: number;
@@ -17,10 +23,10 @@ export class Task {
   @Column({ nullable: true })
   detailedDescription?: string;
 
-  @Column({ type: 'enum', enum: TaskStatus, default: TaskStatus.PENDING })
+  @Column({ type: "enum", enum: TaskStatus, default: TaskStatus.PENDING })
   status: TaskStatus;
 
-  @Column({ type: 'enum', enum: TaskPriority })
+  @Column({ type: "enum", enum: TaskPriority })
   priority: TaskPriority;
 
   @Column({ nullable: true })
@@ -41,7 +47,7 @@ export class Task {
   @Column({ nullable: true })
   duration?: string;
 
-  @Column('simple-array', { default: '' })
+  @Column("simple-array", { default: "" })
   assignedWorkers: number[];
 
   @Column({ default: 0 })
@@ -50,7 +56,7 @@ export class Task {
   @Column({ default: 1 })
   totalWorkers: number;
 
-  @Column('simple-array', { default: '' })
+  @Column("simple-array", { default: "" })
   equipment: string[];
 
   @Column({ default: 1 })

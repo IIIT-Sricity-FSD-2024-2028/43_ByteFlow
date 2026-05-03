@@ -5,9 +5,7 @@ import { CropsRepository } from "./crops.repository";
 import { CommonModule } from "../common/common.module";
 
 @Module({
-  imports: [
-    forwardRef(() => CommonModule),
-  ],
+  imports: [forwardRef(() => CommonModule)],
   controllers: [CropsController],
   providers: [CropsService, CropsRepository],
   exports: [CropsService, CropsRepository],

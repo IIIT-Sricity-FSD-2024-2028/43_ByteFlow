@@ -1,6 +1,6 @@
 import { Entity, Column, PrimaryGeneratedColumn } from "typeorm";
 
-@Entity('attendance')
+@Entity("attendance")
 export class Attendance {
   @PrimaryGeneratedColumn()
   id: number;
@@ -17,6 +17,6 @@ export class Attendance {
   @Column({ nullable: true })
   checkOut?: string;
 
-  @Column({ default: 'present' })
+  @Column({ default: "present" })
   status: "present" | "absent" | "leave";
 }

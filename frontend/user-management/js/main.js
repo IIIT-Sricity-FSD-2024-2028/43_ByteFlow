@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const searchInput = document.getElementById('searchInput');
     const selectAllCheckbox = document.getElementById('selectAll');
     const filterBtn = document.querySelector('.btn-filter');
+    const addUserBtn = document.getElementById('addUserBtn');
     const paginationBtns = document.querySelectorAll('.btn-pagination');
     const tableBody = document.getElementById('usersTableBody');
     const tableFooterInfo = document.querySelector('.table-footer-info');
@@ -19,6 +20,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     if (filterBtn) {
         filterBtn.addEventListener('click', () => showFilterModal());
+    }
+
+    if (addUserBtn) {
+        addUserBtn.addEventListener('click', () => showAddUserModal());
     }
 
     paginationBtns.forEach(btn => {
@@ -542,5 +547,106 @@ function showFilterModal() {
         applyFilters();
         closeModal(modal);
         showToast('Filters applied');
-    });
-}
+        });
+        }
+
+        function showAddUserModal() {
+        const existingModal = document.getElementById('addUserModal');
+        if (existingModal) existingModal.remove();
+
+        const modal = document.createElement('div');
+        modal.id = 'addUserModal';
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Add New User</h2>
+                    <button class="modal-close" id="closeModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="addName">Full Name</label>
+                        <input type="text" id="addName" class="form-input" placeholder="e.g. John Doe">
+                    </div>
+                    <div class="form-group">
+                        <label for="addEmail">Email Address</label>
+                        <input type="email" id="addEmail" class="form-input" placeholder="e.g. john@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="addRole">Role</label>
+                        <select id="addRole" class="form-input">
+                            <option value="Worker">Worker</option>
+                            <option value="Farmer">Farmer</option>
+                            <option value="Supervisor">Supervisor</option>
+                            <option value="Superuser">Superuser</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="addStatus">Status</label>
+                        <select id="addStatus" class="form-input">
+                            <option value="active">Active</option>
+                            <option value="pending">Pending</option>
+                            <option value="blocked">Blocked</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="addPassword">Temporary Password</label>
+                        <input type="password" id="addPassword" class="form-input" placeholder="Minimum 6 characters">
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-secondary" id="cancelAdd">Cancel</button>
+                        <button class="btn-primary" id="createUser">Create User</button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => modal.classList.add('active'), 10);
+
+        document.getElementById('closeModal').addEventListener('click', () => closeModal(modal));
+        document.getElementById('cancelAdd').addEventListener('click', () => closeModal(modal));
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(modal); });
+
+        document.getElementById('createUser').addEventListener('click', async function () {
+        const name = document.getElementById('addName').value.trim();
+        const email = document.getElementById('addEmail').value.trim();
+        const role = document.getElementById('addRole').value;
+        const status = document.getElementById('addStatus').value;
+        const password = document.getElementById('addPassword').value;
+
+        if (!name || !email || !password) {
+          showToast('Please fill in all mandatory fields', 'error');
+          return;
+        }
+
+        if (password.length < 6) {
+          showToast('Password must be at least 6 characters', 'error');
+          return;
+        }
+
+        const nameParts = name.split(' ');
+        const firstName = nameParts[0];
+        const lastName = nameParts.slice(1).join(' ') || firstName;
+
+        try {
+          await api.createUser({
+            firstName,
+            lastName,
+            name,
+            email,
+            role,
+            status,
+            password
+          });
+
+          showToast('User created successfully!');
+          closeModal(modal);
+          await loadUsers();
+        } catch (error) {
+          console.error('Failed to create user:', error);
+          showToast('Failed to create user: ' + (error.message || 'Unknown error'), 'error');
+        }
+        });
+        }

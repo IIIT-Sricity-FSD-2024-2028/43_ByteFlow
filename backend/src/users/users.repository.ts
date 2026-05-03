@@ -6,7 +6,8 @@ import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { UserRole } from "../common/enums/role.enum";
 
 function generateDefaultPassword(length: number = 8): string {
-  const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const chars =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let password = "";
   for (let i = 0; i < length; i++) {
     password += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -17,10 +18,10 @@ function generateDefaultPassword(length: number = 8): string {
 @Injectable()
 export class UsersRepository {
   private UserRole = {
-    SUPERUSER: 'Superuser',
-    SUPERVISOR: 'Supervisor',
-    FARMER: 'Farmer',
-    WORKER: 'Worker',
+    SUPERUSER: "Superuser",
+    SUPERVISOR: "Supervisor",
+    FARMER: "Farmer",
+    WORKER: "Worker",
   };
 
   async findAll(userId?: number, role?: UserRole): Promise<User[]> {
@@ -28,12 +29,15 @@ export class UsersRepository {
       return [...inMemoryStore.users];
     }
     if (role === UserRole.SUPERVISOR) {
-      return inMemoryStore.users.filter(u => u.assignedSupervisorId === userId || u.role === UserRole.FARMER);
+      return inMemoryStore.users.filter(
+        (u) => u.assignedSupervisorId === userId || u.role === UserRole.FARMER,
+      );
     }
     if (role === UserRole.FARMER && userId) {
-      return inMemoryStore.users.filter(u => 
-        (u.assignedFarmerId === userId || u.createdBy === userId) &&
-        u.role === UserRole.WORKER
+      return inMemoryStore.users.filter(
+        (u) =>
+          (u.assignedFarmerId === userId || u.createdBy === userId) &&
+          u.role === UserRole.WORKER,
       );
     }
     return [];
@@ -44,57 +48,72 @@ export class UsersRepository {
   }
 
   async findById(id: number): Promise<User | null> {
-    return inMemoryStore.users.find(u => u.id === id) || null;
+    return inMemoryStore.users.find((u) => u.id === id) || null;
   }
 
-  async findByRole(role: string, userId?: number, roleType?: UserRole): Promise<User[]> {
+  async findByRole(
+    role: string,
+    userId?: number,
+    roleType?: UserRole,
+  ): Promise<User[]> {
     if (roleType === UserRole.SUPERUSER || roleType === UserRole.SUPERVISOR) {
-      return inMemoryStore.users.filter(u => u.role === role);
+      return inMemoryStore.users.filter((u) => u.role === role);
     }
     if (roleType === UserRole.FARMER && userId) {
-      return inMemoryStore.users.filter(u => 
-        u.role === role && 
-        (u.assignedFarmerId === userId || u.createdBy === userId)
+      return inMemoryStore.users.filter(
+        (u) =>
+          u.role === role &&
+          (u.assignedFarmerId === userId || u.createdBy === userId),
       );
     }
     if (userId) {
-      return inMemoryStore.users.filter(u => 
-        u.role === role && 
-        (u.assignedFarmerId === userId || u.createdBy === userId)
+      return inMemoryStore.users.filter(
+        (u) =>
+          u.role === role &&
+          (u.assignedFarmerId === userId || u.createdBy === userId),
       );
     }
     return [];
   }
 
   async findBySupervisor(supervisorId: number): Promise<User[]> {
-    return inMemoryStore.users.filter(u => 
-      u.role === this.UserRole.FARMER && u.assignedSupervisorId === supervisorId
+    return inMemoryStore.users.filter(
+      (u) =>
+        u.role === this.UserRole.FARMER &&
+        u.assignedSupervisorId === supervisorId,
     );
   }
 
   async search(query: string): Promise<User[]> {
     const q = query.toLowerCase();
-    return inMemoryStore.users.filter(u =>
-      u.name?.toLowerCase().includes(q) ||
-      u.email?.toLowerCase().includes(q) ||
-      u.phone?.includes(q)
+    return inMemoryStore.users.filter(
+      (u) =>
+        u.name?.toLowerCase().includes(q) ||
+        u.email?.toLowerCase().includes(q) ||
+        u.phone?.includes(q),
     );
   }
 
   async create(dto: CreateUserDto, createdBy?: number): Promise<User> {
-    const existingPhone = inMemoryStore.users.find(u => u.phone === dto.phone);
+    const existingPhone = inMemoryStore.users.find(
+      (u) => u.phone === dto.phone,
+    );
     if (existingPhone) {
-      throw new BadRequestException("A user with this phone number already exists");
+      throw new BadRequestException(
+        "A user with this phone number already exists",
+      );
     }
-    
+
     if (dto.email) {
-      const existingEmail = inMemoryStore.users.find(u => u.email === dto.email);
+      const existingEmail = inMemoryStore.users.find(
+        (u) => u.email === dto.email,
+      );
       if (existingEmail) {
         throw new BadRequestException("A user with this email already exists");
       }
     }
-    
-    const id = getNextId('users');
+
+    const id = getNextId("users");
     const password = dto.password || generateDefaultPassword();
     const isWorker = dto.role === UserRole.WORKER;
     const user: any = {
@@ -123,7 +142,7 @@ export class UsersRepository {
   }
 
   async update(id: number, dto: UpdateUserDto): Promise<User> {
-    const index = inMemoryStore.users.findIndex(u => u.id === id);
+    const index = inMemoryStore.users.findIndex((u) => u.id === id);
     if (index === -1) throw new Error(`User #${id} not found`);
 
     const user = inMemoryStore.users[index];
@@ -138,7 +157,7 @@ export class UsersRepository {
   }
 
   async delete(id: number): Promise<boolean> {
-    const index = inMemoryStore.users.findIndex(u => u.id === id);
+    const index = inMemoryStore.users.findIndex((u) => u.id === id);
     if (index === -1) return false;
     inMemoryStore.users.splice(index, 1);
     await saveStore();

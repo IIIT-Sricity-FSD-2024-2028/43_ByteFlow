@@ -1,6 +1,11 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn } from "typeorm";
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+} from "typeorm";
 
-@Entity('wages')
+@Entity("wages")
 export class Wage {
   @PrimaryGeneratedColumn()
   id: number;
@@ -11,16 +16,16 @@ export class Wage {
   @Column()
   month: string;
 
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
   hoursWorked: number;
 
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
   dailyRate: number;
 
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
   totalAmount: number;
 
-  @Column({ default: 'pending' })
+  @Column({ default: "pending" })
   paymentStatus: "paid" | "pending";
 
   @Column({ nullable: true })

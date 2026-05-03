@@ -6,12 +6,12 @@ import {
   OnGatewayDisconnect,
   ConnectedSocket,
   MessageBody,
-} from '@nestjs/websockets';
-import { Server, Socket } from 'socket.io';
+} from "@nestjs/websockets";
+import { Server, Socket } from "socket.io";
 
 @WebSocketGateway({
   cors: {
-    origin: '*',
+    origin: "*",
   },
 })
 export class BroadcastGateway
@@ -20,7 +20,10 @@ export class BroadcastGateway
   @WebSocketServer()
   server: Server;
 
-  private connectedClients = new Map<string, { role: string; userId?: number }>();
+  private connectedClients = new Map<
+    string,
+    { role: string; userId?: number }
+  >();
 
   handleConnection(client: Socket) {
     const role = client.handshake.query.role as string;
@@ -28,7 +31,7 @@ export class BroadcastGateway
       ? parseInt(client.handshake.query.userId as string)
       : undefined;
     this.connectedClients.set(client.id, { role, userId });
-    console.log(`Client connected: ${client.id} (role: ${role || 'unknown'})`);
+    console.log(`Client connected: ${client.id} (role: ${role || "unknown"})`);
   }
 
   handleDisconnect(client: Socket) {
@@ -36,7 +39,7 @@ export class BroadcastGateway
     console.log(`Client disconnected: ${client.id}`);
   }
 
-  @SubscribeMessage('register')
+  @SubscribeMessage("register")
   handleRegister(
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { role: string; userId?: number },
@@ -46,61 +49,91 @@ export class BroadcastGateway
     if (data.userId) {
       client.join(`user:${data.userId}`);
     }
-    return { event: 'registered', data: { role: data.role } };
+    return { event: "registered", data: { role: data.role } };
   }
 
-  broadcastUserChange(action: 'created' | 'updated' | 'deleted', user: any) {
+  broadcastUserChange(action: "created" | "updated" | "deleted", user: any) {
     if (user?.id) {
-      this.notifyUser(user.id, 'users:change', { action, data: user });
+      this.notifyUser(user.id, "users:change", { action, data: user });
     } else {
-      this.server.emit('users:change', { action, data: user });
+      this.server.emit("users:change", { action, data: user });
     }
   }
 
-  broadcastTaskChange(action: 'created' | 'updated' | 'deleted', task: any) {
+  broadcastTaskChange(action: "created" | "updated" | "deleted", task: any) {
     if (task?.createdBy) {
-      this.notifyUser(task.createdBy, 'tasks:change', { action, data: task });
+      this.notifyUser(task.createdBy, "tasks:change", { action, data: task });
     }
     if (task?.assignedWorkers) {
       task.assignedWorkers.forEach((workerId: number) => {
-        this.server.to(`user:${workerId}`).emit('tasks:change', { action, data: task });
+        this.server
+          .to(`user:${workerId}`)
+          .emit("tasks:change", { action, data: task });
       });
     }
-    this.server.to('role:Farmer').emit('tasks:change', { action, data: task });
-    this.server.to('role:Supervisor').emit('tasks:change', { action, data: task });
+    this.server.to("role:Farmer").emit("tasks:change", { action, data: task });
+    this.server
+      .to("role:Supervisor")
+      .emit("tasks:change", { action, data: task });
   }
 
-  broadcastCropChange(action: 'created' | 'updated' | 'deleted', crop: any) {
+  broadcastCropChange(action: "created" | "updated" | "deleted", crop: any) {
     if (crop?.createdBy) {
-      this.notifyUser(crop.createdBy, 'crops:change', { action, data: crop });
+      this.notifyUser(crop.createdBy, "crops:change", { action, data: crop });
     }
-    this.server.to('role:Farmer').emit('crops:change', { action, data: crop });
-    this.server.to('role:Supervisor').emit('crops:change', { action, data: crop });
+    this.server.to("role:Farmer").emit("crops:change", { action, data: crop });
+    this.server
+      .to("role:Supervisor")
+      .emit("crops:change", { action, data: crop });
   }
 
-  broadcastResourceChange(action: 'created' | 'updated' | 'deleted', resource: any) {
+  broadcastResourceChange(
+    action: "created" | "updated" | "deleted",
+    resource: any,
+  ) {
     if (resource?.createdBy) {
-      this.notifyUser(resource.createdBy, 'resources:change', { action, data: resource });
+      this.notifyUser(resource.createdBy, "resources:change", {
+        action,
+        data: resource,
+      });
     }
-    this.server.to('role:Farmer').emit('resources:change', { action, data: resource });
-    this.server.to('role:Supervisor').emit('resources:change', { action, data: resource });
+    this.server
+      .to("role:Farmer")
+      .emit("resources:change", { action, data: resource });
+    this.server
+      .to("role:Supervisor")
+      .emit("resources:change", { action, data: resource });
   }
 
-  broadcastIssueChange(action: 'created' | 'updated' | 'deleted', issue: any) {
+  broadcastIssueChange(action: "created" | "updated" | "deleted", issue: any) {
     if (issue?.reporterId) {
-      this.notifyUser(issue.reporterId, 'issues:change', { action, data: issue });
+      this.notifyUser(issue.reporterId, "issues:change", {
+        action,
+        data: issue,
+      });
     }
     if (issue?.assignedTo) {
-      this.server.to(`user:${issue.assignedTo}`).emit('issues:change', { action, data: issue });
+      this.server
+        .to(`user:${issue.assignedTo}`)
+        .emit("issues:change", { action, data: issue });
     }
-    this.server.to('role:Farmer').emit('issues:change', { action, data: issue });
-    this.server.to('role:Supervisor').emit('issues:change', { action, data: issue });
+    this.server
+      .to("role:Farmer")
+      .emit("issues:change", { action, data: issue });
+    this.server
+      .to("role:Supervisor")
+      .emit("issues:change", { action, data: issue });
   }
 
-  broadcastAttendanceChange(action: 'checkIn' | 'checkOut', record: any) {
+  broadcastAttendanceChange(action: "checkIn" | "checkOut", record: any) {
     if (record?.userId) {
-      this.notifyUser(record.userId, 'attendance:change', { action, data: record });
-      this.server.to(`user:${record.userId}`).emit('attendance:change', { action, data: record });
+      this.notifyUser(record.userId, "attendance:change", {
+        action,
+        data: record,
+      });
+      this.server
+        .to(`user:${record.userId}`)
+        .emit("attendance:change", { action, data: record });
     }
   }
 

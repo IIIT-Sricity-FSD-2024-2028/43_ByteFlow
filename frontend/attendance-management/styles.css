@@ -4,6 +4,56 @@
     gap: 24px;
 }
 
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.back-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border-color, #E2E8F0);
+    border-radius: 8px;
+    background: var(--card-background, #FFFFFF);
+    cursor: pointer;
+    transition: var(--transition, all 0.2s);
+}
+
+.back-btn:hover {
+    background: var(--background-color, #F1F5F9);
+    border-color: #D1D5DB;
+}
+
+.back-btn svg {
+    color: var(--text-secondary, #64748B);
+}
+
+.filter-tabs {
+    display: flex;
+    gap: 12px;
+}
+
+.filter-tab {
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    background: var(--card-background);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 14px;
+    transition: var(--transition);
+}
+
+.filter-tab.active {
+    background: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
 .attendance-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -51,6 +101,57 @@
     font-weight: 600;
     color: var(--text-secondary);
     text-transform: uppercase;
+}
+
+.worker-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.worker-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.worker-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.worker-name {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.worker-id {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.status-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-badge.present {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.status-badge.absent {
+    background: #FEE2E2;
+    color: #B91C1C;
 }
 
 @media (max-width: 768px) {

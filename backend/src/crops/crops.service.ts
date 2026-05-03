@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  Inject,
+  forwardRef,
+} from "@nestjs/common";
 import { CropsRepository } from "./crops.repository";
 import { Crop, CropSeason, CropStatus } from "./entities/crop.entity";
 import { CreateCropDto } from "./dto/create-crop.dto";
@@ -30,9 +36,12 @@ function normalizeCropInput(crop: Partial<CreateCropDto | UpdateCropDto>): any {
     normalized.fieldLocation = crop.field;
   }
 
-  if (normalized.sowingDate) normalized.sowingDate = normalizeDate(normalized.sowingDate);
-  if (normalized.plantingDate) normalized.plantingDate = normalizeDate(normalized.plantingDate);
-  if (normalized.harvestDate) normalized.harvestDate = normalizeDate(normalized.harvestDate);
+  if (normalized.sowingDate)
+    normalized.sowingDate = normalizeDate(normalized.sowingDate);
+  if (normalized.plantingDate)
+    normalized.plantingDate = normalizeDate(normalized.plantingDate);
+  if (normalized.harvestDate)
+    normalized.harvestDate = normalizeDate(normalized.harvestDate);
 
   return normalized;
 }
@@ -48,7 +57,7 @@ export class CropsService {
   async createCrop(dto: CreateCropDto, userId?: string): Promise<Crop> {
     const normalizedDto = normalizeCropInput(dto);
     const crop = await this.cropsRepository.create(normalizedDto, userId);
-    this.broadcastGateway.broadcastCropChange('created', crop);
+    this.broadcastGateway.broadcastCropChange("created", crop);
     return crop;
   }
 
@@ -56,57 +65,98 @@ export class CropsService {
     return this.cropsRepository.findAll(userId, role);
   }
 
-  async getCropById(id: number, userId?: number, role?: UserRole): Promise<Crop> {
+  async getCropById(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop> {
     const crop = await this.cropsRepository.findById(id, userId, role);
     if (!crop) throw new NotFoundException(`Crop #${id} not found`);
     return crop;
   }
 
-  async getCropsBySeason(season: CropSeason, userId?: number, role?: UserRole): Promise<Crop[]> {
+  async getCropsBySeason(
+    season: CropSeason,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop[]> {
     return this.cropsRepository.findBySeason(season, userId, role);
   }
 
-  async getCropsByField(field: string, userId?: number, role?: UserRole): Promise<Crop[]> {
+  async getCropsByField(
+    field: string,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop[]> {
     return this.cropsRepository.findByField(field, userId, role);
   }
 
-  async getCropsByStatus(status: CropStatus, userId?: number, role?: UserRole): Promise<Crop[]> {
+  async getCropsByStatus(
+    status: CropStatus,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop[]> {
     return this.cropsRepository.findByStatus(status, userId, role);
   }
 
-  async updateCrop(id: number, dto: UpdateCropDto, userId?: number, role?: UserRole): Promise<Crop> {
+  async updateCrop(
+    id: number,
+    dto: UpdateCropDto,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop> {
     const existingCrop = await this.cropsRepository.findById(id, userId, role);
     if (!existingCrop) throw new NotFoundException(`Crop #${id} not found`);
-    
+
     const isOwner = existingCrop.createdBy === userId;
-    const isSupervisorOfOwner = role === UserRole.SUPERVISOR && userId ? 
-      inMemoryStore.users.some((u: any) => u.id === existingCrop.createdBy && u.assignedSupervisorId === userId) : false;
-    
+    const isSupervisorOfOwner =
+      role === UserRole.SUPERVISOR && userId
+        ? inMemoryStore.users.some(
+            (u: any) =>
+              u.id === existingCrop.createdBy &&
+              u.assignedSupervisorId === userId,
+          )
+        : false;
+
     if (role !== UserRole.SUPERUSER && !isOwner && !isSupervisorOfOwner) {
-      throw new ForbiddenException('You can only update your own crops or crops of farmers you supervise');
+      throw new ForbiddenException(
+        "You can only update your own crops or crops of farmers you supervise",
+      );
     }
-    
+
     const normalizedDto = normalizeCropInput(dto);
     const crop = await this.cropsRepository.update(id, normalizedDto);
-    this.broadcastGateway.broadcastCropChange('updated', crop);
+    this.broadcastGateway.broadcastCropChange("updated", crop);
     return crop;
   }
 
-  async deleteCrop(id: number, userId?: number, role?: UserRole): Promise<boolean> {
+  async deleteCrop(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<boolean> {
     const existingCrop = await this.cropsRepository.findById(id, userId, role);
     if (!existingCrop) throw new NotFoundException(`Crop #${id} not found`);
-    
+
     const isOwner = existingCrop.createdBy === userId;
-    const isSupervisorOfOwner = role === UserRole.SUPERVISOR && userId ? 
-      inMemoryStore.users.some((u: any) => u.id === existingCrop.createdBy && u.assignedSupervisorId === userId) : false;
-    
+    const isSupervisorOfOwner =
+      role === UserRole.SUPERVISOR && userId
+        ? inMemoryStore.users.some(
+            (u: any) =>
+              u.id === existingCrop.createdBy &&
+              u.assignedSupervisorId === userId,
+          )
+        : false;
+
     if (role !== UserRole.SUPERUSER && !isOwner && !isSupervisorOfOwner) {
-      throw new ForbiddenException('You can only delete your own crops or crops of farmers you supervise');
+      throw new ForbiddenException(
+        "You can only delete your own crops or crops of farmers you supervise",
+      );
     }
-    
+
     const result = await this.cropsRepository.delete(id);
     if (result) {
-      this.broadcastGateway.broadcastCropChange('deleted', { id });
+      this.broadcastGateway.broadcastCropChange("deleted", { id });
     }
     return result;
   }

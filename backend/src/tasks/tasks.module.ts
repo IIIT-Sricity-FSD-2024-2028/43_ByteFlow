@@ -5,9 +5,7 @@ import { TasksRepository } from "./tasks.repository";
 import { CommonModule } from "../common/common.module";
 
 @Module({
-  imports: [
-    forwardRef(() => CommonModule),
-  ],
+  imports: [forwardRef(() => CommonModule)],
   controllers: [TasksController],
   providers: [TasksService, TasksRepository],
   exports: [TasksService, TasksRepository],

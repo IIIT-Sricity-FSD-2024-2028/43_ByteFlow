@@ -5,9 +5,7 @@ import { ResourcesRepository } from "./resources.repository";
 import { CommonModule } from "../common/common.module";
 
 @Module({
-  imports: [
-    forwardRef(() => CommonModule),
-  ],
+  imports: [forwardRef(() => CommonModule)],
   controllers: [ResourcesController],
   providers: [ResourcesService, ResourcesRepository],
   exports: [ResourcesService, ResourcesRepository],

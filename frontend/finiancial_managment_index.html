@@ -5,6 +5,7 @@
   <title>Financial Management</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="./api-client.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -134,11 +135,9 @@
       border-radius: 10px;
       overflow: hidden;
       margin-bottom: 20px;
+      background: #eee;
     }
-    .bar-item.seed { background: #22c55e; width: 35%; }
-    .bar-item.fert { background: #f59e0b; width: 25%; }
-    .bar-item.equip { background: #ef4444; width: 20%; }
-    .bar-item.water { background: #3b82f6; width: 20%; }
+    .bar-item { height: 100%; }
     .expense-list {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -197,15 +196,15 @@
   <div class="cards">
     <div class="card expenses">
       <div class="card-label">Total Expenses</div>
-      <div class="amount">₹173,000</div>
+      <div class="amount" id="totalExpenses">₹0</div>
     </div>
     <div class="card income">
       <div class="card-label">Total Income</div>
-      <div class="amount">₹244,000</div>
+      <div class="amount" id="totalIncome">₹0</div>
     </div>
     <div class="card profit">
       <div class="card-label">Net Profit/Loss</div>
-      <div class="amount">₹71,000</div>
+      <div class="amount" id="netProfit">₹0</div>
     </div>
   </div>
   <!-- CHART -->
@@ -218,39 +217,12 @@
   <!-- EXPENSE -->
   <div class="expense-section">
     <h2>Expense Categories</h2>
-    <p class="expense-total">Total: ₹173,000</p>
-    <div class="bar">
-      <div class="bar-item seed"></div>
-      <div class="bar-item fert"></div>
-      <div class="bar-item equip"></div>
-      <div class="bar-item water"></div>
+    <p class="expense-total" id="expenseTotalText">Total: ₹0</p>
+    <div class="bar" id="expenseBar">
+      <!-- Dynamic bar items -->
     </div>
-    <div class="expense-list">
-      <div class="expense-item">
-        <span class="expense-icon">🌱</span>
-        <span>Seeds & Plants</span>
-        <span class="expense-value">₹60,550</span>
-      </div>
-      <div class="expense-item">
-        <span class="expense-icon">🧪</span>
-        <span>Fertilizer</span>
-        <span class="expense-value">₹34,600</span>
-      </div>
-      <div class="expense-item">
-        <span class="expense-icon">👷</span>
-        <span>Labor</span>
-        <span class="expense-value">₹25,950</span>
-      </div>
-      <div class="expense-item">
-        <span class="expense-icon">🚜</span>
-        <span>Equipment</span>
-        <span class="expense-value">₹25,950</span>
-      </div>
-      <div class="expense-item">
-        <span class="expense-icon">💧</span>
-        <span>Water</span>
-        <span class="expense-value">₹25,950</span>
-      </div>
+    <div class="expense-list" id="expenseList">
+      <!-- Dynamic expense items -->
     </div>
   </div>
 </div>
@@ -258,34 +230,140 @@
 function goBack() {
   window.location.href = "../farmer-dashboard/index.html";
 }
-const ctx = document.getElementById('financeChart');
-new Chart(ctx, {
-  type: 'bar',
-  data: {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May'],
-    datasets: [
-      {
-        label: 'Income',
-        data: [180000, 190000, 220000, 150000, 260000],
-        backgroundColor: '#22c55e'
+
+let financeChart = null;
+
+async function loadFinanceData() {
+  try {
+    const financeData = await api.getFinance();
+    const summary = await api.getFinanceSummary();
+    
+    if (!financeData || !summary) return;
+
+    // Update Cards
+    document.getElementById('totalExpenses').textContent = `₹${summary.totalExpenses.toLocaleString()}`;
+    document.getElementById('totalIncome').textContent = `₹${summary.totalIncome.toLocaleString()}`;
+    document.getElementById('netProfit').textContent = `₹${summary.netProfit.toLocaleString()}`;
+    document.getElementById('expenseTotalText').textContent = `Total: ₹${summary.totalExpenses.toLocaleString()}`;
+
+    // Update Chart
+    updateChart(summary);
+
+    // Update Expense Categories
+    updateExpenses(financeData.expenses);
+
+  } catch (error) {
+    console.error('Failed to load finance data:', error);
+  }
+}
+
+function updateChart(summary) {
+  const ctx = document.getElementById('financeChart');
+  
+  if (financeChart) {
+    financeChart.destroy();
+  }
+
+  financeChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Current Summary'],
+      datasets: [
+        {
+          label: 'Income',
+          data: [summary.totalIncome],
+          backgroundColor: '#22c55e'
+        },
+        {
+          label: 'Expenses',
+          data: [summary.totalExpenses],
+          backgroundColor: '#ef4444'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'top'
+        }
       },
-      {
-        label: 'Expenses',
-        data: [120000, 150000, 170000, 120000, 190000],
-        backgroundColor: '#ef4444'
-      }
-    ]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'top'
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: function(value) {
+              return '₹' + value.toLocaleString();
+            }
+          }
+        }
       }
     }
-  }
-});
+  });
+}
+
+function updateExpenses(expenses) {
+  const bar = document.getElementById('expenseBar');
+  const list = document.getElementById('expenseList');
+  
+  bar.innerHTML = '';
+  list.innerHTML = '';
+
+  const colors = {
+    seeds: '#22c55e',
+    fertilizer: '#f59e0b',
+    labour: '#ef4444',
+    equipment: '#3b82f6',
+    water: '#8b5cf6',
+    others: '#6b7280'
+  };
+
+  const icons = {
+    seeds: '🌱',
+    fertilizer: '🧪',
+    labour: '👷',
+    equipment: '🚜',
+    water: '💧',
+    others: '📦'
+  };
+
+  const labels = {
+    seeds: 'Seeds & Plants',
+    fertilizer: 'Fertilizer',
+    labour: 'Labor',
+    equipment: 'Equipment',
+    water: 'Water',
+    others: 'Others'
+  };
+
+  const total = Object.values(expenses).reduce((a, b) => a + b, 0);
+
+  Object.entries(expenses).forEach(([key, value]) => {
+    if (value === 0) return;
+    
+    const percentage = (value / total) * 100;
+
+    // Add to bar
+    const barItem = document.createElement('div');
+    barItem.className = 'bar-item';
+    barItem.style.width = `${percentage}%`;
+    barItem.style.backgroundColor = colors[key] || '#ccc';
+    bar.appendChild(barItem);
+
+    // Add to list
+    const item = document.createElement('div');
+    item.className = 'expense-item';
+    item.innerHTML = `
+      <span class="expense-icon">${icons[key] || '💰'}</span>
+      <span>${labels[key] || key}</span>
+      <span class="expense-value">₹${value.toLocaleString()}</span>
+    `;
+    list.appendChild(item);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', loadFinanceData);
 </script>
 </body>
 </html>
