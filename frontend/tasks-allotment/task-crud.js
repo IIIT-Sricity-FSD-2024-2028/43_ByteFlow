@@ -688,8 +688,8 @@ window.removeWorker = removeWorker;
 // WORKER SELECTION MODAL
 // ============================================================================
 
-// Current selected workers for this task
-let currentTaskWorkers = [];
+// Current selected workers for this task (stores worker IDs as numbers)
+window.currentTaskWorkers = [];
 let availableWorkers = [];
 
 /**
@@ -768,7 +768,7 @@ function renderWorkerOptions() {
     if (!container) return;
 
     container.innerHTML = availableWorkers.map(worker => {
-        const isSelected = currentTaskWorkers.includes(worker.name);
+        const isSelected = currentTaskWorkers.includes(worker.id);
         return `
             <div class="worker-option ${isSelected ? 'selected' : ''}" 
                  onclick="selectWorker(${worker.id})" 
@@ -791,11 +791,11 @@ function selectWorker(workerId) {
     const worker = availableWorkers.find(w => w.id === workerId);
     if (!worker) return;
 
-    const index = currentTaskWorkers.indexOf(worker.name);
+    const index = currentTaskWorkers.indexOf(workerId);
     if (index > -1) {
         currentTaskWorkers.splice(index, 1);
     } else {
-        currentTaskWorkers.push(worker.name);
+        currentTaskWorkers.push(workerId);
     }
 
     renderWorkerOptions();
@@ -838,20 +838,24 @@ function renderAssignedWorkers() {
         if (placeholder) placeholder.textContent = `${currentTaskWorkers.length} worker(s) assigned`;
         if (assignBtn) assignBtn.style.display = 'none';
 
-        container.innerHTML = currentTaskWorkers.map(workerName => `
-            <div class="assigned-worker-tag">
-                <span>${workerName}</span>
-                <button type="button" class="remove-worker" onclick="removeWorker('${workerName}')">×</button>
-            </div>
-        `).join('');
+        container.innerHTML = currentTaskWorkers.map(workerId => {
+            const worker = availableWorkers.find(w => w.id === workerId);
+            const workerName = worker ? worker.name : `Worker ${workerId}`;
+            return `
+                <div class="assigned-worker-tag">
+                    <span>${workerName}</span>
+                    <button type="button" class="remove-worker" onclick="removeWorker(${workerId})">×</button>
+                </div>
+            `;
+        }).join('');
     }
 }
 
 /**
  * Remove a worker from selection
  */
-function removeWorker(workerName) {
-    const index = currentTaskWorkers.indexOf(workerName);
+function removeWorker(workerId) {
+    const index = currentTaskWorkers.indexOf(workerId);
     if (index > -1) {
         currentTaskWorkers.splice(index, 1);
         renderAssignedWorkers();

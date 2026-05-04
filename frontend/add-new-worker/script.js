@@ -75,6 +75,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const backendRole = roleMap[role] || 'Worker';
 
             const newWorker = {
+                name: `${firstName} ${lastName}`.trim(),
                 firstName: firstName,
                 lastName: lastName,
                 phone: phone,

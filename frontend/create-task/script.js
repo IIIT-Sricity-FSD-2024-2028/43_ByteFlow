@@ -52,7 +52,8 @@ document.addEventListener('DOMContentLoaded', function() {
             deadline: document.getElementById('deadlineDate').value,
             deadlineTime: document.getElementById('deadlineTime').value,
             duration: document.getElementById('duration').value,
-            totalWorkers: document.getElementById('totalWorkers').value || 1
+            totalWorkers: document.getElementById('totalWorkers').value || 1,
+            assignedWorkers: window.currentTaskWorkers || []
         };
 
         try {

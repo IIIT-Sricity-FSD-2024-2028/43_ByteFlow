@@ -58,6 +58,25 @@
       "role": "Worker",
       "status": "active",
       "createdAt": "2026-05-04T20:46:32.555Z"
+    },
+    {
+      "id": 6,
+      "name": "Test Farmer",
+      "firstName": "Test",
+      "lastName": "Farmer",
+      "phone": "1234567890",
+      "email": "farmer@test.com",
+      "role": "Farmer",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-05-04",
+      "createdBy": null,
+      "createdAt": "2026-05-04T21:06:15.025Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$D2aBHDT5A8CT43F2lJGp6eHCY7La/sS6GDubNrIFtpkFTYKxky2tm",
+      "assignedFarmerId": null
     }
   ],
   "crops": [
@@ -307,9 +326,9 @@
     }
   ],
   "idCounters": {
-    "users": 5,
+    "users": 7,
     "crops": 2,
-    "tasks": 3,
+    "tasks": 4,
     "resources": 5,
     "issues": 2,
     "attendance": 2,

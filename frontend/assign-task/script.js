@@ -136,16 +136,16 @@ async function assignTask() {
         return;
     }
     
-    try {
-        await api.createTask({
-            workerId: currentWorker.id,
-            title: taskName,
-            taskName: taskName,
-            dueDate: dueDate,
-            priority: priority,
-            instructions: instructions,
-            status: 'pending'
-        });
+        try {
+            await api.createTask({
+                title: taskName,
+                taskName: taskName,
+                assignedWorkers: [currentWorker.id],
+                dueDate: dueDate,
+                priority: priority,
+                instructions: instructions,
+                status: 'pending'
+            });
         
         await showToast('Task assigned successfully!');
         
