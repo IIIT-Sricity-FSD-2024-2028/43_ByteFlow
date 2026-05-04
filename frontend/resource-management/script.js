@@ -24,6 +24,9 @@ async function renderResources() {
             const statusClass = resource.status === 'low' ? 'status-low' : 'status-good';
             const statusText = resource.status === 'low' ? 'low' : 'good';
             
+            const userRole = api.getRole();
+            const canManage = ['Farmer', 'Supervisor', 'Superuser'].includes(userRole);
+            
             return `
                 <div class="resource-card">
                     <div class="card-header">
@@ -45,9 +48,11 @@ async function renderResources() {
                             </div>
                         </div>
                         <div class="card-actions">
-                            <button class="update-stock-btn" onclick="updateStock(${resource.id})">Update Stock</button>
-                            <button class="edit-btn" onclick="editResource(${resource.id})">Edit</button>
-                            <button class="delete-btn" onclick="deleteResource(${resource.id})">Delete</button>
+                            ${canManage ? `
+                                <button class="update-stock-btn" onclick="updateStock(${resource.id})">Update Stock</button>
+                                <button class="edit-btn" onclick="editResource(${resource.id})">Edit</button>
+                                <button class="delete-btn" onclick="deleteResource(${resource.id})">Delete</button>
+                            ` : '<button class="view-btn" onclick="viewResource(' + resource.id + ')">View Details</button>'}
                         </div>
                     </div>
                 </div>
@@ -89,13 +94,40 @@ function editResource(id) {
 async function deleteResource(id) {
     if (!confirm('Are you sure you want to delete this resource?')) return;
     
+    // Find the card element and hide it immediately for optimistic UI
+    const cards = document.querySelectorAll('.resource-card');
+    let targetCard = null;
+    
+    // Search for the card containing the delete button with this id
+    for (const card of cards) {
+        const deleteBtn = card.querySelector(`.delete-btn[onclick*="${id}"]`);
+        if (deleteBtn) {
+            targetCard = card;
+            break;
+        }
+    }
+    
+    if (targetCard) {
+        targetCard.style.opacity = '0.5';
+        targetCard.style.pointerEvents = 'none';
+    }
+
     try {
         await api.deleteResource(id);
-        await renderResources();
+        if (targetCard) targetCard.remove();
         showToast('Resource deleted successfully!');
+        
+        // Check if there are any cards left, if not, re-render to show "No resources" message
+        if (document.querySelectorAll('.resource-card').length === 0) {
+            await renderResources();
+        }
     } catch (error) {
         console.error('Failed to delete resource:', error);
-        showToast('Failed to delete resource. Please try again.', 'error');
+        if (targetCard) {
+            targetCard.style.opacity = '1';
+            targetCard.style.pointerEvents = 'auto';
+        }
+        showToast('Failed to delete resource. ' + (error.message || 'Please try again.'), 'error');
     }
 }
 

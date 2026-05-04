@@ -24,19 +24,19 @@
             <div class="stat-card open-issues">
                 <div class="stat-content">
                     <span class="stat-label">Open Issues</span>
-                    <span class="stat-value">2</span>
+                    <span class="stat-value" id="openIssues">0</span>
                 </div>
             </div>
             <div class="stat-card in-progress">
                 <div class="stat-content">
                     <span class="stat-label">In Progress</span>
-                    <span class="stat-value">1</span>
+                    <span class="stat-value" id="inProgressIssues">0</span>
                 </div>
             </div>
             <div class="stat-card resolved">
                 <div class="stat-content">
                     <span class="stat-label">Resolved</span>
-                    <span class="stat-value">1</span>
+                    <span class="stat-value" id="resolvedIssues">0</span>
                 </div>
             </div>
         </div>
@@ -145,6 +145,7 @@
             </div>
         </div>
     </div>
+    <div id="toast" class="toast"></div>
     <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>

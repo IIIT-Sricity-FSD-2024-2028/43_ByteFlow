@@ -58,6 +58,10 @@ function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
     normalized.shortDesc = normalized.description;
   }
 
+  if (normalized.instructions && !normalized.description) {
+    normalized.description = normalized.instructions;
+  }
+
   if (normalized.deadline)
     normalized.deadline = normalizeDate(normalized.deadline);
   if (normalized.dueDate)

@@ -104,4 +104,9 @@ export class CreateResourceDto {
   @IsNumber()
   @IsOptional()
   effectiveness?: number;
+
+  @ApiPropertyOptional({ example: "good" })
+  @IsString()
+  @IsOptional()
+  status?: string;
 }

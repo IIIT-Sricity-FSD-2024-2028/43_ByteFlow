@@ -62,7 +62,12 @@ export class ResourcesService {
     if (!existingResource)
       throw new NotFoundException(`Resource #${id} not found`);
 
-    if (role !== UserRole.SUPERUSER && existingResource.createdBy !== userId) {
+    if (
+      role !== UserRole.SUPERUSER &&
+      role !== UserRole.SUPERVISOR &&
+      role !== UserRole.FARMER &&
+      existingResource.createdBy !== userId
+    ) {
       throw new ForbiddenException("You can only update your own resources");
     }
 
@@ -76,7 +81,12 @@ export class ResourcesService {
     if (!existingResource)
       throw new NotFoundException(`Resource #${id} not found`);
 
-    if (role !== UserRole.SUPERUSER && existingResource.createdBy !== userId) {
+    if (
+      role !== UserRole.SUPERUSER &&
+      role !== UserRole.SUPERVISOR &&
+      role !== UserRole.FARMER &&
+      existingResource.createdBy !== userId
+    ) {
       throw new ForbiddenException("You can only delete your own resources");
     }
 

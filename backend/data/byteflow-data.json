@@ -500,6 +500,19 @@
       "status": "good",
       "createdBy": 1,
       "createdAt": "2026-04-26T15:37:58.298Z"
+    },
+    {
+      "id": 6,
+      "name": "fsafsadff",
+      "type": "seeds",
+      "quantity": 6,
+      "unit": "kg",
+      "threshold": 2,
+      "location": "sdsadfsdfs",
+      "notes": "sdcsdcsdc",
+      "status": "good",
+      "createdBy": 3,
+      "createdAt": "2026-05-04T18:19:29.587Z"
     }
   ],
   "issues": [
@@ -622,7 +635,7 @@
     "users": 9,
     "crops": 14,
     "tasks": 3,
-    "resources": 5,
+    "resources": 6,
     "issues": 2,
     "attendance": 2,
     "wages": 2,

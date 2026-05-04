@@ -103,6 +103,9 @@ export class BroadcastGateway
     this.server
       .to("role:Supervisor")
       .emit("resources:change", { action, data: resource });
+    this.server
+      .to("role:Worker")
+      .emit("resources:change", { action, data: resource });
   }
 
   broadcastIssueChange(action: "created" | "updated" | "deleted", issue: any) {

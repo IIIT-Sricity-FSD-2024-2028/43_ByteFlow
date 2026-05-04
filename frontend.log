@@ -1,0 +1,130 @@
+127.0.0.1 - - [04/May/2026 19:12:24] "GET /farmer-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 19:12:24] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 19:12:24] code 404, message File not found
+127.0.0.1 - - [04/May/2026 19:12:24] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [04/May/2026 23:31:15] "GET /api-client.js HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:31:15] "GET /farmer-login/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:31:19] "GET /farmer-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:31:19] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:31:19] code 404, message File not found
+127.0.0.1 - - [04/May/2026 23:31:19] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [04/May/2026 23:31:43] "GET /tasks-allotment/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:31:44] "GET /tasks-allotment/task-crud.js HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:31:46] code 404, message File not found
+127.0.0.1 - - [04/May/2026 23:31:46] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [04/May/2026 23:36:01] "GET /crop-planning/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:36:01] "GET /crop-planning/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:36:04] code 404, message File not found
+127.0.0.1 - - [04/May/2026 23:36:04] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [04/May/2026 23:49:05] "GET /resource-management/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:49:08] "GET /add-new-resource/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:49:08] "GET /add-new-resource/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:49:08] "GET /add-new-resource/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:49:51] code 404, message File not found
+127.0.0.1 - - [04/May/2026 23:49:51] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [04/May/2026 23:49:55] "GET /finiancial_managment_index.html HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:49:58] code 404, message File not found
+127.0.0.1 - - [04/May/2026 23:49:58] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [04/May/2026 23:50:04] code 404, message File not found
+127.0.0.1 - - [04/May/2026 23:50:04] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [04/May/2026 23:56:49] "GET /monthly-farm-activity/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [04/May/2026 23:56:50] code 404, message File not found
+127.0.0.1 - - [04/May/2026 23:56:50] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [04/May/2026 23:57:12] code 404, message File not found
+127.0.0.1 - - [04/May/2026 23:57:12] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /global/global.css HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /global/navbar.js HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /api-client.js HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /global/global.css HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /global/navbar.js HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:17] "GET /api-client.js HTTP/1.1" 200 -
+127.0.0.1 - - [04/May/2026 23:57:18] code 404, message File not found
+127.0.0.1 - - [04/May/2026 23:57:18] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:07:48] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:07:48] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:07:51] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:07:51] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:08:40] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:08:40] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:25:12] "GET /farmer-dashboard/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:25:12] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:25:12] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:25:12] "GET /farmer-dashboard/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:05] "GET /worker-management-farmer/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:05] "GET /global/global.css HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:05] "GET /worker-management-farmer/worker-management-farmer.css HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:05] "GET /api-client.js HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:05] "GET /worker-management-farmer/worker-management-farmer.js HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:05] "GET /worker-management-farmer/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:06] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:26:06] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:26:06] "GET /worker-management-farmer/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:06] "GET /global/global.css HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:06] "GET /worker-management-farmer/worker-management-farmer.css HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:06] "GET /api-client.js HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:06] "GET /worker-management-farmer/worker-management-farmer.js HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:06] "GET /worker-management-farmer/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:07] "GET /worker-management-farmer/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:07] "GET /global/global.css HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:07] "GET /worker-management-farmer/worker-management-farmer.css HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:07] "GET /api-client.js HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:07] "GET /worker-management-farmer/worker-management-farmer.js HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:07] "GET /worker-management-farmer/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:26:07] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:26:07] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:26:17] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:26:17] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:27:28] "GET /supervisor-login/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [05/May/2026 00:27:35] "GET /supervisor-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [05/May/2026 00:27:35] "GET /supervisor-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [05/May/2026 00:27:35] "GET /supervisor-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [05/May/2026 00:28:47] "GET /inspect-supervisor/index.html?farm=undefined HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:28:47] "GET /inspect-supervisor/index.html?farm=undefined HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:28:47] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:28:47] "GET /global/local.css HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:28:47] "GET /inspect-supervisor/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [05/May/2026 00:28:47] "GET /inspect-supervisor/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [05/May/2026 00:31:32] "GET /inspect-supervisor/index.html?farm=undefined HTTP/1.1" 200 -
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 36572)
+Traceback (most recent call last):
+  File "/home/hemanth/anaconda3/lib/python3.12/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 1311, in finish_request
+    self.RequestHandlerClass(request, client_address, self,
+  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "/home/hemanth/anaconda3/lib/python3.12/socketserver.py", line 766, in __init__
+    self.handle()
+  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 424, in handle_one_request
+    method()
+  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 679, in do_GET
+    self.copyfile(f, self.wfile)
+  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 878, in copyfile
+    shutil.copyfileobj(source, outputfile)
+  File "/home/hemanth/anaconda3/lib/python3.12/shutil.py", line 204, in copyfileobj
+    fdst_write(buf)
+  File "/home/hemanth/anaconda3/lib/python3.12/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+127.0.0.1 - - [05/May/2026 00:31:32] "GET /inspect-supervisor/index.html?farm=undefined HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:31:33] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:31:33] "GET /global/local.css HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:31:37] "GET /inspect-supervisor/index.html?farm=undefined HTTP/1.1" 200 -
+127.0.0.1 - - [05/May/2026 00:31:37] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:31:37] "GET /global/local.css HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:32:17] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:32:17] "GET /global/local.css HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:37:37] "GET /farmer-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [05/May/2026 00:37:37] code 404, message File not found
+127.0.0.1 - - [05/May/2026 00:37:37] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [05/May/2026 00:37:37] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -

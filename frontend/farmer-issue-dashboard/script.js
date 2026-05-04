@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
 
         issuesList.innerHTML = filtered.map(issue => `
-            <div class="issue-card" data-issue-id="${issue.id}">
+            <div class="issue-card ${issue.status}" data-issue-id="${issue.id}">
                 <div class="issue-header">
                     <h3>${issue.title}</h3>
                     <span class="status-badge ${issue.status}">${formatStatus(issue.status)}</span>
@@ -56,7 +56,10 @@ document.addEventListener('DOMContentLoaded', async function() {
                 <div class="issue-description">${issue.description || ''}</div>
                 <div class="issue-actions">
                     <button class="action-btn outline" onclick="viewIssueDetails(${issue.id})">View Details</button>
-                    <button class="action-btn filled" onclick="updateIssueStatus(${issue.id})">Update Status</button>
+                    ${issue.status === 'in-progress' ? 
+                        `<button class="action-btn filled" onclick="markAsResolved(${issue.id})">Mark as Resolved</button>` : 
+                        ''
+                    }
                 </div>
             </div>
         `).join('');
@@ -68,7 +71,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     function formatDate(date) {
-        if (!date) return 'N/A';
+        if (!date) return 'Today';
         return new Date(date).toLocaleDateString();
     }
 
@@ -110,31 +113,35 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     };
 
-    window.updateIssueStatus = async function(id) {
-        const newStatus = prompt('Enter new status (open, in-progress, resolved, closed):');
-        if (!newStatus) return;
-        
+    window.markAsResolved = async function(id) {
         try {
-            await api.updateIssueStatus(id, newStatus);
-            showToast('Issue status updated!');
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = 'Updating...';
+            
+            await api.updateIssueStatus(id, 'resolved');
+            showToast('Issue marked as resolved!');
             await loadIssues();
         } catch (error) {
-            console.error('Failed to update issue:', error);
-            showToast('Failed to update issue', 'error');
+            console.error('Failed to resolve issue:', error);
+            showToast('Failed to resolve issue', 'error');
         }
     };
 
     function showToast(message, type = 'success') {
-        const toast = document.querySelector('.toast');
+        const toast = document.getElementById('toast');
         if (toast) {
             toast.textContent = message;
-            toast.classList.add('show');
+            toast.className = `toast show ${type}`;
             setTimeout(() => toast.classList.remove('show'), 3000);
         }
     }
 
     api.on('issues:change', () => loadIssues());
-    api.registerSocket('Farmer');
+    const userId = parseInt(localStorage.getItem('userId'));
+    if (userId) {
+        api.registerSocket('Farmer', userId);
+    }
 
     setInterval(loadIssues, 30000);
 });

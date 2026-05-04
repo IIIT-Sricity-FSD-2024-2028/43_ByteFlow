@@ -63,10 +63,18 @@ export class ResourcesRepository {
     const index = inMemoryStore.resources.findIndex((r) => r.id === id);
     if (index === -1) throw new Error(`Resource #${id} not found`);
 
-    inMemoryStore.resources[index] = {
+    const updatedResource = {
       ...inMemoryStore.resources[index],
       ...dto,
     };
+
+    // Automatically recalculate status if quantity or threshold is provided
+    if (dto.quantity !== undefined || dto.threshold !== undefined) {
+      updatedResource.status =
+        updatedResource.quantity <= updatedResource.threshold ? "low" : "good";
+    }
+
+    inMemoryStore.resources[index] = updatedResource;
     await saveStore();
     return inMemoryStore.resources[index];
   }
