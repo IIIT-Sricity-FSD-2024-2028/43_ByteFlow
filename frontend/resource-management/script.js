@@ -82,77 +82,8 @@ async function viewResource(id) {
     }
 }
 
-async function editResource(id) {
-    try {
-        const resource = await api.getResource(id);
-        if (!resource) {
-            showToast('Resource not found', 'error');
-            return;
-        }
-        
-        const newName = prompt('Enter resource name:', resource.name);
-        if (newName === null) return;
-        
-        const newType = prompt('Enter resource type:', resource.type);
-        if (newType === null) return;
-        
-        const newQuantity = prompt('Enter quantity:', resource.quantity);
-        if (newQuantity === null) return;
-        
-        const newThreshold = prompt('Enter threshold:', resource.threshold);
-        if (newThreshold === null) return;
-        
-        const newUnit = prompt('Enter unit (kg, liters, meters, units):', resource.unit);
-        if (newUnit === null) return;
-        
-        const newLocation = prompt('Enter location:', resource.location);
-        if (newLocation === null) return;
-        
-        const quantity = parseInt(newQuantity) || 0;
-        const threshold = parseInt(newThreshold) || 0;
-        
-        await api.updateResource(id, {
-            name: newName,
-            type: newType,
-            quantity,
-            threshold,
-            unit: newUnit,
-            location: newLocation,
-            status: quantity <= threshold ? 'low' : 'good'
-        });
-        
-        await renderResources();
-        showToast('Resource updated successfully!');
-    } catch (error) {
-        console.error('Failed to update resource:', error);
-        showToast('Failed to update resource. Please try again.', 'error');
-    }
-}
-
-async function updateStock(id) {
-    try {
-        const resource = await api.getResource(id);
-        if (!resource) {
-            showToast('Resource not found', 'error');
-            return;
-        }
-        
-        const newQuantity = prompt('Enter new quantity:', resource.quantity);
-        if (newQuantity === null) return;
-        
-        const quantity = parseInt(newQuantity) || 0;
-        
-        await api.updateResource(id, {
-            quantity: quantity,
-            status: quantity <= resource.threshold ? 'low' : 'good'
-        });
-        
-        await renderResources();
-        showToast('Stock updated successfully!');
-    } catch (error) {
-        console.error('Failed to update stock:', error);
-        showToast('Failed to update stock. Please try again.', 'error');
-    }
+function editResource(id) {
+    window.location.href = `../edit-resource/index.html?id=${id}`;
 }
 
 async function deleteResource(id) {

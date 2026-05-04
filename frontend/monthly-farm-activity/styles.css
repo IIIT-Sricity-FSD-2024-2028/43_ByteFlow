@@ -1,3 +1,8 @@
+/* Page Content */
+.main-content {
+    padding: 0 24px 24px;
+}
+
 .activity-container {
     display: flex;
     flex-direction: column;

@@ -8,17 +8,21 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div id="navbar-container" data-navbar data-user-name="John Farmer" data-user-initial="J" data-active-page=""></div>
-    
-    <main class="main-content">
-        <div class="page-header">
-            <div class="page-header-content">
-                <div>
-                    <h1 class="page-title">Monthly Farm Activity</h1>
-                </div>
+    <div class="page-header">
+        <div class="page-header-content" style="justify-content: flex-start; gap: 16px;">
+            <button class="back-button" onclick="window.location.href='../farmer-dashboard/index.html'">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+            </button>
+            <div>
+                <h1 class="page-title">Monthly Farm Activity</h1>
+                <p class="page-subtitle">Track your farm progress</p>
             </div>
         </div>
-
+    </div>
+    
+    <main class="main-content">
         <div class="activity-container">
             <div class="month-selector">
                 <select>
@@ -54,7 +58,6 @@
         </div>
     </main>
 
-    <script src="../global/navbar.js"></script>
     <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>

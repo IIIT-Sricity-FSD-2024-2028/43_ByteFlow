@@ -175,6 +175,7 @@ body {
 }
 
 .stat-box {
+    box-sizing: border-box;
     float: left;
     width: 23%;
     background-color: #f8f8f8;
@@ -247,6 +248,7 @@ body {
 }
 
 .feature-box {
+    box-sizing: border-box;
     float: left;
     width: 31%;
     margin-right: 2%;
@@ -258,7 +260,7 @@ body {
     min-height: 180px;
 }
 
-.feature-box:nth-child(3n) {
+.feature-box:nth-of-type(3n) {
     margin-right: 0;
 }
 
@@ -289,6 +291,7 @@ body {
 }
 
 .role-card {
+    box-sizing: border-box;
     float: left;
     width: 31%;
     margin-right: 2%;
@@ -299,7 +302,7 @@ body {
     min-height: 380px;
 }
 
-.role-card:last-child {
+.role-card:nth-last-child(2) {
     margin-right: 0;
 }
 

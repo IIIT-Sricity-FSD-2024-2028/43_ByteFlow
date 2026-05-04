@@ -194,7 +194,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 } else if (btnText === 'Attendance') {
                     window.location.href = '../attendance-management/index.html';
                 } else if (btnText === 'Wages') {
-                    window.location.href = '../worker-wages/index.html';
+                    window.location.href = '../farmer-wages-management/index.html';
                 } else if (btnText === 'Issues') {
                     window.location.href = '../farmer-issue-dashboard/index.html';
                 }
