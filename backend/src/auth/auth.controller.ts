@@ -5,8 +5,15 @@ import {
   Get,
   UseGuards,
   Request,
+  BadRequestException,
 } from "@nestjs/common";
-import { IsString, IsNotEmpty, IsOptional, IsEmail } from "class-validator";
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsEmail,
+  Matches,
+} from "class-validator";
 import {
   ApiTags,
   ApiOperation,
@@ -19,10 +26,16 @@ import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 
 class LoginDto {
-  @ApiProperty({ example: "user@example.com" })
+  @ApiPropertyOptional({ example: "user@example.com" })
   @IsString()
-  @IsNotEmpty()
-  email: string;
+  @IsOptional()
+  email?: string;
+
+  @ApiPropertyOptional({ example: "9876543210" })
+  @IsString()
+  @IsOptional()
+  @Matches(/^[0-9]{10,15}$/, { message: "Phone must be 10-15 digits" })
+  phone?: string;
 
   @ApiProperty({ example: "password123" })
   @IsString()
@@ -75,7 +88,11 @@ export class AuthController {
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   async login(@Body() dto: LoginDto) {
-    return this.authService.login(dto.email, dto.password);
+    const identifier = dto.email || dto.phone;
+    if (!identifier) {
+      throw new BadRequestException("Email or phone is required");
+    }
+    return this.authService.login(identifier, dto.password);
   }
 
   @Post("register")

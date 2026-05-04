@@ -278,14 +278,26 @@ class ApiClient {
   }
 
   // AUTH
-  async login(email, password) {
+  async login(identifier, password) {
+    const isPhone = /^[0-9]{10,15}$/.test(identifier.replace(/\s/g, ''));
+    const body = { password };
+    if (isPhone) {
+      body.phone = identifier.replace(/\s/g, '');
+    } else {
+      body.email = identifier;
+    }
+
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(body),
     });
     const data = await response.json();
     if (!response.ok) {
+      if (data.errors && Array.isArray(data.errors)) {
+        const errorMsg = data.errors.map(err => err.message).join(', ');
+        throw new Error(errorMsg || data.message || 'Login failed');
+      }
       throw new Error(data.message || 'Login failed');
     }
     // Store user session info
