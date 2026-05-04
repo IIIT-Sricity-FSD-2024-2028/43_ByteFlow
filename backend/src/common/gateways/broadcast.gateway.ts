@@ -135,6 +135,12 @@ export class BroadcastGateway
         .to(`user:${record.userId}`)
         .emit("attendance:change", { action, data: record });
     }
+    this.server
+      .to("role:Farmer")
+      .emit("attendance:change", { action, data: record });
+    this.server
+      .to("role:Supervisor")
+      .emit("attendance:change", { action, data: record });
   }
 
   notifyUser(userId: number, event: string, data: any) {

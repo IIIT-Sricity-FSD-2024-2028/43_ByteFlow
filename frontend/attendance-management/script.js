@@ -9,6 +9,7 @@ let isLoading = false;
 document.addEventListener('DOMContentLoaded', async function() {
     const backButton = document.querySelector('.back-button');
     const filterTabs = document.querySelectorAll('.filter-tab');
+    const refreshBtn = document.getElementById('refreshBtn');
 
     await loadAttendance();
     attachEventHandlers();
@@ -40,15 +41,15 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     function renderAttendance(dataToRender = attendanceData) {
-        const tableBody = document.querySelector('.attendance-table tbody, .attendance-list');
+        const tableBody = document.querySelector('.attendance-table tbody');
         if (!tableBody) return;
 
         tableBody.innerHTML = dataToRender.map(({ worker, attendance }) => `
             <tr class="attendance-row" data-worker-id="${worker.id}">
                 <td class="worker-info">
-                    <div class="worker-avatar">${getInitials(worker.name || worker.firstName)}</div>
+                    <div class="worker-avatar">${getInitials(worker.name || (worker.firstName + ' ' + worker.lastName))}</div>
                     <div class="worker-details">
-                        <span class="worker-name">${worker.name || worker.firstName + ' ' + worker.lastName}</span>
+                        <span class="worker-name">${worker.name || (worker.firstName + ' ' + worker.lastName)}</span>
                         <span class="worker-id">ID: ${worker.id}</span>
                     </div>
                 </td>
@@ -59,9 +60,12 @@ document.addEventListener('DOMContentLoaded', async function() {
                 </td>
                 <td class="check-in-time">${attendance?.checkIn || '--:--'}</td>
                 <td class="check-out-time">${attendance?.checkOut || '--:--'}</td>
-                <td class="date">${formatDate(attendance?.createdAt)}</td>
+                <td class="date">${formatDate(attendance?.date || new Date())}</td>
                 <td class="actions">
-                    <button class="btn btn-secondary" onclick="viewAttendanceDetails(${worker.id})">View</button>
+                    ${!attendance?.checkIn ? 
+                        `<button class="btn btn-primary btn-sm" onclick="markAttendance(${worker.id})">Mark Present</button>` :
+                        `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`
+                    }
                 </td>
             </tr>
         `).join('');
@@ -98,64 +102,9 @@ document.addEventListener('DOMContentLoaded', async function() {
             });
         }
 
-        const markAttendanceBtn = document.getElementById('markAttendanceBtn');
-        const modal = document.getElementById('attendanceModal');
-        const closeBtn = document.getElementById('closeAttendanceModal');
-        const cancelBtn = document.getElementById('cancelAttendanceBtn');
-        const saveBtn = document.getElementById('saveAttendanceBtn');
-        const workerSelect = document.getElementById('workerSelect');
-
-        if (markAttendanceBtn && modal) {
-            markAttendanceBtn.addEventListener('click', function() {
-                // Populate worker select
-                workerSelect.innerHTML = '<option value="">Select a worker...</option>';
-                const today = new Date().toISOString().split('T')[0];
-                
-                // Only show workers who haven't checked in today
-                attendanceData.forEach(({ worker, attendance }) => {
-                    if (!attendance?.checkIn) {
-                        const option = document.createElement('option');
-                        option.value = worker.id;
-                        option.textContent = worker.name || (worker.firstName + ' ' + worker.lastName);
-                        workerSelect.appendChild(option);
-                    }
-                });
-
-                modal.style.display = 'block';
-            });
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', () => loadAttendance());
         }
-
-        const closeModal = () => modal.style.display = 'none';
-        closeBtn?.addEventListener('click', closeModal);
-        cancelBtn?.addEventListener('click', closeModal);
-        window.addEventListener('click', (e) => {
-            if (e.target === modal) closeModal();
-        });
-
-        saveBtn?.addEventListener('click', async function() {
-            const workerId = workerSelect.value;
-            if (!workerId) {
-                alert('Please select a worker');
-                return;
-            }
-
-            try {
-                saveBtn.disabled = true;
-                saveBtn.textContent = 'Saving...';
-                
-                await api.checkIn(parseInt(workerId));
-                
-                closeModal();
-                await loadAttendance();
-                alert('Attendance marked successfully!');
-            } catch (error) {
-                console.error('Failed to mark attendance:', error);
-                alert('Failed to mark attendance. Please try again.');
-            } finally {
-                saveBtn.disabled = false;
-                saveBtn.textContent = 'Save Attendance';
-            }
-        });
 
         filterTabs?.forEach(tab => {
             tab.addEventListener('click', function() {
@@ -174,19 +123,30 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
+    window.markAttendance = async function(workerId) {
+        try {
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = '...';
+            
+            await api.checkIn({ userId: workerId });
+            await loadAttendance();
+        } catch (error) {
+            console.error('Failed to mark attendance:', error);
+            alert('Failed to mark attendance. Please try again.');
+        }
+    };
+
     window.viewAttendanceDetails = function(workerId) {
         const record = attendanceData.find(a => a.worker.id === workerId);
         if (record) {
-            alert(`Attendance Details:\n\nWorker: ${record.worker.name}\nCheck In: ${record.attendance?.checkIn || 'Not checked in'}\nCheck Out: ${record.attendance?.checkOut || 'Not checked out'}\nDate: ${formatDate(record.attendance?.createdAt)}`);
+            alert(`Attendance Details:\n\nWorker: ${record.worker.name || (record.worker.firstName + ' ' + record.worker.lastName)}\nCheck In: ${record.attendance?.checkIn || 'Not checked in'}\nCheck Out: ${record.attendance?.checkOut || 'Not checked out'}\nDate: ${formatDate(record.attendance?.date || new Date())}`);
         }
     };
 
     api.on('attendance:change', () => loadAttendance());
     const farmerId = parseInt(localStorage.getItem('userId'));
-    api.registerSocket('Farmer', farmerId);
+    if (farmerId) {
+        api.registerSocket('Farmer', farmerId);
+    }
 });
-
-function formatDate(date) {
-    if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString();
-}
