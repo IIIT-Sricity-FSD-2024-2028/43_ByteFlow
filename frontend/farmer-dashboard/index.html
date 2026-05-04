@@ -97,6 +97,15 @@
                         <div class="loading">Loading crops...</div>
                     </div>
                 </div>
+
+                <div class="card suggestions-card">
+                    <div class="card-header">
+                        <h3 class="card-title">Suggestions from Supervisor</h3>
+                    </div>
+                    <div class="suggestions-list" id="suggestions-list">
+                        <div class="loading">Loading suggestions...</div>
+                    </div>
+                </div>
             </div>
 
             <!-- Sticky Action Cards - Row 1 -->
@@ -197,8 +206,46 @@
                     <img src = "issues.png">
                     Issues
                 </button>
+                <button class="quick-action-btn" id="requestInspectionBtn">
+                    <img src = "calendar.png">
+                    Request Inspection
+                </button>
             </div>
         </main>
+    </div>
+
+    <div class="modal-overlay" id="requestModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Request Inspection or Overview</h3>
+                <button class="modal-close" id="closeRequestModal">&times;</button>
+            </div>
+            <form id="requestForm">
+                <div class="form-group">
+                    <label for="requestType">Request Type</label>
+                    <select id="requestType" required>
+                        <option value="inspection">Inspection</option>
+                        <option value="overview">Overview</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="requestMessage">Message (Optional)</label>
+                    <textarea id="requestMessage" placeholder="Describe what you need..." rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="preferredDate">Preferred Date (Optional)</label>
+                    <input type="date" id="preferredDate">
+                </div>
+                <div class="form-group">
+                    <label for="farmName">Farm Name (Optional)</label>
+                    <input type="text" id="farmName" placeholder="Your farm name">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="modal-btn modal-btn-cancel" id="cancelRequest">Cancel</button>
+                    <button type="submit" class="modal-btn modal-btn-confirm">Submit Request</button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- Logout Modal -->

@@ -442,8 +442,8 @@ body {
     background: #FEF2F2;
 }
 
-.todo-item.followup {
-    background: #F8FAFC;
+.todo-item.followup, .todo-item.follow-up {
+    background: #F0F9FF;
 }
 
 .todo-item.report {
@@ -474,13 +474,13 @@ body {
     color: #DC2626;
 }
 
-.todo-item.followup .todo-tag {
-    background: #E2E8F0;
-    color: #475569;
+.todo-item.followup .todo-tag, .todo-item.follow-up .todo-tag {
+    background: #E0F2FE;
+    color: #0369A1;
 }
 
 .todo-item.report .todo-tag {
-    background: #E2E8F0;
+    background: #F1F5F9;
     color: #475569;
 }
 
@@ -813,4 +813,30 @@ body {
 
 .modal-submit-btn:hover {
     background: #6D28D9;
+}
+
+.loading, .no-data {
+    text-align: center;
+    padding: 20px;
+    color: #64748B;
+    font-size: 14px;
+    font-style: italic;
+}
+
+.toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 24px;
+    background: #10B981;
+    color: #FFFFFF;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    transform: translateY(100px);
+    transition: transform 0.3s ease;
+    z-index: 2000;
+}
+
+.toast.show {
+    transform: translateY(0);
 }

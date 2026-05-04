@@ -10,6 +10,7 @@ import { AttendanceModule } from "./attendance/attendance.module";
 import { WagesModule } from "./wages/wages.module";
 import { LeavesModule } from "./leaves/leaves.module";
 import { InspectionsModule } from "./inspections/inspections.module";
+import { SuggestionsModule } from "./suggestions/suggestions.module";
 import { FinanceModule } from "./finance/finance.module";
 import { CommonModule } from "./common/common.module";
 import { AuthModule } from "./auth/auth.module";
@@ -31,8 +32,9 @@ import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
     AttendanceModule,
     WagesModule,
     LeavesModule,
-    InspectionsModule,
-    FinanceModule,
+     InspectionsModule,
+     SuggestionsModule,
+     FinanceModule,
     CommonModule,
     AuthModule,
     RateLimitModule,

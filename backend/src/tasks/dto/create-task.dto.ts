@@ -114,4 +114,9 @@ export class CreateTaskDto {
   @IsArray()
   @IsOptional()
   equipment?: string[];
+
+  @ApiPropertyOptional({ example: [1, 2, 3] })
+  @IsArray()
+  @IsOptional()
+  assignedWorkers?: number[];
 }

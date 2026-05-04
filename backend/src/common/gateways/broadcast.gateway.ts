@@ -58,6 +58,8 @@ export class BroadcastGateway
     } else {
       this.server.emit("users:change", { action, data: user });
     }
+    this.server.to("role:Supervisor").emit("users:change", { action, data: user });
+    this.server.to("role:Superuser").emit("users:change", { action, data: user });
   }
 
   broadcastTaskChange(action: "created" | "updated" | "deleted", task: any) {

@@ -275,17 +275,19 @@ export function getSeedData() {
       },
     ],
 
-    inspections: [
-      {
-        id: 1,
-        cropId: 1,
-        inspectorId: 2,
-        date: "2026-04-15",
-        status: "completed",
-        findings: "Crop health is good, no major issues",
-        createdAt: new Date(),
-      },
-    ],
+     inspections: [
+       {
+         id: 1,
+         cropId: 1,
+         inspectorId: 2,
+         date: "2026-04-15",
+         status: "completed",
+         findings: "Crop health is good, no major issues",
+         createdAt: new Date(),
+       },
+     ],
+
+     suggestions: [],
 
     finance: [
       {
@@ -313,17 +315,18 @@ export function getSeedData() {
       },
     ],
 
-    idCounters: {
-      users: 5,
-      crops: 2,
-      tasks: 3,
-      resources: 5,
-      issues: 2,
-      attendance: 2,
-      wages: 2,
-      leaves: 1,
-      inspections: 1,
-    },
+     idCounters: {
+       users: 5,
+       crops: 2,
+       tasks: 3,
+       resources: 5,
+       issues: 2,
+       attendance: 2,
+       wages: 2,
+       leaves: 1,
+       inspections: 1,
+       suggestions: 0,
+     },
   };
 }
 
@@ -357,7 +360,9 @@ export async function initStore(): Promise<void> {
     inMemoryStore.wages = loadedData.wages || [];
     inMemoryStore.leaves = loadedData.leaves || [];
     inMemoryStore.inspections = loadedData.inspections || [];
-    inMemoryStore.finance = loadedData.finance || [];
+    inMemoryStore.inspectionRequests = loadedData.inspectionRequests || [];
+    inMemoryStore.suggestions = loadedData.suggestions || [];
+     inMemoryStore.finance = loadedData.finance || [];
     inMemoryStore.idCounters =
       loadedData.idCounters || getSeedData().idCounters;
     console.log("📂 Data loaded from file");

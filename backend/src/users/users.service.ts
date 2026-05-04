@@ -13,6 +13,7 @@ import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { CropsService } from "../crops/crops.service";
 import { TasksService } from "../tasks/tasks.service";
 import { IssuesService } from "../issues/issues.service";
+import { InspectionsService } from "../inspections/inspections.service";
 
 function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
   const normalized = { ...user };
@@ -52,6 +53,8 @@ export class UsersService {
     private readonly tasksService: TasksService,
     @Inject(forwardRef(() => IssuesService))
     private readonly issuesService: IssuesService,
+    @Inject(forwardRef(() => InspectionsService))
+    private readonly inspectionsService: InspectionsService,
   ) {}
 
   async createUser(dto: CreateUserDto, createdBy?: number): Promise<User> {
@@ -125,6 +128,7 @@ export class UsersService {
     const allCrops = await this.cropsService.getAllCrops();
     const allTasks = await this.tasksService.getAllTasks();
     const issues = await this.issuesService.getAll();
+    const allInspections = await this.inspectionsService.getAll();
 
     const crops = allCrops.filter((c) => farmerIds.includes(c.createdBy));
     const tasks = allTasks.filter((t) => farmerIds.includes(t.createdBy));
@@ -141,20 +145,63 @@ export class UsersService {
         (i.status === "open" || i.status === "in-progress"),
     ).length;
 
+    // Filter inspections by this supervisor's farmers
+    const inspections = allInspections.filter((i) =>
+      farmerIds.includes(parseInt(i.farmId))
+    );
+
+    // Calculate inspection stats per farmer for last inspection date
+    const farmerInspectionMap = new Map<number, string>();
+    inspections.forEach((inspection) => {
+      const farmId = parseInt(inspection.farmId);
+      const existing = farmerInspectionMap.get(farmId);
+      if (!existing || inspection.inspectionDate > existing) {
+        farmerInspectionMap.set(farmId, inspection.inspectionDate);
+      }
+    });
+
+    // Calculate inspection stats
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const today = now.toISOString().split("T")[0];
+
+    const completedThisMonthCount = inspections.filter((i) => {
+      if (i.status !== "completed") return false;
+      const inspectionDate = i.inspectionDate;
+      return inspectionDate >= startOfMonth.toISOString().split("T")[0] && inspectionDate <= endOfMonth.toISOString().split("T")[0];
+    }).length;
+
+    const pendingInspectionsCount = inspections.filter((i) =>
+      i.status === "draft" || i.status === "submitted"
+    ).length;
+
+    const scheduledInspectionsCount = inspections.filter((i) => {
+      if (i.status === "completed") return false;
+      return i.inspectionDate > today;
+    }).length;
+
     return {
       totalFarmers: farmers.length,
       activeCrops,
       activeTasks,
       pendingIssues,
-      farmers: farmers.map((f) => ({
-        id: f.id,
-        name: f.name,
-        field: f.field,
-        status: f.status,
-        assignedSupervisorId: f.assignedSupervisorId,
-        cropsCount: crops.filter((c) => c.createdBy === f.id).length,
-        tasksCount: tasks.filter((t) => t.createdBy === f.id).length,
-      })),
+      completedThisMonth: completedThisMonthCount,
+      pendingInspections: pendingInspectionsCount,
+      scheduledInspections: scheduledInspectionsCount,
+      farmers: farmers.map((f) => {
+        const lastInspection = farmerInspectionMap.get(f.id);
+        return {
+          id: f.id,
+          name: f.name,
+          field: f.field,
+          status: lastInspection ? 'active' : 'needs-inspection',
+          assignedSupervisorId: f.assignedSupervisorId,
+          cropsCount: crops.filter((c) => c.createdBy === f.id).length,
+          tasksCount: tasks.filter((t) => t.createdBy === f.id).length,
+          lastInspection: lastInspection,
+        };
+      }),
     };
   }
 

@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const photoUpload = document.getElementById('photoUpload');
     const photoPreview = document.getElementById('photoPreview');
     const successModal = document.getElementById('successModal');
+    const btnSuggest = document.getElementById('btnSuggest');
     const btnViewReport = document.getElementById('btnViewReport');
     const btnBackDashboard = document.getElementById('btnBackDashboard');
 
@@ -84,6 +85,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const today = new Date().toISOString().split('T')[0];
         document.getElementById('inspectionDate').value = today;
+
+        const params = new URLSearchParams(window.location.search);
+        const farm = params.get('farm');
+        if (farm && farm.startsWith('farm-')) {
+            const farmerId = farm.replace('farm-', '');
+            btnSuggest.onclick = function() {
+                window.location.href = `../suggest-to-farmer/index.html?farm=${farm}&farmer=${farmerId}`;
+            };
+        }
     }
 
     loadFarmData();
@@ -191,7 +201,7 @@ document.addEventListener('DOMContentLoaded', function() {
             followUpDate: followUpRequired.value === 'yes' ? document.getElementById('followUpDate').value : null,
             priority: document.getElementById('priority').value,
             submittedAt: new Date().toISOString(),
-            status: 'submitted'
+            status: 'completed'
         };
 
         console.log('Inspection submitted:', formData);
@@ -210,7 +220,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     btnViewReport.addEventListener('click', function() {
         successModal.classList.remove('active');
-        alert('Report view coming soon!');
+        window.location.href = '../report-analytics/index.html';
     });
 
     btnBackDashboard.addEventListener('click', function() {

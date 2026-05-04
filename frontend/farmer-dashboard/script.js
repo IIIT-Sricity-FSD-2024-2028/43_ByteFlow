@@ -16,6 +16,129 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     await loadDashboardData();
     attachEventHandlers();
+    loadInspectionRequests();
+
+    async function loadInspectionRequests() {
+        try {
+            const requests = await api.getInspectionRequests();
+            renderRequestStatus(requests);
+        } catch (error) {
+            console.error('Failed to load inspection requests:', error);
+        }
+    }
+
+    async function loadSuggestions() {
+        const userId = localStorage.getItem('userId');
+        if (!userId) return;
+
+        try {
+            const suggestions = await api.getSuggestionsByFarmer(parseInt(userId, 10));
+            renderSuggestions(suggestions);
+        } catch (error) {
+            console.error('Failed to load suggestions:', error);
+        }
+    }
+
+    function renderSuggestions(suggestions) {
+        const container = document.getElementById('suggestions-list');
+        if (!container) return;
+
+        if (!suggestions || suggestions.length === 0) {
+            container.innerHTML = '<div class="no-data">No suggestions yet</div>';
+            return;
+        }
+
+        container.innerHTML = suggestions.map(s => `
+            <div class="suggestion-item ${s.status === 'pending' ? 'pending' : 'addressed'}">
+                <div class="suggestion-header">
+                    <span class="suggestion-subject">${s.subject || 'Suggestion'}</span>
+                    <span class="suggestion-status ${s.status}">${s.status}</span>
+                </div>
+                <p class="suggestion-message">${s.message}</p>
+                <div class="suggestion-footer">
+                    <span class="suggestion-from">From: ${s.supervisorName || 'Supervisor'}</span>
+                    <span class="suggestion-date">${new Date(s.createdAt).toLocaleDateString()}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderRequestStatus(requests) {
+        if (!requests || requests.length === 0) return;
+        
+        const pendingCount = requests.filter(r => r.status === 'pending').length;
+        if (pendingCount > 0) {
+            showToast(`You have ${pendingCount} pending request(s)`);
+        }
+    }
+
+    const requestBtn = document.getElementById('requestInspectionBtn');
+    const requestModal = document.getElementById('requestModal');
+    const closeRequestModal = document.getElementById('closeRequestModal');
+    const cancelRequest = document.getElementById('cancelRequest');
+    const requestForm = document.getElementById('requestForm');
+
+    if (requestBtn) {
+        requestBtn.addEventListener('click', function() {
+            if (requestModal) {
+                requestModal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+        });
+    }
+
+    if (closeRequestModal) {
+        closeRequestModal.addEventListener('click', function() {
+            if (requestModal) {
+                requestModal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    }
+
+    if (cancelRequest) {
+        cancelRequest.addEventListener('click', function() {
+            if (requestModal) {
+                requestModal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    }
+
+    if (requestModal) {
+        requestModal.addEventListener('click', function(e) {
+            if (e.target === requestModal) {
+                requestModal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    }
+
+    if (requestForm) {
+        requestForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const requestData = {
+                requestType: document.getElementById('requestType')?.value,
+                message: document.getElementById('requestMessage')?.value,
+                preferredDate: document.getElementById('preferredDate')?.value,
+                farmName: document.getElementById('farmName')?.value,
+            };
+
+            try {
+                await api.createInspectionRequest(requestData);
+                showToast('Request submitted successfully!');
+                if (requestModal) {
+                    requestModal.classList.remove('active');
+                    document.body.style.overflow = '';
+                    requestForm.reset();
+                }
+            } catch (error) {
+                console.error('Failed to submit request:', error);
+                showToast('Failed to submit request', 'error');
+            }
+        });
+    }
 
     const userName = localStorage.getItem('userName');
     const userRole = localStorage.getItem('userRole');
@@ -284,6 +407,22 @@ document.addEventListener('DOMContentLoaded', async function() {
     api.on('tasks:change', () => loadDashboardData());
     api.on('users:change', () => loadDashboardData());
     api.on('issues:change', () => loadDashboardData());
+    api.on('inspectionRequests:change', () => {
+        loadInspectionRequests();
+    });
+    
+    function showToast(message, type = 'success') {
+        let toast = document.querySelector('.toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.className = 'toast';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = message;
+        toast.style.background = type === 'error' ? '#EF4444' : '#10B981';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
     
     const farmerId = parseInt(localStorage.getItem('userId'));
     api.registerSocket(api.getRole(), farmerId);

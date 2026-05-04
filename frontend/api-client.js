@@ -408,6 +408,12 @@ class ApiClient {
   async updateInspection(id, data) { return this.request(`/inspections/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
   async deleteInspection(id) { return this.request(`/inspections/${id}`, { method: 'DELETE' }); }
 
+  async createSuggestion(data) { return this.request('/suggestions', { method: 'POST', body: JSON.stringify(data) }); }
+  async getSuggestionsByFarmer(farmerId) { return this.request(`/suggestions/farmer/${farmerId}`); }
+  async getSuggestionsBySupervisor(supervisorId) { return this.request(`/suggestions/supervisor/${supervisorId}`); }
+  async updateSuggestion(id, data) { return this.request(`/suggestions/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+  async deleteSuggestion(id) { return this.request(`/suggestions/${id}`, { method: 'DELETE' }); }
+
   // FINANCE
   async getFinance() { return this.request('/finance'); }
   async getFinanceSummary() { return this.request('/finance/summary'); }

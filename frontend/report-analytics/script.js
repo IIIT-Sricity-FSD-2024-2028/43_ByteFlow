@@ -4,24 +4,29 @@ document.addEventListener('DOMContentLoaded', function() {
 
 async function loadAnalyticsData() {
     try {
-        const [crops, tasks, workers, finance, issues, lowStock] = await Promise.all([
+        const [crops, tasks, workers, finance, issues, lowStock, inspections] = await Promise.all([
             api.getCrops(),
             api.getTasks(),
             api.getUsersByRole('Worker'),
             api.getFinanceSummary().catch(() => null),
             api.getIssues(),
-            api.getLowStockResources().catch(() => [])
+            api.getLowStockResources().catch(() => []),
+            api.getInspections().catch(() => [])
         ]);
 
         const totalCrops = crops?.length || 0;
         const activeTasksCount = tasks?.filter(t => t.status === 'pending' || t.status === 'in-progress')?.length || 0;
         const totalWorkers = workers?.length || 0;
         const netProfit = finance?.netIncome || 0;
+        const completedInspections = inspections?.filter(i => i.status === 'completed')?.length || 0;
+        const pendingInspections = inspections?.filter(i => i.status !== 'completed')?.length || 0;
 
         document.getElementById('totalCrops').textContent = totalCrops;
         document.getElementById('activeTasks').textContent = activeTasksCount;
         document.getElementById('totalWorkers').textContent = totalWorkers;
         document.getElementById('netProfit').textContent = `₹${netProfit.toLocaleString('en-IN')}`;
+        document.getElementById('completedInspections').textContent = completedInspections;
+        document.getElementById('pendingInspections').textContent = pendingInspections;
 
         renderActionItems(tasks, issues, lowStock);
         renderAchievements(crops, tasks, finance, issues);

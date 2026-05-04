@@ -273,45 +273,8 @@
                             </button>
                         </div>
 
-                        <div class="todo-list">
-                            <div class="todo-item inspection">
-                                <div class="todo-content">
-                                    <h4>Visit Harvest Fields</h4>
-                                    <span class="todo-time">Tomorrow, 10:00 AM</span>
-                                </div>
-                                <span class="todo-tag">inspection</span>
-                                <button class="complete-btn" title="Mark as Complete">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <polyline points="20 6 9 17 4 12"/>
-                                    </svg>
-                                </button>
-                            </div>
-
-                            <div class="todo-item followup">
-                                <div class="todo-content">
-                                    <h4>Follow-up: Sunrise Organics</h4>
-                                    <span class="todo-time">March 6</span>
-                                </div>
-                                <span class="todo-tag">follow-up</span>
-                                <button class="complete-btn" title="Mark as Complete">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <polyline points="20 6 9 17 4 12"/>
-                                    </svg>
-                                </button>
-                            </div>
-
-                            <div class="todo-item report">
-                                <div class="todo-content">
-                                    <h4>Submit Monthly Analytics</h4>
-                                    <span class="todo-time">March 8</span>
-                                </div>
-                                <span class="todo-tag">report</span>
-                                <button class="complete-btn" title="Mark as Complete">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <polyline points="20 6 9 17 4 12"/>
-                                    </svg>
-                                </button>
-                            </div>
+                        <div class="todo-list" id="todo-list">
+                            <div class="loading">Loading tasks...</div>
                         </div>
                     </div>
 
@@ -337,6 +300,14 @@
                                     </select>
                                 </div>
                                 <div class="form-group">
+                                    <label for="taskPriority">Priority</label>
+                                    <select id="taskPriority" required>
+                                        <option value="low">Low</option>
+                                        <option value="medium" selected>Medium</option>
+                                        <option value="high">High</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
                                     <label for="taskDate">Due Date</label>
                                     <input type="date" id="taskDate" required>
                                 </div>
@@ -354,15 +325,15 @@
                         <div class="inspection-stats">
                             <div class="stat-row">
                                 <span class="stat-name">Completed This Month</span>
-                                <span class="stat-count completed">12</span>
+                                <span class="stat-count completed" id="stat-completed-month">-</span>
                             </div>
                             <div class="stat-row">
                                 <span class="stat-name">Pending</span>
-                                <span class="stat-count">3</span>
+                                <span class="stat-count" id="stat-pending-sidebar">-</span>
                             </div>
                             <div class="stat-row">
                                 <span class="stat-name">Scheduled</span>
-                                <span class="stat-count">5</span>
+                                <span class="stat-count" id="stat-scheduled-sidebar">-</span>
                             </div>
                         </div>
                     </div>
@@ -449,7 +420,6 @@
             <p>© 2024 AgriTrack Systems. All rights reserved. Enterprise Version 2.4.0</p>
         </footer>
     </div>
-    <script src="../api-client.js"></script>
     <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>

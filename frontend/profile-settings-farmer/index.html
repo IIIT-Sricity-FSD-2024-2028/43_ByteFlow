@@ -33,12 +33,32 @@
             <div class="settings-cards">
                 <div class="settings-card">
                     <div class="profile-header">
-                        <div class="profile-avatar">RM</div>
+                        <div class="profile-avatar" id="avatar">RM</div>
                         <div class="profile-info">
-                            <h2 class="profile-name">Raman Patel</h2>
-                            <p class="profile-email">ramanPatel@farm.com</p>
-                            <p class="profile-phone">+91 98765 43210</p>
-                            <p class="profile-location">Village Rampur, Gujarat</p>
+                            <h2 class="profile-name">Profile Information</h2>
+                        </div>
+                    </div>
+                    <div class="settings-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fullName">Full Name</label>
+                                <input type="text" id="fullName" class="form-input" value="Raman Patel">
+                            </div>
+                            <div class="form-group">
+                                <label for="email">Email Address</label>
+                                <input type="email" id="email" class="form-input" value="ramanPatel@farm.com">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="phone">Phone Number</label>
+                                <input type="tel" id="phone" class="form-input" value="+91 98765 43210">
+                            </div>
+                            <div class="form-group"></div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                            <button type="button" class="btn btn-primary" id="saveBtn">Save Changes</button>
                         </div>
                     </div>
                 </div>
@@ -86,22 +106,20 @@
                     <form class="password-form">
                         <div class="form-group">
                             <label>Current Password</label>
-                            <input type="password" placeholder="Enter current password">
+                            <input type="password" id="currentPassword" placeholder="Enter current password">
                         </div>
                         <div class="form-group">
                             <label>New Password</label>
-                            <input type="password" placeholder="Enter new password">
+                            <input type="password" id="newPassword" placeholder="Enter new password">
                         </div>
                         <div class="form-group">
                             <label>Confirm New Password</label>
-                            <input type="password" placeholder="Confirm new password">
+                            <input type="password" id="confirmPassword" placeholder="Confirm new password">
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-primary" id="changePasswordBtn">Update Password</button>
                         </div>
                     </form>
-                </div>
-
-                <div class="form-actions">
-                    <button type="button" class="btn btn-secondary">Cancel</button>
-                    <button type="button" class="btn btn-primary">Save Changes</button>
                 </div>
             </div>
         </main>
