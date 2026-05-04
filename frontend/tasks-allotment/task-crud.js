@@ -35,7 +35,6 @@ async function createTask() {
     const priority = document.getElementById('priority').value;
     const fieldLocation = document.getElementById('fieldLocation').value.trim();
     const detailedDesc = document.getElementById('detailedDesc').value.trim();
-    const equipment = document.getElementById('equipment').value.trim();
     const distance = document.getElementById('distance').value;
     const fieldSize = document.getElementById('fieldSize').value;
     const deadlineDate = document.getElementById('deadlineDate').value;
@@ -65,7 +64,7 @@ async function createTask() {
         duration: duration,
         deadline: deadlineDate,
         deadlineTime: deadlineTime,
-        equipment: equipment ? equipment.split(',').map(e => e.trim()) : [],
+        equipment: currentEquipment,
         currentWorkers: parseInt(currentWorkers) || 0,
         totalWorkers: parseInt(totalWorkers) || 1
     };
@@ -246,7 +245,12 @@ async function editTask(id) {
         document.getElementById('priority').value = task.priority || 'low';
         document.getElementById('fieldLocation').value = task.location || '';
         document.getElementById('detailedDesc').value = task.detailedDescription || '';
-        document.getElementById('equipment').value = (task.equipment || []).join(', ');
+        
+        currentEquipment = task.equipment || [];
+        renderEquipmentTags();
+        document.getElementById('equipmentInput').value = '';
+        document.getElementById('equipmentInput').readOnly = false;
+
         document.getElementById('distance').value = task.distance || '';
         document.getElementById('fieldSize').value = task.fieldSize || '';
         document.getElementById('deadlineDate').value = task.deadline || '';
@@ -294,7 +298,7 @@ async function updateTask(id) {
         duration: document.getElementById('duration').value,
         deadline: document.getElementById('deadlineDate').value,
         deadlineTime: document.getElementById('deadlineTime').value,
-        equipment: document.getElementById('equipment').value.trim().split(',').map(e => e.trim()),
+        equipment: currentEquipment,
         currentWorkers: parseInt(document.getElementById('currentWorkers').value) || 0,
         totalWorkers: parseInt(document.getElementById('totalWorkers').value) || 1
     };
@@ -333,7 +337,12 @@ async function viewTask(id) {
         document.getElementById('priority').value = task.priority || 'low';
         document.getElementById('fieldLocation').value = task.location || '';
         document.getElementById('detailedDesc').value = task.detailedDescription || '';
-        document.getElementById('equipment').value = (task.equipment || []).join(', ');
+        
+        currentEquipment = task.equipment || [];
+        document.getElementById('equipmentInput').value = '';
+        document.getElementById('equipmentInput').readOnly = true;
+        renderEquipmentTags();
+
         document.getElementById('distance').value = task.distance || '';
         document.getElementById('fieldSize').value = task.fieldSize || '';
         document.getElementById('deadlineDate').value = task.deadline || '';
@@ -427,8 +436,13 @@ function closeModalHandler() {
     resetModalState();
     clearForm();
 
-    // Reset workers
+    // Reset workers and equipment
     currentTaskWorkers = [];
+    currentEquipment = [];
+    renderEquipmentTags();
+    const eqInput = document.getElementById('equipmentInput');
+    if (eqInput) eqInput.readOnly = false;
+    
     if (typeof renderAssignedWorkers === 'function') renderAssignedWorkers();
 
     // Show assign button again
@@ -467,6 +481,39 @@ function formatStatus(status) {
     if (!status) return '';
     return status.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase());
 }
+
+// ============================================================================
+// EQUIPMENT TAGS
+// ============================================================================
+let currentEquipment = [];
+
+function renderEquipmentTags() {
+    const container = document.getElementById('equipmentTags');
+    const input = document.getElementById('equipmentInput');
+    
+    if (!container) return;
+    
+    if (currentEquipment.length === 0) {
+        container.innerHTML = '';
+    } else {
+        container.innerHTML = currentEquipment.map(item => `
+            <div class="assigned-worker-tag" style="background: #e2e8f0; border-color: #cbd5e1; color: #334155;">
+                <span>${item}</span>
+                ${!input.readOnly ? `<button type="button" class="remove-worker" onclick="removeEquipment('${item.replace(/'/g, "\\'")}')">×</button>` : ''}
+            </div>
+        `).join('');
+    }
+}
+
+function removeEquipment(item) {
+    const index = currentEquipment.indexOf(item);
+    if (index > -1) {
+        currentEquipment.splice(index, 1);
+        renderEquipmentTags();
+    }
+}
+
+window.removeEquipment = removeEquipment;
 
 let isLoadingTasks = false;
 
@@ -518,6 +565,31 @@ document.addEventListener('DOMContentLoaded', async function() {
     });
     api.registerSocket(api.getRole(), api.getUserId());
     
+    // Equipment Add Button
+    const addEquipmentBtn = document.getElementById('addEquipmentBtn');
+    const equipmentInput = document.getElementById('equipmentInput');
+    
+    if (addEquipmentBtn && equipmentInput) {
+        addEquipmentBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const val = equipmentInput.value.trim();
+            if (val && !currentEquipment.includes(val)) {
+                currentEquipment.push(val);
+                equipmentInput.value = '';
+                renderEquipmentTags();
+            } else if (val) {
+                alert('Equipment already added!');
+            }
+        });
+        
+        equipmentInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addEquipmentBtn.click();
+            }
+        });
+    }
+
     // Fallback polling every 30 seconds
     setInterval(() => {
         console.log('Auto-refreshing tasks...');

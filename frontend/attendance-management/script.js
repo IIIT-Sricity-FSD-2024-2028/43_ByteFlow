@@ -98,6 +98,65 @@ document.addEventListener('DOMContentLoaded', async function() {
             });
         }
 
+        const markAttendanceBtn = document.getElementById('markAttendanceBtn');
+        const modal = document.getElementById('attendanceModal');
+        const closeBtn = document.getElementById('closeAttendanceModal');
+        const cancelBtn = document.getElementById('cancelAttendanceBtn');
+        const saveBtn = document.getElementById('saveAttendanceBtn');
+        const workerSelect = document.getElementById('workerSelect');
+
+        if (markAttendanceBtn && modal) {
+            markAttendanceBtn.addEventListener('click', function() {
+                // Populate worker select
+                workerSelect.innerHTML = '<option value="">Select a worker...</option>';
+                const today = new Date().toISOString().split('T')[0];
+                
+                // Only show workers who haven't checked in today
+                attendanceData.forEach(({ worker, attendance }) => {
+                    if (!attendance?.checkIn) {
+                        const option = document.createElement('option');
+                        option.value = worker.id;
+                        option.textContent = worker.name || (worker.firstName + ' ' + worker.lastName);
+                        workerSelect.appendChild(option);
+                    }
+                });
+
+                modal.style.display = 'block';
+            });
+        }
+
+        const closeModal = () => modal.style.display = 'none';
+        closeBtn?.addEventListener('click', closeModal);
+        cancelBtn?.addEventListener('click', closeModal);
+        window.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        saveBtn?.addEventListener('click', async function() {
+            const workerId = workerSelect.value;
+            if (!workerId) {
+                alert('Please select a worker');
+                return;
+            }
+
+            try {
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Saving...';
+                
+                await api.checkIn(parseInt(workerId));
+                
+                closeModal();
+                await loadAttendance();
+                alert('Attendance marked successfully!');
+            } catch (error) {
+                console.error('Failed to mark attendance:', error);
+                alert('Failed to mark attendance. Please try again.');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save Attendance';
+            }
+        });
+
         filterTabs?.forEach(tab => {
             tab.addEventListener('click', function() {
                 filterTabs.forEach(t => t.classList.remove('active'));

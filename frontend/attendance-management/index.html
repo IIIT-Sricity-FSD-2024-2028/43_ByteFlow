@@ -22,7 +22,7 @@
                         <p class="page-subtitle">Track and manage worker attendance</p>
                     </div>
                 </div>
-                <button class="btn btn-primary">Mark Attendance</button>
+                <button class="btn btn-primary" id="markAttendanceBtn">Mark Attendance</button>
             </div>
         </div>
 
@@ -67,6 +67,33 @@
             </div>
         </div>
     </main>
+
+    <div class="modal-overlay" id="attendanceModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Mark Attendance</h3>
+                <button class="modal-close" id="closeAttendanceModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="workerSelect">Select Worker</label>
+                    <select id="workerSelect" class="form-control">
+                        <option value="">Select a worker...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <div style="padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; background: #f8fafc;">
+                        Present (Check-in)
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelAttendanceBtn">Cancel</button>
+                <button class="btn btn-primary" id="saveAttendanceBtn">Save Attendance</button>
+            </div>
+        </div>
+    </div>
 
     <script src="../api-client.js"></script>
     <script src="script.js"></script>

@@ -41,14 +41,22 @@ export class AttendanceController {
   constructor(private readonly service: AttendanceService) {}
 
   @Post("check-in")
-  @Roles(UserRole.WORKER)
+  @Roles(
+    UserRole.WORKER,
+    UserRole.FARMER,
+    UserRole.SUPERVISOR,
+    UserRole.SUPERUSER,
+  )
   @ApiOperation({ summary: "Worker check-in" })
   @ApiResponse({ status: 201, description: "Attendance record created" })
   checkIn(
     @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
     @Body() dto: MarkAttendanceDto,
   ) {
-    return this.service.checkIn(dto, userId ? parseInt(userId, 10) : undefined);
+    const requesterId = userId ? parseInt(userId, 10) : undefined;
+    const targetUserId = role === UserRole.WORKER ? requesterId : dto.userId;
+    return this.service.checkIn(dto, targetUserId);
   }
 
   @Patch("check-out")
