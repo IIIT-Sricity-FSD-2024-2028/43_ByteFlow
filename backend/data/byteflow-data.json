@@ -7,23 +7,22 @@
       "name": "Admin User",
       "email": "admin@farmops.com",
       "phone": "9876543210",
-      "password": "$2a$10$fafVdCCdRpHmwK7zpGSx7ubYXP5FehNVKJ30K7gII2X766TMbDge.",
+      "password": "$2a$10$lVhvtdokolGWJ3rxMZDCyuEkRXYJ99Evj3y.ISh3xF0EkbfzGZLyS",
       "role": "Superuser",
       "status": "active",
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 2,
       "firstName": "Supervisor",
-      "lastName": "Ra",
-      "name": "Supervisor Ra",
+      "lastName": "Raj",
+      "name": "Supervisor Raj",
       "email": "supervisor@farmops.com",
       "phone": "9876543211",
-      "password": "$2a$10$JXcJzwXg0lLkBxcNKoEu0u5LMTKIruoAyBsRVldorOpNmIcc8JQIW",
+      "password": "$2a$10$IOlGcPyLuF9zlJdHi5QTe.s2OkkGapLlh3i96mE5XKoxlpJWbAAb.",
       "role": "Supervisor",
       "status": "active",
-      "createdAt": "2026-05-05T09:02:52.009Z",
-      "phoneNumber": "9876543211"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 3,
@@ -32,11 +31,11 @@
       "name": "Farmer John",
       "email": "farmer@farmops.com",
       "phone": "9876543212",
-      "password": "$2a$10$Dycaig/hHFEc9oyRdv9xLORjdQB83dWBPiqWPzC/4J/81d5ix1hei",
+      "password": "$2a$10$u0UDxF1sM77L5pRvjUmlT.hiwopNk101VxEhytJnSKo.JVGciQyRC",
       "role": "Farmer",
       "status": "active",
       "assignedSupervisorId": 2,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 4,
@@ -44,10 +43,10 @@
       "lastName": "Ramu",
       "name": "Worker Ramu",
       "phone": "9876543213",
-      "password": "$2a$10$/1Ps2c3W.dfcof.YXauQ4.qCm93czUK1PpA0PP2ywM8e5AjTHKC6K",
+      "password": "$2a$10$qlXuC/P8v92dzR.XwBvQseHVMJUjSFi2vo2Eh3Cqb7gWmIlLWRazK",
       "role": "Worker",
       "status": "active",
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 5,
@@ -55,10 +54,50 @@
       "lastName": "Priya",
       "name": "Worker Priya",
       "phone": "9876543214",
-      "password": "$2a$10$as94aiBYvyuOPw1Pxd8vFeCSjKfJgLoUvV2PM2t2Y4MvtSCMddtEC",
+      "password": "$2a$10$BnZG67qFA4Yg03p0ZM5oiu7.LENm3VLNalPlT89Rfslzrl75ur0/m",
       "role": "Worker",
       "status": "active",
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
+    },
+    {
+      "id": 6,
+      "name": "Test Farmer",
+      "firstName": "Test",
+      "lastName": "Farmer",
+      "phone": "1234567890",
+      "email": "farmer@test.com",
+      "role": "Farmer",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-05-04",
+      "createdBy": null,
+      "createdAt": "2026-05-04T21:06:15.025Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$D2aBHDT5A8CT43F2lJGp6eHCY7La/sS6GDubNrIFtpkFTYKxky2tm",
+      "assignedFarmerId": null
+    },
+    {
+      "id": 8,
+      "name": "wepoiurfhiuwdfb sdbfhsdvh",
+      "firstName": "wepoiurfhiuwdfb",
+      "lastName": "sdbfhsdvh",
+      "phone": "6789012345",
+      "email": "hemanth@gmail.com",
+      "role": "Worker",
+      "field": "FASDFASDF",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-05-05",
+      "createdBy": 3,
+      "createdAt": "2026-05-05T09:15:22.745Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$xdDYQxNUvddzBTajIosx/.1AtcFa5kq3gDMl5pVa.YQz4TM3cLNSa",
+      "assignedFarmerId": 3,
+      "generatedPassword": "K9CuhtbH"
     }
   ],
   "crops": [
@@ -76,7 +115,7 @@
       "soilType": "Alluvial",
       "irrigationType": "Drip",
       "createdBy": 1,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 2,
@@ -92,7 +131,7 @@
       "soilType": "Alluvial",
       "irrigationType": "Flood",
       "createdBy": 1,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     }
   ],
   "tasks": [
@@ -100,25 +139,25 @@
       "id": 1,
       "title": "Plow Field A",
       "description": "Prepare the western section of Field A for sowing spring crops",
-      "status": "completed",
+      "status": "in-progress",
       "priority": "high",
       "location": "Field A",
       "deadlineTime": "6:00 PM",
       "deadline": "2026-04-25",
       "createdBy": 2,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 2,
       "title": "Irrigate Field B",
       "description": "Set up drip irrigation for Field B",
-      "status": "completed",
+      "status": "pending",
       "priority": "medium",
       "location": "Field B",
       "deadlineTime": "8:00 PM",
       "deadline": "2026-04-26",
       "createdBy": 2,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 3,
@@ -127,28 +166,22 @@
       "status": "pending",
       "priority": "high",
       "location": "Field A",
-      "deadlineTime": "10:00 AM",
+      "deadlineTime": "",
       "deadline": "2026-04-27",
       "createdBy": 3,
-      "createdAt": "2026-05-05T09:02:52.009Z"
-    },
-    {
-      "id": 4,
-      "title": "dxcfgh",
-      "description": "inspection",
-      "priority": "medium",
-      "deadline": "2026-05-07",
-      "deadlineTime": "",
-      "status": "pending",
-      "taskName": "dxcfgh",
-      "dueDate": "2026-05-07",
-      "desc": "inspection",
-      "shortDesc": "inspection",
-      "currentWorkers": 0,
-      "assignedWorkers": [],
+      "createdAt": "2026-05-04T20:46:32.555Z",
+      "detailedDescription": "sdsdasddasd",
+      "fieldSize": "",
+      "distance": "",
+      "duration": "",
       "equipment": [],
-      "createdBy": 2,
-      "createdAt": "2026-05-05T10:22:39.900Z"
+      "currentWorkers": 0,
+      "totalWorkers": 1,
+      "taskName": "Fertilizer Application",
+      "dueDate": "2026-04-27",
+      "field": "Field A",
+      "desc": "Apply urea fertilizer to wheat crop",
+      "shortDesc": "Apply urea fertilizer to wheat crop"
     }
   ],
   "resources": [
@@ -161,7 +194,7 @@
       "threshold": 100,
       "status": "good",
       "createdBy": 1,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 2,
@@ -172,7 +205,7 @@
       "threshold": 100,
       "status": "good",
       "createdBy": 1,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 3,
@@ -183,7 +216,7 @@
       "threshold": 20,
       "status": "good",
       "createdBy": 1,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 4,
@@ -194,7 +227,7 @@
       "threshold": 20,
       "status": "low",
       "createdBy": 1,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 5,
@@ -205,7 +238,7 @@
       "threshold": 50,
       "status": "good",
       "createdBy": 1,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     }
   ],
   "issues": [
@@ -217,7 +250,7 @@
       "priority": "High",
       "status": "open",
       "reporterId": 4,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
       "id": 2,
@@ -227,27 +260,27 @@
       "priority": "Medium",
       "status": "resolved",
       "reporterId": 3,
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.555Z"
     }
   ],
   "attendance": [
     {
       "id": 1,
       "userId": 4,
-      "date": "2026-05-05",
+      "date": "2026-05-04",
       "checkIn": "09:00",
       "checkOut": "17:00",
       "status": "present",
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.556Z"
     },
     {
       "id": 2,
       "userId": 5,
-      "date": "2026-05-05",
+      "date": "2026-05-04",
       "checkIn": "09:15",
       "checkOut": "17:30",
       "status": "present",
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.556Z"
     }
   ],
   "wages": [
@@ -261,7 +294,7 @@
       "deductions": 500,
       "netWage": 16500,
       "status": "paid",
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.556Z"
     },
     {
       "id": 2,
@@ -273,7 +306,7 @@
       "deductions": 300,
       "netWage": 13200,
       "status": "paid",
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.556Z"
     }
   ],
   "leaves": [
@@ -285,7 +318,7 @@
       "endDate": "2026-04-22",
       "status": "approved",
       "reason": "Medical emergency",
-      "createdAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.556Z"
     }
   ],
   "inspections": [
@@ -296,120 +329,25 @@
       "date": "2026-04-15",
       "status": "completed",
       "findings": "Crop health is good, no major issues",
-      "createdAt": "2026-05-05T09:02:52.009Z"
-    },
-    {
-      "id": 2,
-      "farmName": "Farmer John's Farm",
-      "farmId": "3",
-      "inspectionDate": "2026-05-05",
-      "inspectorName": "xcvbnm,",
-      "weather": "sunny",
-      "inspectionType": "routine",
-      "score": 75,
-      "complianceItems": [
-        "soil_quality",
-        "equipment"
-      ],
-      "observations": "cvbnm,./",
-      "recommendations": "xcvbnm,./",
-      "followUpRequired": "no",
-      "followUpDate": null,
-      "priority": "medium",
-      "submittedAt": "2026-05-05T09:04:14.796Z",
-      "status": "completed",
-      "createdBy": 2,
-      "createdAt": "2026-05-05T09:04:14.800Z"
-    },
-    {
-      "id": 3,
-      "farmName": "Farmer John's Farm",
-      "farmId": "3",
-      "inspectionDate": "2026-05-05",
-      "inspectorName": " cvb",
-      "weather": "sunny",
-      "inspectionType": "routine",
-      "score": 75,
-      "complianceItems": [
-        "pest_control",
-        "storage"
-      ],
-      "observations": "xcvbnm,./",
-      "recommendations": "xcvbnm,./",
-      "followUpRequired": "no",
-      "followUpDate": null,
-      "priority": "medium",
-      "submittedAt": "2026-05-05T09:04:38.074Z",
-      "status": "completed",
-      "createdBy": 2,
-      "createdAt": "2026-05-05T09:04:38.078Z"
-    },
-    {
-      "id": 4,
-      "farmName": "Farmer John's Farm",
-      "farmId": "3",
-      "inspectionDate": "2026-05-05",
-      "inspectorName": "zxfghj",
-      "weather": "sunny",
-      "inspectionType": "routine",
-      "score": 75,
-      "complianceItems": [
-        "pest_control",
-        "storage"
-      ],
-      "observations": "zxcvhjk",
-      "recommendations": "zxcghjk",
-      "followUpRequired": "no",
-      "followUpDate": null,
-      "priority": "medium",
-      "submittedAt": "2026-05-05T09:07:39.604Z",
-      "status": "completed",
-      "createdBy": 2,
-      "createdAt": "2026-05-05T09:07:39.607Z"
-    },
-    {
-      "id": 5,
-      "farmName": "Farmer John's Farm",
-      "farmId": "3",
-      "inspectionDate": "2026-05-05",
-      "inspectorName": "xcvbnm,",
-      "weather": "sunny",
-      "inspectionType": "routine",
-      "score": 75,
-      "complianceItems": [
-        "storage",
-        "documentation"
-      ],
-      "observations": "bnm,",
-      "recommendations": "xcvbn",
-      "followUpRequired": "no",
-      "followUpDate": null,
-      "priority": "medium",
-      "submittedAt": "2026-05-05T09:08:12.820Z",
-      "status": "completed",
-      "createdBy": 2,
-      "createdAt": "2026-05-05T09:08:12.824Z"
+      "createdAt": "2026-05-04T20:46:32.556Z"
     }
   ],
-  "suggestions": [
-    {
-      "id": 1,
-      "farmerId": 3,
-      "farmerName": "Farmer John",
-      "supervisorId": 2,
-      "message": "xcvbnm,.",
-      "subject": "vbnm,",
-      "status": "pending",
-      "createdAt": "2026-05-05T09:04:11.491Z"
-    }
-  ],
+  "suggestions": [],
   "messages": [
     {
-      "id": 1,
+      "id": null,
       "senderId": 2,
       "receiverId": 3,
-      "content": "hi",
-      "timestamp": "2026-05-05T09:04:48.496Z",
+      "content": "Test message from supervisor",
+      "timestamp": "2026-05-05T06:25:15.817Z",
+      "isRead": false
+    },
+    {
+      "id": 1,
+      "senderId": 1,
+      "receiverId": 3,
+      "content": "Hello from API test",
+      "timestamp": "2026-05-05T07:06:14.090Z",
       "isRead": false
     }
   ],
@@ -434,12 +372,12 @@
         "others"
       ],
       "createdBy": 1,
-      "createdAt": "2026-05-05T09:02:52.009Z",
-      "updatedAt": "2026-05-05T09:02:52.009Z"
+      "createdAt": "2026-05-04T20:46:32.556Z",
+      "updatedAt": "2026-05-04T20:46:32.556Z"
     }
   ],
   "idCounters": {
-    "users": 5,
+    "users": 8,
     "crops": 2,
     "tasks": 4,
     "resources": 5,
@@ -447,8 +385,9 @@
     "attendance": 2,
     "wages": 2,
     "leaves": 1,
-    "inspections": 5,
+    "inspections": 3,
     "suggestions": 1,
     "messages": 1
-  }
+  },
+  "inspectionRequests": []
 }

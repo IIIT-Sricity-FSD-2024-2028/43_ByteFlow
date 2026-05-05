@@ -26,7 +26,7 @@
                 <button class="action-btn alert-btn" onclick="window.location.href='../warnings-alerts/index.html'">
                     Alerts
                 </button>
-                <button class="icon-btn" title="Chat with Supervisor" onclick="window.location.href='../chat-with-supervisor/index.html'">
+                <button class="icon-btn" title="Chat with Supervisor" onclick="localStorage.setItem('chatWithUserId', '2'); localStorage.setItem('chatWithUserName', 'Supervisor Raj'); window.location.href='../chat-with-supervisor/index.html'">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                     </svg>
@@ -46,9 +46,11 @@
             <!-- Stats Row -->
             <div class="stats-row">
                 <div class="stat-card gradient-green">
-                   <img src = "checkmark.png">
+                    <img src = "tasks-white.png">
+                    <div class="stat-content">
                         <span class="stat-label">Active Tasks</span>
                         <span class="stat-value" id="stat-active-tasks">-</span>
+                    </div>
                 </div>
                 <div class="stat-card gradient-blue">
                     <img src = "people.png">
@@ -143,7 +145,7 @@
                             <p class="action-desc">Track all farm activities</p>
                         </div>
                     </div>
-                    <button class="action-button green-btn" onclick="window.location.href='../crop-planning/index.html'">View Timeline</button>
+                    <button class="action-button green-btn" onclick="window.location.href='../crop-timeline/index.html'">View Timeline</button>
                 </div>
             </div>
 

@@ -193,5 +193,5 @@ document.addEventListener('DOMContentLoaded', async function() {
     } catch (error) {
       console.error('Failed to refresh tasks:', error);
     }
-  }, 30000);
+  }, 10000);
 });
