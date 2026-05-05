@@ -5,7 +5,6 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     const tabButtons = document.querySelectorAll('.tab-button');
     const filterButtons = document.querySelectorAll('.filter-button');
-    const searchInput = document.querySelector('.search-input');
 
     tabButtons.forEach(button => {
         button.addEventListener('click', function() {
@@ -30,12 +29,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             renderPesticides();
         });
     });
-
-    if (searchInput) {
-        searchInput.addEventListener('input', function(e) {
-            renderPesticides(e.target.value.toLowerCase());
-        });
-    }
 
     api.on('resources:change', ({ action, data }) => {
         console.log('Resource change received:', action, data);
@@ -67,7 +60,7 @@ async function loadPesticides() {
     }
 }
 
-function renderPesticides(searchTerm = '') {
+function renderPesticides() {
     const pesticideList = document.querySelector('.pesticide-list');
     if (!pesticideList) return;
 
@@ -78,19 +71,11 @@ function renderPesticides(searchTerm = '') {
     if (activeFilter !== 'all') {
         filtered = filtered.filter(p => p.modeOfAction?.toLowerCase().includes(activeFilter));
     }
-    
-    if (searchTerm) {
-        filtered = filtered.filter(p => 
-            p.name?.toLowerCase().includes(searchTerm) ||
-            p.brand?.toLowerCase().includes(searchTerm) ||
-            p.targetPests?.toLowerCase().includes(searchTerm)
-        );
-    }
 
     if (filtered.length === 0) {
         pesticideList.innerHTML = `
             <div class="no-results" style="text-align: center; padding: 40px; color: #666;">
-                <p>No pesticides found${searchTerm ? ' matching your search' : ''}</p>
+                <p>No pesticides found</p>
             </div>
         `;
         return;
@@ -152,7 +137,7 @@ function renderPesticides(searchTerm = '') {
                     <div class="effectiveness-badge">
                         <span>Effectiveness: ${p.effectiveness || 0}%</span>
                     </div>
-                    <button class="safety-button" onclick="viewSafetyData('${escapeHtml(p.name || '')}')">View Safety Data</button>
+                    <button class="safety-button" onclick="viewPesticideDetail('${escapeHtml(p.name || '')}')">View Detail</button>
                 </div>
             </div>
         `;
@@ -198,4 +183,9 @@ function escapeHtml(text) {
 
 function viewSafetyData(name) {
     alert(`Safety Data Sheet for ${name} would open here.`);
+}
+
+function viewPesticideDetail(name) {
+    const slug = name.toLowerCase().replace(/\s+/g, '-');
+    window.location.href = `../pesticide-${slug}/index.html`;
 }

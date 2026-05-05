@@ -1,7 +1,5 @@
 document.addEventListener('DOMContentLoaded', function() {
     const tabButtons = document.querySelectorAll('.tab-button');
-    const searchInput = document.querySelector('.search-input');
-    const weedCards = document.querySelectorAll('.weed-card');
     const viewGuideButtons = document.querySelectorAll('.view-guide-btn');
 
     tabButtons.forEach(button => {
@@ -20,22 +18,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    if (searchInput) {
-        searchInput.addEventListener('input', function(e) {
-            const searchTerm = e.target.value.toLowerCase();
-            
-            weedCards.forEach(card => {
-                const cardText = card.textContent.toLowerCase();
-                
-                if (cardText.includes(searchTerm)) {
-                    card.style.display = 'flex';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        });
-    }
-
     viewGuideButtons.forEach(button => {
         button.addEventListener('click', function() {
             const weedName = this.closest('.weed-card').querySelector('.weed-name').textContent;
@@ -51,3 +33,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 });
+
+function viewWeedDetail(weedName) {
+    const slug = weedName.toLowerCase().replace(/\s+/g, '-');
+    window.location.href = `../weed-${slug}/index.html`;
+}

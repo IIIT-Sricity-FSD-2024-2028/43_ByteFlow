@@ -5,7 +5,6 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     const tabButtons = document.querySelectorAll('.tab-button');
     const filterButtons = document.querySelectorAll('.filter-button');
-    const searchInput = document.querySelector('.search-input');
 
     tabButtons.forEach(button => {
         button.addEventListener('click', function() {
@@ -30,12 +29,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             renderFertilizers();
         });
     });
-
-    if (searchInput) {
-        searchInput.addEventListener('input', function(e) {
-            renderFertilizers(e.target.value.toLowerCase());
-        });
-    }
 
     api.on('resources:change', ({ action, data }) => {
         console.log('Resource change received:', action, data);
@@ -67,26 +60,18 @@ async function loadFertilizers() {
     }
 }
 
-function renderFertilizers(searchTerm = '') {
+function renderFertilizers() {
     const categoriesContainer = document.querySelector('.fertilizer-categories');
     if (!categoriesContainer) return;
 
     const activeFilter = document.querySelector('.filter-button.active')?.dataset.filter || 'all';
     
     let filtered = fertilizers;
-    
-    if (searchTerm) {
-        filtered = filtered.filter(f => 
-            f.name?.toLowerCase().includes(searchTerm) ||
-            f.nutrientContent?.toLowerCase().includes(searchTerm) ||
-            f.suitableCrops?.toLowerCase().includes(searchTerm)
-        );
-    }
 
     if (filtered.length === 0) {
         categoriesContainer.innerHTML = `
             <div class="no-results" style="text-align: center; padding: 40px; color: #666;">
-                <p>No fertilizers found${searchTerm ? ' matching your search' : ''}</p>
+                <p>No fertilizers found</p>
             </div>
         `;
         return;
@@ -157,7 +142,7 @@ function renderFertilizers(searchTerm = '') {
                                     <span class="detail-text">${escapeHtml(f.notes || 'All soil types')}</span>
                                 </div>
                             </div>
-                            <button class="guide-button" onclick="viewApplicationGuide('${escapeHtml(f.name || '')}')">Application Guide</button>
+                            <button class="guide-button" onclick="viewFertilizerDetail('${escapeHtml(f.name || '')}')">View Guide</button>
                         </article>
                     `).join('')}
                 </div>
@@ -201,4 +186,24 @@ function escapeHtml(text) {
 
 function viewApplicationGuide(name) {
     alert(`Application Guide for ${name} would open here.`);
+}
+
+function viewFertilizerDetail(name) {
+    let slug = name.toLowerCase().trim();
+    const mappings = {
+        'urea': 'urea',
+        'dap (diammonium phosphate)': 'dap-diammonium-phosphate',
+        'dap diammonium phosphate': 'dap-diammonium-phosphate',
+        'mop (muriate of potash)': 'mop-muriate-of-potash',
+        'mop muriate of potash': 'mop-muriate-of-potash',
+        'npk 10-26-26': 'npk-10-26-26',
+        'zinc sulphate': 'zinc-sulphate',
+        'vermicompost': 'vermicompost'
+    };
+    if (mappings[slug]) {
+        window.location.href = `../fertilizer-${mappings[slug]}/index.html`;
+    } else {
+        slug = slug.replace(/[()]/g, '').replace(/\s+/g, '-').replace(/^-|-$/g, '');
+        window.location.href = `../fertilizer-${slug}/index.html`;
+    }
 }

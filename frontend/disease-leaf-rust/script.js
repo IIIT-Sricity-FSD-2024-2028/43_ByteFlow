@@ -18,20 +18,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    const treatmentItems = document.querySelectorAll('.treatment-item');
-    treatmentItems.forEach(item => {
-        const button = document.createElement('button');
-        button.className = 'apply-button';
-        button.textContent = 'View Product';
-        button.style.cssText = 'margin-top: 12px; padding: 8px 16px; font-size: 13px; font-weight: 600; color: #374151; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 6px; cursor: pointer;';
-        
-        button.addEventListener('click', function() {
-            const treatmentName = item.querySelector('.treatment-name').textContent;
-            alert(`Viewing product details for ${treatmentName}`);
-        });
-        
-        item.querySelector('.treatment-details').appendChild(button);
-    });
+    
 
     const faqItems = document.querySelectorAll('.faq-item');
     faqItems.forEach(item => {
