@@ -645,6 +645,7 @@ function showFilterModal() {
             name,
             email,
             role: 'Supervisor',
+            status: status,
             password
           });
 

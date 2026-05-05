@@ -649,6 +649,98 @@ if (farmsList && overviewData.farmers) {
         loadTasks();
     }, 30000);
 
+    window.openInspectModal = async function(taskId) {
+        const task = tasksData.find(t => t.id === taskId);
+        if (!task) {
+            showToast('Task not found', 'error');
+            return;
+        }
+        
+        const existingModal = document.getElementById('inspectModal');
+        if (existingModal) existingModal.remove();
+        
+        const farmerId = task.farmerId || task.createdFor;
+        const farmerName = task.farmerName || 'Farmer';
+        
+        const modal = document.createElement('div');
+        modal.id = 'inspectModal';
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Inspect & Suggest</h3>
+                    <button class="modal-close" id="closeInspectModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Task</label>
+                        <div style="padding:8px; background:#f3f4f6; border-radius:4px;">${task.title}</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Farmer</label>
+                        <div style="padding:8px; background:#f3f4f6; border-radius:4px;">${farmerName}</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="suggestionSubject">Subject</label>
+                        <input type="text" id="suggestionSubject" class="form-input" placeholder="Suggestion subject...">
+                    </div>
+                    <div class="form-group">
+                        <label for="suggestionMessage">Message / Suggestions</label>
+                        <textarea id="suggestionMessage" class="form-input" rows="4" placeholder="Enter your suggestions to the farmer..."></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-secondary" id="cancelInspect">Cancel</button>
+                        <button class="btn-primary" id="saveSuggestion">Send Suggestion</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => modal.classList.add('active'), 10);
+        
+        document.getElementById('closeInspectModal').addEventListener('click', () => {
+            modal.classList.remove('active');
+            setTimeout(() => modal.remove(), 300);
+            document.body.style.overflow = '';
+        });
+        
+        document.getElementById('cancelInspect').addEventListener('click', () => {
+            modal.classList.remove('active');
+            setTimeout(() => modal.remove(), 300);
+            document.body.style.overflow = '';
+        });
+        
+        document.getElementById('saveSuggestion').addEventListener('click', async function() {
+            const subject = document.getElementById('suggestionSubject').value.trim();
+            const message = document.getElementById('suggestionMessage').value.trim();
+            
+            if (!subject || !message) {
+                showToast('Please fill in subject and message', 'error');
+                return;
+            }
+            
+            try {
+                await api.createSuggestion({
+                    farmerId: farmerId,
+                    supervisorId: supervisorId,
+                    subject: subject,
+                    message: message,
+                    status: 'pending'
+                });
+                
+                showToast('Suggestion sent to farmer!');
+                modal.classList.remove('active');
+                setTimeout(() => modal.remove(), 300);
+                document.body.style.overflow = '';
+            } catch (error) {
+                console.error('Failed to send suggestion:', error);
+                showToast('Failed to send suggestion', 'error');
+            }
+        });
+    };
+
     window.addEventListener('pageshow', function(event) {
         if (event.persisted) {
             loadOverview();
