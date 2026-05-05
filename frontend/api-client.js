@@ -3,81 +3,6 @@
  * Use this to replace all localStorage mock data with backend API calls
  */
 
-(function() {
-  const PUBLIC_ROUTES = ['login', 'register', 'global', 'getting-started'];
-  
-  const currentPath = window.location.pathname;
-  const isRootIndex = currentPath === '/' || currentPath === '/index.html' || currentPath.endsWith('/43_ByteFlow/frontend/') || currentPath.endsWith('/43_ByteFlow/frontend/index.html');
-  
-  const isPublicPage = PUBLIC_ROUTES.some(keyword => currentPath.includes(keyword)) || isRootIndex;
-  
-  if (isPublicPage) return;
-  
-  const userId = localStorage.getItem('userId');
-  const userRole = localStorage.getItem('userRole');
-  
-  if (!userId || !userRole) {
-    const pathParts = currentPath.split('/').filter(p => p && p !== '..');
-    const frontendIndex = pathParts.indexOf('frontend');
-    let levelsUp;
-    
-    if (frontendIndex !== -1) {
-      levelsUp = pathParts.length - frontendIndex - 2;
-    } else {
-      levelsUp = pathParts.length - 1;
-    }
-    
-    const relativePath = (levelsUp > 0 ? '../'.repeat(levelsUp) : '') + 'global/index.html';
-    window.location.href = relativePath;
-  } else {
-    // Check if user is on the correct dashboard for their role
-    const dashboardRoles = {
-      'farmer-dashboard': 'Farmer',
-      'farmer-issue-dashboard': 'Farmer',
-      'farmer-wages-management': 'Farmer',
-      'worker-management-farmer': 'Farmer',
-      'worker-details-farmer': 'Farmer',
-      'profile-settings-farmer': 'Farmer',
-      'task-details-farmer': 'Farmer',
-      'edit-task-farmer': 'Farmer',
-      'worker-dashboard': 'Worker',
-      'worker-attendance': 'Worker',
-      'worker-wages': 'Worker',
-      'reported-issue-worker': 'Worker',
-      'report-new-issue-worker': 'Worker',
-      'supervisor-dashboard': 'Supervisor',
-      'supervisor-analytics': 'Supervisor',
-      'settings-supervisor': 'Supervisor',
-      'inspect-supervisor': 'Supervisor',
-      'superuser-dashboard': 'Superuser',
-      'user-management': 'Superuser',
-      'roles-permissions': 'Superuser'
-    };
-    
-    const rolePaths = {
-      'Farmer': 'farmer-dashboard',
-      'Worker': 'worker-dashboard',
-      'Supervisor': 'supervisor-dashboard',
-      'Superuser': 'superuser-dashboard'
-    };
-
-    for (const [route, allowedRole] of Object.entries(dashboardRoles)) {
-      if (currentPath.includes(route) && userRole !== allowedRole) {
-        console.warn(`Access denied: ${userRole} attempting to access ${allowedRole} dashboard`);
-        
-        const pathParts = currentPath.split('/').filter(p => p && p !== '..');
-        const frontendIndex = pathParts.indexOf('frontend');
-        let levelsUp = (frontendIndex !== -1) ? (pathParts.length - frontendIndex - 2) : (pathParts.length - 1);
-        const prefix = (levelsUp > 0 ? '../'.repeat(levelsUp) : '');
-        
-        const correctRoute = rolePaths[userRole];
-        window.location.href = prefix + (correctRoute ? `${correctRoute}/index.html` : 'global/index.html');
-        break;
-      }
-    }
-  }
-})();
-
 // Load socket.io-client from CDN
 if (typeof io === 'undefined') {
   document.write('<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"><\/script>');
@@ -491,3 +416,78 @@ class ApiClient {
     // Create and expose the api instance globally
     const api = new ApiClient();
     window.api = api;
+
+    // Auth and route protection (must run after api is defined)
+    (function() {
+      const PUBLIC_ROUTES = ['login', 'register', 'global', 'getting-started'];
+
+      const currentPath = window.location.pathname;
+      const isRootIndex = currentPath === '/' || currentPath === '/index.html' || currentPath.endsWith('/43_ByteFlow/frontend/') || currentPath.endsWith('/43_ByteFlow/frontend/index.html');
+
+      const isPublicPage = PUBLIC_ROUTES.some(keyword => currentPath.includes(keyword)) || isRootIndex;
+
+      if (isPublicPage) return;
+
+      const userId = localStorage.getItem('userId');
+      const userRole = localStorage.getItem('userRole');
+
+      if (!userId || !userRole) {
+        const pathParts = currentPath.split('/').filter(p => p && p !== '..');
+        const frontendIndex = pathParts.indexOf('frontend');
+        let levelsUp;
+
+        if (frontendIndex !== -1) {
+          levelsUp = pathParts.length - frontendIndex - 2;
+        } else {
+          levelsUp = pathParts.length - 1;
+        }
+
+        const relativePath = (levelsUp > 0 ? '../'.repeat(levelsUp) : '') + 'global/index.html';
+        window.location.href = relativePath;
+      } else {
+        const dashboardRoles = {
+          'farmer-dashboard': 'Farmer',
+          'farmer-issue-dashboard': 'Farmer',
+          'farmer-wages-management': 'Farmer',
+          'worker-management-farmer': 'Farmer',
+          'worker-details-farmer': 'Farmer',
+          'profile-settings-farmer': 'Farmer',
+          'task-details-farmer': 'Farmer',
+          'edit-task-farmer': 'Farmer',
+          'worker-dashboard': 'Worker',
+          'worker-attendance': 'Worker',
+          'worker-wages': 'Worker',
+          'reported-issue-worker': 'Worker',
+          'report-new-issue-worker': 'Worker',
+          'supervisor-dashboard': 'Supervisor',
+          'supervisor-analytics': 'Supervisor',
+          'settings-supervisor': 'Supervisor',
+          'inspect-supervisor': 'Supervisor',
+          'superuser-dashboard': 'Superuser',
+          'user-management': 'Superuser',
+          'roles-permissions': 'Superuser'
+        };
+
+        const rolePaths = {
+          'Farmer': 'farmer-dashboard',
+          'Worker': 'worker-dashboard',
+          'Supervisor': 'supervisor-dashboard',
+          'Superuser': 'superuser-dashboard'
+        };
+
+        for (const [route, allowedRole] of Object.entries(dashboardRoles)) {
+          if (currentPath.includes(route) && userRole !== allowedRole) {
+            console.warn(`Access denied: ${userRole} attempting to access ${allowedRole} dashboard`);
+
+            const pathParts = currentPath.split('/').filter(p => p && p !== '..');
+            const frontendIndex = pathParts.indexOf('frontend');
+            let levelsUp = (frontendIndex !== -1) ? (pathParts.length - frontendIndex - 2) : (pathParts.length - 1);
+            const prefix = (levelsUp > 0) ? '../'.repeat(levelsUp) : '';
+
+            const correctRoute = rolePaths[userRole];
+            window.location.href = prefix + (correctRoute ? `${correctRoute}/index.html` : 'global/index.html');
+            break;
+          }
+        }
+      }
+    })();
