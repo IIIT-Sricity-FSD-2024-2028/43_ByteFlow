@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const warningsList = document.getElementById('warnings-list');
 
     await loadDashboardData();
+    await loadSuggestions();
     attachEventHandlers();
     loadInspectionRequests();
 

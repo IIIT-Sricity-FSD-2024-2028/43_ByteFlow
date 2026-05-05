@@ -62,7 +62,11 @@ export class TasksRepository {
     const index = inMemoryStore.tasks.findIndex((t) => t.id === id);
     if (index === -1) throw new Error(`Task #${id} not found`);
 
-    inMemoryStore.tasks[index] = { ...inMemoryStore.tasks[index], ...dto };
+    inMemoryStore.tasks[index] = {
+      ...inMemoryStore.tasks[index],
+      ...dto,
+      updatedAt: new Date(),
+    };
     await saveStore();
     return inMemoryStore.tasks[index];
   }

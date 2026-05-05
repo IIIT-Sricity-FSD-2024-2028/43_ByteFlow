@@ -155,9 +155,10 @@ export class TasksService {
     if (
       role !== UserRole.SUPERUSER &&
       role !== UserRole.SUPERVISOR &&
-      existingTask.createdBy !== userId
+      existingTask.createdBy !== userId &&
+      !existingTask.assignedWorkers?.includes(userId)
     ) {
-      throw new ForbiddenException("You can only update your own tasks");
+      throw new ForbiddenException("You can only update tasks assigned to you");
     }
 
     const task = await this.tasksRepository.update(id, { status });

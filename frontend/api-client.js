@@ -453,6 +453,7 @@ class ApiClient {
         'farmer-dashboard': 'Farmer',
         'farmer-issue-dashboard': 'Farmer',
         'farmer-wages-management': 'Farmer',
+        'report-new-issue-farmer': 'Farmer',
         'worker-management-farmer': 'Farmer',
         'worker-details-farmer': 'Farmer',
         'profile-settings-farmer': 'Farmer',

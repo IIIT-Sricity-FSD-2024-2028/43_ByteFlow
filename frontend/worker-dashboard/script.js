@@ -314,44 +314,23 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     function attachTaskEventHandlers() {
         document.querySelectorAll('.btn-action.btn-start-task').forEach(btn => {
-            btn.addEventListener('click', async function() {
+            btn.addEventListener('click', function() {
                 const taskId = this.getAttribute('data-task-id');
-                try {
-                    await api.updateTaskStatus(parseInt(taskId), 'in-progress');
-                    showToast('Task started!');
-                    await loadTasks();
-                } catch (error) {
-                    console.error('Failed to start task:', error);
-                    showToast('Failed to start task', 'error');
-                }
+                window.location.href = `buttons/start-task/index.html?id=${taskId}`;
             });
         });
 
         document.querySelectorAll('.btn-action.btn-mark-complete').forEach(btn => {
-            btn.addEventListener('click', async function() {
+            btn.addEventListener('click', function() {
                 const taskId = this.getAttribute('data-task-id');
-                try {
-                    await api.updateTaskStatus(parseInt(taskId), 'completed');
-                    showToast('Task marked as complete!');
-                    await loadTasks();
-                } catch (error) {
-                    console.error('Failed to complete task:', error);
-                    showToast('Failed to complete task', 'error');
-                }
+                window.location.href = `buttons/mark-complete/index.html?id=${taskId}`;
             });
         });
 
         document.querySelectorAll('.btn-update-progress').forEach(btn => {
-            btn.addEventListener('click', async function() {
+            btn.addEventListener('click', function() {
                 const taskId = this.getAttribute('data-task-id');
-                try {
-                    await api.updateTaskStatus(parseInt(taskId), 'in-progress');
-                    showToast('Progress updated!');
-                    await loadTasks();
-                } catch (error) {
-                    console.error('Failed to update progress:', error);
-                    showToast('Failed to update progress', 'error');
-                }
+                window.location.href = `buttons/update-progress/index.html?id=${taskId}`;
             });
         });
 

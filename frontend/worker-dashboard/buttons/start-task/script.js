@@ -1,23 +1,58 @@
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
   const backBtn = document.getElementById('backBtn');
   const cancelBtn = document.getElementById('cancelBtn');
   const startBtn = document.getElementById('startBtn');
   const toast = document.getElementById('toast');
 
+  const params = new URLSearchParams(window.location.search);
+  const taskId = params.get('id');
+
   function goBack() { window.location.href = '../../index.html'; }
 
-  backBtn.addEventListener('click', goBack);
-  cancelBtn.addEventListener('click', goBack);
+  if (backBtn) backBtn.addEventListener('click', goBack);
+  if (cancelBtn) cancelBtn.addEventListener('click', goBack);
 
-  startBtn.addEventListener('click', function() {
-    const checked = document.querySelectorAll('#equipmentCheck input:checked');
-    if (checked.length === 0) {
-      alert('Please confirm you have at least one piece of required equipment.');
-      return;
-    }
-    const notes = document.getElementById('startNotes').value.trim();
-    console.log('Task started:', { equipment: Array.from(checked).map(function(c){return c.value;}), notes: notes });
-    toast.classList.add('show');
-    setTimeout(function() { toast.classList.remove('show'); setTimeout(goBack, 300); }, 2000);
-  });
+  if (startBtn) {
+    startBtn.addEventListener('click', async function() {
+      if (!taskId) {
+        alert('Task ID is missing');
+        return;
+      }
+
+      const checked = document.querySelectorAll('#equipmentCheck input:checked');
+      if (checked.length === 0) {
+        alert('Please confirm you have at least one piece of required equipment.');
+        return;
+      }
+      
+      const notes = document.getElementById('startNotes')?.value.trim() || '';
+      const equipment = Array.from(checked).map(c => c.value);
+
+      try {
+        // Update status to in-progress
+        await api.updateTaskStatus(parseInt(taskId), 'in-progress');
+        
+        // Optionally update task with notes and equipment if needed, 
+        // but status update is the primary action.
+        console.log('Task started:', { taskId, equipment, notes });
+        
+        if (toast) {
+          toast.classList.add('show');
+          setTimeout(function() { 
+            toast.classList.remove('show'); 
+            setTimeout(goBack, 300); 
+          }, 2000);
+        } else {
+          goBack();
+        }
+      } catch (error) {
+        console.error('Failed to start task:', error);
+        alert('Failed to start task. Please try again.');
+      }
+    });
+  }
+
+  const userRole = localStorage.getItem('userRole') || 'Worker';
+  const userId = parseInt(localStorage.getItem('userId'));
+  api.registerSocket(userRole, userId);
 });

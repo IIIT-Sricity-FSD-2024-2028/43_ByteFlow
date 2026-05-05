@@ -104,6 +104,56 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 
+    window.openInspectModal = async function(taskId) {
+        const modal = document.getElementById('inspectTaskModal');
+        if (modal) {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            await populateFarmerDropdown();
+        }
+    };
+
+    async function populateFarmerDropdown() {
+        const dropdown = document.getElementById('suggestionFarmer');
+        if (!dropdown) return;
+
+        // Only populate if it's empty or only has the default option
+        if (dropdown.options.length > 1) return;
+
+        try {
+            const farmers = await api.getFarmersBySupervisor(supervisorId);
+            if (farmers && farmers.length > 0) {
+                farmers.forEach(farmer => {
+                    const option = document.createElement('option');
+                    option.value = farmer.id;
+                    option.textContent = `${farmer.name} (${farmer.email})`;
+                    dropdown.appendChild(option);
+                });
+            } else {
+                // Fallback to overview data if specific API fails or returns empty
+                if (overviewData && overviewData.farmers) {
+                    overviewData.farmers.forEach(farm => {
+                        const option = document.createElement('option');
+                        option.value = farm.id;
+                        option.textContent = `${farm.ownerName} - ${farm.name}`;
+                        dropdown.appendChild(option);
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('Failed to populate farmer dropdown:', error);
+            // Fallback
+            if (overviewData && overviewData.farmers) {
+                overviewData.farmers.forEach(farm => {
+                    const option = document.createElement('option');
+                    option.value = farm.id;
+                    option.textContent = `${farm.ownerName} - ${farm.name}`;
+                    dropdown.appendChild(option);
+                });
+            }
+        }
+    }
+
     function renderTodoList() {
         const todoList = document.getElementById('todo-list');
         if (!todoList) return;
@@ -148,11 +198,19 @@ document.addEventListener('DOMContentLoaded', async function() {
                     <span class="todo-time">${formatTaskTime(task)}</span>
                 </div>
                 <span class="todo-tag">${task.description || 'Task'}</span>
-                <button class="complete-btn" title="Mark as Complete" onclick="completeTask(${task.id})">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                </button>
+                <div class="todo-actions" style="display: flex; gap: 8px;">
+                    <button class="inspect-btn-todo" title="Inspect & Suggest" onclick="openInspectModal(${task.id})">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                    <button class="complete-btn" title="Mark as Complete" onclick="completeTask(${task.id})">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                    </button>
+                </div>
             `;
             todoList.appendChild(todoItem);
         });
@@ -198,6 +256,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             await api.updateTaskStatus(taskId, 'completed');
             showToast('Task marked as complete');
             await loadTasks();
+            await loadRecentActivity();
         } catch (error) {
             console.error('Failed to complete task:', error);
             showToast('Failed to update task', 'error');
@@ -314,9 +373,20 @@ if (farmsList && overviewData.farmers) {
         const addTaskModal = document.getElementById('addTaskModal');
         const addTaskForm = document.getElementById('addTaskForm');
 
+        const closeInspectModal = document.getElementById('closeInspectModal');
+        const inspectTaskModal = document.getElementById('inspectTaskModal');
+        const inspectForm = document.getElementById('inspectForm');
+
         if (closeModal) {
             closeModal.addEventListener('click', function() {
                 addTaskModal?.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        }
+
+        if (closeInspectModal) {
+            closeInspectModal.addEventListener('click', function() {
+                inspectTaskModal?.classList.remove('active');
                 document.body.style.overflow = '';
             });
         }
@@ -346,6 +416,27 @@ if (farmsList && overviewData.farmers) {
             });
         }
 
+        if (inspectForm) {
+            inspectForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const suggestionData = {
+                    farmerId: parseInt(document.getElementById('suggestionFarmer')?.value),
+                    subject: document.getElementById('suggestionSubject')?.value,
+                    message: document.getElementById('suggestionMessage')?.value,
+                };
+                
+                try {
+                    await api.createSuggestion(suggestionData);
+                    showToast('Suggestions sent successfully!');
+                    inspectTaskModal?.classList.remove('active');
+                    inspectForm.reset();
+                } catch (error) {
+                    console.error('Failed to send suggestions:', error);
+                    showToast('Failed to send suggestions', 'error');
+                }
+            });
+        }
+
         if (addTaskModal) {
             addTaskModal.addEventListener('click', function(e) {
                 if (e.target === addTaskModal) {
@@ -355,10 +446,25 @@ if (farmsList && overviewData.farmers) {
             });
         }
 
+        if (inspectTaskModal) {
+            inspectTaskModal.addEventListener('click', function(e) {
+                if (e.target === inspectTaskModal) {
+                    inspectTaskModal.classList.remove('active');
+                    document.body.style.overflow = '';
+                }
+            });
+        }
+
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && addTaskModal?.classList.contains('active')) {
-                addTaskModal.classList.remove('active');
-                document.body.style.overflow = '';
+            if (e.key === 'Escape') {
+                if (addTaskModal?.classList.contains('active')) {
+                    addTaskModal.classList.remove('active');
+                    document.body.style.overflow = '';
+                }
+                if (inspectTaskModal?.classList.contains('active')) {
+                    inspectTaskModal.classList.remove('active');
+                    document.body.style.overflow = '';
+                }
             }
         });
     }
@@ -401,33 +507,54 @@ if (farmsList && overviewData.farmers) {
         if (!activityList) return;
 
         try {
-            const messages = await api.getMessages();
-            const inspections = await api.getInspections();
+            const [messages, inspections, allTasks] = await Promise.all([
+                api.getMessages(),
+                api.getInspections(),
+                api.getTasks()
+            ]);
             
             let activities = [];
 
-            if (messages && messages.data) {
-                messages.data.slice(-5).reverse().forEach(msg => {
+            if (messages) {
+                const msgsArray = Array.isArray(messages) ? messages : (messages.data || []);
+                msgsArray.forEach(msg => {
                     activities.push({
                         type: 'chat',
                         title: `Message from ${msg.senderId === supervisorId ? 'You' : 'Farmer'}`,
-                        time: new Date(msg.timestamp).toLocaleString(),
+                        time: new Date(msg.timestamp || msg.createdAt || new Date()),
                         icon: 'chat'
                     });
                 });
             }
 
-            if (inspections && inspections.data) {
-                inspections.data.slice(-3).reverse().forEach(insp => {
+            if (inspections) {
+                const inspArray = Array.isArray(inspections) ? inspections : (inspections.data || []);
+                inspArray.forEach(insp => {
                     activities.push({
                         type: 'inspection',
                         title: `Inspection ${insp.status === 'completed' ? 'completed' : 'scheduled'}`,
-                        time: new Date(insp.date).toLocaleString(),
+                        time: new Date(insp.date || insp.createdAt || new Date()),
                         score: insp.status === 'completed' ? `SCORE: ${insp.findings ? '85' : 'N/A'}%` : '',
                         icon: 'inspection'
                     });
                 });
             }
+
+            if (allTasks) {
+                const tasksArray = Array.isArray(allTasks) ? allTasks : (allTasks.data || []);
+                const completedTasks = tasksArray.filter(t => t.status === 'completed');
+                completedTasks.forEach(task => {
+                    activities.push({
+                        type: 'task',
+                        title: `Task completed: ${task.title || task.taskName}`,
+                        time: new Date(task.updatedAt || task.createdAt || new Date()),
+                        icon: 'task'
+                    });
+                });
+            }
+
+            // Sort chronologically (newest first)
+            activities.sort((a, b) => b.time - a.time);
 
             if (activities.length === 0) {
                 activityList.innerHTML = '<div class="no-data">No recent activity</div>';
@@ -438,12 +565,12 @@ if (farmsList && overviewData.farmers) {
                 <div class="activity-item">
                     <div class="activity-icon ${activity.icon}">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            ${activity.icon === 'chat' ? '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' : '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'}
+                            ${activity.icon === 'chat' ? '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' : activity.icon === 'task' ? '<polyline points="20 6 9 17 4 12"/>' : '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'}
                         </svg>
                     </div>
                     <div class="activity-content">
                         <span class="activity-title">${activity.title}</span>
-                        <span class="activity-time">${activity.time}</span>
+                        <span class="activity-time">${activity.time.toLocaleString()}</span>
                         ${activity.score ? `<span class="activity-score">${activity.score}</span>` : ''}
                     </div>
                 </div>
@@ -454,6 +581,49 @@ if (farmsList && overviewData.farmers) {
     }
 
     loadRecentActivity();
+
+    // Logout Modal Handlers
+    const logoutBtn = document.getElementById('logoutBtn');
+    const logoutModal = document.getElementById('logoutModal');
+    const cancelLogout = document.getElementById('cancelLogout');
+    const confirmLogout = document.getElementById('confirmLogout');
+
+    if (logoutBtn && logoutModal) {
+        logoutBtn.addEventListener('click', function() {
+            logoutModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+
+        if (cancelLogout) {
+            cancelLogout.addEventListener('click', function() {
+                logoutModal.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        }
+
+        if (confirmLogout) {
+            confirmLogout.addEventListener('click', function() {
+                localStorage.clear();
+                window.location.href = '../global/index.html';
+            });
+        }
+
+        // Close on overlay click
+        logoutModal.addEventListener('click', function(e) {
+            if (e.target === logoutModal) {
+                logoutModal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    }
+
+    // Close on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && logoutModal && logoutModal.classList.contains('active')) {
+            logoutModal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    });
 
     api.registerSocket('Supervisor', supervisorId);
     api.on('users:change', () => loadOverview());
@@ -473,8 +643,6 @@ if (farmsList && overviewData.farmers) {
         loadInspectionRequests();
         loadOverview();
     });
-    
-    api.registerSocket('Supervisor', supervisorId);
 
     setInterval(() => {
         loadOverview();
