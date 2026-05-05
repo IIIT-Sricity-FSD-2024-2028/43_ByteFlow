@@ -207,11 +207,34 @@ document.addEventListener('DOMContentLoaded', function() {
 
         try {
             const result = await api.createInspection(formData);
-
+            
+            // Update farmer's last inspection date
+            if (farmerId) {
+                try {
+                    await api.updateUser(farmerId, {
+                        lastInspection: new Date().toISOString().split('T')[0]
+                    });
+                } catch (e) {
+                    console.warn('Failed to update farmer inspection date:', e);
+                }
+            }
+            
+            // Emit socket event to refresh dashboard
+            try {
+                await api.ensureSocketConnected();
+                api.emit('inspections:change', {
+                    action: 'create',
+                    data: result,
+                    farmerId: farmerId
+                });
+            } catch (e) {
+                console.log('Socket notification failed, dashboard will sync via polling');
+            }
+            
             if (loadingOverlay) loadingOverlay.classList.remove('active');
             btnSubmit.disabled = false;
             btnCancel.disabled = false;
-
+            
             document.getElementById('successMessage').textContent =
                 `Inspection for ${formData.farmName} submitted with score ${formData.score}%.`;
             successModal.classList.add('active');
