@@ -178,6 +178,24 @@
       "password": "$2a$10$d2ITNi.7BX2jr3Y5vf9DzeLgYEuZCqKqFUdmavZKwYCD4kltouLjm",
       "assignedFarmerId": 3,
       "generatedPassword": "4lF040B4"
+    },
+    {
+      "id": 13,
+      "name": "fafasdf fafasdf",
+      "firstName": "fafasdf",
+      "lastName": "fafasdf",
+      "email": "priya@gmail.com",
+      "role": "Supervisor",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-05-05",
+      "createdBy": 1,
+      "createdAt": "2026-05-05T22:58:02.432Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$pbhfrD10Vp4BxhoxgzvQ6ONxhk1ejs2ArYRdbA9unVo6yXu/wMFI.",
+      "assignedFarmerId": null
     }
   ],
   "crops": [
@@ -751,7 +769,18 @@
       "createdAt": "2026-05-05T14:02:50.489Z"
     }
   ],
-  "suggestions": [],
+  "suggestions": [
+    {
+      "id": 2,
+      "farmerId": 3,
+      "farmerName": "Farmer John",
+      "supervisorId": 2,
+      "message": "sfsdfsdfsdf",
+      "subject": "fsafsdfsadfs",
+      "status": "pending",
+      "createdAt": "2026-05-05T23:05:49.272Z"
+    }
+  ],
   "inspectionRequests": [
     {
       "id": 1,
@@ -800,6 +829,22 @@
       "responseNote": "Request accepted",
       "respondedBy": 2,
       "respondedAt": "2026-05-05T21:52:42.531Z"
+    },
+    {
+      "id": 4,
+      "farmerId": 3,
+      "farmerName": "Farmer John",
+      "supervisorId": 2,
+      "requestType": "inspection",
+      "status": "accepted",
+      "message": "sadfsadfsad",
+      "preferredDate": "2026-05-14",
+      "farmName": "sadfsdf",
+      "farmId": null,
+      "createdAt": "2026-05-05T23:04:54.621Z",
+      "responseNote": "Request accepted",
+      "respondedBy": 2,
+      "respondedAt": "2026-05-05T23:05:31.393Z"
     }
   ],
   "messages": [
@@ -878,7 +923,7 @@
     }
   ],
   "idCounters": {
-    "users": 12,
+    "users": 13,
     "crops": 4,
     "tasks": 14,
     "resources": 10,
@@ -887,8 +932,8 @@
     "wages": 2,
     "leaves": 1,
     "inspections": 4,
-    "inspectionRequests": 3,
-    "suggestions": 1,
+    "inspectionRequests": 4,
+    "suggestions": 2,
     "messages": 5
   }
 }

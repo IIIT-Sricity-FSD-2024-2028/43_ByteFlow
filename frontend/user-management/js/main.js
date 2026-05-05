@@ -67,6 +67,7 @@ async function loadUsers() {
     
     try {
         users = await api.getUsers() || [];
+        users = users.filter(user => (user.role || '').toLowerCase() !== 'superuser');
         users = users.map(user => ({
             ...user,
             initials: getInitials(user.name || user.firstName || ''),
@@ -371,7 +372,6 @@ async function showEditModal(userId) {
                 <div class="form-group">
                     <label for="editRole">Role</label>
                     <select id="editRole" class="form-input">
-                        <option value="Superuser" ${(user.role || '').toLowerCase() === 'superuser' ? 'selected' : ''}>Superuser</option>
                         <option value="Supervisor" ${(user.role || '').toLowerCase() === 'supervisor' ? 'selected' : ''}>Supervisor</option>
                         <option value="Farmer" ${(user.role || '').toLowerCase() === 'farmer' ? 'selected' : ''}>Farmer</option>
                         <option value="Worker" ${(user.role || '').toLowerCase() === 'worker' ? 'selected' : ''}>Worker</option>
@@ -514,7 +514,6 @@ function showFilterModal() {
                     <label for="filterRole">Role</label>
                     <select id="filterRole" class="form-input">
                         <option value="">All Roles</option>
-                        <option value="Superuser" ${activeFilters.role === 'Superuser' ? 'selected' : ''}>Superuser</option>
                         <option value="Supervisor" ${activeFilters.role === 'Supervisor' ? 'selected' : ''}>Supervisor</option>
                         <option value="Farmer" ${activeFilters.role === 'Farmer' ? 'selected' : ''}>Farmer</option>
                         <option value="Worker" ${activeFilters.role === 'Worker' ? 'selected' : ''}>Worker</option>

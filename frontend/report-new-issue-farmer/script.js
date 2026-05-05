@@ -53,13 +53,17 @@ document.addEventListener('DOMContentLoaded', function() {
             submitBtn.textContent = 'Submitting...';
 
             try {
+                const farmerId = parseInt(localStorage.getItem('userId'), 10);
+                console.log('Submitting issue:', { title, description, category, priority, location, farmerId });
+                
                 await api.createIssue({
                     title,
                     description,
                     category,
                     priority,
                     location,
-                    status: 'open'
+                    farmerId: farmerId || null,
+                    reportedBy: localStorage.getItem('userName') || 'Farmer'
                 });
 
                 showToast('Issue reported successfully!');
@@ -68,7 +72,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
             } catch (error) {
                 console.error('Failed to report issue:', error);
-                showToast('Failed to report issue. Please try again.', 'error');
+                const errorMsg = error.message || 'Please try again.';
+                showToast('Failed to report issue: ' + errorMsg, 'error');
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Submit Report';
             } finally {
