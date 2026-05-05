@@ -90,20 +90,19 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (!tableBody) return;
 
         tableBody.innerHTML = dataToRender.map(({ worker, attendance }) => {
-            const hasCheckIn = !!attendance?.checkIn;
-            const hasCheckOut = !!attendance?.checkOut;
-            const isApproved = attendance?.status === 'approved';
-            const isPendingCheckin = attendance?.status === 'pending';
-            const isPendingCheckout = attendance?.status === 'pending_checkout';
-            
             let buttonHtml = '';
-            // If they haven't checked in, or they are fully approved, or they checked in but didn't check out yet (and aren't pending)
-            const isViewButton = !hasCheckIn || isApproved || (hasCheckIn && !hasCheckOut && !isPendingCheckin);
-            // Show approve if they are pending checkin OR if they have checked out but are pending approval
-            const isApproveButton = isPendingCheckin || isPendingCheckout;
+            let badgeText = attendance?.status === 'present' ? 'Present' : 
+                            attendance?.status === 'approved' ? 'Approved' : 'Absent';
+            let badgeClass = attendance?.checkIn ? 'present' : 'absent';
 
-            if (isApproveButton) {
-                buttonHtml = `<button class="btn btn-primary btn-sm" onclick="approveAttendance(${worker.id}, this)">Approve</button>`;
+            if (attendance?.status === 'pending_checkin') {
+                buttonHtml = `<button class="btn btn-primary btn-sm" onclick="approveAttendance(${worker.id}, this)">Approve Check-In</button>`;
+                badgeText = 'Pending Check-In';
+                badgeClass = 'pending';
+            } else if (attendance?.status === 'pending_checkout') {
+                buttonHtml = `<button class="btn btn-primary btn-sm" onclick="approveAttendance(${worker.id}, this)">Approve Checkout</button>`;
+                badgeText = 'Pending Checkout';
+                badgeClass = 'pending';
             } else {
                 buttonHtml = `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`;
             }
@@ -118,8 +117,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                     </div>
                 </td>
                 <td class="status-cell">
-                    <span class="status-badge ${isApproved ? 'present' : (isApproveButton ? 'pending' : (hasCheckIn ? 'present' : 'absent'))}">
-                        ${isApproved ? 'Approved' : (isApproveButton ? 'Pending Approval' : (hasCheckIn ? 'Present' : 'Absent'))}
+                    <span class="status-badge ${badgeClass}">
+                        ${badgeText}
                     </span>
                 </td>
                 <td class="check-in-time">${attendance?.checkIn || '--:--'}</td>
@@ -191,7 +190,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             btn.disabled = true;
             btn.textContent = '...';
             
-            await api.checkIn({ userId: workerId });
+            await api.checkIn(workerId);
             await loadAttendance();
         } catch (error) {
             console.error('Failed to mark attendance:', error);

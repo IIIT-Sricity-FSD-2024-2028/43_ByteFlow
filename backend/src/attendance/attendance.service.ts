@@ -27,6 +27,11 @@ export class AttendanceService {
     this.broadcastGateway.broadcastAttendanceChange("checkOut", record);
     return record;
   }
+  async approve(userId: number): Promise<Attendance> {
+    const record = await this.repository.approve(userId);
+    this.broadcastGateway.broadcastAttendanceChange("approve", record);
+    return record;
+  }
   async update(id: number, dto: MarkAttendanceDto): Promise<Attendance> {
     return this.repository.update(id, dto);
   }

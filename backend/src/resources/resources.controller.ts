@@ -37,6 +37,8 @@ export class ResourcesController {
   constructor(private readonly service: ResourcesService) {}
 
   @Get()
+  @ApiOperation({ summary: "Get all resources" })
+  @ApiResponse({ status: 200, description: "Returns list of resources" })
   findAll(
     @Headers("x-user-id") userId: string,
     @Headers("x-role") role: string,
@@ -68,28 +70,40 @@ export class ResourcesController {
   }
 
   @Get("low-stock/all")
+  @ApiOperation({ summary: "Get resources with low stock" })
+  @ApiResponse({ status: 200, description: "Returns list of low stock resources" })
   findLowStock() {
     return this.service.getLowStock();
   }
 
   @Get("type/:type")
+  @ApiOperation({ summary: "Get resources by type" })
+  @ApiResponse({ status: 200, description: "Returns filtered list of resources" })
   findByType(@Param("type") type: ResourceType) {
     return this.service.getByType(type);
   }
 
   @Get(":id")
+  @ApiOperation({ summary: "Get resource by ID" })
+  @ApiResponse({ status: 200, description: "Returns resource details" })
+  @ApiResponse({ status: 404, description: "Resource not found" })
   findOne(@Param("id") id: string) {
     return this.service.getById(+id);
   }
 
   @Post()
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @ApiOperation({ summary: "Create a new resource" })
+  @ApiResponse({ status: 201, description: "Resource created successfully" })
   create(@Headers("x-user-id") userId: string, @Body() dto: CreateResourceDto) {
     return this.service.create(dto, userId ? parseInt(userId, 10) : undefined);
   }
 
   @Put(":id")
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @ApiOperation({ summary: "Update an existing resource" })
+  @ApiResponse({ status: 200, description: "Resource updated successfully" })
+  @ApiResponse({ status: 404, description: "Resource not found" })
   update(
     @Headers("x-user-id") userId: string,
     @Param("id") id: string,
@@ -106,6 +120,9 @@ export class ResourcesController {
 
   @Delete(":id")
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @ApiOperation({ summary: "Delete a resource" })
+  @ApiResponse({ status: 200, description: "Resource deleted successfully" })
+  @ApiResponse({ status: 404, description: "Resource not found" })
   remove(
     @Headers("x-user-id") userId: string,
     @Param("id") id: string,

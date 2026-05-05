@@ -36,7 +36,7 @@ export class AttendanceRepository {
       userId: targetUserId,
       date,
       checkIn: new Date().toTimeString().split(" ")[0],
-      status: "present",
+      status: "pending_checkin",
       createdAt: new Date(),
     };
     inMemoryStore.attendance.push(attendance);
@@ -54,6 +54,26 @@ export class AttendanceRepository {
     inMemoryStore.attendance[index].checkOut = new Date()
       .toTimeString()
       .split(" ")[0];
+    inMemoryStore.attendance[index].status = "pending_checkout";
+    await saveStore();
+    return inMemoryStore.attendance[index];
+  }
+
+  async approve(userId: number): Promise<Attendance> {
+    const today = new Date().toISOString().split("T")[0];
+    const index = inMemoryStore.attendance.findIndex(
+      (a) => a.userId === userId && a.date === today,
+    );
+    if (index === -1) throw new NotFoundException("Attendance not found");
+
+    if (inMemoryStore.attendance[index].status === "pending_checkin") {
+      inMemoryStore.attendance[index].status = "present";
+    } else if (inMemoryStore.attendance[index].status === "pending_checkout") {
+      inMemoryStore.attendance[index].status = "approved";
+    } else {
+      inMemoryStore.attendance[index].status = "approved";
+    }
+
     await saveStore();
     return inMemoryStore.attendance[index];
   }

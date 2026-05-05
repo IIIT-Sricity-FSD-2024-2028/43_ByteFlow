@@ -12,16 +12,32 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiHeader,
+  ApiOperation,
+  ApiResponse,
+} from "@nestjs/swagger";
 import { MessagesService } from "./messages.service";
 import { CreateMessageDto } from "./dto/create-message.dto";
 import { UpdateMessageDto } from "./dto/update-message.dto";
 import { Message } from "./entities/message.entity";
 
+@ApiTags("Messages")
+@ApiBearerAuth("x-role")
+@ApiHeader({
+  name: "x-role",
+  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  required: true,
+})
 @Controller("messages")
 export class MessagesController {
   constructor(private readonly messagesService: MessagesService) {}
 
   @Get("conversation")
+  @ApiOperation({ summary: "Get conversation between two users" })
+  @ApiResponse({ status: 200, description: "Returns list of messages" })
   getConversation(
     @Query("user1Id") user1Id: string,
     @Query("user2Id") user2Id: string
@@ -40,6 +56,8 @@ export class MessagesController {
   }
 
   @Get("user/:userId")
+  @ApiOperation({ summary: "Get messages for a specific user" })
+  @ApiResponse({ status: 200, description: "Returns list of messages" })
   getByUser(
     @Param("userId") userId: string
   ): { success: boolean; data: Message[] } {
@@ -55,6 +73,9 @@ export class MessagesController {
   }
 
   @Get(":id")
+  @ApiOperation({ summary: "Get message by ID" })
+  @ApiResponse({ status: 200, description: "Returns message details" })
+  @ApiResponse({ status: 404, description: "Message not found" })
   findById(
     @Param("id") id: string
   ): { success: boolean; data: Message } {
@@ -76,6 +97,8 @@ export class MessagesController {
 
   @Post()
   @UsePipes(new ValidationPipe({ transform: true }))
+  @ApiOperation({ summary: "Send a new message" })
+  @ApiResponse({ status: 201, description: "Message sent successfully" })
   create(
     @Body() createMessageDto: CreateMessageDto
   ): { success: boolean; data: Message } {
@@ -88,6 +111,9 @@ export class MessagesController {
 
   @Put(":id")
   @UsePipes(new ValidationPipe({ transform: true }))
+  @ApiOperation({ summary: "Update a message" })
+  @ApiResponse({ status: 200, description: "Message updated successfully" })
+  @ApiResponse({ status: 404, description: "Message not found" })
   update(
     @Param("id") id: string,
     @Body() updateMessageDto: UpdateMessageDto
@@ -109,6 +135,9 @@ export class MessagesController {
   }
 
   @Put(":id/read")
+  @ApiOperation({ summary: "Mark a message as read" })
+  @ApiResponse({ status: 200, description: "Message marked as read" })
+  @ApiResponse({ status: 404, description: "Message not found" })
   markAsRead(
     @Param("id") id: string
   ): { success: boolean; data: Message } {
@@ -129,6 +158,8 @@ export class MessagesController {
   }
 
   @Put("conversation/read")
+  @ApiOperation({ summary: "Mark all messages in a conversation as read" })
+  @ApiResponse({ status: 200, description: "Messages marked as read" })
   markConversationAsRead(
     @Query("user1Id") user1Id: string,
     @Query("user2Id") user2Id: string
@@ -148,6 +179,9 @@ export class MessagesController {
   }
 
   @Delete(":id")
+  @ApiOperation({ summary: "Delete a message" })
+  @ApiResponse({ status: 200, description: "Message deleted successfully" })
+  @ApiResponse({ status: 404, description: "Message not found" })
   delete(
     @Param("id") id: string
   ): { success: boolean; message: string } {

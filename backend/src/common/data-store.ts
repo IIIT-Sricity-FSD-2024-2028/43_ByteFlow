@@ -289,6 +289,8 @@ export function getSeedData() {
 
      suggestions: [],
 
+     inspectionRequests: [],
+
      messages: [],
 
      finance: [
@@ -327,6 +329,7 @@ export function getSeedData() {
        wages: 2,
        leaves: 1,
        inspections: 1,
+       inspectionRequests: 0,
         suggestions: 0,
         messages: 0,
       },
@@ -367,8 +370,10 @@ export async function initStore(): Promise<void> {
      inMemoryStore.suggestions = loadedData.suggestions || [];
      inMemoryStore.messages = loadedData.messages || [];
      inMemoryStore.finance = loadedData.finance || [];
-     inMemoryStore.idCounters =
-      loadedData.idCounters || getSeedData().idCounters;
+     inMemoryStore.idCounters = {
+      ...getSeedData().idCounters,
+      ...(loadedData.idCounters || {})
+    };
     console.log("📂 Data loaded from file");
   } else {
     // Hash seed user passwords before saving

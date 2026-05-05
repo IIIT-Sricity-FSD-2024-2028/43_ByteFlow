@@ -19,7 +19,7 @@ import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { WagesService } from "./wages.service";
-import { CreateWageDto } from "./wages.repository";
+import { CreateWageDto } from "./dto/create-wage.dto";
 
 @ApiTags("Wages")
 @Controller("wages")

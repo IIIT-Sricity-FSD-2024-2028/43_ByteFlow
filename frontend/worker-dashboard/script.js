@@ -39,13 +39,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             const records = await api.getAttendance(workerId);
             const today = new Date().toISOString().split('T')[0];
             currentAttendance = records?.find(r => r.date === today);
-            // Add status field if pending from API
-            if (currentAttendance && !currentAttendance.checkIn && !currentAttendance.checkOut) {
-                const pendingCheckin = localStorage.getItem(`pendingCheckin_${workerId}_${today}`);
-                const pendingCheckout = localStorage.getItem(`pendingCheckout_${workerId}_${today}`);
-                if (pendingCheckin) currentAttendance.status = 'pending_checkin';
-                if (pendingCheckout) currentAttendance.status = 'pending_checkout';
-            }
+            
             updateAttendanceButtons(currentAttendance);
             updateWeeklyAttendance(records);
         } catch (error) {
@@ -59,26 +53,33 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         if (!checkinBtn || !checkoutBtn) return;
         
-        if (attendance?.checkIn && !attendance?.checkOut) {
+        if (attendance?.status === 'pending_checkin') {
+            checkinBtn.textContent = 'Pending';
+            checkinBtn.style.background = '#f59e0b';
+            checkinBtn.disabled = true;
+            checkoutBtn.disabled = true;
+            checkoutBtn.textContent = 'Check Out';
+            checkoutBtn.style.background = '';
+        } else if (attendance?.status === 'present' || (attendance?.checkIn && !attendance?.checkOut && attendance?.status !== 'pending_checkout')) {
             checkinBtn.textContent = 'Checked In';
             checkinBtn.style.background = '#10b981';
             checkinBtn.disabled = true;
             checkoutBtn.disabled = false;
             checkoutBtn.style.background = '';
             checkoutBtn.textContent = 'Check Out';
-        } else if (attendance?.status === 'approved') {
+        } else if (attendance?.status === 'pending_checkout') {
+            checkinBtn.textContent = 'Checked In';
+            checkinBtn.style.background = '#10b981';
+            checkinBtn.disabled = true;
+            checkoutBtn.textContent = 'Pending';
+            checkoutBtn.style.background = '#f59e0b';
+            checkoutBtn.disabled = true;
+        } else if (attendance?.status === 'approved' || (attendance?.checkOut && attendance?.status !== 'pending_checkout')) {
             checkinBtn.disabled = true;
             checkinBtn.textContent = 'Checked In';
             checkinBtn.style.background = '#10b981';
             checkoutBtn.textContent = 'Checked Out';
             checkoutBtn.style.background = '#10b981';
-            checkoutBtn.disabled = true;
-        } else if (attendance?.status === 'pending' || attendance?.status === 'pending_checkout') {
-            checkinBtn.textContent = attendance?.status === 'pending' ? 'Pending' : 'Checked In';
-            checkinBtn.style.background = attendance?.status === 'pending' ? '#f59e0b' : '#10b981';
-            checkinBtn.disabled = true;
-            checkoutBtn.textContent = 'Pending';
-            checkoutBtn.style.background = '#f59e0b';
             checkoutBtn.disabled = true;
         } else {
             checkinBtn.disabled = false;
@@ -86,6 +87,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             checkinBtn.style.background = '';
             checkoutBtn.disabled = true;
             checkoutBtn.textContent = 'Check Out';
+            checkoutBtn.style.background = '';
         }
     }
 
@@ -99,7 +101,16 @@ document.addEventListener('DOMContentLoaded', async function() {
             const checkinBtn = document.getElementById('checkinBtn');
             const checkoutBtn = document.getElementById('checkoutBtn');
             
-            if (todayRecord?.checkIn && !todayRecord?.checkOut) {
+            if (todayRecord?.status === 'pending_checkin') {
+                if (checkinBtn) {
+                    checkinBtn.textContent = 'Pending';
+                    checkinBtn.style.background = '#f59e0b';
+                    checkinBtn.disabled = true;
+                }
+                if (checkoutBtn) {
+                    checkoutBtn.disabled = true;
+                }
+            } else if (todayRecord?.status === 'present' || (todayRecord?.checkIn && !todayRecord?.checkOut && todayRecord?.status !== 'pending_checkout')) {
                 if (checkinBtn) {
                     checkinBtn.textContent = 'Checked In';
                     checkinBtn.style.background = '#10b981';
@@ -109,7 +120,18 @@ document.addEventListener('DOMContentLoaded', async function() {
                     checkoutBtn.disabled = false;
                     checkoutBtn.textContent = 'Check Out';
                 }
-            } else if (todayRecord?.status === 'approved') {
+            } else if (todayRecord?.status === 'pending_checkout') {
+                if (checkinBtn) {
+                    checkinBtn.textContent = 'Checked In';
+                    checkinBtn.style.background = '#10b981';
+                    checkinBtn.disabled = true;
+                }
+                if (checkoutBtn) {
+                    checkoutBtn.textContent = 'Pending';
+                    checkoutBtn.style.background = '#f59e0b';
+                    checkoutBtn.disabled = true;
+                }
+            } else if (todayRecord?.status === 'approved' || (todayRecord?.checkOut && todayRecord?.status !== 'pending_checkout')) {
                 if (checkinBtn) {
                     checkinBtn.textContent = 'Completed';
                     checkinBtn.disabled = true;
@@ -117,17 +139,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 if (checkoutBtn) {
                     checkoutBtn.textContent = 'Checked Out';
                     checkoutBtn.style.background = '#10b981';
-                    checkoutBtn.disabled = true;
-                }
-            } else if (todayRecord?.status === 'pending' || todayRecord?.status === 'pending_checkout') {
-                if (checkinBtn) {
-                    checkinBtn.textContent = todayRecord?.status === 'pending' ? 'Pending' : 'Checked In';
-                    checkinBtn.style.background = todayRecord?.status === 'pending' ? '#f59e0b' : '#10b981';
-                    checkinBtn.disabled = true;
-                }
-                if (checkoutBtn) {
-                    checkoutBtn.textContent = 'Pending';
-                    checkoutBtn.style.background = '#f59e0b';
                     checkoutBtn.disabled = true;
                 }
             }

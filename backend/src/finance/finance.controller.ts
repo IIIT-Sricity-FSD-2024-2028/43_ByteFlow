@@ -16,6 +16,7 @@ import {
   ApiResponse,
   ApiHeader,
   ApiBody,
+  ApiBearerAuth,
 } from "@nestjs/swagger";
 import { FinanceService } from "./finance.service";
 import { CreateFinanceDto, UpdateFinanceDto } from "./dto/finance.dto";
@@ -24,6 +25,7 @@ import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
 
 @ApiTags("Finance")
+@ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
   description: "User role: Superuser, Supervisor, Farmer",

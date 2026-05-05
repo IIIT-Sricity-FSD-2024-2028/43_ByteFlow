@@ -42,7 +42,7 @@ export class CreateTaskDto {
 
   @ApiPropertyOptional({ enum: TaskPriority, example: TaskPriority.HIGH })
   @IsEnum(TaskPriority)
-  @IsNotEmpty()
+  @IsOptional()
   priority: TaskPriority;
 
   @ApiPropertyOptional({ example: "2024-12-31" })

@@ -18,5 +18,11 @@ export class Attendance {
   checkOut?: string;
 
   @Column({ default: "present" })
-  status: "present" | "absent" | "leave";
+  status:
+    | "present"
+    | "absent"
+    | "leave"
+    | "pending_checkin"
+    | "pending_checkout"
+    | "approved";
 }

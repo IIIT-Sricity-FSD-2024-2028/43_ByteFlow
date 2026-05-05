@@ -70,6 +70,14 @@ export class AttendanceController {
     return this.service.checkOut(userId ? parseInt(userId, 10) : 0);
   }
 
+  @Patch("approve")
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @ApiOperation({ summary: "Approve attendance" })
+  @ApiResponse({ status: 200, description: "Attendance approved" })
+  approve(@Body("userId") userId: number) {
+    return this.service.approve(userId);
+  }
+
   @Get("by-date/:date")
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get attendance by date" })

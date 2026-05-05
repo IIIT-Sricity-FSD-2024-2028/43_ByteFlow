@@ -57,6 +57,7 @@ async function bootstrap() {
     .addTag("Wages", "Worker wage calculation")
     .addTag("Leaves", "Leave application and approval")
     .addTag("Finance", "Financial tracking and summary")
+    .addTag("Messages", "User internal messaging and chat")
     .addTag("Authentication", "User login and registration")
     .build();
 

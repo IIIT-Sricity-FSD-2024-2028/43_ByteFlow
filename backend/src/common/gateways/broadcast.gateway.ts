@@ -130,7 +130,7 @@ export class BroadcastGateway
       .emit("issues:change", { action, data: issue });
   }
 
-  broadcastAttendanceChange(action: "checkIn" | "checkOut", record: any) {
+  broadcastAttendanceChange(action: "checkIn" | "checkOut" | "approve", record: any) {
     if (record?.userId) {
       this.notifyUser(record.userId, "attendance:change", {
         action,

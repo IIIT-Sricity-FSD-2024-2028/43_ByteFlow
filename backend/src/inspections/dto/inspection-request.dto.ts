@@ -26,6 +26,24 @@ export class CreateInspectionRequestDto {
   @IsOptional()
   @IsString()
   farmId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  farmerId?: number | string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  farmerName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  createdAt?: string | Date;
 }
 
 export class UpdateInspectionRequestDto {

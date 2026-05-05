@@ -101,7 +101,11 @@ export class IssuesService {
     const existingIssue = await this.repository.findById(id);
     if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
 
-    if (role !== UserRole.SUPERUSER && existingIssue.reporterId !== userId) {
+    if (
+      role !== UserRole.SUPERUSER &&
+      role !== UserRole.FARMER &&
+      existingIssue.reporterId !== userId
+    ) {
       throw new ForbiddenException("You can only delete your own issues");
     }
 

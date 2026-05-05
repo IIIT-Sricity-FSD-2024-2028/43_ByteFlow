@@ -1,13 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { Wage } from "./entities/wage.entity";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
-
-export interface CreateWageDto {
-  userId: number;
-  month: string;
-  hoursWorked: number;
-  dailyRate: number;
-}
+import { CreateWageDto } from "./dto/create-wage.dto";
 
 @Injectable()
 export class WagesRepository {
