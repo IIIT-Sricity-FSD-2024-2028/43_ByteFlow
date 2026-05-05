@@ -141,8 +141,8 @@ body {
 }
 
 .issues-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
     gap: 16px;
 }
 
@@ -934,34 +934,67 @@ body {
 .btn-confirm:active {
     transform: translateY(0);
 }
-/* Toast Notification */
+/* Better Toast Notification */
 .toast {
     position: fixed;
-    bottom: 24px;
-    right: 24px;
-    background: #333;
-    color: white;
-    padding: 12px 24px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    z-index: 1000;
+    bottom: 30px;
+    right: 30px;
+    background: white;
+    color: #111827;
+    padding: 16px 24px;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    z-index: 9999;
     opacity: 0;
-    transform: translateY(20px);
-    transition: all 0.3s ease;
+    transform: translateY(20px) scale(0.95);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     pointer-events: none;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-left: 4px solid #10B981;
 }
 
 .toast.show {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
 }
 
 .toast.error {
-    background: #DC2626;
+    border-left-color: #EF4444;
 }
 
 .toast.success {
-    background: #00A63E;
+    border-left-color: #10B981;
+}
+
+/* Add Issue Button */
+.add-issue-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    color: white;
+    border: none !important;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+    text-decoration: none;
+}
+
+.add-issue-btn:hover {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    transform: translateY(-1px);
+}
+
+.add-issue-btn:active {
+    transform: translateY(0);
 }
 
 /* Timeline Mini in Modal */

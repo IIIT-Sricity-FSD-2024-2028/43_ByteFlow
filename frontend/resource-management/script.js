@@ -10,23 +10,23 @@ async function getResources() {
         return resources || [];
     } catch (error) {
         console.error('Failed to fetch resources:', error);
-        const tableBody = document.getElementById('resourcesTableBody');
+        const tableBody = document.getElementById('resourcesGrid');
         if (tableBody) {
-            tableBody.innerHTML = `<tr><td colspan="5" class="error">Failed to load resources: ${error.message} <button onclick="renderResources()">Retry</button></td></tr>`;
+            tableBody.innerHTML = `<div class="error">Failed to load resources: ${error.message} <button onclick="renderResources()">Retry</button></div>`;
         }
         return [];
     }
 }
 
 async function renderResources() {
-    const tableBody = document.getElementById('resourcesTableBody');
+    const tableBody = document.getElementById('resourcesGrid');
     if (!tableBody) return;
     
     try {
         const resources = await getResources();
         
         if (resources.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="5" class="no-resources">No resources found. Add a new resource to get started.</td></tr>';
+            tableBody.innerHTML = '<div class="no-resources">No resources found. Add a new resource to get started.</div>';
             return;
         }
         
@@ -35,33 +35,31 @@ async function renderResources() {
             const statusText = resource.status === 'low' ? 'Low' : 'Good';
             
             return `
-                <tr data-resource-id="${resource.id}">
-                    <td class="resource-name-cell">
-                        <span class="resource-name">${resource.name}</span>
-                    </td>
-                    <td>
-                        <span class="category-badge">${resource.type}</span>
-                    </td>
-                    <td>
-                        <span class="stock-value">${resource.quantity} ${resource.unit}</span>
-                        <span class="stock-threshold">(Threshold: ${resource.threshold})</span>
-                    </td>
-                    <td>
+                <div class="resource-card" data-resource-id="${resource.id}">
+                    <div class="card-header">
+                        <h3 class="resource-name">${resource.name}</h3>
                         <span class="status-badge ${statusClass}">${statusText}</span>
-                    </td>
-                    <td class="actions-cell">
-                        <div class="action-buttons">
-                            <button class="action-btn view-btn" onclick="viewResourceDetails(${resource.id})">View</button>
-                            <button class="action-btn edit-btn" onclick="editResource(${resource.id})">Edit</button>
-                            <button class="action-btn delete-btn" onclick="deleteResource(${resource.id})">Delete</button>
-                        </div>
-                    </td>
-                </tr>
+                    </div>
+                    <div class="card-body">
+                        <p class="resource-meta">
+                            <strong>Category:</strong> <span class="category-badge">${resource.type}</span>
+                        </p>
+                        <p class="resource-meta">
+                            <strong>Stock Level:</strong> <span class="stock-value">${resource.quantity} ${resource.unit}</span>
+                            <span class="stock-threshold">(Threshold: ${resource.threshold})</span>
+                        </p>
+                    </div>
+                    <div class="card-actions">
+                        <button class="action-btn view-btn" onclick="viewResourceDetails(${resource.id})">View</button>
+                        <button class="action-btn edit-btn" onclick="editResource(${resource.id})">Edit</button>
+                        <button class="action-btn delete-btn" onclick="deleteResource(${resource.id})">Delete</button>
+                    </div>
+                </div>
             `;
         }).join('');
     } catch (error) {
         console.error('Failed to render resources:', error);
-        tableBody.innerHTML = '<tr><td colspan="5" class="error">Failed to load resources <button onclick="renderResources()">Retry</button></td></tr>';
+        tableBody.innerHTML = '<div class="error">Failed to load resources <button onclick="renderResources()">Retry</button></div>';
     }
 }
 
@@ -117,7 +115,7 @@ function editResource(id) {
 async function deleteResource(id) {
     if (!confirm('Are you sure you want to delete this resource?')) return;
     
-    const row = document.querySelector(`tr[data-resource-id="${id}"]`);
+    const row = document.querySelector(`div[data-resource-id="${id}"]`);
     if (row) {
         row.style.opacity = '0.5';
         row.style.pointerEvents = 'none';
@@ -128,7 +126,7 @@ async function deleteResource(id) {
         if (row) row.remove();
         showToast('Resource deleted successfully!');
         
-        const tableBody = document.getElementById('resourcesTableBody');
+        const tableBody = document.getElementById('resourcesGrid');
         if (tableBody && tableBody.children.length === 0) {
             await renderResources();
         }

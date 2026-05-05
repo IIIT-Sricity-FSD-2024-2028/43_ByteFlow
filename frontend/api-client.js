@@ -329,7 +329,7 @@ class ApiClient {
     async deleteInspection(id) { return this.request(`/inspections/${id}`, { method: 'DELETE' }); }
 
     // INSPECTION REQUESTS (Farmer to Supervisor)
-    async getInspectionRequests() { return this.request('/inspections/requests'); }
+    async getInspectionRequests() { return this.request('/inspections/requests/all'); }
     async createInspectionRequest(data) { 
         const farmerId = localStorage.getItem('userId');
         const farmerName = localStorage.getItem('userName');
@@ -351,7 +351,7 @@ class ApiClient {
     }
     async respondToInspectionRequest(id, data) {
         return this.request(`/inspections/requests/${id}/respond`, { 
-            method: 'PATCH', 
+            method: 'PUT', 
             body: JSON.stringify(data) 
         });
     }

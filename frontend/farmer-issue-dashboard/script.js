@@ -59,19 +59,10 @@ document.addEventListener('DOMContentLoaded', async function() {
                     <h3>${issue.title}</h3>
                     <span class="status-badge ${issue.status}">${formatStatus(issue.status)}</span>
                 </div>
-                <div class="issue-meta">
-                    <span class="meta-item">${issue.category}</span>
-                    <span class="meta-item priority-badge ${issue.priority}">${issue.priority}</span>
-                    <span class="meta-item">${formatDate(issue.createdAt)}</span>
-                </div>
                 <div class="issue-description">${issue.description || ''}</div>
-                ${issue.image ? `<div class="issue-image"><img src="${issue.image}" alt="Issue image"></div>` : ''}
                 <div class="issue-actions">
                     <button class="action-btn outline" onclick="viewIssueDetails(${issue.id})">View Details</button>
-                    ${issue.status === 'in-progress' ? 
-                        `<button class="action-btn filled" onclick="markAsResolved(${issue.id})">Mark as Resolved</button>` : 
-                        ''
-                    }
+                    <button class="action-btn filled" onclick="markAsResolved(${issue.id})">Resolved</button>
                 </div>
             </div>
         `).join('');
@@ -206,20 +197,34 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     };
 
-    window.markAsResolved = async function(id) {
+    let issueToResolve = null;
+
+    window.markAsResolved = function(id) {
+        issueToResolve = id;
+        document.getElementById('confirmResolveModal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    };
+
+    window.closeConfirmResolve = function() {
+        issueToResolve = null;
+        document.getElementById('confirmResolveModal').classList.remove('active');
+        document.body.style.overflow = '';
+    };
+
+    document.getElementById('confirmResolveBtn')?.addEventListener('click', async function() {
+        if (!issueToResolve) return;
+        
         try {
-            const btn = event.target;
-            btn.disabled = true;
-            btn.textContent = 'Updating...';
-            
-            await api.updateIssueStatus(id, 'resolved');
-            showToast('Issue marked as resolved!');
+            await api.deleteIssue(issueToResolve);
+            showToast('Issue resolved and deleted successfully!');
+            closeConfirmResolve();
             await loadIssues();
         } catch (error) {
-            console.error('Failed to resolve issue:', error);
-            showToast('Failed to resolve issue', 'error');
+            console.error('Failed to delete issue:', error);
+            showToast('Failed to delete issue', 'error');
+            closeConfirmResolve();
         }
-    };
+    });
 
     function showToast(message, type = 'success') {
         const toast = document.getElementById('toast');

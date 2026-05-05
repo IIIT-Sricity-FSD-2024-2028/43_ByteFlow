@@ -19,30 +19,46 @@
         </div>
 
         <div class="report-form-container card">
-            <form class="report-form">
+            <form class="report-form" id="issueForm">
+                <div class="form-group">
+                    <label>Issue Title</label>
+                    <input type="text" id="issueTitle" placeholder="e.g., Broken Pump">
+                </div>
                 <div class="form-group">
                     <label>Issue Type</label>
-                    <select>
-                        <option>Equipment Problem</option>
-                        <option>Pest/Disease</option>
-                        <option>Infrastructure</option>
-                        <option>Other</option>
+                    <select id="issueCategory">
+                        <option value="equipment">Equipment Problem</option>
+                        <option value="pest">Pest/Disease</option>
+                        <option value="infrastructure">Infrastructure</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="issuePriority">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <label>Location</label>
-                    <input type="text" placeholder="e.g., Field B">
+                    <input type="text" id="issueLocation" placeholder="e.g., Field B">
                 </div>
                 <div class="form-group">
                     <label>Description</label>
-                    <textarea placeholder="Describe the issue..."></textarea>
+                    <textarea id="issueDescription" placeholder="Describe the issue... (min 20 chars)"></textarea>
+                    <div class="char-count"><span id="charCount">0</span> characters</div>
                 </div>
                 <div class="form-actions">
-                    <button type="button" class="btn btn-primary">Submit Report</button>
+                    <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="submitBtn">Submit Report</button>
                 </div>
             </form>
         </div>
     </div>
+    
+    <div class="toast"><span class="toast-message"></span></div>
     
     <script src="../api-client.js"></script>
     <script src="script.js"></script>

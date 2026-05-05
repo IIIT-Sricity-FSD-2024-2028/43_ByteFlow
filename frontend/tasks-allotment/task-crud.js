@@ -57,6 +57,7 @@ async function createTask() {
         deadline: deadlineDate,
         deadlineTime: deadlineTime,
         equipment: currentEquipment,
+        assignedWorkers: window.currentTaskWorkers || [],
         currentWorkers: parseInt(currentWorkers) || 0,
         totalWorkers: parseInt(totalWorkers) || 1
     };
@@ -274,15 +275,6 @@ async function updateTask(id) {
     const taskTitle = document.getElementById('taskTitle').value.trim();
     const shortDesc = document.getElementById('shortDesc').value.trim();
 
-    if (!taskTitle) {
-        alert('Task title is required!');
-        return;
-    }
-    if (!shortDesc) {
-        alert('Short description is required!');
-        return;
-    }
-
     const updatedTask = {
         title: taskTitle,
         description: shortDesc,
@@ -296,6 +288,7 @@ async function updateTask(id) {
         deadline: document.getElementById('deadlineDate').value,
         deadlineTime: document.getElementById('deadlineTime').value,
         equipment: currentEquipment,
+        assignedWorkers: window.currentTaskWorkers || [],
         currentWorkers: parseInt(document.getElementById('currentWorkers').value) || 0,
         totalWorkers: parseInt(document.getElementById('totalWorkers').value) || 1
     };

@@ -66,17 +66,19 @@ document.addEventListener('DOMContentLoaded', async function() {
             checkoutBtn.disabled = false;
             checkoutBtn.style.background = '';
             checkoutBtn.textContent = 'Check Out';
-        } else if (attendance?.checkOut) {
+        } else if (attendance?.status === 'approved') {
             checkinBtn.disabled = true;
             checkinBtn.textContent = 'Checked In';
             checkinBtn.style.background = '#10b981';
             checkoutBtn.textContent = 'Checked Out';
             checkoutBtn.style.background = '#10b981';
             checkoutBtn.disabled = true;
-        } else if (attendance?.status === 'pending') {
-            checkinBtn.textContent = 'Pending';
-            checkinBtn.style.background = '#f59e0b';
+        } else if (attendance?.status === 'pending' || attendance?.status === 'pending_checkout') {
+            checkinBtn.textContent = attendance?.status === 'pending' ? 'Pending' : 'Checked In';
+            checkinBtn.style.background = attendance?.status === 'pending' ? '#f59e0b' : '#10b981';
             checkinBtn.disabled = true;
+            checkoutBtn.textContent = 'Pending';
+            checkoutBtn.style.background = '#f59e0b';
             checkoutBtn.disabled = true;
         } else {
             checkinBtn.disabled = false;
@@ -107,22 +109,25 @@ document.addEventListener('DOMContentLoaded', async function() {
                     checkoutBtn.disabled = false;
                     checkoutBtn.textContent = 'Check Out';
                 }
-            } else if (todayRecord?.checkOut) {
+            } else if (todayRecord?.status === 'approved') {
                 if (checkinBtn) {
                     checkinBtn.textContent = 'Completed';
                     checkinBtn.disabled = true;
                 }
                 if (checkoutBtn) {
                     checkoutBtn.textContent = 'Checked Out';
+                    checkoutBtn.style.background = '#10b981';
                     checkoutBtn.disabled = true;
                 }
-            } else if (todayRecord?.status === 'pending') {
+            } else if (todayRecord?.status === 'pending' || todayRecord?.status === 'pending_checkout') {
                 if (checkinBtn) {
-                    checkinBtn.textContent = 'Pending';
-                    checkinBtn.style.background = '#f59e0b';
+                    checkinBtn.textContent = todayRecord?.status === 'pending' ? 'Pending' : 'Checked In';
+                    checkinBtn.style.background = todayRecord?.status === 'pending' ? '#f59e0b' : '#10b981';
                     checkinBtn.disabled = true;
                 }
                 if (checkoutBtn) {
+                    checkoutBtn.textContent = 'Pending';
+                    checkoutBtn.style.background = '#f59e0b';
                     checkoutBtn.disabled = true;
                 }
             }
@@ -603,6 +608,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     
     api.on('tasks:change', ({ action, data }) => {
         console.log('Task change received:', action, data);
+        showToast('New tasks assigned or schedule updated!', 'success');
         loadTasks();
     });
     

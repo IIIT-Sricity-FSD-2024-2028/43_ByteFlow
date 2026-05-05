@@ -214,6 +214,29 @@
         </div>
     </div>
 
+    <!-- Confirm Resolve Modal -->
+    <div class="modal-overlay" id="confirmResolveModal">
+        <div class="status-modal-content" style="max-width: 400px; text-align: center;">
+            <div class="status-modal-header" style="border: none; padding-bottom: 0;">
+                <h3 style="width: 100%;">Confirm Resolution</h3>
+            </div>
+            <div class="status-modal-body" style="padding-top: 10px;">
+                <div class="status-icon" style="margin: 0 auto 16px; background: #D1FAE5; color: #059669; border: none; width: 64px; height: 64px;">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+                <p style="color: #4B5563; font-size: 15px; margin-bottom: 8px;">Are you sure you want to mark this issue as resolved?</p>
+                <p style="color: #9CA3AF; font-size: 13px;">This action will delete the issue from your active list.</p>
+            </div>
+            <div class="status-modal-footer">
+                <button class="btn-cancel" onclick="closeConfirmResolve()">Cancel</button>
+                <button class="btn-confirm" id="confirmResolveBtn">Yes, Resolve It</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" class="toast"></div>
     <script src="../api-client.js"></script>
     <script src="script.js"></script>
