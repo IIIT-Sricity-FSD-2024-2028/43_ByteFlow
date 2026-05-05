@@ -341,7 +341,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     function attachEventHandlers() {
         const checkinBtn = document.getElementById('checkinBtn');
         if (checkinBtn) {
-        checkinBtn.addEventListener('click', async function() {
+            checkinBtn.addEventListener('click', async function() {
                 try {
                     if (workerId) {
                         await api.checkIn(workerId);
@@ -365,7 +365,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         const checkoutBtn = document.getElementById('checkoutBtn');
         if (checkoutBtn) {
-        checkoutBtn.addEventListener('click', async function() {
+            checkoutBtn.addEventListener('click', async function() {
                 try {
                     await api.checkOut();
                     addPendingNotification('checkout');
@@ -382,20 +382,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                     console.error('Checkout failed:', error);
                     showToast('Checkout failed', 'error');
                 }
-            });
-        }
-
-        const darkModeToggle = document.getElementById('darkModeToggle');
-        const savedMode = localStorage.getItem('workerDarkMode');
-        if (savedMode === 'true') {
-            document.body.classList.add('dark-mode');
-        }
-
-        if (darkModeToggle) {
-            darkModeToggle.addEventListener('click', function() {
-                document.body.classList.toggle('dark-mode');
-                const isDark = document.body.classList.contains('dark-mode');
-                localStorage.setItem('workerDarkMode', isDark);
             });
         }
 
@@ -416,7 +402,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const reportIssueBtn = document.getElementById('reportIssueBtn');
         if (reportIssueBtn) {
             reportIssueBtn.addEventListener('click', function() {
-                window.location.href = 'my-reported-issues/index.html';
+                window.location.href = 'report-issue/index.html';
             });
         }
 
@@ -427,16 +413,16 @@ document.addEventListener('DOMContentLoaded', async function() {
             });
         }
 
-        document.querySelectorAll('.btn-view-details').forEach(function(btn) {
-            btn.addEventListener('click', function() {
-                const taskId = this.getAttribute('data-task-id');
-                window.location.href = 'buttons/view-details/index.html?id=' + taskId;
-            });
-        });
-
         const logoutModal = document.getElementById('logoutModal');
         const cancelLogout = document.getElementById('cancelLogout');
         const confirmLogout = document.getElementById('confirmLogout');
+        const logoutIconBtn = document.querySelector('.icon-btn[title="Logout"]');
+
+        if (logoutIconBtn) {
+            logoutIconBtn.addEventListener('click', function() {
+                if (logoutModal) logoutModal.classList.add('active');
+            });
+        }
 
         if (logoutModal) {
             if (cancelLogout) {
@@ -457,13 +443,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                     logoutModal.classList.remove('active');
                 }
             });
-
-            document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape' && logoutModal && logoutModal.classList.contains('active')) {
-                    logoutModal.classList.remove('active');
-                }
-            });
         }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && logoutModal && logoutModal.classList.contains('active')) {
+                logoutModal.classList.remove('active');
+            }
+        });
     }
 
     async function updateStats() {
@@ -565,6 +551,43 @@ document.addEventListener('DOMContentLoaded', async function() {
             setTimeout(function() {
                 toast.classList.remove('show');
             }, 3000);
+        }
+    }
+
+    function addPendingNotification(type) {
+        const notificationsList = document.querySelector('.notifications-list');
+        if (!notificationsList) return;
+        
+        const title = type === 'checkin' ? 'Check-in Pending' : 'Check-out Pending';
+        const desc = type === 'checkin' 
+            ? 'Your check-in request is pending approval' 
+            : 'Your check-out request is pending approval';
+        
+        const notifItem = document.createElement('div');
+        notifItem.className = 'notif-item unread';
+        notifItem.innerHTML = `
+            <div class="notif-icon notif-icon-blue">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+            </div>
+            <div class="notif-content">
+                <p class="notif-title">${title}</p>
+                <p class="notif-desc">${desc}</p>
+                <span class="notif-time">Just now</span>
+            </div>
+        `;
+        
+        notificationsList.prepend(notifItem);
+        
+        const notifCount = document.querySelector('.notif-count');
+        if (notifCount) {
+            const currentText = notifCount.textContent;
+            const match = currentText.match(/(\d+)/);
+            const currentCount = match ? parseInt(match[1]) : 0;
+            notifCount.textContent = `${currentCount + 1} new`;
         }
     }
 

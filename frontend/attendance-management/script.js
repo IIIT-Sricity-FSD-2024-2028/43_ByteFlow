@@ -89,7 +89,11 @@ document.addEventListener('DOMContentLoaded', async function() {
         const tableBody = document.querySelector('.attendance-table tbody');
         if (!tableBody) return;
 
-        tableBody.innerHTML = dataToRender.map(({ worker, attendance }) => `
+        tableBody.innerHTML = dataToRender.map(({ worker, attendance }) => {
+            const isPresent = attendance?.checkIn;
+            const isApproved = attendance?.status === 'approved' || sessionStorage.getItem(`approved_${worker.id}`) === 'true';
+            
+            return `
             <tr class="attendance-row" data-worker-id="${worker.id}">
                 <td class="worker-info">
                     <div class="worker-avatar">${getInitials(worker.name || (worker.firstName + ' ' + worker.lastName))}</div>
@@ -99,21 +103,24 @@ document.addEventListener('DOMContentLoaded', async function() {
                     </div>
                 </td>
                 <td class="status-cell">
-                    <span class="status-badge ${attendance?.checkIn ? 'present' : 'absent'}">
-                        ${attendance?.checkIn ? 'Present' : 'Absent'}
+                    <span class="status-badge ${isPresent ? 'present' : 'absent'}">
+                        ${isPresent ? 'Present' : 'Absent'}
                     </span>
                 </td>
                 <td class="check-in-time">${attendance?.checkIn || '--:--'}</td>
                 <td class="check-out-time">${attendance?.checkOut || '--:--'}</td>
                 <td class="date">${formatDate(attendance?.date || new Date())}</td>
                 <td class="actions">
-                    ${!attendance?.checkIn ? 
-                        `<button class="btn btn-primary btn-sm" onclick="markAttendance(${worker.id})">Mark Present</button>` :
+                    ${!isPresent ? 
+                        `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>` :
+                        !isApproved ?
+                        `<button class="btn btn-primary btn-sm" onclick="approveAttendance(${worker.id}, this)">Approve</button>` :
                         `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`
                     }
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
     }
 
     function getInitials(name) {
@@ -182,10 +189,27 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     };
 
+    window.approveAttendance = function(workerId, btn) {
+        sessionStorage.setItem(`approved_${workerId}`, 'true');
+        
+        btn.className = 'btn btn-secondary btn-sm';
+        btn.textContent = 'View';
+        btn.onclick = function() { viewAttendanceDetails(workerId); };
+        
+        showToast('Attendance approved!');
+    };
+    
     window.viewAttendanceDetails = function(workerId) {
         const record = attendanceData.find(a => a.worker.id === workerId);
         if (record) {
-            alert(`Attendance Details:\n\nWorker: ${record.worker.name || (record.worker.firstName + ' ' + record.worker.lastName)}\nCheck In: ${record.attendance?.checkIn || 'Not checked in'}\nCheck Out: ${record.attendance?.checkOut || 'Not checked out'}\nDate: ${formatDate(record.attendance?.date || new Date())}`);
+            const details = [
+                `Worker: ${record.worker.name || (record.worker.firstName + ' ' + record.worker.lastName)}`,
+                `Check In: ${record.attendance?.checkIn ? new Date(record.attendance.checkIn).toLocaleString() : 'Not checked in'}`,
+                `Check Out: ${record.attendance?.checkOut ? new Date(record.attendance.checkOut).toLocaleString() : 'Not checked out'}`,
+                `Date: ${formatDate(record.attendance?.date || new Date())}`,
+                `Status: ${record.attendance?.checkIn ? 'Present' : 'Absent'}`
+            ].join('\n');
+            alert(details);
         }
     };
 

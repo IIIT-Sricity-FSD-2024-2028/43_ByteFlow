@@ -603,6 +603,14 @@
       "content": "hi",
       "timestamp": "2026-05-05T17:17:25.690Z",
       "isRead": false
+    },
+    {
+      "id": 3,
+      "senderId": 3,
+      "receiverId": 2,
+      "content": "fasfsdfsdf",
+      "timestamp": "2026-05-05T17:55:25.431Z",
+      "isRead": false
     }
   ],
   "finance": [
@@ -641,7 +649,7 @@
     "leaves": 1,
     "inspections": 4,
     "suggestions": 1,
-    "messages": 2
+    "messages": 3
   },
   "inspectionRequests": []
 }
