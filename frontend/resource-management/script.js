@@ -131,6 +131,51 @@ async function deleteResource(id) {
     }
 }
 
+let currentUpdateResourceId = null;
+
+function adjustQuantity(change) {
+    const input = document.getElementById('newQuantity');
+    if (!input) return;
+    const current = parseInt(input.value) ||0;
+    const newVal = Math.max(0, current + change);
+    input.value = newVal;
+}
+
+function closeUpdateStockModal() {
+    const modal = document.getElementById('updateStockModal');
+    if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    currentUpdateResourceId = null;
+}
+
+async function confirmStockUpdate() {
+    if (!currentUpdateResourceId) return;
+    
+    const newQuantity = parseInt(document.getElementById('newQuantity').value) ||0;
+    
+    try {
+        const resource = await api.getResource(currentUpdateResourceId);
+        await api.updateResource(currentUpdateResourceId, {
+            quantity: newQuantity,
+            status: newQuantity <= resource.threshold ? 'low' : 'good'
+        });
+        
+        closeUpdateStockModal();
+        await renderResources();
+        showToast('Stock updated successfully!');
+    } catch (error) {
+        console.error('Failed to update stock:', error);
+        showToast('Failed to update stock. Please try again.', 'error');
+    }
+}
+
+// Make functions globally available
+window.adjustQuantity = adjustQuantity;
+window.confirmStockUpdate = confirmStockUpdate;
+window.closeUpdateStockModal = closeUpdateStockModal;
+
 async function updateStock(id) {
     try {
         const resource = await api.getResource(id);
@@ -138,6 +183,34 @@ async function updateStock(id) {
             showToast('Resource not found', 'error');
             return;
         }
+        
+        currentUpdateResourceId = id;
+        
+        // Populate modal with resource info
+        const resourceInfo = document.getElementById('updateResourceInfo');
+        const quantityInput = document.getElementById('newQuantity');
+        const unitLabel = document.getElementById('quantityUnit');
+        
+        if (resourceInfo) {
+            resourceInfo.innerHTML = `
+                <div class="resource-name">${resource.name}</div>
+                <div class="current-stock">Current Stock: ${resource.quantity} ${resource.unit}</div>
+            `;
+        }
+        if (quantityInput) quantityInput.value = resource.quantity;
+        if (unitLabel) unitLabel.textContent = resource.unit || '';
+        
+        // Show modal
+        const modal = document.getElementById('updateStockModal');
+        if (modal) {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    } catch (error) {
+        console.error('Failed to open update modal:', error);
+        showToast('Failed to load resource details.', 'error');
+    }
+}
         
         const newQuantity = prompt(`Update quantity for ${resource.name}:`, resource.quantity);
         if (newQuantity === null) return;

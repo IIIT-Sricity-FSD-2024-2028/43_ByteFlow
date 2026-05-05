@@ -69,17 +69,17 @@ async function createTask() {
         totalWorkers: parseInt(totalWorkers) || 1
     };
 
-    try {
-        await api.createTask(newTask);
-        clearForm();
-        await renderTasks();
-        alert('Task created successfully!');
-        return true;
-    } catch (error) {
-        console.error('Failed to create task:', error);
-        alert('Failed to create task. Please try again.');
-        return false;
-    }
+        try {
+            await api.createTask(newTask);
+            clearForm();
+            await renderTasks();
+            showToast('Task created successfully!');
+            return true;
+        } catch (error) {
+            console.error('Failed to create task:', error);
+            showToast('Failed to create task. Please try again.', 'error');
+            return false;
+        }
 }
 
 // ============================================================================
@@ -308,10 +308,10 @@ async function updateTask(id) {
         resetModalState();
         clearForm();
         await renderTasks();
-        alert('Task updated successfully!');
+        showToast('Task updated successfully!');
     } catch (error) {
         console.error('Failed to update task:', error);
-        alert('Failed to update task. Please try again.');
+        showToast('Failed to update task. Please try again.', 'error');
     }
 }
 
@@ -377,27 +377,57 @@ async function viewTask(id) {
  * Delete a task via API
  * @param {number} id - Task ID
  */
+let deleteTaskId = null;
+
 async function deleteTask(id) {
     const tasks = await getTasks();
     const task = tasks.find(t => t.id === id);
-
+    
     if (!task) {
-        alert('Task not found!');
+        showToast('Task not found!', 'error');
         return;
     }
-
-    // Confirm deletion
-    const confirmDelete = confirm(`Are you sure you want to delete "${task.title}"?`);
-    if (!confirmDelete) return;
-
-    // Delete via API
-    await api.deleteTask(id);
-
-    // Refresh UI
-    renderTasks();
-
-    alert('Task deleted successfully!');
+    
+    // Show confirmation modal
+    deleteTaskId = id;
+    const taskNameEl = document.getElementById('deleteTaskName');
+    if (taskNameEl) taskNameEl.textContent = task.title || 'this task';
+    
+    const modal = document.getElementById('confirmModal');
+    if (modal) {
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
 }
+
+async function confirmDeleteTask() {
+    if (!deleteTaskId) return;
+    
+    try {
+        await api.deleteTask(deleteTaskId);
+        closeConfirmModal();
+        await renderTasks();
+        showToast('Task deleted successfully!');
+    } catch (error) {
+        console.error('Failed to delete task:', error);
+        showToast('Failed to delete task.', 'error');
+    } finally {
+        deleteTaskId = null;
+    }
+}
+
+function closeConfirmModal() {
+    const modal = document.getElementById('confirmModal');
+    if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    deleteTaskId = null;
+}
+
+// Make functions globally available
+window.confirmDeleteTask = confirmDeleteTask;
+window.closeConfirmModal = closeConfirmModal;
 
 // ============================================================================
 // UTILITY FUNCTIONS
@@ -868,3 +898,34 @@ function removeWorker(workerId) {
 function getInitials(name) {
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
 }
+
+/**
+ * Show toast notification
+ * @param {string} message - Message to display
+ * @param {string} type - Type of toast: 'success', 'error', 'info'
+ */
+function showToast(message, type = 'success') {
+    const existingToast = document.querySelector('.toast');
+    if (existingToast) existingToast.remove();
+    
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.innerHTML = `<span>${message}</span><button class="toast-close">&times;</button>`;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+    
+    toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
+}
+
+// Add event listener for confirm delete button
+document.addEventListener('DOMContentLoaded', function() {
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', confirmDeleteTask);
+    }
+});
