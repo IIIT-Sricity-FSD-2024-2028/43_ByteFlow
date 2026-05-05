@@ -118,15 +118,26 @@ document.addEventListener('DOMContentLoaded', async function() {
         requestForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             
+            const farmerId = localStorage.getItem('userId');
+            const farmerName = localStorage.getItem('userName');
+            
             const requestData = {
                 requestType: document.getElementById('requestType')?.value,
                 message: document.getElementById('requestMessage')?.value,
                 preferredDate: document.getElementById('preferredDate')?.value,
                 farmName: document.getElementById('farmName')?.value,
+                farmerId: farmerId,
+                farmerName: farmerName,
+                status: 'pending',
+                createdAt: new Date().toISOString()
             };
-
+            
             try {
                 await api.createInspectionRequest(requestData);
+                // Emit WebSocket event to notify supervisor
+                if (api.emit) {
+                    api.emit('inspectionRequests:change', { action: 'create', data: requestData });
+                }
                 showToast('Request submitted successfully!');
                 if (requestModal) {
                     requestModal.classList.remove('active');

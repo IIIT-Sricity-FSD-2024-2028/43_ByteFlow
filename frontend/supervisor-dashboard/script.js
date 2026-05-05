@@ -426,11 +426,17 @@ document.addEventListener('DOMContentLoaded', async function() {
         loadTasks();
     });
     api.on('issues:change', () => loadOverview());
-        api.on('inspections:change', () => {
-            loadOverview();
-            loadRecentActivity();
-        });
-        api.on('messages:change', () => loadRecentActivity());
+    api.on('inspections:change', () => {
+        loadOverview();
+        loadRecentActivity();
+    });
+    api.on('messages:change', () => loadRecentActivity());
+    
+    // Listen for new inspection requests from farmers
+    api.on('inspectionRequests:change', () => {
+        loadInspectionRequests();
+        loadOverview();
+    });
 
     setInterval(() => {
         loadOverview();
