@@ -84,7 +84,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             checkoutBtn.textContent = 'Check Out';
         }
     }
-    }
 
     async function loadTodayStatus() {
         if (!workerId) return;
