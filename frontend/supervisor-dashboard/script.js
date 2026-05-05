@@ -196,12 +196,18 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         updateProgressBars();
 
-        if (farmsList && overviewData.farmers) {
-            if (overviewData.farmers.length === 0) {
-                farmsList.innerHTML = '<div class="no-data">No farms assigned yet</div>';
+if (farmsList && overviewData.farmers) {
+            const farmsToShow = overviewData.farmers.filter(farm => {
+                const needsInspection = farm.status === 'needs-inspection' || !farm.lastInspection;
+                return needsInspection;
+            });
+            
+            if (farmsToShow.length === 0) {
+                farmsList.innerHTML = '<div class="no-data">No farms need inspection currently.</div>';
                 return;
             }
-            farmsList.innerHTML = overviewData.farmers.map(farm => {
+            
+            farmsList.innerHTML = farmsToShow.map(farm => {
                 const needsInspection = farm.status === 'needs-inspection' || !farm.lastInspection;
                 const statusClass = needsInspection ? 'needs-inspection' : 'active';
                 const statusText = needsInspection ? 'Needs Inspection' : 'Active';

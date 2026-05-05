@@ -477,8 +477,10 @@ class ApiClient {
     async markMessageAsRead(id) { return this.request(`/messages/${id}/read`, { method: 'PUT' }); }
     async markConversationAsRead(user1Id, user2Id) { return this.request(`/messages/conversation/read?user1Id=${user1Id}&user2Id=${user2Id}`, { method: 'PUT' }); }
     async deleteMessage(id) { return this.request(`/messages/${id}`, { method: 'DELETE' }); }
-  }
-
-// Create and expose the api instance globally
-const api = new ApiClient();
-window.api = api;
+    
+    // NOTIFICATIONS
+    async getNotifications(userId) { return this.request(`/messages/user/${userId}`); }
+    
+    // Create and expose the api instance globally
+    const api = new ApiClient();
+    window.api = api;

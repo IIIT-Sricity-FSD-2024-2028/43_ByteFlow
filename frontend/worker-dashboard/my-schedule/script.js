@@ -33,6 +33,12 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   renderTasks(userTasks);
+    
+    // Update subtitle with actual count
+    const subtitleEl = document.querySelector('.subtitle');
+    if (subtitleEl) {
+        subtitleEl.textContent = `${userTasks.length} Tasks Assigned`;
+    }
 
   function renderTasks(tasks) {
     const container = document.getElementById('tasksContainer');
