@@ -57,19 +57,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         if (!checkinBtn || !checkoutBtn) return;
         
-        if (attendance?.status === 'pending_checkin') {
-            // Pending check-in approval
-            checkinBtn.textContent = 'Pending';
-            checkinBtn.style.background = 'var(--color-warning)';
-            checkinBtn.disabled = true;
-            checkoutBtn.disabled = true;
-        } else if (attendance?.status === 'pending_checkout') {
-            // Pending check-out approval
-            checkoutBtn.textContent = 'Pending';
-            checkoutBtn.style.background = 'var(--color-warning)';
-            checkoutBtn.disabled = true;
-            checkinBtn.disabled = true;
-        } else if (attendance?.checkIn && !attendance?.checkOut) {
+        if (attendance?.checkIn && !attendance?.checkOut) {
             checkinBtn.textContent = 'Checked In';
             checkinBtn.style.background = '#10b981';
             checkinBtn.disabled = true;
@@ -83,6 +71,11 @@ document.addEventListener('DOMContentLoaded', async function() {
             checkoutBtn.textContent = 'Checked Out';
             checkoutBtn.style.background = '#10b981';
             checkoutBtn.disabled = true;
+        } else if (attendance?.status === 'pending') {
+            checkinBtn.textContent = 'Pending';
+            checkinBtn.style.background = '#f59e0b';
+            checkinBtn.disabled = true;
+            checkoutBtn.disabled = true;
         } else {
             checkinBtn.disabled = false;
             checkinBtn.textContent = 'Check In';
@@ -90,6 +83,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             checkoutBtn.disabled = true;
             checkoutBtn.textContent = 'Check Out';
         }
+    }
     }
 
     async function loadTodayStatus() {
@@ -119,6 +113,15 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
                 if (checkoutBtn) {
                     checkoutBtn.textContent = 'Checked Out';
+                    checkoutBtn.disabled = true;
+                }
+            } else if (todayRecord?.status === 'pending') {
+                if (checkinBtn) {
+                    checkinBtn.textContent = 'Pending';
+                    checkinBtn.style.background = '#f59e0b';
+                    checkinBtn.disabled = true;
+                }
+                if (checkoutBtn) {
                     checkoutBtn.disabled = true;
                 }
             }
@@ -338,40 +341,46 @@ document.addEventListener('DOMContentLoaded', async function() {
     function attachEventHandlers() {
         const checkinBtn = document.getElementById('checkinBtn');
         if (checkinBtn) {
-            checkinBtn.addEventListener('click', async function() {
+        checkinBtn.addEventListener('click', async function() {
                 try {
                     if (workerId) {
-                        const today = new Date().toISOString().split('T')[0];
-                        await api.requestCheckIn(workerId);
-                        localStorage.setItem(`pendingCheckin_${workerId}_${today}`, 'true');
-                        showToast('Check-in request sent to farmer for approval.');
-                        this.textContent = 'Pending';
-                        this.style.background = 'var(--color-warning)';
-                        this.disabled = true;
+                        await api.checkIn(workerId);
+                    }
+                    addPendingNotification('checkin');
+                    this.textContent = 'Pending';
+                    this.style.background = '#f59e0b';
+                    this.disabled = true;
+                    
+                    const checkoutBtn = document.getElementById('checkoutBtn');
+                    if (checkoutBtn) {
+                        checkoutBtn.disabled = true;
+                        checkoutBtn.textContent = 'Check Out';
                     }
                 } catch (error) {
-                    console.error('Check-in request failed:', error);
-                    showToast('Check-in request failed', 'error');
+                    console.error('Check-in failed:', error);
+                    showToast('Check-in failed', 'error');
                 }
             });
         }
 
         const checkoutBtn = document.getElementById('checkoutBtn');
         if (checkoutBtn) {
-            checkoutBtn.addEventListener('click', async function() {
+        checkoutBtn.addEventListener('click', async function() {
                 try {
-                    if (workerId) {
-                        const today = new Date().toISOString().split('T')[0];
-                        await api.requestCheckOut(workerId);
-                        localStorage.setItem(`pendingCheckout_${workerId}_${today}`, 'true');
-                        showToast('Check-out request sent to farmer for approval.');
-                        this.textContent = 'Pending';
-                        this.style.background = 'var(--color-warning)';
-                        this.disabled = true;
+                    await api.checkOut();
+                    addPendingNotification('checkout');
+                    this.textContent = 'Pending';
+                    this.style.background = '#f59e0b';
+                    this.disabled = true;
+                    
+                    const checkinBtn = document.getElementById('checkinBtn');
+                    if (checkinBtn) {
+                        checkinBtn.disabled = true;
+                        checkinBtn.textContent = 'Checked In';
                     }
                 } catch (error) {
-                    console.error('Check-out request failed:', error);
-                    showToast('Check-out request failed', 'error');
+                    console.error('Checkout failed:', error);
+                    showToast('Checkout failed', 'error');
                 }
             });
         }
