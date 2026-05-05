@@ -402,6 +402,10 @@ async function showEditModal(userId) {
     modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(modal); });
 
     document.getElementById('saveUser').addEventListener('click', async function() {
+        const saveBtn = this;
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+        
         const name = document.getElementById('editName').value.trim();
         const email = document.getElementById('editEmail').value.trim();
         const role = document.getElementById('editRole').value;
@@ -409,6 +413,8 @@ async function showEditModal(userId) {
 
         if (!name || !email) {
             showToast('Please fill in all fields', 'error');
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save Changes';
             return;
         }
 
@@ -417,20 +423,26 @@ async function showEditModal(userId) {
         const lastName = nameParts.slice(1).join(' ') || firstName;
 
         try {
-            await api.updateUser(userId, {
+            console.log('Updating user:', userId, { firstName, lastName, email, role, status });
+            
+            const updateData = {
                 firstName,
                 lastName,
                 email,
-                role,
-                status
-            });
+                role
+            };
+            
+            await api.updateUser(userId, updateData);
             
             showToast('User updated successfully!');
             closeModal(modal);
             await loadUsers();
         } catch (error) {
             console.error('Failed to update user:', error);
-            showToast('Failed to update user. Please try again.', 'error');
+            showToast('Failed to update user: ' + (error.message || 'Please try again.'), 'error');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save Changes';
         }
     });
 }

@@ -11,18 +11,37 @@
 </head>
 <body>
   <header class="header">
-    <div class="header-title">
-      <h1>Superuser Dashboard</h1>
-      <p>System Control & Management</p>
-    </div>
-    <div class="header-actions">
-      <button class="btn-icon" title="Logout" onclick="document.getElementById('logoutModal').classList.add('active');">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-          <polyline points="16 17 21 12 16 7"></polyline>
-          <line x1="21" y1="12" x2="9" y2="12"></line>
-        </svg>
-      </button>
+    <div class="header-container">
+      <div class="header-left">
+        <div class="header-logo">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+        </div>
+        <div class="header-title">
+          <h1>Superuser Dashboard</h1>
+          <p>System Control & Management</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="header-user">
+          <div class="header-user-avatar" id="headerAvatar">SU</div>
+          <div class="header-user-info">
+            <span class="header-user-name" id="headerUserName">Superuser</span>
+            <span class="header-user-role">Administrator</span>
+          </div>
+        </div>
+        <div class="header-divider"></div>
+        <button class="btn-icon" title="Logout" onclick="document.getElementById('logoutModal').classList.add('active');">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 

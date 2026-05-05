@@ -2,9 +2,30 @@ document.addEventListener('DOMContentLoaded', function() {
   initNavigationCards();
   initSystemControlCards();
   initLogoutModal();
+  initHeaderUser();
   loadDashboardStats();
   loadPendingApprovals();
 });
+
+function initHeaderUser() {
+  const userName = localStorage.getItem('userName') || 'Superuser';
+  const userRole = localStorage.getItem('userRole') || 'Superuser';
+  
+  const avatarEl = document.getElementById('headerAvatar');
+  const nameEl = document.getElementById('headerUserName');
+  const roleEl = document.querySelector('.header-user-role');
+  
+  if (avatarEl && userName) {
+    const initials = userName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    avatarEl.textContent = initials || 'SU';
+  }
+  if (nameEl) {
+    nameEl.textContent = userName;
+  }
+  if (roleEl) {
+    roleEl.textContent = userRole || 'Administrator';
+  }
+}
 
 async function loadDashboardStats() {
   try {
