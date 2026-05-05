@@ -97,14 +97,13 @@ document.addEventListener('DOMContentLoaded', function() {
       
       showToast('Issue reported successfully!');
       setTimeout(goBack, 2000);
-    } catch (error) {
-      console.error('Failed to report issue:', error);
-      showToast('Failed to report issue. Please try again.', 'error');
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Submit Report';
-    } finally {
-      isSubmitting = false;
-    }
+        } catch (error) {
+            console.error('Failed to report issue:', error);
+            const errorMsg = error?.message || error?.response?.data?.message || 'Unknown error';
+            showToast('Failed to report issue: ' + errorMsg, 'error');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Report';
+        }
   });
 
   function showToast(message, type = 'success') {

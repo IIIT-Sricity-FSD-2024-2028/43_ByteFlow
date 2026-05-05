@@ -307,7 +307,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 } else if (btnText === 'Manage Workers') {
                     window.location.href = '../worker-management-farmer/index.html';
                 } else if (btnText === 'View Timeline') {
-                    window.location.href = '../crop-planning/index.html';
+                    window.location.href = '../crop-timeline-view/index.html';
                 } else if (btnText === 'Manage Resources') {
                     window.location.href = '../resource-management/index.html';
                 } else if (btnText === 'View Finances') {

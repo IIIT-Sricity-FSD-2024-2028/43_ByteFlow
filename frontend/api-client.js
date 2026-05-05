@@ -329,11 +329,11 @@ class ApiClient {
     async deleteInspection(id) { return this.request(`/inspections/${id}`, { method: 'DELETE' }); }
 
     // INSPECTION REQUESTS (Farmer to Supervisor)
-    async getInspectionRequests() { return this.request('/inspection-requests'); }
+    async getInspectionRequests() { return this.request('/inspections/requests'); }
     async createInspectionRequest(data) { 
         const farmerId = localStorage.getItem('userId');
         const farmerName = localStorage.getItem('userName');
-        return this.request('/inspection-requests', { 
+        return this.request('/inspections/requests', { 
             method: 'POST', 
             body: JSON.stringify({ 
                 ...data, 
@@ -344,30 +344,31 @@ class ApiClient {
         }); 
     }
     async updateInspectionRequestStatus(id, status) { 
-        return this.request(`/inspection-requests/${id}/status`, { 
+        return this.request(`/inspections/requests/${id}/status`, { 
             method: 'PATCH', 
             body: JSON.stringify({ status }) 
         }); 
     }
     async respondToInspectionRequest(id, data) {
-        return this.request(`/inspection-requests/${id}/respond`, { 
+        return this.request(`/inspections/requests/${id}/respond`, { 
             method: 'PATCH', 
             body: JSON.stringify(data) 
         });
     }
 
     // ATTENDANCE
-  async checkIn(userId) { return this.request('/attendance/check-in', { method: 'POST', body: JSON.stringify({ userId }) }); }
-  async checkOut(userId) { 
-    if (userId) {
-      return this.request('/attendance/check-out', { method: 'PATCH', body: JSON.stringify({ userId }) }); 
+    async checkIn(userId) { return this.request('/attendance/check-in', { method: 'POST', body: JSON.stringify({ userId }) }); }
+    async checkOut(userId) { 
+        if (userId) {
+            return this.request('/attendance/check-out', { method: 'PATCH', body: JSON.stringify({ userId }) }); 
+        }
+        return this.request('/attendance/check-out', { method: 'PATCH' }); 
     }
-    return this.request('/attendance/check-out', { method: 'PATCH' }); 
-  }
-  async getAttendance(userId) { return this.request(`/attendance/user/${userId}`); }
-  async getAttendanceByDate(date) { return this.request(`/attendance/by-date/${date}`); }
-  async requestCheckIn(workerId) { return this.checkIn(workerId); }
-  async requestCheckOut(workerId) { return this.checkOut(workerId); }
+    async approveAttendance(userId) { return this.request('/attendance/approve', { method: 'PATCH', body: JSON.stringify({ userId }) }); }
+    async getAttendance(userId) { return this.request(`/attendance/user/${userId}`); }
+    async getAttendanceByDate(date) { return this.request(`/attendance/by-date/${date}`); }
+    async requestCheckIn(workerId) { return this.checkIn(workerId); }
+    async requestCheckOut(workerId) { return this.checkOut(workerId); }
 
   // WAGES
   async getWages(userId) { return this.request(`/wages/${userId}`); }

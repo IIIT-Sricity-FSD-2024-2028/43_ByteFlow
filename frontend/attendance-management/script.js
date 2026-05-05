@@ -189,14 +189,25 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     };
 
-    window.approveAttendance = function(workerId, btn) {
-        sessionStorage.setItem(`approved_${workerId}`, 'true');
-        
-        btn.className = 'btn btn-secondary btn-sm';
-        btn.textContent = 'View';
-        btn.onclick = function() { viewAttendanceDetails(workerId); };
-        
-        showToast('Attendance approved!');
+    window.approveAttendance = async function(workerId, btn) {
+        try {
+            btn.disabled = true;
+            btn.textContent = 'Approving...';
+            
+            await api.approveAttendance(workerId);
+            
+            btn.className = 'btn btn-secondary btn-sm';
+            btn.textContent = 'View';
+            btn.onclick = function() { viewAttendanceDetails(workerId); };
+            btn.disabled = false;
+            
+            showToast('Attendance approved!');
+        } catch (error) {
+            console.error('Failed to approve attendance:', error);
+            btn.disabled = false;
+            btn.textContent = 'Approve';
+            showToast('Failed to approve attendance', 'error');
+        }
     };
     
     window.viewAttendanceDetails = function(workerId) {
