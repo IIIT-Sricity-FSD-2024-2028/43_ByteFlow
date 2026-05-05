@@ -128,7 +128,7 @@ export class UsersRepository {
       email: dto.email,
       role: dto.role,
       field: dto.field,
-      status: "active",
+      status: (dto as any).status || "active",
       attendance: 0,
       tasks: 0,
       joinedDate: new Date().toISOString().split("T")[0],

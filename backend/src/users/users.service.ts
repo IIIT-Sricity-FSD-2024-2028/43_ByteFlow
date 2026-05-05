@@ -208,4 +208,74 @@ export class UsersService {
   async getFarmersBySupervisor(supervisorId: number): Promise<User[]> {
     return this.usersRepository.findBySupervisor(supervisorId);
   }
+
+  async getPendingApprovals(): Promise<User[]> {
+    const allUsers = await this.usersRepository.findAllUnfiltered();
+    return allUsers.filter((u) => u.status === "pending");
+  }
+
+  async approveUser(id: number): Promise<User> {
+    const user = await this.usersRepository.findById(id);
+    if (!user) throw new NotFoundException(`User #${id} not found`);
+    if (user.status !== "pending") {
+      throw new ForbiddenException("User is not in pending status");
+    }
+    const updated = await this.usersRepository.update(id, {
+      status: "active",
+    } as any);
+    this.broadcastGateway.broadcastUserChange("updated", updated);
+    return updated;
+  }
+
+  async rejectUser(id: number): Promise<boolean> {
+    const user = await this.usersRepository.findById(id);
+    if (!user) throw new NotFoundException(`User #${id} not found`);
+    if (user.status !== "pending") {
+      throw new ForbiddenException("User is not in pending status");
+    }
+    const result = await this.usersRepository.delete(id);
+    if (result) {
+      this.broadcastGateway.broadcastUserChange("deleted", { id });
+    }
+    return result;
+  }
+
+  async linkWorkerToFarmer(
+    farmerId: number,
+    identifier: string,
+  ): Promise<User> {
+    const allUsers = await this.usersRepository.findAllUnfiltered();
+    const worker = allUsers.find(
+      (u) =>
+        u.role === UserRole.WORKER &&
+        ((u.email &&
+          u.email.toLowerCase() === identifier.toLowerCase()) ||
+          (u.phone && u.phone === identifier)),
+    );
+
+    if (!worker) {
+      throw new NotFoundException(
+        "No worker found with that email or phone number. Please check and try again.",
+      );
+    }
+
+    if (worker.assignedFarmerId && worker.assignedFarmerId !== farmerId) {
+      throw new ForbiddenException(
+        "This worker is already assigned to another farmer.",
+      );
+    }
+
+    if (worker.assignedFarmerId === farmerId) {
+      throw new ForbiddenException(
+        "This worker is already linked to your farm.",
+      );
+    }
+
+    const updated = await this.usersRepository.update(worker.id, {
+      assignedFarmerId: farmerId,
+      createdBy: farmerId,
+    } as any);
+    this.broadcastGateway.broadcastUserChange("updated", updated);
+    return updated;
+  }
 }

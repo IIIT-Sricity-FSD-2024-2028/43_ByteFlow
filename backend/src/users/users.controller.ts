@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Put,
+  Patch,
   Delete,
   Body,
   Param,
@@ -146,6 +147,47 @@ export class UsersController {
     return this.usersService.deleteUser(
       +id,
       userId ? parseInt(userId, 10) : undefined,
+    );
+  }
+
+  @Get("pending-approvals")
+  @Roles(UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Get all pending approval accounts" })
+  @ApiResponse({ status: 200, description: "Pending approvals retrieved" })
+  async getPendingApprovals() {
+    return this.usersService.getPendingApprovals();
+  }
+
+  @Patch(":id/approve")
+  @Roles(UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Approve a pending user account" })
+  @ApiResponse({ status: 200, description: "User approved successfully" })
+  @ApiResponse({ status: 404, description: "User not found" })
+  async approveUser(@Param("id") id: string) {
+    return this.usersService.approveUser(+id);
+  }
+
+  @Patch(":id/reject")
+  @Roles(UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Reject a pending user account" })
+  @ApiResponse({ status: 200, description: "User rejected successfully" })
+  @ApiResponse({ status: 404, description: "User not found" })
+  async rejectUser(@Param("id") id: string) {
+    return this.usersService.rejectUser(+id);
+  }
+
+  @Post("link-worker")
+  @Roles(UserRole.FARMER)
+  @ApiOperation({ summary: "Link an independently registered worker to farmer by email or phone" })
+  @ApiResponse({ status: 200, description: "Worker linked successfully" })
+  @ApiResponse({ status: 404, description: "Worker not found" })
+  async linkWorker(
+    @Headers("x-user-id") userId: string,
+    @Body() body: { identifier: string },
+  ) {
+    return this.usersService.linkWorkerToFarmer(
+      parseInt(userId, 10),
+      body.identifier,
     );
   }
 }

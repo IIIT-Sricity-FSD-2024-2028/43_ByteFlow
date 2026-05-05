@@ -88,18 +88,16 @@ document.addEventListener('DOMContentLoaded', function() {
                 const result = await api.register(userData);
                 console.log('Registration successful:', result);
                 
-                showToast('Registration successful! Redirecting to login...', 'success');
-                
-                let redirectUrl = '../farmer-login/index.html';
-                if (userType === 'supervisor' || userType === 'Supervisor') {
-                    redirectUrl = '../supervisor-login/index.html';
-                } else if (userType === 'worker' || userType === 'Worker') {
-                    redirectUrl = '../worker-login/index.html';
+                // Check if account is pending approval (supervisors)
+                if (result.message && result.message.includes('pending')) {
+                    showToast(result.message, 'warning');
+                } else {
+                    showToast('Registration successful! Redirecting to login...', 'success');
                 }
                 
                 setTimeout(() => {
-                    window.location.href = redirectUrl;
-                }, 2000);
+                    window.location.href = '../unified-login/index.html';
+                }, 3000);
             } catch (error) {
                 console.error('Registration failed:', error);
                 showToast(error.message || 'Registration failed. Please try again.', 'error');

@@ -513,17 +513,26 @@ body {
 
 .quick-action-btn {
     display: flex;
+    flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    padding: 25px 95px;
-    font-size: 14px;
+    padding: 16px 12px;
+    font-size: 13px;
     font-weight: 500;
     color: #374151;
     background: #FFFFFF;
     border: 1px solid #E5E7EB;
-    border-radius: 8px;
+    border-radius: 10px;
     cursor: pointer;
     transition: all 0.2s;
+    flex: 1;
+    min-width: 0;
+}
+
+.quick-action-btn img {
+    width: 24px;
+    height: 24px;
 }
 
 .quick-action-btn:hover {
@@ -532,8 +541,170 @@ body {
     color: #15803D;
 }
 
+.request-modal-content {
+    background: #FFFFFF;
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 480px;
+    width: 90%;
+    text-align: left;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    transform: scale(0.9) translateY(20px);
+    transition: transform 0.3s ease;
+}
+
+.modal-overlay.active .request-modal-content {
+    transform: scale(1) translateY(0);
+}
+
+.request-modal-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+    position: relative;
+}
+
+.request-modal-header h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 4px;
+}
+
+.request-modal-header p {
+    font-size: 14px;
+    color: #6B7280;
+}
+
+.request-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #EDE9FE;
+    border-radius: 12px;
+    flex-shrink: 0;
+    color: #7C3AED;
+}
+
+.request-modal-header .modal-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: #6B7280;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+}
+
+.request-modal-header .modal-close:hover {
+    color: #111827;
+}
+
+#requestForm {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+#requestForm .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#requestForm label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #374151;
+}
+
+#requestForm select,
+#requestForm input,
+#requestForm textarea {
+    padding: 10px 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #111827;
+    background: #F9FAFB;
+    transition: border-color 0.2s;
+}
+
+#requestForm select:focus,
+#requestForm input:focus,
+#requestForm textarea:focus {
+    outline: none;
+    border-color: #7C3AED;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+}
+
+#requestForm textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+#requestForm .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+#requestForm .modal-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+#requestForm .modal-btn {
+    flex: 1;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    font-family: inherit;
+}
+
+#requestForm .modal-btn-cancel {
+    background: #F3F4F6;
+    color: #374151;
+}
+
+#requestForm .modal-btn-cancel:hover {
+    background: #E5E7EB;
+}
+
+#requestForm .modal-btn-confirm {
+    background: linear-gradient(135deg, #7C3AED 0%, #A78BFA 100%);
+    color: white;
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+}
+
+#requestForm .modal-btn-confirm:hover {
+    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.4);
+    transform: translateY(-1px);
+}
+
 /* Responsive */
-@media (max-width: 1024px) {
+@media (max-width: 480px) {
+    .request-modal-content {
+        padding: 24px 20px;
+    }
+    
+    #requestForm .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
     .cards-row {
         grid-template-columns: 1fr;
     }

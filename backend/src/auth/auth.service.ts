@@ -36,6 +36,20 @@ export class AuthService {
       throw new UnauthorizedException("Invalid credentials");
     }
 
+    // Block login for pending accounts (e.g., supervisors awaiting approval)
+    if (user.status === "pending") {
+      throw new UnauthorizedException(
+        "Your account is pending approval. Please wait for a superuser to approve your registration.",
+      );
+    }
+
+    // Block login for blocked accounts
+    if (user.status === "blocked") {
+      throw new UnauthorizedException(
+        "Your account has been blocked. Please contact an administrator.",
+      );
+    }
+
     return user;
   }
 
@@ -80,7 +94,7 @@ export class AuthService {
     password: string;
     phone?: string;
     role?: string;
-  }): Promise<{ user: any; accessToken: string }> {
+  }): Promise<{ user: any; accessToken: string; message: string }> {
     const existingUsers = await this.usersService.getAllUsers();
     const existing = existingUsers.find(
       (u) => u.email && u.email.toLowerCase() === data.email.toLowerCase(),
@@ -92,21 +106,15 @@ export class AuthService {
 
     // Validate role: Prevent self-registration for privileged roles
     const requestedRole = data.role as UserRole;
+    // Superusers cannot self-register
     if (requestedRole === UserRole.SUPERUSER) {
       throw new BadRequestException(
         "Self-registration as Superuser is not allowed",
       );
     }
-    if (requestedRole === UserRole.SUPERVISOR) {
-      throw new BadRequestException(
-        "Self-registration as Supervisor is not allowed. Please contact an administrator.",
-      );
-    }
-    if (requestedRole === UserRole.WORKER) {
-      throw new BadRequestException(
-        "Workers cannot self-register. Please ask your farmer to create an account for you.",
-      );
-    }
+
+    // Supervisors can register but need superuser approval
+    const isPendingSupervisor = requestedRole === UserRole.SUPERVISOR;
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
@@ -118,7 +126,8 @@ export class AuthService {
       password: hashedPassword,
       phone: data.phone || "",
       role: (data.role as any) || UserRole.WORKER,
-    });
+      status: isPendingSupervisor ? "pending" : "active",
+    } as any);
 
     const token = jwt.sign(
       { sub: user.id, email: user.email, role: user.role },
@@ -132,8 +141,12 @@ export class AuthService {
         name: user.name,
         email: user.email,
         role: user.role,
+        status: user.status,
       },
       accessToken: token,
+      message: isPendingSupervisor
+        ? "Registration successful! Your account is pending superuser approval."
+        : "Registration successful!",
     };
   }
 

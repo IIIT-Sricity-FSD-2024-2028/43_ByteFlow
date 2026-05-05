@@ -14,6 +14,69 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // --- Link Existing Worker ---
+    const linkWorkerBtn = document.getElementById('linkWorkerBtn');
+    const linkWorkerIdentifier = document.getElementById('linkWorkerIdentifier');
+    const linkWorkerResult = document.getElementById('linkWorkerResult');
+
+    if (linkWorkerBtn) {
+        linkWorkerBtn.addEventListener('click', async function() {
+            const identifier = linkWorkerIdentifier?.value.trim() || '';
+            
+            if (!identifier) {
+                showToast('Please enter the worker\'s email or phone number', 'error');
+                return;
+            }
+
+            linkWorkerBtn.disabled = true;
+            linkWorkerBtn.textContent = 'Searching...';
+
+            try {
+                const result = await api.linkWorkerToFarmer(identifier);
+                
+                if (linkWorkerResult) {
+                    linkWorkerResult.style.display = 'block';
+                    linkWorkerResult.className = 'link-worker-result success';
+                    linkWorkerResult.innerHTML = `
+                        <div class="link-result-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                        </div>
+                        <div class="link-result-text">
+                            <strong>${result.name || 'Worker'}</strong> has been linked to your farm!
+                            <br><small>They can now see tasks and wages you assign to them.</small>
+                        </div>
+                    `;
+                }
+
+                showToast(`${result.name || 'Worker'} linked to your farm successfully!`, 'success');
+                
+                setTimeout(() => {
+                    window.location.href = '../worker-management-farmer/index.html';
+                }, 2500);
+            } catch (error) {
+                console.error('Failed to link worker:', error);
+                
+                if (linkWorkerResult) {
+                    linkWorkerResult.style.display = 'block';
+                    linkWorkerResult.className = 'link-worker-result error';
+                    linkWorkerResult.innerHTML = `
+                        <div class="link-result-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                            </svg>
+                        </div>
+                        <div class="link-result-text">${error.message || 'Worker not found. They may need to register first.'}</div>
+                    `;
+                }
+                
+                linkWorkerBtn.disabled = false;
+                linkWorkerBtn.textContent = 'Link Worker';
+            }
+        });
+    }
+
     if (confirmBtn) {
         confirmBtn.addEventListener('click', async function() {
             const firstName = firstNameInput?.value.trim() || '';

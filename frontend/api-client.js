@@ -343,6 +343,10 @@ class ApiClient {
   async createUser(data) { return this.request('/users', { method: 'POST', body: JSON.stringify(data) }); }
   async updateUser(id, data) { return this.request(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
   async deleteUser(id) { return this.request(`/users/${id}`, { method: 'DELETE' }); }
+  async getPendingApprovals() { return this.request('/users/pending-approvals'); }
+  async approveUser(id) { return this.request(`/users/${id}/approve`, { method: 'PATCH' }); }
+  async rejectUser(id) { return this.request(`/users/${id}/reject`, { method: 'PATCH' }); }
+  async linkWorkerToFarmer(identifier) { return this.request('/users/link-worker', { method: 'POST', body: JSON.stringify({ identifier }) }); }
 
   // TASKS
   async getTasks() { return this.request('/tasks'); }

@@ -11,6 +11,20 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     workerId = parseInt(localStorage.getItem('userId'));
     
+    // Populate header with logged-in user's info
+    const userName = localStorage.getItem('userName') || 'Worker';
+    const userRole = localStorage.getItem('userRole') || 'Worker';
+    const welcomeEl = document.getElementById('welcomeMessage');
+    const avatarEl = document.getElementById('userAvatar');
+    const roleEl = document.getElementById('userRole');
+    
+    if (welcomeEl) welcomeEl.textContent = `Welcome back, ${userName.split(' ')[0]}!`;
+    if (avatarEl) {
+        const nameParts = userName.split(' ');
+        avatarEl.textContent = nameParts.map(p => p[0]).join('').toUpperCase().substring(0, 2);
+    }
+    if (roleEl) roleEl.textContent = userRole;
+    
     await loadCurrentAttendance();
     await loadTasks();
     attachEventHandlers();
@@ -426,6 +440,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     function showToast(message, type = 'success') {
+        // Use global showToast from toast.js if available, fallback to local toast element
+        if (window.showToast && window.showToast !== showToast) {
+            window.showToast(message, type);
+            return;
+        }
         const toast = document.getElementById('toast');
         const toastMessage = document.getElementById('toastMessage');
         

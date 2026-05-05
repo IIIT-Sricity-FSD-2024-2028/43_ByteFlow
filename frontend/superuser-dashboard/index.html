@@ -149,8 +149,48 @@
         </a>
       </div>
     </section>
+
+    <!-- Account Approvals Section -->
+    <section class="section" id="approvalsSection" style="display:none;">
+      <div class="section-header">
+        <h2>Account Approvals</h2>
+        <span class="approvals-count-badge" id="approvalsBadge">0 pending</span>
+        <div class="section-divider"></div>
+      </div>
+      <div class="approvals-container">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-user">User</th>
+                <th class="col-role">Role</th>
+                <th style="width:160px;">Registered</th>
+                <th style="width:140px;">Status</th>
+                <th style="width:200px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="approvalsTableBody">
+              <tr>
+                <td colspan="5" style="text-align:center; padding:32px; color:var(--color-text-secondary);">Loading pending approvals...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="approvals-empty" id="approvalsEmpty" style="display:none;">
+          <div class="approvals-empty-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-tertiary)" stroke-width="1.5">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <p class="approvals-empty-title">All caught up!</p>
+          <p class="approvals-empty-desc">There are no pending account approvals at this time.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
+  <script src="../global/toast.js"></script>
   <script src="../api-client.js"></script>
   <script src="js/main.js"></script>
 </body>
