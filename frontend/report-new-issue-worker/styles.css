@@ -1,13 +1,17 @@
 .report-form-container {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 32px;
+    max-width: 650px;
+    margin: 40px auto;
+    padding: 40px;
+    background: #FFFFFF;
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .report-form {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 24px;
 }
 
 .form-group {
@@ -18,62 +22,95 @@
 
 .form-group label {
     font-size: 14px;
-    font-weight: 500;
-    color: var(--text-secondary);
+    font-weight: 600;
+    color: #374151;
+    margin-left: 4px;
 }
 
 .form-group input,
 .form-group select,
 .form-group textarea {
-    padding: 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    font-size: 14px;
-    background: var(--background-color);
-}
-
-/* Back Button Styling */
-.back-btn {
-    width: 40px;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 10px;
-    border: 1px solid var(--border-color);
-    background: white;
-    cursor: pointer;
-    transition: all 0.2s;
-    color: var(--text-primary);
-}
-
-.back-btn:hover {
-    background: var(--background-color);
-    border-color: var(--primary-color);
-}
-
-/* Toast Styling */
-.toast {
-    position: fixed;
-    bottom: 32px;
-    left: 50%;
-    transform: translateX(-50%) translateY(100px);
-    background: #10B981;
-    color: white;
-    padding: 12px 24px;
+    padding: 14px 16px;
+    border: 2px solid #E5E7EB;
     border-radius: 12px;
-    font-weight: 500;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-    transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-    z-index: 1000;
-    pointer-events: none;
+    font-size: 15px;
+    background: #F9FAFB;
+    color: #111827;
+    transition: all 0.3s ease;
+    font-family: inherit;
 }
 
-.toast.show {
-    transform: translateX(-50%) translateY(0);
+.form-group input:hover,
+.form-group select:hover,
+.form-group textarea:hover {
+    border-color: #D1D5DB;
+    background: #FFFFFF;
 }
 
-.toast.error {
-    background: #EF4444;
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: #10B981;
+    background: #FFFFFF;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
 }
 
+.form-group textarea {
+    resize: vertical;
+    min-height: 120px;
+    line-height: 1.5;
+}
+
+.char-count {
+    font-size: 12px;
+    color: #6B7280;
+    text-align: right;
+    margin-right: 4px;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    margin-top: 16px;
+    padding-top: 24px;
+    border-top: 1px solid #F3F4F6;
+}
+
+.btn {
+    padding: 12px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-secondary {
+    background: #FFFFFF;
+    color: #374151;
+    border: 1px solid #D1D5DB;
+}
+
+.btn-secondary:hover {
+    background: #F3F4F6;
+    border-color: #9CA3AF;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    color: #FFFFFF;
+    border: none;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+    transform: translateY(-1px);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}

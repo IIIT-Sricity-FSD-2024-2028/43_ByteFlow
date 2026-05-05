@@ -631,6 +631,24 @@
       "status": "open",
       "reporterId": 4,
       "createdAt": "2026-05-04T20:46:32.555Z"
+    },
+    {
+      "id": 4,
+      "title": "fsdfsadfsdf",
+      "description": "fsdfsfsdfsfsfdsvsdvsdvsd",
+      "category": "equipment",
+      "priority": "Medium",
+      "location": "safdsadfsdfsf",
+      "status": "open",
+      "reporterId": 9,
+      "history": [
+        {
+          "date": "2026-05-05T23:25:58.597Z",
+          "action": "Issue reported",
+          "user": "User 9"
+        }
+      ],
+      "createdAt": "2026-05-05T23:25:58.597Z"
     }
   ],
   "attendance": [
@@ -938,7 +956,7 @@
     "crops": 4,
     "tasks": 14,
     "resources": 10,
-    "issues": 3,
+    "issues": 4,
     "attendance": 7,
     "wages": 2,
     "leaves": 1,

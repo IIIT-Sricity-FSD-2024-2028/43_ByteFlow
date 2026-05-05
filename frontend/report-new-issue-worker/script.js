@@ -63,8 +63,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     description,
                     category,
                     priority,
-                    location,
-                    status: 'open'
+                    location
                 });
 
                 showToast('Issue reported successfully!');
