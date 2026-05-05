@@ -38,7 +38,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         try {
             const records = await api.getAttendance(workerId);
             const today = new Date().toISOString().split('T')[0];
-            currentAttendance = records?.find(r => r.date === today);
+            const todayRecords = records?.filter(r => r.date === today) || [];
+            currentAttendance = todayRecords.length > 0 ? todayRecords[todayRecords.length - 1] : undefined;
             
             updateAttendanceButtons(currentAttendance);
             updateWeeklyAttendance(records);
@@ -75,12 +76,12 @@ document.addEventListener('DOMContentLoaded', async function() {
             checkoutBtn.style.background = '#f59e0b';
             checkoutBtn.disabled = true;
         } else if (attendance?.status === 'approved' || (attendance?.checkOut && attendance?.status !== 'pending_checkout')) {
-            checkinBtn.disabled = true;
-            checkinBtn.textContent = 'Checked In';
-            checkinBtn.style.background = '#10b981';
-            checkoutBtn.textContent = 'Checked Out';
-            checkoutBtn.style.background = '#10b981';
+            checkinBtn.disabled = false;
+            checkinBtn.textContent = 'Check In';
+            checkinBtn.style.background = '';
             checkoutBtn.disabled = true;
+            checkoutBtn.textContent = 'Check Out';
+            checkoutBtn.style.background = '';
         } else {
             checkinBtn.disabled = false;
             checkinBtn.textContent = 'Check In';

@@ -16,19 +16,22 @@ export class AttendanceRepository {
   async findByUserAndDate(
     userId: number,
     date: string,
-  ): Promise<Attendance | null> {
-    return (
-      inMemoryStore.attendance.find(
-        (a) => a.userId === userId && a.date === date,
-      ) || null
+  ): Promise<Attendance | undefined> {
+    const records = inMemoryStore.attendance.filter(
+      (a) => a.userId === userId && a.date === date,
     );
+    return records.length > 0 ? records[records.length - 1] : undefined;
   }
 
   async checkIn(dto: MarkAttendanceDto, userId?: number): Promise<Attendance> {
     const targetUserId = userId || dto.userId;
     const date = dto.date || new Date().toISOString().split("T")[0];
     const existing = await this.findByUserAndDate(targetUserId, date);
-    if (existing) return existing;
+    
+    // If there is an active shift (not yet fully checked out and approved), return it
+    if (existing && !(existing.status === "approved" && existing.checkOut)) {
+      return existing;
+    }
 
     const id = getNextId("attendance");
     const attendance: any = {
@@ -46,7 +49,7 @@ export class AttendanceRepository {
 
   async checkOut(userId: number): Promise<Attendance> {
     const today = new Date().toISOString().split("T")[0];
-    const index = inMemoryStore.attendance.findIndex(
+    const index = inMemoryStore.attendance.findLastIndex(
       (a) => a.userId === userId && a.date === today,
     );
     if (index === -1) throw new NotFoundException("Attendance not found");
@@ -61,7 +64,7 @@ export class AttendanceRepository {
 
   async approve(userId: number): Promise<Attendance> {
     const today = new Date().toISOString().split("T")[0];
-    const index = inMemoryStore.attendance.findIndex(
+    const index = inMemoryStore.attendance.findLastIndex(
       (a) => a.userId === userId && a.date === today,
     );
     if (index === -1) throw new NotFoundException("Attendance not found");

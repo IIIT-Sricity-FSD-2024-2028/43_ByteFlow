@@ -471,6 +471,24 @@
       "currentWorkers": 0,
       "createdBy": 3,
       "createdAt": "2026-05-05T20:51:47.715Z"
+    },
+    {
+      "id": 14,
+      "title": "sdfsdafs",
+      "description": "report",
+      "priority": "high",
+      "deadline": "2026-05-15",
+      "deadlineTime": "",
+      "status": "completed",
+      "taskName": "sdfsdafs",
+      "dueDate": "2026-05-15",
+      "desc": "report",
+      "shortDesc": "report",
+      "currentWorkers": 0,
+      "assignedWorkers": [],
+      "equipment": [],
+      "createdBy": 2,
+      "createdAt": "2026-05-05T21:51:02.144Z"
     }
   ],
   "resources": [
@@ -620,9 +638,9 @@
       "userId": 9,
       "date": "2026-05-05",
       "checkIn": "21:19:52",
-      "status": "present",
+      "status": "approved",
       "createdAt": "2026-05-05T15:49:52.638Z",
-      "checkOut": "01:41:10"
+      "checkOut": "03:26:55"
     },
     {
       "id": 4,
@@ -638,8 +656,27 @@
       "userId": 4,
       "date": "2026-05-05",
       "checkIn": "22:39:48",
-      "status": "present",
-      "createdAt": "2026-05-05T17:09:48.437Z"
+      "status": "approved",
+      "createdAt": "2026-05-05T17:09:48.437Z",
+      "checkOut": "03:06:56"
+    },
+    {
+      "id": 6,
+      "userId": 5,
+      "date": "2026-05-05",
+      "checkIn": "03:07:29",
+      "status": "approved",
+      "createdAt": "2026-05-05T21:37:29.743Z",
+      "checkOut": "03:07:41"
+    },
+    {
+      "id": 7,
+      "userId": 9,
+      "date": "2026-05-05",
+      "checkIn": "03:45:15",
+      "status": "approved",
+      "createdAt": "2026-05-05T22:15:15.980Z",
+      "checkOut": "04:02:25"
     }
   ],
   "wages": [
@@ -731,6 +768,38 @@
       "responseNote": "Request accepted",
       "respondedBy": 2,
       "respondedAt": "2026-05-05T21:14:42.125Z"
+    },
+    {
+      "id": 2,
+      "farmerId": 3,
+      "farmerName": "Farmer John",
+      "supervisorId": 2,
+      "requestType": "inspection",
+      "status": "accepted",
+      "message": "fafasdsdasd",
+      "preferredDate": "2026-05-14",
+      "farmName": "asdfsadf",
+      "farmId": null,
+      "createdAt": "2026-05-05T21:46:20.399Z",
+      "responseNote": "Request accepted",
+      "respondedBy": 2,
+      "respondedAt": "2026-05-05T21:46:43.105Z"
+    },
+    {
+      "id": 3,
+      "farmerId": 3,
+      "farmerName": "Farmer John",
+      "supervisorId": 2,
+      "requestType": "inspection",
+      "status": "accepted",
+      "message": "sdfasdfsad",
+      "preferredDate": "2026-05-07",
+      "farmName": "fasdfasdf",
+      "farmId": null,
+      "createdAt": "2026-05-05T21:52:08.281Z",
+      "responseNote": "Request accepted",
+      "respondedBy": 2,
+      "respondedAt": "2026-05-05T21:52:42.531Z"
     }
   ],
   "messages": [
@@ -811,14 +880,14 @@
   "idCounters": {
     "users": 12,
     "crops": 4,
-    "tasks": 13,
+    "tasks": 14,
     "resources": 10,
     "issues": 2,
-    "attendance": 5,
+    "attendance": 7,
     "wages": 2,
     "leaves": 1,
     "inspections": 4,
-    "inspectionRequests": 1,
+    "inspectionRequests": 3,
     "suggestions": 1,
     "messages": 5
   }

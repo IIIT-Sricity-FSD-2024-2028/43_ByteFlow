@@ -22,7 +22,7 @@
       </div>
       <div class="header-right">
         <button class="btn-checkin" id="checkinBtn">Check In</button>
-        <button class="btn-checkout" id="checkoutBtn">Check Out</button>
+        <button class="btn-checkout" id="checkoutBtn" disabled>Check Out</button>
         <button class="icon-btn" title="Logout" onclick="document.getElementById('logoutModal').classList.add('active');">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
@@ -262,6 +262,7 @@
   </div>
 
   <script src="../global/toast.js"></script>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
   <script src="../api-client.js"></script>
   <script src="script.js"></script>
 </body>
