@@ -656,89 +656,71 @@ if (farmsList && overviewData.farmers) {
             return;
         }
         
-        const existingModal = document.getElementById('inspectModal');
-        if (existingModal) existingModal.remove();
+        const modal = document.getElementById('inspectTaskModal');
+        if (!modal) {
+            showToast('Modal not found', 'error');
+            return;
+        }
         
-        const farmerId = task.farmerId || task.createdFor;
-        const farmerName = task.farmerName || 'Farmer';
+        const farmerSelect = document.getElementById('suggestionFarmer');
+        const form = document.getElementById('inspectForm');
         
-        const modal = document.createElement('div');
-        modal.id = 'inspectModal';
-        modal.className = 'modal-overlay';
-        modal.innerHTML = `
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>Inspect & Suggest</h3>
-                    <button class="modal-close" id="closeInspectModal">&times;</button>
-                </div>
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label>Task</label>
-                        <div style="padding:8px; background:#f3f4f6; border-radius:4px;">${task.title}</div>
-                    </div>
-                    <div class="form-group">
-                        <label>Farmer</label>
-                        <div style="padding:8px; background:#f3f4f6; border-radius:4px;">${farmerName}</div>
-                    </div>
-                    <div class="form-group">
-                        <label for="suggestionSubject">Subject</label>
-                        <input type="text" id="suggestionSubject" class="form-input" placeholder="Suggestion subject...">
-                    </div>
-                    <div class="form-group">
-                        <label for="suggestionMessage">Message / Suggestions</label>
-                        <textarea id="suggestionMessage" class="form-input" rows="4" placeholder="Enter your suggestions to the farmer..."></textarea>
-                    </div>
-                    <div class="modal-actions">
-                        <button class="btn-secondary" id="cancelInspect">Cancel</button>
-                        <button class="btn-primary" id="saveSuggestion">Send Suggestion</button>
-                    </div>
-                </div>
-            </div>
-        `;
-        
-        document.body.appendChild(modal);
-        document.body.style.overflow = 'hidden';
-        setTimeout(() => modal.classList.add('active'), 10);
-        
-        document.getElementById('closeInspectModal').addEventListener('click', () => {
-            modal.classList.remove('active');
-            setTimeout(() => modal.remove(), 300);
-            document.body.style.overflow = '';
-        });
-        
-        document.getElementById('cancelInspect').addEventListener('click', () => {
-            modal.classList.remove('active');
-            setTimeout(() => modal.remove(), 300);
-            document.body.style.overflow = '';
-        });
-        
-        document.getElementById('saveSuggestion').addEventListener('click', async function() {
-            const subject = document.getElementById('suggestionSubject').value.trim();
-            const message = document.getElementById('suggestionMessage').value.trim();
-            
-            if (!subject || !message) {
-                showToast('Please fill in subject and message', 'error');
-                return;
-            }
-            
-            try {
-                await api.createSuggestion({
-                    farmerId: farmerId,
-                    supervisorId: supervisorId,
-                    subject: subject,
-                    message: message,
-                    status: 'pending'
+        if (farmerSelect) {
+            farmerSelect.innerHTML = '<option value="">Select a farmer</option>';
+            if (overviewData && overviewData.farmers) {
+                overviewData.farmers.forEach(farm => {
+                    const option = document.createElement('option');
+                    option.value = farm.id;
+                    option.textContent = `${farm.ownerName} - ${farm.name}`;
+                    farmerSelect.appendChild(option);
                 });
-                
-                showToast('Suggestion sent to farmer!');
-                modal.classList.remove('active');
-                setTimeout(() => modal.remove(), 300);
-                document.body.style.overflow = '';
-            } catch (error) {
-                console.error('Failed to send suggestion:', error);
-                showToast('Failed to send suggestion', 'error');
             }
-        });
+            const taskFarmerId = task.farmerId || task.createdFor;
+            if (taskFarmerId) farmerSelect.value = taskFarmerId;
+        }
+        
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        const closeBtn = document.getElementById('closeInspectModal');
+        if (closeBtn) {
+            closeBtn.onclick = () => {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            };
+        }
+        
+        if (form) {
+            form.onsubmit = async function(e) {
+                e.preventDefault();
+                const farmerId = document.getElementById('suggestionFarmer')?.value;
+                const subject = document.getElementById('suggestionSubject')?.value.trim();
+                const message = document.getElementById('suggestionMessage')?.value.trim();
+                
+                if (!farmerId || !subject || !message) {
+                    showToast('Please fill in all fields', 'error');
+                    return;
+                }
+                
+                try {
+                    await api.createSuggestion({
+                        farmerId: parseInt(farmerId),
+                        supervisorId: supervisorId,
+                        subject: subject,
+                        message: message,
+                        status: 'pending'
+                    });
+                    
+                    showToast('Suggestion sent to farmer!');
+                    modal.classList.remove('active');
+                    document.body.style.overflow = '';
+                    form.reset();
+                } catch (error) {
+                    console.error('Failed to send suggestion:', error);
+                    showToast('Failed to send suggestion', 'error');
+                }
+            };
+        }
     };
 
     window.addEventListener('pageshow', function(event) {
