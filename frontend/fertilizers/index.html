@@ -31,15 +31,7 @@
                 <button class="tab-button">Weeds</button>
             </nav>
 
-            <div class="search-bar">
-                <div class="search-input-container">
-                    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <circle cx="11" cy="11" r="8" stroke="#9CA3AF" stroke-width="2"/>
-                        <path d="M21 21l-4.35-4.35" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                    <input type="text" class="search-input" placeholder="Search fertilizers by name, nutrient, or crop...">
-                </div>
-            </div>
+            
 
             <section class="content-section">
                 <div class="section-header">
@@ -108,7 +100,7 @@
                                         <span class="detail-text">All soil types</span>
                                     </div>
                                 </div>
-                                <button class="guide-button">Application Guide</button>
+                                <button class="guide-button" onclick="viewFertilizerDetail('Urea')">View Guide</button>
                             </article>
                         </div>
                     </div>
@@ -156,7 +148,7 @@
                                         <span class="detail-text">Alkaline to neutral soils</span>
                                     </div>
                                 </div>
-                                <button class="guide-button">Application Guide</button>
+                                <button class="guide-button" onclick="viewFertilizerDetail('DAP (Diammonium Phosphate)')">View Guide</button>
                             </article>
                         </div>
                     </div>
@@ -199,12 +191,12 @@
                                         <span class="detail-label">Application Timing:</span>
                                         <span class="detail-text">At planting or split during growth</span>
                                     </div>
-                                    <div class="detail-row">
+<div class="detail-row">
                                         <span class="detail-label">Suitable Soil:</span>
-                                        <span class="detail-text">All soil types, especially light sandy soils</span>
+                                        <span class="detail-text">All soils, prefer sandy loam</span>
                                     </div>
                                 </div>
-                                <button class="guide-button">Application Guide</button>
+                                <button class="guide-button" onclick="viewFertilizerDetail('MOP (Muriate of Potash)')">View Guide</button>
                             </article>
                         </div>
                     </div>
@@ -252,7 +244,7 @@
                                         <span class="detail-text">All soil types</span>
                                     </div>
                                 </div>
-                                <button class="guide-button">Application Guide</button>
+                                <button class="guide-button" onclick="viewFertilizerDetail('NPK 10-26-26')">View Guide</button>
                             </article>
                         </div>
                     </div>
@@ -300,7 +292,7 @@
                                         <span class="detail-text">Calcareous and sandy soils</span>
                                     </div>
                                 </div>
-                                <button class="guide-button">Application Guide</button>
+                                <button class="guide-button" onclick="viewFertilizerDetail('Zinc Sulphate')">View Guide</button>
                             </article>
                         </div>
                     </div>
@@ -348,7 +340,7 @@
                                         <span class="detail-text">All soil types</span>
                                     </div>
                                 </div>
-                                <button class="guide-button">Application Guide</button>
+                                <button class="guide-button" onclick="viewFertilizerDetail('Vermicompost')">View Guide</button>
                             </article>
                         </div>
                     </div>
