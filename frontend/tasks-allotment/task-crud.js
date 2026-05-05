@@ -96,6 +96,11 @@ async function renderTasks() {
         return;
     }
 
+    // Load all users for worker name display
+    if (allUsers.length === 0) {
+        await loadWorkers();
+    }
+
     const tasks = await getTasks();
     tasksGrid.innerHTML = '';
 
@@ -153,8 +158,8 @@ function createTaskCard(task) {
 
     let workerTags = '';
     if (task.assignedWorkers && task.assignedWorkers.length > 0) {
-        workerTags = task.assignedWorkers.map(worker =>
-            `<span class="worker-tag">${escapeHtml(String(worker))}</span>`
+        workerTags = task.assignedWorkers.map(workerId =>
+            `<span class="worker-tag">${escapeHtml(getWorkerName(workerId))}</span>`
         ).join('');
     } else {
         workerTags = '<span class="worker-tag">Unassigned</span>';
@@ -721,18 +726,28 @@ window.removeWorker = removeWorker;
 // Current selected workers for this task (stores worker IDs as numbers)
 window.currentTaskWorkers = [];
 let availableWorkers = [];
+let allUsers = [];
 
 /**
  * Load workers from API
  */
 async function loadWorkers() {
     try {
-        const users = await api.getUsers();
-        availableWorkers = users.filter(u => u.role === 'Worker' || u.role === 'Supervisor');
+        allUsers = await api.getUsers();
+        availableWorkers = allUsers.filter(u => u.role === 'Worker' || u.role === 'Supervisor');
     } catch (error) {
         console.error('Failed to load workers:', error);
         availableWorkers = [];
+        allUsers = [];
     }
+}
+
+/**
+ * Get worker name by ID
+ */
+function getWorkerName(workerId) {
+    const worker = allUsers.find(u => u.id === workerId || u.id === parseInt(workerId));
+    return worker ? worker.name : `Worker ${workerId}`;
 }
 
 /**

@@ -140,7 +140,7 @@ async function assignTask() {
             const taskData = {
                 title: taskName,
                 taskName: taskName,
-                assignedWorkers: [currentWorker.id],
+                assignedWorkers: [parseInt(currentWorker.id)],
                 dueDate: dueDate,
                 deadline: dueDate,
                 priority: priority,
@@ -148,9 +148,11 @@ async function assignTask() {
                 status: 'pending'
             };
             
+            console.log('Creating task with data:', taskData);
             const createdTask = await api.createTask(taskData);
+            console.log('Task created successfully:', createdTask);
             
-            await showToast('Task assigned successfully!');
+            await showToast(`Task assigned to ${currentWorker.name} successfully!`);
             
             // Emit socket event to notify worker about the new task
             try {
@@ -165,7 +167,7 @@ async function assignTask() {
             }
             
             setTimeout(() => {
-                window.location.href = '../worker-management-farmer/index.html';
+                window.location.href = '../tasks-allotment/index.html';
             }, 1500);
             
         } catch (error) {

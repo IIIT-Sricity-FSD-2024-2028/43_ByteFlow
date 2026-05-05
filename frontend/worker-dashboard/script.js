@@ -134,7 +134,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         try {
             let tasks;
             if (workerId) {
+                console.log('Loading tasks for worker:', workerId);
                 tasks = await api.getWorkerTasks(workerId);
+                console.log('Tasks loaded:', tasks);
             } else {
                 tasks = await api.getTasks();
                 if (workerId) {
@@ -148,6 +150,10 @@ document.addEventListener('DOMContentLoaded', async function() {
             renderTasks(userTasks);
         } catch (error) {
             console.error('Failed to load tasks:', error);
+            const taskCardsContainer = document.getElementById('tasksList');
+            if (taskCardsContainer) {
+                taskCardsContainer.innerHTML = '<div class="no-tasks">Failed to load tasks. <button onclick="loadTasks()">Retry</button></div>';
+            }
             showToast('Failed to load tasks', 'error');
         } finally {
             isLoading = false;
