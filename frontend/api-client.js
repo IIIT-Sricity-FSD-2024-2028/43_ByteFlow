@@ -373,17 +373,24 @@ class ApiClient {
   async updateResource(id, data) { return this.request(`/resources/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
   async deleteResource(id) { return this.request(`/resources/${id}`, { method: 'DELETE' }); }
 
-  // ISSUES
-  async getIssues() { return this.request('/issues'); }
-  async getIssue(id) { return this.request(`/issues/${id}`); }
-  async getIssuesByStatus(status) { return this.request(`/issues/status/${status}`); }
-  async getIssuesByCategory(category) { return this.request(`/issues/category/${category}`); }
-  async createIssue(data) { return this.request('/issues', { method: 'POST', body: JSON.stringify(data) }); }
-  async updateIssue(id, data) { return this.request(`/issues/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
-  async updateIssueStatus(id, status) { return this.request(`/issues/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); }
-  async deleteIssue(id) { return this.request(`/issues/${id}`, { method: 'DELETE' }); }
+    // ISSUES
+    async getIssues() { return this.request('/issues'); }
+    async getIssue(id) { return this.request(`/issues/${id}`); }
+    async getIssuesByStatus(status) { return this.request(`/issues/status/${status}`); }
+    async getIssuesByCategory(category) { return this.request(`/issues/category/${category}`); }
+    async createIssue(data) { return this.request('/issues', { method: 'POST', body: JSON.stringify(data) }); }
+    async updateIssue(id, data) { return this.request(`/issues/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+    async updateIssueStatus(id, status) { return this.request(`/issues/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); }
+    async deleteIssue(id) { return this.request(`/issues/${id}`, { method: 'DELETE' }); }
 
-  // ATTENDANCE
+    // INSPECTIONS
+    async getInspections() { return this.request('/inspections'); }
+    async getInspection(id) { return this.request(`/inspections/${id}`); }
+    async createInspection(data) { return this.request('/inspections', { method: 'POST', body: JSON.stringify(data) }); }
+    async updateInspection(id, data) { return this.request(`/inspections/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+    async deleteInspection(id) { return this.request(`/inspections/${id}`, { method: 'DELETE' }); }
+
+    // ATTENDANCE
   async checkIn(userId) { return this.request('/attendance/check-in', { method: 'POST', body: JSON.stringify({ userId }) }); }
   async checkOut() { return this.request('/attendance/check-out', { method: 'PATCH' }); }
   async getAttendance(userId) { return this.request(`/attendance/user/${userId}`); }
@@ -414,12 +421,22 @@ class ApiClient {
   async updateSuggestion(id, data) { return this.request(`/suggestions/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
   async deleteSuggestion(id) { return this.request(`/suggestions/${id}`, { method: 'DELETE' }); }
 
-  // FINANCE
-  async getFinance() { return this.request('/finance'); }
-  async getFinanceSummary() { return this.request('/finance/summary'); }
-  async saveFinance(data) { return this.request('/finance', { method: 'POST', body: JSON.stringify(data) }); }
-  async updateFinance(data) { return this.request('/finance', { method: 'PUT', body: JSON.stringify(data) }); }
-}
+    // FINANCE
+    async getFinance() { return this.request('/finance'); }
+    async getFinanceSummary() { return this.request('/finance/summary'); }
+    async saveFinance(data) { return this.request('/finance', { method: 'POST', body: JSON.stringify(data) }); }
+    async updateFinance(data) { return this.request('/finance', { method: 'PUT', body: JSON.stringify(data) }); }
+
+    async getMessages() { return this.request('/messages'); }
+    async getConversation(user1Id, user2Id) { return this.request(`/messages/conversation?user1Id=${user1Id}&user2Id=${user2Id}`); }
+    async getMessagesByUser(userId) { return this.request(`/messages/user/${userId}`); }
+    async getMessage(id) { return this.request(`/messages/${id}`); }
+    async sendMessage(data) { return this.request('/messages', { method: 'POST', body: JSON.stringify(data) }); }
+    async updateMessage(id, data) { return this.request(`/messages/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+    async markMessageAsRead(id) { return this.request(`/messages/${id}/read`, { method: 'PUT' }); }
+    async markConversationAsRead(user1Id, user2Id) { return this.request(`/messages/conversation/read?user1Id=${user1Id}&user2Id=${user2Id}`, { method: 'PUT' }); }
+    async deleteMessage(id) { return this.request(`/messages/${id}`, { method: 'DELETE' }); }
+  }
 
 // Create and expose the api instance globally
 const api = new ApiClient();

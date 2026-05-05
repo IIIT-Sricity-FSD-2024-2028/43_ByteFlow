@@ -24,11 +24,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
             let errors = [];
 
-            console.log('First Name:', firstName);
-            console.log('Last Name:', lastName);
-            console.log('Phone:', phone);
-            console.log('Role:', role);
-
             if (!firstName) {
                 errors.push('First name is required');
             }
@@ -41,7 +36,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 errors.push('Phone number is required');
             } else {
                 const phoneRegex = /^[0-9]{10,15}$/;
-                if (!phoneRegex.test(phone.replace(/\s/g, ''))) {
+                if (!phoneRegex.test(phone.replace(/[\s+\-]/g, ''))) {
                     errors.push('Please enter a valid phone number (10-15 digits)');
                 }
             }
@@ -62,15 +57,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            // Map frontend role to backend role
+            // Map frontend role options to backend role values
+            // These match the actual <select> option text in index.html
             const roleMap = {
-                'Field Worker': 'Worker',
-                'Irrigation Specialist': 'Worker',
-                'Harvest Lead': 'Worker',
-                'Pest Control': 'Worker',
-                'Machinery Operator': 'Worker',
+                'Farm Worker': 'Worker',
                 'Supervisor': 'Supervisor',
-                'Farmer': 'Farmer'
+                'Equipment Operator': 'Worker',
+                'Harvesting': 'Worker',
+                'Irrigation': 'Worker',
+                'Security': 'Worker',
+                'Manager': 'Supervisor',
+                'General Helper': 'Worker'
             };
             const backendRole = roleMap[role] || 'Worker';
 
@@ -78,25 +75,95 @@ document.addEventListener('DOMContentLoaded', function() {
                 name: `${firstName} ${lastName}`.trim(),
                 firstName: firstName,
                 lastName: lastName,
-                phone: phone,
+                phone: phone.replace(/[\s+\-]/g, ''),
                 email: email || undefined,
                 role: backendRole,
                 field: document.getElementById('assignedLocation')?.value || 'Field A'
             };
+
+            // Disable button while submitting
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'Creating...';
             
             try {
-                await api.createUser(newWorker);
+                const result = await api.createUser(newWorker);
                 showToast('Worker added successfully!', 'success');
-                setTimeout(() => {
-                    window.location.href = '../worker-management-farmer/index.html';
-                }, 1500);
+
+                // Show credentials modal so the farmer can share the login info
+                showCredentialsModal(result);
             } catch (error) {
                 console.error('Failed to create worker:', error);
-                showToast('Failed to add worker. Please try again.', 'error');
+                showToast(error.message || 'Failed to add worker. Please try again.', 'error');
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Add Worker';
             }
         });
     }
 
+    // --- Credentials Modal Logic ---
+    function showCredentialsModal(workerData) {
+        const modal = document.getElementById('credentialsModal');
+        if (!modal) return;
+
+        const credName = document.getElementById('credName');
+        const credLogin = document.getElementById('credLogin');
+        const credPassword = document.getElementById('credPassword');
+
+        if (credName) credName.textContent = workerData.name || `${workerData.firstName} ${workerData.lastName}`;
+        if (credLogin) credLogin.textContent = workerData.email || workerData.phone || '—';
+        if (credPassword) {
+            credPassword.textContent = workerData.generatedPassword || workerData.password || '(password was set by you)';
+        }
+
+        modal.classList.add('active');
+    }
+
+    const copyCredsBtn = document.getElementById('copyCredsBtn');
+    if (copyCredsBtn) {
+        copyCredsBtn.addEventListener('click', function() {
+            const name = document.getElementById('credName')?.textContent || '';
+            const login = document.getElementById('credLogin')?.textContent || '';
+            const password = document.getElementById('credPassword')?.textContent || '';
+
+            const text = `Worker Credentials\n---\nName: ${name}\nLogin: ${login}\nPassword: ${password}\n\nLogin at: ${window.location.origin}/frontend/unified-login/index.html`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Credentials copied to clipboard!', 'success');
+                copyCredsBtn.textContent = 'Copied!';
+                setTimeout(() => {
+                    copyCredsBtn.textContent = 'Copy Credentials';
+                }, 2000);
+            }).catch(() => {
+                // Fallback for older browsers
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('Credentials copied to clipboard!', 'success');
+            });
+        });
+    }
+
+    const doneBtn = document.getElementById('doneBtn');
+    if (doneBtn) {
+        doneBtn.addEventListener('click', function() {
+            window.location.href = '../worker-management-farmer/index.html';
+        });
+    }
+
+    // Close modal on overlay click
+    const credentialsModal = document.getElementById('credentialsModal');
+    if (credentialsModal) {
+        credentialsModal.addEventListener('click', function(e) {
+            if (e.target === credentialsModal) {
+                window.location.href = '../worker-management-farmer/index.html';
+            }
+        });
+    }
+
+    // --- Summary Sidebar Updates ---
     const addSkillBtn = document.querySelector('.add-btn');
     const skillInput = document.getElementById('skills');
     const skillsCountEl = document.querySelector('.summary-value');
@@ -142,31 +209,4 @@ document.addEventListener('DOMContentLoaded', function() {
             contactEl.textContent = this.value.trim() ? this.value.trim() : 'Not added';
         });
     }
-
-    if (firstNameInput) {
-        firstNameInput.addEventListener('input', function() {
-            if (this.value.trim()) {
-                console.log('First Name valid:', this.value.trim());
-            }
-        });
-    }
-
-    if (lastNameInput) {
-        lastNameInput.addEventListener('input', function() {
-            if (this.value.trim()) {
-                console.log('Last Name valid:', this.value.trim());
-            }
-        });
-    }
 });
-
-function showToast(message, type = 'success') {
-    const toast = document.getElementById('toast');
-    if (toast) {
-        toast.querySelector('.toast-message').innerHTML = message;
-        toast.className = `toast toast-${type} show`;
-        setTimeout(() => {
-            toast.classList.remove('show');
-        }, 3000);
-    }
-}

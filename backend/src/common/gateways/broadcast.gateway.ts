@@ -155,4 +155,19 @@ export class BroadcastGateway
   notifyRole(role: string, event: string, data: any) {
     this.server.to(`role:${role}`).emit(event, data);
   }
+
+  broadcastMessage(action: "created" | "updated" | "deleted", message: any) {
+    if (message?.receiverId) {
+      this.notifyUser(message.receiverId, "messages:change", {
+        action,
+        data: message,
+      });
+    }
+    if (message?.senderId) {
+      this.notifyUser(message.senderId, "messages:change", {
+        action,
+        data: message,
+      });
+    }
+  }
 }

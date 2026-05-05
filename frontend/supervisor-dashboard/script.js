@@ -192,6 +192,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (pendingSidebar) pendingSidebar.textContent = overviewData.pendingInspections || 0;
         if (scheduledSidebar) scheduledSidebar.textContent = overviewData.scheduledInspections || 0;
 
+        updateProgressBars();
+
         if (farmsList && overviewData.farmers) {
             if (overviewData.farmers.length === 0) {
                 farmsList.innerHTML = '<div class="no-data">No farms assigned yet</div>';
@@ -336,6 +338,85 @@ document.addEventListener('DOMContentLoaded', async function() {
         setTimeout(() => toast.classList.remove('show'), 3000);
     }
 
+    function updateProgressBars() {
+        const completed = parseInt(document.getElementById('stat-completed-month')?.textContent || '0');
+        const pending = parseInt(document.getElementById('stat-pending-sidebar')?.textContent || '0');
+        const scheduled = parseInt(document.getElementById('stat-scheduled-sidebar')?.textContent || '0');
+        
+        const total = completed + pending + scheduled;
+        
+        const completedPercent = total > 0 ? (completed / total * 100) : 0;
+        const pendingPercent = total > 0 ? (pending / total * 100) : 0;
+        const scheduledPercent = total > 0 ? (scheduled / total * 100) : 0;
+        
+        const progressCompleted = document.getElementById('progress-completed');
+        const progressPending = document.getElementById('progress-pending');
+        const progressScheduled = document.getElementById('progress-scheduled');
+        
+        if (progressCompleted) progressCompleted.style.width = `${completedPercent}%`;
+        if (progressPending) progressPending.style.width = `${pendingPercent}%`;
+        if (progressScheduled) progressScheduled.style.width = `${scheduledPercent}%`;
+    }
+
+    async function loadRecentActivity() {
+        const activityList = document.querySelector('.activity-list');
+        if (!activityList) return;
+
+        try {
+            const messages = await api.getMessages();
+            const inspections = await api.getInspections();
+            
+            let activities = [];
+
+            if (messages && messages.data) {
+                messages.data.slice(-5).reverse().forEach(msg => {
+                    activities.push({
+                        type: 'chat',
+                        title: `Message from ${msg.senderId === supervisorId ? 'You' : 'Farmer'}`,
+                        time: new Date(msg.timestamp).toLocaleString(),
+                        icon: 'chat'
+                    });
+                });
+            }
+
+            if (inspections && inspections.data) {
+                inspections.data.slice(-3).reverse().forEach(insp => {
+                    activities.push({
+                        type: 'inspection',
+                        title: `Inspection ${insp.status === 'completed' ? 'completed' : 'scheduled'}`,
+                        time: new Date(insp.date).toLocaleString(),
+                        score: insp.status === 'completed' ? `SCORE: ${insp.findings ? '85' : 'N/A'}%` : '',
+                        icon: 'inspection'
+                    });
+                });
+            }
+
+            if (activities.length === 0) {
+                activityList.innerHTML = '<div class="no-data">No recent activity</div>';
+                return;
+            }
+
+            activityList.innerHTML = activities.slice(0, 5).map(activity => `
+                <div class="activity-item">
+                    <div class="activity-icon ${activity.icon}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            ${activity.icon === 'chat' ? '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' : '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'}
+                        </svg>
+                    </div>
+                    <div class="activity-content">
+                        <span class="activity-title">${activity.title}</span>
+                        <span class="activity-time">${activity.time}</span>
+                        ${activity.score ? `<span class="activity-score">${activity.score}</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        } catch (error) {
+            console.error('Failed to load recent activity:', error);
+        }
+    }
+
+    loadRecentActivity();
+
     api.registerSocket('Supervisor', supervisorId);
     api.on('users:change', () => loadOverview());
     api.on('tasks:change', () => {
@@ -343,10 +424,21 @@ document.addEventListener('DOMContentLoaded', async function() {
         loadTasks();
     });
     api.on('issues:change', () => loadOverview());
-    api.on('inspections:change', () => loadOverview());
+        api.on('inspections:change', () => {
+            loadOverview();
+            loadRecentActivity();
+        });
+        api.on('messages:change', () => loadRecentActivity());
 
     setInterval(() => {
         loadOverview();
         loadTasks();
     }, 30000);
+
+    window.addEventListener('pageshow', function(event) {
+        if (event.persisted) {
+            loadOverview();
+            loadTasks();
+        }
+    });
 });

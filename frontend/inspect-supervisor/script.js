@@ -2,10 +2,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const userRole = localStorage.getItem('userRole') || 'Supervisor';
     api.registerSocket(userRole);
     
-    api.on('inspections:change', async () => {
-        console.log('Inspection data changed, refreshing...');
-    });
-    
     const form = document.getElementById('inspectionForm');
     const btnCancel = document.getElementById('btnCancel');
     const btnDraft = document.getElementById('btnDraft');
@@ -31,68 +27,52 @@ document.addEventListener('DOMContentLoaded', function() {
 
     async function loadFarmData() {
         const params = new URLSearchParams(window.location.search);
-        const farm = params.get('farm');
+        const farmParam = params.get('farm');
 
-        let farmData = {};
-        
-        try {
-            const farmers = await api.getUsersByRole('farmer');
-            if (farmers && farmers.length > 0) {
-                farmers.forEach((farmer) => {
-                    const key = `farm-${farmer.id}`;
-                    farmData[key] = {
-                        name: farmer.name ? `${farmer.name}'s Farm` : 'Unknown Farm',
-                        owner: `Farmer: ${farmer.name || 'Unknown'}`,
-                        area: '50 Acres',
-                        lastInsp: 'Last Insp: N/A',
-                        status: 'Active'
-                    };
-                });
-            }
-        } catch (error) {
-            console.error('Failed to load farm data:', error);
-        }
-
-        if (Object.keys(farmData).length === 0) {
-            farmName.textContent = 'No Farms Found';
-            farmOwner.textContent = 'Please add farmers to the system';
+        if (!farmParam || farmParam === 'undefined') {
+            farmName.textContent = 'No Farm Selected';
+            farmOwner.textContent = 'Please select a farm from the dashboard';
             farmArea.textContent = '-';
             farmLastInsp.textContent = 'N/A';
             farmStatus.textContent = 'No Data';
             return;
         }
 
-        let data;
-        if (farm && farmData[farm]) {
-            data = farmData[farm];
+        let farmerId;
+        if (farmParam.startsWith('farm-')) {
+            farmerId = farmParam.replace('farm-', '');
         } else {
-            const firstKey = Object.keys(farmData)[0];
-            data = farmData[firstKey];
+            farmerId = farmParam;
         }
 
-        farmName.textContent = data.name;
-        farmOwner.textContent = data.owner;
-        farmArea.textContent = data.area;
-        farmLastInsp.textContent = data.lastInsp;
-        farmStatus.textContent = data.status;
+        try {
+            const farmer = await api.getUser(farmerId);
+            if (!farmer) {
+                farmName.textContent = 'Farm Not Found';
+                farmOwner.textContent = 'Invalid farm ID';
+                return;
+            }
 
-        if (data.status === 'Needs Inspection') {
-            farmStatus.classList.add('needs-inspection');
-        }
+            farmName.textContent = `${farmer.name}'s Farm`;
+            farmOwner.textContent = `Farmer: ${farmer.name}`;
+            farmArea.textContent = '50 Acres';
+            farmLastInsp.textContent = 'Last Insp: N/A';
+            farmStatus.textContent = 'Active';
+            farmStatus.classList.remove('needs-inspection');
 
-        const randomId = Math.floor(Math.random() * 9000) + 1000;
-        inspectionId.textContent = `INS-2024-${randomId}`;
+            const randomId = Math.floor(Math.random() * 9000) + 1000;
+            inspectionId.textContent = `INS-2024-${randomId}`;
 
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById('inspectionDate').value = today;
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('inspectionDate').value = today;
 
-        const params = new URLSearchParams(window.location.search);
-        const farm = params.get('farm');
-        if (farm && farm.startsWith('farm-')) {
-            const farmerId = farm.replace('farm-', '');
-            btnSuggest.onclick = function() {
-                window.location.href = `../suggest-to-farmer/index.html?farm=${farm}&farmer=${farmerId}`;
-            };
+            if (btnSuggest) {
+            }
+
+        } catch (error) {
+            console.error('Failed to load farm data:', error);
+            farmName.textContent = 'Error Loading Farm';
+            farmOwner.textContent = 'Please try again';
         }
     }
 
@@ -152,24 +132,33 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    btnDraft.addEventListener('click', async function() {
-        const formData = {
-            farmName: farmName.textContent,
-            farmId: new URLSearchParams(window.location.search).get('farm') || 'unknown',
-            inspectionDate: document.getElementById('inspectionDate').value,
-            inspectorName: document.getElementById('inspectorName').value,
-            score: parseInt(inspectionScore.value) || 0,
-            status: 'draft'
-        };
+    if (btnDraft) {
+        btnDraft.addEventListener('click', async function() {
+            const params = new URLSearchParams(window.location.search);
+            const farmParam = params.get('farm');
+            let farmerId = '';
+            if (farmParam) {
+                farmerId = farmParam.startsWith('farm-') ? farmParam.replace('farm-', '') : farmParam;
+            }
 
-        try {
-            await api.createInspection(formData);
-            alert('Inspection saved as draft!');
-        } catch (error) {
-            console.error('Failed to save draft:', error);
-            alert('Failed to save draft. Please try again.');
-        }
-    });
+            const formData = {
+                farmName: farmName.textContent,
+                farmId: farmerId,
+                inspectionDate: document.getElementById('inspectionDate').value,
+                inspectorName: document.getElementById('inspectorName').value,
+                score: parseInt(inspectionScore.value) || 0,
+                status: 'draft'
+            };
+
+            try {
+                await api.createInspection(formData);
+                alert('Inspection saved as draft!');
+            } catch (error) {
+                console.error('Failed to save draft:', error);
+                alert('Failed to save draft. Please try again.');
+            }
+        });
+    }
 
     form.addEventListener('submit', async function(e) {
         e.preventDefault();
@@ -186,9 +175,16 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
+        const params = new URLSearchParams(window.location.search);
+        const farmParam = params.get('farm');
+        let farmerId = '';
+        if (farmParam) {
+            farmerId = farmParam.startsWith('farm-') ? farmParam.replace('farm-', '') : farmParam;
+        }
+
         const formData = {
             farmName: farmName.textContent,
-            farmId: new URLSearchParams(window.location.search).get('farm') || 'unknown',
+            farmId: farmerId,
             inspectionDate: document.getElementById('inspectionDate').value,
             inspectorName: document.getElementById('inspectorName').value,
             weather: document.getElementById('weather').value,
@@ -204,16 +200,26 @@ document.addEventListener('DOMContentLoaded', function() {
             status: 'completed'
         };
 
-        console.log('Inspection submitted:', formData);
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        btnSubmit.disabled = true;
+        btnCancel.disabled = true;
+        if (loadingOverlay) loadingOverlay.classList.add('active');
 
         try {
-            await api.createInspection(formData);
-            
+            const result = await api.createInspection(formData);
+
+            if (loadingOverlay) loadingOverlay.classList.remove('active');
+            btnSubmit.disabled = false;
+            btnCancel.disabled = false;
+
             document.getElementById('successMessage').textContent =
                 `Inspection for ${formData.farmName} submitted with score ${formData.score}%.`;
             successModal.classList.add('active');
         } catch (error) {
             console.error('Failed to submit inspection:', error);
+            if (loadingOverlay) loadingOverlay.classList.remove('active');
+            btnSubmit.disabled = false;
+            btnCancel.disabled = false;
             alert('Failed to submit inspection. Please try again.');
         }
     });
@@ -225,13 +231,89 @@ document.addEventListener('DOMContentLoaded', function() {
 
     btnBackDashboard.addEventListener('click', function() {
         successModal.classList.remove('active');
-        window.location.href = '../supervisor-dashboard/index.html';
+        window.location.href = '../supervisor-dashboard/index.html?refreshed=' + Date.now();
     });
 
     successModal.addEventListener('click', function(e) {
         if (e.target === successModal) {
             successModal.classList.remove('active');
-            window.location.href = '../supervisor-dashboard/index.html';
+            window.location.href = '../supervisor-dashboard/index.html?refreshed=' + Date.now();
         }
     });
+
+    const suggestionModal = document.getElementById('suggestionModal');
+    const closeSuggestionModal = document.getElementById('closeSuggestionModal');
+    const cancelSuggestion = document.getElementById('cancelSuggestion');
+    const sendSuggestionBtn = document.getElementById('sendSuggestion');
+
+    if (btnSuggest) {
+        btnSuggest.addEventListener('click', function() {
+            const params = new URLSearchParams(window.location.search);
+            const farmParam = params.get('farm');
+            if (!farmParam || farmParam === 'undefined') {
+                alert('No farm selected. Please select a farm first.');
+                return;
+            }
+            suggestionModal.classList.add('active');
+        });
+    }
+
+    if (closeSuggestionModal) {
+        closeSuggestionModal.addEventListener('click', function() {
+            suggestionModal.classList.remove('active');
+        });
+    }
+
+    if (cancelSuggestion) {
+        cancelSuggestion.addEventListener('click', function() {
+            suggestionModal.classList.remove('active');
+        });
+    }
+
+    if (sendSuggestionBtn) {
+        sendSuggestionBtn.addEventListener('click', async function() {
+            const params = new URLSearchParams(window.location.search);
+            const farmParam = params.get('farm');
+            let farmerId;
+            if (farmParam) {
+                farmerId = farmParam.startsWith('farm-') ? farmParam.replace('farm-', '') : farmParam;
+            }
+
+            if (!farmerId) {
+                alert('No farm selected. Cannot send suggestion.');
+                return;
+            }
+
+            const subject = document.getElementById('suggestionSubject')?.value.trim() || '';
+            const message = document.getElementById('suggestionMessage')?.value.trim();
+
+            if (!message) {
+                alert('Please enter a suggestion message.');
+                return;
+            }
+
+            try {
+                await api.createSuggestion({
+                    farmerId: parseInt(farmerId),
+                    subject: subject,
+                    message: message
+                });
+                alert('Suggestion sent successfully!');
+                document.getElementById('suggestionSubject').value = '';
+                document.getElementById('suggestionMessage').value = '';
+                suggestionModal.classList.remove('active');
+            } catch (error) {
+                console.error('Failed to send suggestion:', error);
+                alert('Failed to send suggestion. Please try again.');
+            }
+        });
+    }
+
+    if (suggestionModal) {
+        suggestionModal.addEventListener('click', function(e) {
+            if (e.target === suggestionModal) {
+                suggestionModal.classList.remove('active');
+            }
+        });
+    }
 });

@@ -300,6 +300,24 @@
     }
   ],
   "suggestions": [],
+  "messages": [
+    {
+      "id": null,
+      "senderId": 2,
+      "receiverId": 3,
+      "content": "Test message from supervisor",
+      "timestamp": "2026-05-05T06:25:15.817Z",
+      "isRead": false
+    },
+    {
+      "id": 1,
+      "senderId": 1,
+      "receiverId": 3,
+      "content": "Hello from API test",
+      "timestamp": "2026-05-05T07:06:14.090Z",
+      "isRead": false
+    }
+  ],
   "finance": [
     {
       "id": 1,
@@ -334,7 +352,9 @@
     "attendance": 2,
     "wages": 2,
     "leaves": 1,
-    "inspections": 1,
-    "suggestions": 0
-  }
+    "inspections": 3,
+    "suggestions": 1,
+    "messages": 1
+  },
+  "inspectionRequests": []
 }

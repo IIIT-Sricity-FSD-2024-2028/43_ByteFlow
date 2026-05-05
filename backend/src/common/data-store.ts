@@ -289,7 +289,9 @@ export function getSeedData() {
 
      suggestions: [],
 
-    finance: [
+     messages: [],
+
+     finance: [
       {
         id: 1,
         revenue: 244000,
@@ -325,9 +327,10 @@ export function getSeedData() {
        wages: 2,
        leaves: 1,
        inspections: 1,
-       suggestions: 0,
-     },
-  };
+        suggestions: 0,
+        messages: 0,
+      },
+   };
 }
 
 const seedData = getSeedData();
@@ -361,9 +364,10 @@ export async function initStore(): Promise<void> {
     inMemoryStore.leaves = loadedData.leaves || [];
     inMemoryStore.inspections = loadedData.inspections || [];
     inMemoryStore.inspectionRequests = loadedData.inspectionRequests || [];
-    inMemoryStore.suggestions = loadedData.suggestions || [];
+     inMemoryStore.suggestions = loadedData.suggestions || [];
+     inMemoryStore.messages = loadedData.messages || [];
      inMemoryStore.finance = loadedData.finance || [];
-    inMemoryStore.idCounters =
+     inMemoryStore.idCounters =
       loadedData.idCounters || getSeedData().idCounters;
     console.log("📂 Data loaded from file");
   } else {

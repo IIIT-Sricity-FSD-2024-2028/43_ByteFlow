@@ -173,6 +173,48 @@
         </main>
     </div>
 
+    <!-- Worker Credentials Modal -->
+    <div class="modal-overlay" id="credentialsModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-icon-wrap">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#00A63E" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+                <h2 class="modal-title">Worker Account Created!</h2>
+                <p class="modal-subtitle">Share these login credentials with the worker so they can access their dashboard.</p>
+            </div>
+            <div class="credentials-box">
+                <div class="credential-row">
+                    <span class="credential-label">Name</span>
+                    <span class="credential-value" id="credName">—</span>
+                </div>
+                <div class="credential-row">
+                    <span class="credential-label">Login Email/Phone</span>
+                    <span class="credential-value" id="credLogin">—</span>
+                </div>
+                <div class="credential-row">
+                    <span class="credential-label">Password</span>
+                    <span class="credential-value credential-password" id="credPassword">—</span>
+                </div>
+            </div>
+            <div class="modal-warning">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <span>Please save or share these credentials now. The password cannot be recovered later.</span>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-outline" id="copyCredsBtn">Copy Credentials</button>
+                <button class="btn btn-primary" id="doneBtn">Done</button>
+            </div>
+        </div>
+    </div>
+
     <script src="../api-client.js"></script>
     <script src="../global/toast.js"></script>
     <script src="script.js"></script>

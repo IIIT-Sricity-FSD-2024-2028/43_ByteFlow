@@ -275,7 +275,6 @@
 
                 <div class="form-actions">
                     <button type="button" class="btn-suggest" id="btnSuggest">Send Suggestion</button>
-                    <button type="button" class="btn-draft" id="btnDraft">Save as Draft</button>
                     <button type="button" class="btn-cancel" id="btnCancel">Cancel</button>
                     <button type="submit" class="btn-submit" id="btnSubmit">Submit Inspection</button>
                 </div>
@@ -300,6 +299,34 @@
             <div class="success-actions">
                 <button class="btn-view-report" id="btnViewReport">View Report</button>
                 <button class="btn-back-dashboard" id="btnBackDashboard">Back to Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p>Submitting inspection...</p>
+    </div>
+
+    <div class="suggestion-modal" id="suggestionModal">
+        <div class="suggestion-content">
+            <div class="suggestion-header">
+                <h2>Send Suggestion to Farmer</h2>
+                <button class="close-icon-btn" id="closeSuggestionModal">×</button>
+            </div>
+            <div class="suggestion-body">
+                <div class="form-group">
+                    <label for="suggestionSubject">Subject</label>
+                    <input type="text" id="suggestionSubject" class="form-input" placeholder="e.g., Improve irrigation schedule">
+                </div>
+                <div class="form-group">
+                    <label for="suggestionMessage">Message *</label>
+                    <textarea id="suggestionMessage" class="form-textarea" rows="4" placeholder="Enter your suggestion for the farmer..."></textarea>
+                </div>
+            </div>
+            <div class="suggestion-actions">
+                <button class="btn-cancel" id="cancelSuggestion">Cancel</button>
+                <button class="btn-submit" id="sendSuggestion">Send Suggestion</button>
             </div>
         </div>
     </div>

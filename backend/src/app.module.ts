@@ -9,6 +9,7 @@ import { IssuesModule } from "./issues/issues.module";
 import { AttendanceModule } from "./attendance/attendance.module";
 import { WagesModule } from "./wages/wages.module";
 import { LeavesModule } from "./leaves/leaves.module";
+import { MessagesModule } from "./messages/messages.module";
 import { InspectionsModule } from "./inspections/inspections.module";
 import { SuggestionsModule } from "./suggestions/suggestions.module";
 import { FinanceModule } from "./finance/finance.module";
@@ -31,8 +32,9 @@ import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
     IssuesModule,
     AttendanceModule,
     WagesModule,
-    LeavesModule,
-     InspectionsModule,
+     LeavesModule,
+     MessagesModule,
+      InspectionsModule,
      SuggestionsModule,
      FinanceModule,
     CommonModule,

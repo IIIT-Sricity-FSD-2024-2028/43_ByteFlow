@@ -20,11 +20,16 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, Response<T>> {
     next: CallHandler,
   ): Observable<Response<T>> {
     return next.handle().pipe(
-      map((data) => ({
-        success: true,
-        data,
-        message: "Operation successful",
-      })),
+      map((data) => {
+        if (data && typeof data === 'object' && 'success' in data) {
+          return data;
+        }
+        return {
+          success: true,
+          data,
+          message: "Operation successful",
+        };
+      }),
     );
   }
 }

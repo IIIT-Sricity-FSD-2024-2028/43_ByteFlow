@@ -102,6 +102,11 @@ export class AuthService {
         "Self-registration as Supervisor is not allowed. Please contact an administrator.",
       );
     }
+    if (requestedRole === UserRole.WORKER) {
+      throw new BadRequestException(
+        "Workers cannot self-register. Please ask your farmer to create an account for you.",
+      );
+    }
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
