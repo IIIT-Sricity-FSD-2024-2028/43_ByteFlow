@@ -42,8 +42,15 @@
                         <input type="number" id="resourceQuantity" placeholder="0">
                     </div>
                     <div class="form-group">
-                        <label>Unit (kg, liters, meters, units)</label>
-                        <input type="text" id="resourceUnit" placeholder="e.g., kg, liters, meters, units">
+                        <label>Unit</label>
+                        <select id="resourceUnit">
+                            <option value="">Select unit...</option>
+                            <option value="kg">kg</option>
+                            <option value="liters">liters</option>
+                            <option value="meters">meters</option>
+                            <option value="units">units</option>
+                            <option value="others">others</option>
+                        </select>
                     </div>
                     <div class="form-group">
                         <label>Threshold</label>

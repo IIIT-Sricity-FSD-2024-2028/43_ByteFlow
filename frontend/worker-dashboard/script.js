@@ -336,9 +336,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 try {
                     if (workerId) {
                         const today = new Date().toISOString().split('T')[0];
-                        // Send check-in request to farmer
                         await api.requestCheckIn(workerId);
-                        // Store pending state locally
                         localStorage.setItem(`pendingCheckin_${workerId}_${today}`, 'true');
                         showToast('Check-in request sent to farmer for approval.');
                         this.textContent = 'Pending';
@@ -351,22 +349,14 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             });
         }
-                } catch (error) {
-                    console.error('Check-in request failed:', error);
-                    showToast('Check-in request failed', 'error');
-                }
-            });
-        }
-        
+
         const checkoutBtn = document.getElementById('checkoutBtn');
         if (checkoutBtn) {
             checkoutBtn.addEventListener('click', async function() {
                 try {
                     if (workerId) {
                         const today = new Date().toISOString().split('T')[0];
-                        // Send check-out request to farmer for approval
                         await api.requestCheckOut(workerId);
-                        // Store pending state locally
                         localStorage.setItem(`pendingCheckout_${workerId}_${today}`, 'true');
                         showToast('Check-out request sent to farmer for approval.');
                         this.textContent = 'Pending';

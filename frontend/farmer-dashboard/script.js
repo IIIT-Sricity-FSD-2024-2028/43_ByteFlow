@@ -270,7 +270,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         
         container.innerHTML = crops.map(crop => `
-            <div class="crop-item" onclick="window.location.href='../crop-planning/crop-review/index.html?id=${crop.id}'" style="cursor: pointer;">
+            <div class="crop-item" onclick="window.location.href='../crop-timeline-view/index.html?id=${crop.id}'" style="cursor: pointer;">
                 <div class="crop-icon"><img src="plant.png"></div>
                 <div class="crop-details">
                     <span class="crop-name">${crop.name || crop.cropName || 'Unnamed Crop'}</span>
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 if (btnText === 'Alerts') {
                     window.location.href = '../warnings-alerts/index.html';
                 } else if (btnText.includes('Add Crop')) {
-                    window.location.href = '../crop-planning/index.html';
+                    window.location.href = '../crop-timeline-view/index.html';
                 }
             });
         });
@@ -303,11 +303,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                 e.preventDefault();
                 const btnText = this.textContent.trim();
                 if (btnText === 'Manage Crops') {
-                    window.location.href = '../crop-planning/index.html';
+                    window.location.href = '../crop-timeline-view/index.html';
                 } else if (btnText === 'Manage Workers') {
                     window.location.href = '../worker-management-farmer/index.html';
                 } else if (btnText === 'View Timeline') {
-                    window.location.href = '../crop-planning/index.html';
+                    window.location.href = '../crop-timeline-view/index.html';
                 } else if (btnText === 'Manage Resources') {
                     window.location.href = '../resource-management/index.html';
                 } else if (btnText === 'View Finances') {

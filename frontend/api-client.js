@@ -433,9 +433,16 @@ class ApiClient {
 
     // ATTENDANCE
   async checkIn(userId) { return this.request('/attendance/check-in', { method: 'POST', body: JSON.stringify({ userId }) }); }
-  async checkOut() { return this.request('/attendance/check-out', { method: 'PATCH' }); }
+  async checkOut(userId) { 
+    if (userId) {
+      return this.request('/attendance/check-out', { method: 'PATCH', body: JSON.stringify({ userId }) }); 
+    }
+    return this.request('/attendance/check-out', { method: 'PATCH' }); 
+  }
   async getAttendance(userId) { return this.request(`/attendance/user/${userId}`); }
   async getAttendanceByDate(date) { return this.request(`/attendance/by-date/${date}`); }
+  async requestCheckIn(workerId) { return this.checkIn(workerId); }
+  async requestCheckOut(workerId) { return this.checkOut(workerId); }
 
   // WAGES
   async getWages(userId) { return this.request(`/wages/${userId}`); }

@@ -1,9 +1,14 @@
 async function getResources() {
     try {
         const resources = await api.getResources();
+        console.log('Resources loaded:', resources);
         return resources || [];
     } catch (error) {
         console.error('Failed to fetch resources:', error);
+        const grid = document.getElementById('resourcesGrid');
+        if (grid) {
+            grid.innerHTML = `<div class="error"><p>Failed to load resources: ${error.message}</p><button onclick="renderResources()">Retry</button></div>`;
+        }
         return [];
     }
 }
