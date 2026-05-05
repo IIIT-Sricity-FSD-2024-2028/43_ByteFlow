@@ -214,7 +214,7 @@ body {
 /* Cards Row - Horizontal */
 .cards-row {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 16px;
     margin-bottom: 24px;
 }
@@ -583,10 +583,10 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #EDE9FE;
+    background: #DCFCE7;
     border-radius: 12px;
     flex-shrink: 0;
-    color: #7C3AED;
+    color: #00A955;
 }
 
 .request-modal-header .modal-close {
@@ -703,8 +703,7 @@ body {
     #requestForm .form-row {
         grid-template-columns: 1fr;
     }
-}
-
+    
     .cards-row {
         grid-template-columns: 1fr;
     }
