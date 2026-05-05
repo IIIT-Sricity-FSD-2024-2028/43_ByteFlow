@@ -633,8 +633,7 @@ function showFilterModal() {
             lastName,
             name,
             email,
-            role: 'Supervisor', // Force role to Supervisor
-            status,
+            role: 'Supervisor',
             password
           });
 
