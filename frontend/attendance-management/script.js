@@ -1,18 +1,63 @@
 /**
  * Attendance Management - Farmer View
- * Loads attendance data from backend API
+ * Loads attendance data and leave requests from backend API
  */
 
 let attendanceData = [];
+let leaveRequests = [];
 let isLoading = false;
 
 document.addEventListener('DOMContentLoaded', async function() {
     const backButton = document.querySelector('.back-button');
     const filterTabs = document.querySelectorAll('.filter-tab');
     const refreshBtn = document.getElementById('refreshBtn');
-
+    
     await loadAttendance();
+    await loadLeaveRequests();
     attachEventHandlers();
+    
+    async function loadLeaveRequests() {
+        try {
+            leaveRequests = await api.getPendingLeaves() || [];
+            renderLeaveRequests();
+        } catch (error) {
+            console.error('Failed to load leave requests:', error);
+        }
+    }
+    
+    function renderLeaveRequests() {
+        const tableBody = document.querySelector('.attendance-table tbody');
+        if (!tableBody) return;
+        
+        // Remove existing leave request rows
+        tableBody.querySelectorAll('.leave-row').forEach(row => row.remove());
+        
+        // Add leave requests at the top
+        leaveRequests.forEach(leave => {
+            const tr = document.createElement('tr');
+            tr.className = 'leave-row';
+            tr.innerHTML = `
+                <td class="worker-info">
+                    <div class="worker-avatar">${getInitials(leave.userName || '?')}</div>
+                    <div class="worker-details">
+                        <span class="worker-name">${leave.userName || 'Unknown'}</span>
+                        <span class="worker-id">Leave Request</span>
+                    </div>
+                </td>
+                <td class="status-cell">
+                    <span class="status-badge pending">Leave Pending</span>
+                </td>
+                <td class="check-in-time">${leave.startDate || '--'}</td>
+                <td class="check-out-time">${leave.endDate || '--'}</td>
+                <td class="date">${leave.leaveType || 'N/A'}</td>
+                <td class="actions">
+                    <button class="btn btn-primary btn-sm" onclick="approveLeave(${leave.id})">Approve</button>
+                    <button class="btn btn-secondary btn-sm" onclick="rejectLeave(${leave.id})">Reject</button>
+                </td>
+            `;
+            tableBody.insertBefore(tr, tableBody.firstChild);
+        });
+    }
 
     async function loadAttendance() {
         if (isLoading) return;
@@ -144,7 +189,43 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     };
 
+    window.approveLeave = async function(leaveId) {
+        if (!confirm('Approve this leave request?')) return;
+        try {
+            await api.approveLeave(leaveId);
+            showToast('Leave request approved!');
+            await loadLeaveRequests();
+        } catch (error) {
+            console.error('Failed to approve leave:', error);
+            alert('Failed to approve leave request');
+        }
+    };
+
+    window.rejectLeave = async function(leaveId) {
+        if (!confirm('Reject this leave request?')) return;
+        try {
+            await api.rejectLeave(leaveId);
+            showToast('Leave request rejected!');
+            await loadLeaveRequests();
+        } catch (error) {
+            console.error('Failed to reject leave:', error);
+            alert('Failed to reject leave request');
+        }
+    };
+
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
     api.on('attendance:change', () => loadAttendance());
+    api.on('leaves:change', () => {
+        loadAttendance();
+        loadLeaveRequests();
+    });
     const farmerId = parseInt(localStorage.getItem('userId'));
     if (farmerId) {
         api.registerSocket('Farmer', farmerId);

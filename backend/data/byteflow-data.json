@@ -96,7 +96,8 @@
       "jobTitle": null,
       "skills": [],
       "password": "$2a$10$xdDYQxNUvddzBTajIosx/.1AtcFa5kq3gDMl5pVa.YQz4TM3cLNSa",
-      "assignedFarmerId": 3
+      "assignedFarmerId": 3,
+      "generatedPassword": "K9CuhtbH"
     }
   ],
   "crops": [
@@ -165,10 +166,22 @@
       "status": "pending",
       "priority": "high",
       "location": "Field A",
-      "deadlineTime": "10:00 AM",
+      "deadlineTime": "",
       "deadline": "2026-04-27",
       "createdBy": 3,
-      "createdAt": "2026-05-04T20:46:32.555Z"
+      "createdAt": "2026-05-04T20:46:32.555Z",
+      "detailedDescription": "sdsdasddasd",
+      "fieldSize": "",
+      "distance": "",
+      "duration": "",
+      "equipment": [],
+      "currentWorkers": 0,
+      "totalWorkers": 1,
+      "taskName": "Fertilizer Application",
+      "dueDate": "2026-04-27",
+      "field": "Field A",
+      "desc": "Apply urea fertilizer to wheat crop",
+      "shortDesc": "Apply urea fertilizer to wheat crop"
     }
   ],
   "resources": [
