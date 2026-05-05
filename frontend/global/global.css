@@ -21,9 +21,6 @@
 
 /* Toast Notification */
 .toast-notification {
-  position: fixed;
-  top: 24px;
-  right: 24px;
   background: white;
   border-radius: 12px;
   padding: 16px 20px;
