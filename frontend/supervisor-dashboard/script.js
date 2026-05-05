@@ -63,44 +63,82 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     function renderInspectionRequests() {
         const farmsList = document.getElementById('farms-list');
-        if (!farmsList || !inspectionRequestsData.length) return;
-
+        const todoList = document.getElementById('todo-list');
         const pendingRequests = inspectionRequestsData.filter(r => r.status === 'pending');
         
-        pendingRequests.forEach(request => {
-            const existingFarmItem = farmsList.querySelector(`[data-farm-id="request-${request.id}"]`);
-            if (existingFarmItem) return;
+        if (farmsList && pendingRequests.length) {
+            pendingRequests.forEach(request => {
+                const existingFarmItem = farmsList.querySelector(`[data-request-id="${request.id}"]`);
+                if (existingFarmItem) return;
 
-            const isInspection = request.requestType === 'inspection';
-            const requestItem = document.createElement('div');
-            requestItem.className = 'farm-item urgent request-item';
-            requestItem.dataset.requestId = request.id;
-            requestItem.innerHTML = `
-                <div class="farm-icon">
-                    <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
-                        <rect width="48" height="48" rx="10" fill="#FEF3C7"/>
-                        <path d="M24 14L14 22l10 8 10-8-10-8zM14 30l10 8 10-8M14 26l10 8 10-8" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </div>
-                <div class="farm-details">
-                    <div class="farm-info-row">
-                        <span class="farm-name">${request.farmName || request.farmerName}'s Farm</span>
-                        <span class="status-badge pending">Request Pending</span>
+                const isInspection = request.requestType === 'inspection';
+                const requestItem = document.createElement('div');
+                requestItem.className = 'farm-item urgent request-item';
+                requestItem.dataset.requestId = request.id;
+                requestItem.innerHTML = `
+                    <div class="farm-icon">
+                        <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
+                            <rect width="48" height="48" rx="10" fill="#FEF3C7"/>
+                            <path d="M24 14L14 22l10 8 10-8-10-8zM14 30l10 8 10-8M14 26l10 8 10-8" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
                     </div>
-                    <span class="farm-owner">Farmer: ${request.farmerName}</span>
-                    <div class="farm-meta">
-                        <span class="meta-item">${isInspection ? 'Inspection Request' : 'Overview Request'}</span>
-                        <span class="meta-item urgent-date">${request.preferredDate || 'No preferred date'}</span>
+                    <div class="farm-details">
+                        <div class="farm-info-row">
+                            <span class="farm-name">${request.farmName || request.farmerName}'s Farm</span>
+                            <span class="status-badge pending">Request Pending</span>
+                        </div>
+                        <span class="farm-owner">Farmer: ${request.farmerName}</span>
+                        <div class="farm-meta">
+                            <span class="meta-item">${isInspection ? 'Inspection Request' : 'Overview Request'}</span>
+                            <span class="meta-item urgent-date">${request.preferredDate || 'No preferred date'}</span>
+                        </div>
+                        ${request.message ? `<p class="request-message">"${request.message}"</p>` : ''}
                     </div>
-                    ${request.message ? `<p class="request-message">"${request.message}"</p>` : ''}
-                </div>
-                <div class="request-actions">
-                    <button class="inspect-btn accept-btn" onclick="handleRequestResponse(${request.id}, 'accepted')">Accept</button>
-                    <button class="inspect-btn urgent reject-btn" onclick="handleRequestResponse(${request.id}, 'rejected')">Reject</button>
-                </div>
-            `;
-            farmsList.insertBefore(requestItem, farmsList.firstChild);
-        });
+                    <div class="request-actions">
+                        <button class="inspect-btn accept-btn" onclick="handleRequestResponse(${request.id}, 'accepted')">Accept</button>
+                        <button class="inspect-btn urgent reject-btn" onclick="handleRequestResponse(${request.id}, 'rejected')">Reject</button>
+                    </div>
+                `;
+                farmsList.insertBefore(requestItem, farmsList.firstChild);
+            });
+        }
+
+        if (todoList) {
+            const existingRequestItems = todoList.querySelectorAll('.todo-item.request-todo-item');
+            existingRequestItems.forEach(item => item.remove());
+
+            pendingRequests.forEach(request => {
+                const todoItem = document.createElement('div');
+                todoItem.className = 'todo-item request-todo-item';
+                todoItem.dataset.requestId = request.id;
+                const requestType = request.requestType === 'inspection' ? 'Inspection' : 'Overview';
+                todoItem.innerHTML = `
+                    <div class="todo-content">
+                        <h4>${requestType} Request - ${request.farmName || request.farmerName}'s Farm</h4>
+                        <span class="todo-time">Preferred: ${request.preferredDate || 'No date'}</span>
+                    </div>
+                    <span class="todo-tag">${requestType} Request</span>
+                    <div class="request-actions" style="display:flex; gap:4px;">
+                        <button class="todo-action-btn accept-btn" onclick="handleRequestResponse(${request.id}, 'accepted')" style="padding:4px 8px; border-radius:4px; border:none; background:#10B981; color:white; cursor:pointer;">Accept</button>
+                        <button class="todo-action-btn reject-btn" onclick="handleRequestResponse(${request.id}, 'rejected')" style="padding:4px 8px; border-radius:4px; border:none; background:#EF4444; color:white; cursor:pointer;">Reject</button>
+                    </div>
+                `;
+                todoList.insertBefore(todoItem, todoList.firstChild);
+            });
+
+            updateToDoStats();
+        }
+    }
+
+    function updateToDoStats() {
+        const todoList = document.getElementById('todo-list');
+        if (!todoList) return;
+        const todoItems = todoList.querySelectorAll('.todo-item:not(.request-todo-item)');
+        const requestItems = todoList.querySelectorAll('.request-todo-item');
+        const totalItems = todoItems.length + requestItems.length;
+        if (totalItems === 0) {
+            todoList.innerHTML = '<div class="no-data">No pending tasks or requests</div>';
+        }
     }
 
     window.handleRequestResponse = async function(requestId, status) {

@@ -29,16 +29,7 @@ document.addEventListener('DOMContentLoaded', function() {
     async function createTask() {
         const taskTitle = document.getElementById('taskTitle').value.trim();
         const shortDesc = document.getElementById('shortDesc').value.trim();
-
-        if (!taskTitle) {
-            alert('Task title is required!');
-            return;
-        }
-        if (!shortDesc) {
-            alert('Short description is required!');
-            return;
-        }
-
+        
         const newTask = {
             title: taskTitle,
             description: shortDesc,

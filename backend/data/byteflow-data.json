@@ -273,11 +273,13 @@
       "deadline": "2026-04-27",
       "createdBy": 3,
       "createdAt": "2026-05-04T20:46:32.555Z",
-      "detailedDescription": "sdsdasddasd",
+      "detailedDescription": "sdsdasddasdfdsgdsfg",
       "fieldSize": "",
       "distance": "",
       "duration": "",
-      "equipment": [],
+      "equipment": [
+        "fgsdfdsfasdf"
+      ],
       "currentWorkers": 0,
       "totalWorkers": 1,
       "taskName": "Fertilizer Application",
@@ -328,31 +330,6 @@
       "equipment": [],
       "createdBy": 2,
       "createdAt": "2026-05-05T14:03:54.600Z"
-    },
-    {
-      "id": 7,
-      "title": "ujtgfd",
-      "description": "gmhngbfv",
-      "detailedDescription": "jh gfb",
-      "status": "pending",
-      "priority": "low",
-      "location": "ukhmngbvf",
-      "fieldSize": "5",
-      "distance": "5",
-      "duration": "5",
-      "deadline": "2026-05-13",
-      "deadlineTime": "00:22",
-      "equipment": [],
-      "currentWorkers": 2,
-      "totalWorkers": 2,
-      "taskName": "ujtgfd",
-      "dueDate": "2026-05-13",
-      "field": "ukhmngbvf",
-      "desc": "gmhngbfv",
-      "shortDesc": "gmhngbfv",
-      "assignedWorkers": [],
-      "createdBy": 3,
-      "createdAt": "2026-05-05T16:52:59.433Z"
     }
   ],
   "resources": [
@@ -436,6 +413,19 @@
       "status": "good",
       "createdBy": 3,
       "createdAt": "2026-05-05T13:30:39.827Z"
+    },
+    {
+      "id": 8,
+      "name": "sdfasdf",
+      "type": "fertilizer",
+      "quantity": 900,
+      "unit": "liters",
+      "threshold": 10,
+      "location": "sdfasdf",
+      "notes": "sadfsadfsad",
+      "status": "good",
+      "createdBy": 3,
+      "createdAt": "2026-05-05T19:15:54.315Z"
     }
   ],
   "issues": [
@@ -658,7 +648,7 @@
     "users": 12,
     "crops": 4,
     "tasks": 7,
-    "resources": 7,
+    "resources": 8,
     "issues": 2,
     "attendance": 5,
     "wages": 2,

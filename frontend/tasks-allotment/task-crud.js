@@ -43,15 +43,7 @@ async function createTask() {
     const currentWorkers = document.getElementById('currentWorkers').value;
     const totalWorkers = document.getElementById('totalWorkers').value;
 
-    if (!taskTitle) {
-        alert('Task title is required!');
-        return false;
-    }
-    if (!shortDesc) {
-        alert('Short description is required!');
-        return false;
-    }
-
+    
     const newTask = {
         title: taskTitle,
         description: shortDesc,
@@ -68,7 +60,7 @@ async function createTask() {
         currentWorkers: parseInt(currentWorkers) || 0,
         totalWorkers: parseInt(totalWorkers) || 1
     };
-
+        
         try {
             await api.createTask(newTask);
             clearForm();

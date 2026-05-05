@@ -90,8 +90,22 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (!tableBody) return;
 
         tableBody.innerHTML = dataToRender.map(({ worker, attendance }) => {
-            const isPresent = attendance?.checkIn;
-            const isApproved = attendance?.status === 'approved' || sessionStorage.getItem(`approved_${worker.id}`) === 'true';
+            const hasCheckIn = !!attendance?.checkIn;
+            const hasCheckOut = !!attendance?.checkOut;
+            const isApproved = attendance?.status === 'approved';
+            const isPending = attendance?.status === 'pending' || attendance?.status === 'pending_checkout';
+            
+            let buttonHtml = '';
+            const isViewButton = !hasCheckIn || isApproved || (!hasCheckOut && !isPending);
+            const isApproveButton = (hasCheckIn && !isApproved && !hasCheckOut) || (hasCheckOut && isPending);
+
+            if (isViewButton) {
+                buttonHtml = `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`;
+            } else if (isApproveButton) {
+                buttonHtml = `<button class="btn btn-primary btn-sm" onclick="approveAttendance(${worker.id}, this)">Approve</button>`;
+            } else {
+                buttonHtml = `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`;
+            }
             
             return `
             <tr class="attendance-row" data-worker-id="${worker.id}">
@@ -103,20 +117,15 @@ document.addEventListener('DOMContentLoaded', async function() {
                     </div>
                 </td>
                 <td class="status-cell">
-                    <span class="status-badge ${isPresent ? 'present' : 'absent'}">
-                        ${isPresent ? 'Present' : 'Absent'}
+                    <span class="status-badge ${hasCheckIn ? 'present' : 'absent'}">
+                        ${hasCheckIn ? 'Present' : 'Absent'}
                     </span>
                 </td>
                 <td class="check-in-time">${attendance?.checkIn || '--:--'}</td>
                 <td class="check-out-time">${attendance?.checkOut || '--:--'}</td>
                 <td class="date">${formatDate(attendance?.date || new Date())}</td>
                 <td class="actions">
-                    ${!isPresent ? 
-                        `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>` :
-                        !isApproved ?
-                        `<button class="btn btn-primary btn-sm" onclick="approveAttendance(${worker.id}, this)">Approve</button>` :
-                        `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`
-                    }
+                    ${buttonHtml}
                 </td>
             </tr>
         `;
