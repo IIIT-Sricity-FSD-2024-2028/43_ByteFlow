@@ -157,6 +157,27 @@
       "skills": [],
       "password": "$2a$10$iOlZlDjVmNJlItkpS00iteQCYjaGTfRu1LUAjln/9rO2iXMihuCRq",
       "assignedFarmerId": null
+    },
+    {
+      "id": 12,
+      "name": "tej ram",
+      "firstName": "tej",
+      "lastName": "ram",
+      "phone": "7845129630",
+      "email": "asd@gmail.com",
+      "role": "Worker",
+      "field": "olkjhfgbdvsds",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-05-05",
+      "createdBy": 3,
+      "createdAt": "2026-05-05T16:49:15.698Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$d2ITNi.7BX2jr3Y5vf9DzeLgYEuZCqKqFUdmavZKwYCD4kltouLjm",
+      "assignedFarmerId": 3,
+      "generatedPassword": "4lF040B4"
     }
   ],
   "crops": [
@@ -307,6 +328,31 @@
       "equipment": [],
       "createdBy": 2,
       "createdAt": "2026-05-05T14:03:54.600Z"
+    },
+    {
+      "id": 7,
+      "title": "ujtgfd",
+      "description": "gmhngbfv",
+      "detailedDescription": "jh gfb",
+      "status": "pending",
+      "priority": "low",
+      "location": "ukhmngbvf",
+      "fieldSize": "5",
+      "distance": "5",
+      "duration": "5",
+      "deadline": "2026-05-13",
+      "deadlineTime": "00:22",
+      "equipment": [],
+      "currentWorkers": 2,
+      "totalWorkers": 2,
+      "taskName": "ujtgfd",
+      "dueDate": "2026-05-13",
+      "field": "ukhmngbvf",
+      "desc": "gmhngbfv",
+      "shortDesc": "gmhngbfv",
+      "assignedWorkers": [],
+      "createdBy": 3,
+      "createdAt": "2026-05-05T16:52:59.433Z"
     }
   ],
   "resources": [
@@ -432,6 +478,32 @@
       "checkOut": "17:30",
       "status": "present",
       "createdAt": "2026-05-04T20:46:32.556Z"
+    },
+    {
+      "id": 3,
+      "userId": 9,
+      "date": "2026-05-05",
+      "checkIn": "21:19:52",
+      "status": "present",
+      "createdAt": "2026-05-05T15:49:52.638Z",
+      "checkOut": "22:36:38"
+    },
+    {
+      "id": 4,
+      "userId": 12,
+      "date": "2026-05-05",
+      "checkIn": "22:20:25",
+      "status": "present",
+      "createdAt": "2026-05-05T16:50:25.697Z",
+      "checkOut": "22:21:58"
+    },
+    {
+      "id": 5,
+      "userId": 4,
+      "date": "2026-05-05",
+      "checkIn": "22:39:48",
+      "status": "present",
+      "createdAt": "2026-05-05T17:09:48.437Z"
     }
   ],
   "wages": [
@@ -523,6 +595,14 @@
       "content": "Hello from API test",
       "timestamp": "2026-05-05T07:06:14.090Z",
       "isRead": false
+    },
+    {
+      "id": 2,
+      "senderId": 3,
+      "receiverId": 2,
+      "content": "hi",
+      "timestamp": "2026-05-05T17:17:25.690Z",
+      "isRead": false
     }
   ],
   "finance": [
@@ -551,17 +631,17 @@
     }
   ],
   "idCounters": {
-    "users": 11,
+    "users": 12,
     "crops": 4,
-    "tasks": 6,
+    "tasks": 7,
     "resources": 7,
     "issues": 2,
-    "attendance": 2,
+    "attendance": 5,
     "wages": 2,
     "leaves": 1,
     "inspections": 4,
     "suggestions": 1,
-    "messages": 1
+    "messages": 2
   },
   "inspectionRequests": []
 }
