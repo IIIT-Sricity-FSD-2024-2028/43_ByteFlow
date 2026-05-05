@@ -474,5 +474,5 @@ document.addEventListener('DOMContentLoaded', async function() {
     setInterval(async () => {
         // Only poll tasks, attendance is handled via Socket.io
         await loadTasks();
-    }, 30000);
+    }, 10000);
 });

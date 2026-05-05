@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         await loadWorker(parseInt(workerId));
     }
     
-    const assignBtn = document.querySelector('.btn-primary');
+    const assignBtn = document.getElementById('assignBtn');
     if (assignBtn) {
         assignBtn.addEventListener('click', function() {
             assignTask();
@@ -137,26 +137,41 @@ async function assignTask() {
     }
     
         try {
-            await api.createTask({
+            const taskData = {
                 title: taskName,
                 taskName: taskName,
                 assignedWorkers: [currentWorker.id],
                 dueDate: dueDate,
+                deadline: dueDate,
                 priority: priority,
                 instructions: instructions,
                 status: 'pending'
-            });
-        
-        await showToast('Task assigned successfully!');
-        
-        setTimeout(() => {
-            window.location.href = '../worker-management-farmer/index.html';
-        }, 1500);
-        
-    } catch (error) {
-        console.error('Failed to assign task:', error);
-        await showToast('Failed to assign task. Please try again.', 'error');
-    }
+            };
+            
+            const createdTask = await api.createTask(taskData);
+            
+            await showToast('Task assigned successfully!');
+            
+            // Emit socket event to notify worker about the new task
+            try {
+                await api.ensureSocketConnected();
+                api.emit('tasks:change', { 
+                    action: 'create', 
+                    data: createdTask,
+                    targetUserId: currentWorker.id 
+                });
+            } catch (e) {
+                console.log('Socket notification failed, task will sync via polling');
+            }
+            
+            setTimeout(() => {
+                window.location.href = '../worker-management-farmer/index.html';
+            }, 1500);
+            
+        } catch (error) {
+            console.error('Failed to assign task:', error);
+            await showToast('Failed to assign task. Please try again.', 'error');
+        }
 }
 
 function showToast(message, type = 'success') {

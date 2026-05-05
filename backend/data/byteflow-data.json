@@ -77,6 +77,26 @@
       "skills": [],
       "password": "$2a$10$D2aBHDT5A8CT43F2lJGp6eHCY7La/sS6GDubNrIFtpkFTYKxky2tm",
       "assignedFarmerId": null
+    },
+    {
+      "id": 8,
+      "name": "wepoiurfhiuwdfb sdbfhsdvh",
+      "firstName": "wepoiurfhiuwdfb",
+      "lastName": "sdbfhsdvh",
+      "phone": "6789012345",
+      "email": "hemanth@gmail.com",
+      "role": "Worker",
+      "field": "FASDFASDF",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-05-05",
+      "createdBy": 3,
+      "createdAt": "2026-05-05T09:15:22.745Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$xdDYQxNUvddzBTajIosx/.1AtcFa5kq3gDMl5pVa.YQz4TM3cLNSa",
+      "assignedFarmerId": 3
     }
   ],
   "crops": [
@@ -344,7 +364,7 @@
     }
   ],
   "idCounters": {
-    "users": 7,
+    "users": 8,
     "crops": 2,
     "tasks": 4,
     "resources": 5,

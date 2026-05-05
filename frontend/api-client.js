@@ -201,6 +201,15 @@ class ApiClient {
     }
   }
 
+  emit(event, data) {
+    if (this.socket && this.connected) {
+      this.socket.emit(event, data);
+    } else {
+      console.warn('Socket not connected, queueing event:', event);
+      this.messageQueue.push({ event, data });
+    }
+  }
+
   registerSocket(role, userId) {
     const registrationData = { role, userId: userId ? parseInt(userId) : undefined };
     if (this.socket && this.connected) {
