@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     
     await loadCurrentAttendance();
     await loadTasks();
+    await updateStats();
     attachEventHandlers();
 
     async function loadCurrentAttendance() {
@@ -36,6 +37,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             const records = await api.getAttendance(workerId);
             const today = new Date().toISOString().split('T')[0];
             currentAttendance = records?.find(r => r.date === today);
+            // Add status field if pending from API
+            if (currentAttendance && !currentAttendance.checkIn && !currentAttendance.checkOut) {
+                const pendingCheckin = localStorage.getItem(`pendingCheckin_${workerId}_${today}`);
+                const pendingCheckout = localStorage.getItem(`pendingCheckout_${workerId}_${today}`);
+                if (pendingCheckin) currentAttendance.status = 'pending_checkin';
+                if (pendingCheckout) currentAttendance.status = 'pending_checkout';
+            }
             updateAttendanceButtons(currentAttendance);
             updateWeeklyAttendance(records);
         } catch (error) {
@@ -49,7 +57,19 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         if (!checkinBtn || !checkoutBtn) return;
         
-        if (attendance?.checkIn && !attendance?.checkOut) {
+        if (attendance?.status === 'pending_checkin') {
+            // Pending check-in approval
+            checkinBtn.textContent = 'Pending';
+            checkinBtn.style.background = 'var(--color-warning)';
+            checkinBtn.disabled = true;
+            checkoutBtn.disabled = true;
+        } else if (attendance?.status === 'pending_checkout') {
+            // Pending check-out approval
+            checkoutBtn.textContent = 'Pending';
+            checkoutBtn.style.background = 'var(--color-warning)';
+            checkoutBtn.disabled = true;
+            checkinBtn.disabled = true;
+        } else if (attendance?.checkIn && !attendance?.checkOut) {
             checkinBtn.textContent = 'Checked In';
             checkinBtn.style.background = '#10b981';
             checkinBtn.disabled = true;
@@ -315,22 +335,25 @@ document.addEventListener('DOMContentLoaded', async function() {
             checkinBtn.addEventListener('click', async function() {
                 try {
                     if (workerId) {
-                        await api.checkIn(workerId);
-                    }
-                    showToast('You have checked in successfully!');
-                    this.textContent = 'Checked In';
-                    this.style.background = '#10b981';
-                    this.disabled = true;
-                    
-                    const checkoutBtn = document.getElementById('checkoutBtn');
-                    if (checkoutBtn) {
-                        checkoutBtn.disabled = false;
-                        checkoutBtn.style.background = '';
-                        checkoutBtn.textContent = 'Check Out';
+                        const today = new Date().toISOString().split('T')[0];
+                        // Send check-in request to farmer
+                        await api.requestCheckIn(workerId);
+                        // Store pending state locally
+                        localStorage.setItem(`pendingCheckin_${workerId}_${today}`, 'true');
+                        showToast('Check-in request sent to farmer for approval.');
+                        this.textContent = 'Pending';
+                        this.style.background = 'var(--color-warning)';
+                        this.disabled = true;
                     }
                 } catch (error) {
-                    console.error('Check-in failed:', error);
-                    showToast('Check-in failed', 'error');
+                    console.error('Check-in request failed:', error);
+                    showToast('Check-in request failed', 'error');
+                }
+            });
+        }
+                } catch (error) {
+                    console.error('Check-in request failed:', error);
+                    showToast('Check-in request failed', 'error');
                 }
             });
         }
@@ -339,21 +362,20 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (checkoutBtn) {
             checkoutBtn.addEventListener('click', async function() {
                 try {
-                    await api.checkOut();
-                    showToast('You have checked out successfully!');
-                    this.textContent = 'Checked Out';
-                    this.style.background = '#10b981';
-                    this.disabled = true;
-                    
-                    const checkinBtn = document.getElementById('checkinBtn');
-                    if (checkinBtn) {
-                        checkinBtn.disabled = false;
-                        checkinBtn.style.background = '';
-                        checkinBtn.textContent = 'Check In';
+                    if (workerId) {
+                        const today = new Date().toISOString().split('T')[0];
+                        // Send check-out request to farmer for approval
+                        await api.requestCheckOut(workerId);
+                        // Store pending state locally
+                        localStorage.setItem(`pendingCheckout_${workerId}_${today}`, 'true');
+                        showToast('Check-out request sent to farmer for approval.');
+                        this.textContent = 'Pending';
+                        this.style.background = 'var(--color-warning)';
+                        this.disabled = true;
                     }
                 } catch (error) {
-                    console.error('Checkout failed:', error);
-                    showToast('Checkout failed', 'error');
+                    console.error('Check-out request failed:', error);
+                    showToast('Check-out request failed', 'error');
                 }
             });
         }
@@ -439,6 +461,87 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 
+    async function updateStats() {
+        // Tasks Completed
+        const tasksCompletedEl = document.getElementById('tasksCompleted');
+        if (tasksCompletedEl) {
+            const completedTasks = userTasks.filter(t => t.status === 'completed').length;
+            tasksCompletedEl.textContent = completedTasks;
+        }
+
+        // Attendance & Hours This Week
+        if (workerId) {
+            try {
+                const records = await api.getAttendance(workerId);
+                const today = new Date();
+                
+                // Attendance: Last 30 days
+                const last30Days = new Date(today);
+                last30Days.setDate(today.getDate() - 30);
+                const recentRecords = records.filter(r => new Date(r.date) >= last30Days);
+                const presentDays = recentRecords.filter(r => r.checkIn).length;
+                const attendancePercentage = recentRecords.length > 0 ? Math.round((presentDays / recentRecords.length) * 100) : 0;
+                const attendanceEl = document.querySelector('.stat-card:nth-child(2) .stat-value');
+                if (attendanceEl) attendanceEl.textContent = `${attendancePercentage}%`;
+
+                // Hours This Week
+                const startOfWeek = new Date(today);
+                startOfWeek.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+                const weekRecords = records.filter(r => new Date(r.date) >= startOfWeek && new Date(r.date) <= today);
+                let totalHours = 0;
+                weekRecords.forEach(r => {
+                    if (r.checkIn && r.checkOut) {
+                        const checkIn = new Date(r.checkIn);
+                        const checkOut = new Date(r.checkOut);
+                        totalHours += (checkOut - checkIn) / (1000 * 60 * 60);
+                    }
+                });
+                const hoursEl = document.querySelector('.stat-card:nth-child(3) .stat-value');
+                const hoursProgress = document.querySelector('.stat-progress-bar');
+                if (hoursEl) hoursEl.innerHTML = `${totalHours.toFixed(0)}<span class="stat-total">/40</span>`;
+                if (hoursProgress) hoursProgress.style.width = `${Math.min((totalHours / 40) * 100, 100)}%`;
+            } catch (error) {
+                console.error('Failed to load attendance stats:', error);
+            }
+        }
+
+        // Notifications
+        await loadNotifications();
+    }
+
+    async function loadNotifications() {
+        if (!workerId) return;
+        try {
+            const notifications = await api.getNotifications(workerId) || [];
+            const notifCountEl = document.querySelector('.notif-count');
+            const notifListEl = document.querySelector('.notifications-list');
+            
+            if (notifCountEl) {
+                const unreadCount = notifications.filter(n => !n.read).length;
+                notifCountEl.textContent = `${unreadCount} new`;
+            }
+            
+            if (notifListEl) {
+                notifListEl.innerHTML = notifications.map(notif => `
+                    <div class="notif-item ${notif.read ? '' : 'unread'}">
+                        <div class="notif-icon notif-icon-${notif.type || 'blue'}">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                ${notif.icon || '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'}
+                            </svg>
+                        </div>
+                        <div class="notif-content">
+                            <p class="notif-title">${notif.title}</p>
+                            <p class="notif-desc">${notif.description}</p>
+                            <span class="notif-time">${notif.time}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        } catch (error) {
+            console.error('Failed to load notifications:', error);
+        }
+    }
+
     function showToast(message, type = 'success') {
         // Use global showToast from toast.js if available, fallback to local toast element
         if (window.showToast && window.showToast !== showToast) {
@@ -469,6 +572,24 @@ document.addEventListener('DOMContentLoaded', async function() {
     
     api.on('attendance:change', () => {
         loadCurrentAttendance();
+        updateStats();
+    });
+
+    // Listen for farmer approval of check-in/out
+    api.on('checkin:approved', () => {
+        const today = new Date().toISOString().split('T')[0];
+        localStorage.removeItem(`pendingCheckin_${workerId}_${today}`);
+        showToast('Check-in approved by farmer!');
+        loadCurrentAttendance();
+        updateStats();
+    });
+
+    api.on('checkout:approved', () => {
+        const today = new Date().toISOString().split('T')[0];
+        localStorage.removeItem(`pendingCheckout_${workerId}_${today}`);
+        showToast('Check-out approved by farmer!');
+        loadCurrentAttendance();
+        updateStats();
     });
 
     setInterval(async () => {

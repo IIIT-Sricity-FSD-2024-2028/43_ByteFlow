@@ -575,10 +575,7 @@ function showFilterModal() {
                     <div class="form-group">
                         <label for="addRole">Role</label>
                         <select id="addRole" class="form-input">
-                            <option value="Worker">Worker</option>
-                            <option value="Farmer">Farmer</option>
-                            <option value="Supervisor">Supervisor</option>
-                            <option value="Superuser">Superuser</option>
+                            <option value="Supervisor" selected>Supervisor</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -631,17 +628,68 @@ function showFilterModal() {
         const lastName = nameParts.slice(1).join(' ') || firstName;
 
         try {
-          await api.createUser({
+          const newUser = await api.createUser({
             firstName,
             lastName,
             name,
             email,
-            role,
+            role: 'Supervisor', // Force role to Supervisor
             status,
             password
           });
 
-          showToast('User created successfully!');
+          // Show new user details modal
+          const detailsModal = document.createElement('div');
+          detailsModal.id = 'newUserDetailsModal';
+          detailsModal.className = 'modal-overlay';
+          detailsModal.innerHTML = `
+            <div class="modal-content">
+              <div class="modal-header">
+                <h2>New Supervisor Created</h2>
+                <button class="modal-close" id="closeDetailsModal">&times;</button>
+              </div>
+              <div class="modal-body">
+                <div class="user-detail-header">
+                  <div class="user-detail-avatar">${getInitials(name)}</div>
+                  <div class="user-detail-info">
+                    <h3>${name}</h3>
+                    <p>${email}</p>
+                  </div>
+                </div>
+                <div class="user-detail-grid">
+                  <div class="detail-item">
+                    <span class="detail-label">Role</span>
+                    <span class="badge badge-supervisor">Supervisor</span>
+                  </div>
+                  <div class="detail-item">
+                    <span class="detail-label">Temporary Password</span>
+                    <span class="detail-value">${password}</span>
+                  </div>
+                  <div class="detail-item">
+                    <span class="detail-label">Status</span>
+                    <span class="badge ${getStatusBadgeClass(status)}">${formatStatus(status)}</span>
+                  </div>
+                </div>
+                <div class="modal-actions">
+                  <button class="btn-primary" id="closeDetailsBtn">Done</button>
+                </div>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(detailsModal);
+          document.body.style.overflow = 'hidden';
+          setTimeout(() => detailsModal.classList.add('active'), 10);
+
+          const closeDetails = () => {
+            detailsModal.classList.remove('active');
+            setTimeout(() => detailsModal.remove(), 300);
+            document.body.style.overflow = '';
+          };
+
+          document.getElementById('closeDetailsModal').addEventListener('click', closeDetails);
+          document.getElementById('closeDetailsBtn').addEventListener('click', closeDetails);
+          detailsModal.addEventListener('click', (e) => { if (e.target === detailsModal) closeDetails(); });
+
           closeModal(modal);
           await loadUsers();
         } catch (error) {

@@ -5,6 +5,7 @@
 
 let overviewData = null;
 let tasksData = [];
+let inspectionRequestsData = [];
 let supervisorId = null;
 let isLoading = false;
 
@@ -17,6 +18,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     
     await loadOverview();
     await loadTasks();
+    await loadInspectionRequests();
     attachEventHandlers();
 
     async function loadOverview() {

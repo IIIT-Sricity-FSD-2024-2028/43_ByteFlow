@@ -403,6 +403,34 @@ class ApiClient {
     async updateInspection(id, data) { return this.request(`/inspections/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
     async deleteInspection(id) { return this.request(`/inspections/${id}`, { method: 'DELETE' }); }
 
+    // INSPECTION REQUESTS (Farmer to Supervisor)
+    async getInspectionRequests() { return this.request('/inspection-requests'); }
+    async createInspectionRequest(data) { 
+        const farmerId = localStorage.getItem('userId');
+        const farmerName = localStorage.getItem('userName');
+        return this.request('/inspection-requests', { 
+            method: 'POST', 
+            body: JSON.stringify({ 
+                ...data, 
+                farmerId, 
+                farmerName,
+                status: 'pending' 
+            }) 
+        }); 
+    }
+    async updateInspectionRequestStatus(id, status) { 
+        return this.request(`/inspection-requests/${id}/status`, { 
+            method: 'PATCH', 
+            body: JSON.stringify({ status }) 
+        }); 
+    }
+    async respondToInspectionRequest(id, data) {
+        return this.request(`/inspection-requests/${id}/respond`, { 
+            method: 'PATCH', 
+            body: JSON.stringify(data) 
+        });
+    }
+
     // ATTENDANCE
   async checkIn(userId) { return this.request('/attendance/check-in', { method: 'POST', body: JSON.stringify({ userId }) }); }
   async checkOut() { return this.request('/attendance/check-out', { method: 'PATCH' }); }
