@@ -1,5 +1,6 @@
 import { Injectable, Inject, forwardRef } from "@nestjs/common";
-import { WagesRepository, CreateWageDto } from "./wages.repository";
+import { WagesRepository } from "./wages.repository";
+import { CreateWageDto } from "./dto/create-wage.dto";
 import { Wage } from "./entities/wage.entity";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 

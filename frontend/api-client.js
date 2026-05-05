@@ -116,6 +116,7 @@ class ApiClient {
       this.socketListeners.set(event, new Set());
     }
     this.socketListeners.get(event).add(callback);
+    this.getSocket();
   }
 
   off(event, callback) {
@@ -141,6 +142,7 @@ class ApiClient {
       this.socket.emit('register', registrationData);
     } else {
       this.messageQueue.push({ event: 'register', data: registrationData });
+      this.getSocket();
     }
   }
 
@@ -456,6 +458,7 @@ class ApiClient {
         'profile-settings-farmer': 'Farmer',
         'task-details-farmer': 'Farmer',
         'edit-task-farmer': 'Farmer',
+        'attendance-management': 'Farmer',
         'worker-dashboard': 'Worker',
         'worker-attendance': 'Worker',
         'worker-wages': 'Worker',

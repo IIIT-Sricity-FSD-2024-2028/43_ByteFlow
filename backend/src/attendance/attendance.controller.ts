@@ -90,7 +90,7 @@ export class AttendanceController {
   }
 
   @Get("user/:userId")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Get attendance by user" })
   @ApiResponse({
     status: 200,
@@ -105,9 +105,10 @@ export class AttendanceController {
     const requesterId = requestingUserId ? parseInt(requestingUserId, 10) : 0;
     const requesterRole = requestingUserRole as UserRole;
 
-    if (requesterRole === UserRole.FARMER && targetUserId !== requesterId) {
+    // Workers can only view their own attendance
+    if (requesterRole === UserRole.WORKER && targetUserId !== requesterId) {
       throw new ForbiddenException(
-        "Farmers can only view their own attendance",
+        "Workers can only view their own attendance",
       );
     }
 

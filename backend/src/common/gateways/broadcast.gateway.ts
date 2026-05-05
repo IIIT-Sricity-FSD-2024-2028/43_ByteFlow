@@ -139,6 +139,15 @@ export class BroadcastGateway
       this.server
         .to(`user:${record.userId}`)
         .emit("attendance:change", { action, data: record });
+
+      // When approval happens, notify the worker with specific events
+      if (action === "approve") {
+        if (record.status === "present") {
+          this.server.to(`user:${record.userId}`).emit("checkin:approved", { data: record });
+        } else if (record.status === "approved") {
+          this.server.to(`user:${record.userId}`).emit("checkout:approved", { data: record });
+        }
+      }
     }
     this.server
       .to("role:Farmer")
