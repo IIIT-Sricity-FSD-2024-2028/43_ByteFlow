@@ -125,6 +125,14 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   function attachTaskEventListeners() {
+    document.querySelectorAll('.btn-details').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        const card = this.closest('.task-card');
+        const taskId = card.getAttribute('data-task-id');
+        window.location.href = `../buttons/view-details/index.html?id=${taskId}`;
+      });
+    });
+
     document.querySelectorAll('.btn-mark-complete').forEach(function(btn) {
       btn.addEventListener('click', async function() {
         const taskId = this.getAttribute('data-task-id');

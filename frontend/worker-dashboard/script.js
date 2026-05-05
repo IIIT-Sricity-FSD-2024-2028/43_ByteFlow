@@ -25,10 +25,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
     if (roleEl) roleEl.textContent = userRole;
     
+    // Attach handlers immediately so UI is responsive while data loads
+    attachEventHandlers();
+
     await loadCurrentAttendance();
     await loadTasks();
     await updateStats();
-    attachEventHandlers();
 
     async function loadCurrentAttendance() {
         if (!workerId) return;
@@ -335,6 +337,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             });
         });
+
+        document.querySelectorAll('.btn-view-details').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const taskId = this.getAttribute('data-task-id');
+                window.location.href = `buttons/view-details/index.html?id=${taskId}`;
+            });
+        });
     }
 
     function attachEventHandlers() {
@@ -394,21 +403,21 @@ document.addEventListener('DOMContentLoaded', async function() {
         const attendanceBtn = document.getElementById('attendanceBtn');
         if (attendanceBtn) {
             attendanceBtn.addEventListener('click', function() {
-                window.location.href = 'attendance/index.html';
+                window.location.href = '../worker-attendance/attendance.html';
             });
         }
 
         const reportIssueBtn = document.getElementById('reportIssueBtn');
         if (reportIssueBtn) {
             reportIssueBtn.addEventListener('click', function() {
-                window.location.href = 'report-issue/index.html';
+                window.location.href = '../report-new-issue-worker/index.html';
             });
         }
 
         const wagesBtn = document.getElementById('wagesBtn');
         if (wagesBtn) {
             wagesBtn.addEventListener('click', function() {
-                window.location.href = 'my-wages/index.html';
+                window.location.href = '../worker-wages/index.html';
             });
         }
 
