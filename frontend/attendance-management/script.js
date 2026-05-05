@@ -93,15 +93,16 @@ document.addEventListener('DOMContentLoaded', async function() {
             const hasCheckIn = !!attendance?.checkIn;
             const hasCheckOut = !!attendance?.checkOut;
             const isApproved = attendance?.status === 'approved';
-            const isPending = attendance?.status === 'pending' || attendance?.status === 'pending_checkout';
+            const isPendingCheckin = attendance?.status === 'pending';
+            const isPendingCheckout = attendance?.status === 'pending_checkout';
             
             let buttonHtml = '';
-            const isViewButton = !hasCheckIn || isApproved || (!hasCheckOut && !isPending);
-            const isApproveButton = (hasCheckIn && !isApproved && !hasCheckOut) || (hasCheckOut && isPending);
+            // If they haven't checked in, or they are fully approved, or they checked in but didn't check out yet (and aren't pending)
+            const isViewButton = !hasCheckIn || isApproved || (hasCheckIn && !hasCheckOut && !isPendingCheckin);
+            // Show approve if they are pending checkin OR if they have checked out but are pending approval
+            const isApproveButton = isPendingCheckin || isPendingCheckout;
 
-            if (isViewButton) {
-                buttonHtml = `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`;
-            } else if (isApproveButton) {
+            if (isApproveButton) {
                 buttonHtml = `<button class="btn btn-primary btn-sm" onclick="approveAttendance(${worker.id}, this)">Approve</button>`;
             } else {
                 buttonHtml = `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`;
@@ -117,8 +118,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                     </div>
                 </td>
                 <td class="status-cell">
-                    <span class="status-badge ${hasCheckIn ? 'present' : 'absent'}">
-                        ${hasCheckIn ? 'Present' : 'Absent'}
+                    <span class="status-badge ${isApproved ? 'present' : (isApproveButton ? 'pending' : (hasCheckIn ? 'present' : 'absent'))}">
+                        ${isApproved ? 'Approved' : (isApproveButton ? 'Pending Approval' : (hasCheckIn ? 'Present' : 'Absent'))}
                     </span>
                 </td>
                 <td class="check-in-time">${attendance?.checkIn || '--:--'}</td>
@@ -205,10 +206,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             
             await api.approveAttendance(workerId);
             
-            btn.className = 'btn btn-secondary btn-sm';
-            btn.textContent = 'View';
-            btn.onclick = function() { viewAttendanceDetails(workerId); };
-            btn.disabled = false;
+            // Immediately reload to show updated status and buttons
+            await loadAttendance();
             
             showToast('Attendance approved!');
         } catch (error) {

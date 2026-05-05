@@ -40,7 +40,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         try {
             const requests = await api.getInspectionRequests();
             inspectionRequestsData = requests || [];
-            renderInspectionRequests();
+            renderFarmsWithRequests(); // Render requests in the farms list
+            renderTodoList(); // Unified render for the to-do list
             renderRequestStats();
         } catch (error) {
             console.error('Failed to load inspection requests:', error);
@@ -61,9 +62,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 
-    function renderInspectionRequests() {
+    function renderFarmsWithRequests() {
         const farmsList = document.getElementById('farms-list');
-        const todoList = document.getElementById('todo-list');
         const pendingRequests = inspectionRequestsData.filter(r => r.status === 'pending');
         
         if (farmsList && pendingRequests.length) {
@@ -102,43 +102,60 @@ document.addEventListener('DOMContentLoaded', async function() {
                 farmsList.insertBefore(requestItem, farmsList.firstChild);
             });
         }
-
-        if (todoList) {
-            const existingRequestItems = todoList.querySelectorAll('.todo-item.request-todo-item');
-            existingRequestItems.forEach(item => item.remove());
-
-            pendingRequests.forEach(request => {
-                const todoItem = document.createElement('div');
-                todoItem.className = 'todo-item request-todo-item';
-                todoItem.dataset.requestId = request.id;
-                const requestType = request.requestType === 'inspection' ? 'Inspection' : 'Overview';
-                todoItem.innerHTML = `
-                    <div class="todo-content">
-                        <h4>${requestType} Request - ${request.farmName || request.farmerName}'s Farm</h4>
-                        <span class="todo-time">Preferred: ${request.preferredDate || 'No date'}</span>
-                    </div>
-                    <span class="todo-tag">${requestType} Request</span>
-                    <div class="request-actions" style="display:flex; gap:4px;">
-                        <button class="todo-action-btn accept-btn" onclick="handleRequestResponse(${request.id}, 'accepted')" style="padding:4px 8px; border-radius:4px; border:none; background:#10B981; color:white; cursor:pointer;">Accept</button>
-                        <button class="todo-action-btn reject-btn" onclick="handleRequestResponse(${request.id}, 'rejected')" style="padding:4px 8px; border-radius:4px; border:none; background:#EF4444; color:white; cursor:pointer;">Reject</button>
-                    </div>
-                `;
-                todoList.insertBefore(todoItem, todoList.firstChild);
-            });
-
-            updateToDoStats();
-        }
     }
 
-    function updateToDoStats() {
+    function renderTodoList() {
         const todoList = document.getElementById('todo-list');
         if (!todoList) return;
-        const todoItems = todoList.querySelectorAll('.todo-item:not(.request-todo-item)');
-        const requestItems = todoList.querySelectorAll('.request-todo-item');
-        const totalItems = todoItems.length + requestItems.length;
-        if (totalItems === 0) {
+
+        const pendingRequests = inspectionRequestsData.filter(r => r.status === 'pending');
+        
+        if (pendingRequests.length === 0 && tasksData.length === 0) {
             todoList.innerHTML = '<div class="no-data">No pending tasks or requests</div>';
+            return;
         }
+
+        todoList.innerHTML = '';
+
+        // Render Inspection Requests first (Urgent)
+        pendingRequests.forEach(request => {
+            const todoItem = document.createElement('div');
+            todoItem.className = 'todo-item request-todo-item';
+            todoItem.dataset.requestId = request.id;
+            const requestType = request.requestType === 'inspection' ? 'Inspection' : 'Overview';
+            todoItem.innerHTML = `
+                <div class="todo-content">
+                    <h4>${requestType} Request - ${request.farmName || request.farmerName}'s Farm</h4>
+                    <span class="todo-time">Preferred: ${request.preferredDate || 'No date'}</span>
+                </div>
+                <span class="todo-tag">${requestType} Request</span>
+                <div class="request-actions" style="display:flex; gap:4px;">
+                    <button class="todo-action-btn accept-btn" onclick="handleRequestResponse(${request.id}, 'accepted')" style="padding:4px 8px; border-radius:4px; border:none; background:#10B981; color:white; cursor:pointer;">Accept</button>
+                    <button class="todo-action-btn reject-btn" onclick="handleRequestResponse(${request.id}, 'rejected')" style="padding:4px 8px; border-radius:4px; border:none; background:#EF4444; color:white; cursor:pointer;">Reject</button>
+                </div>
+            `;
+            todoList.appendChild(todoItem);
+        });
+
+        // Render Tasks
+        tasksData.forEach(task => {
+            const todoItem = document.createElement('div');
+            todoItem.className = `todo-item ${task.description?.toLowerCase() || 'followup'}`;
+            todoItem.dataset.taskId = task.id;
+            todoItem.innerHTML = `
+                <div class="todo-content">
+                    <h4>${task.title}</h4>
+                    <span class="todo-time">${formatTaskTime(task)}</span>
+                </div>
+                <span class="todo-tag">${task.description || 'Task'}</span>
+                <button class="complete-btn" title="Mark as Complete" onclick="completeTask(${task.id})">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                </button>
+            `;
+            todoList.appendChild(todoItem);
+        });
     }
 
     window.handleRequestResponse = async function(requestId, status) {
@@ -160,7 +177,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 task.createdBy === supervisorId && 
                 task.status !== 'completed'
             );
-            renderTasks();
+            renderTodoList();
         } catch (error) {
             console.error('Failed to load tasks:', error);
             const todoList = document.getElementById('todo-list');
@@ -168,31 +185,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 todoList.innerHTML = '<div class="no-data">Failed to load tasks</div>';
             }
         }
-    }
-
-    function renderTasks() {
-        const todoList = document.getElementById('todo-list');
-        if (!todoList) return;
-
-        if (tasksData.length === 0) {
-            todoList.innerHTML = '<div class="no-data">No pending tasks</div>';
-            return;
-        }
-
-        todoList.innerHTML = tasksData.map(task => `
-            <div class="todo-item ${task.description?.toLowerCase() || 'followup'}" data-task-id="${task.id}">
-                <div class="todo-content">
-                    <h4>${task.title}</h4>
-                    <span class="todo-time">${formatTaskTime(task)}</span>
-                </div>
-                <span class="todo-tag">${task.description || 'Task'}</span>
-                <button class="complete-btn" title="Mark as Complete" onclick="completeTask(${task.id})">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                </button>
-            </div>
-        `).join('');
     }
 
     function formatTaskTime(task) {
@@ -481,6 +473,8 @@ if (farmsList && overviewData.farmers) {
         loadInspectionRequests();
         loadOverview();
     });
+    
+    api.registerSocket('Supervisor', supervisorId);
 
     setInterval(() => {
         loadOverview();

@@ -53,6 +53,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
             try {
                 await api.createResource(newResource);
+                if (api.connected && api.socket) {
+                    api.socket.emit('resources:change', { action: 'create', data: newResource });
+                }
                 alert('Resource added successfully!');
                 window.location.href = '../resource-management/index.html';
             } catch (error) {

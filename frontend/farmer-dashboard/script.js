@@ -134,9 +134,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             
             try {
                 await api.createInspectionRequest(requestData);
-                // Emit WebSocket event to notify supervisor
-                if (api.emit) {
-                    api.emit('inspectionRequests:change', { action: 'create', data: requestData });
+                if (api.connected && api.socket) {
+                    api.socket.emit('inspectionRequests:change', { action: 'create', data: requestData });
                 }
                 showToast('Request submitted successfully!');
                 if (requestModal) {
