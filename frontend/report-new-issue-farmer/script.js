@@ -61,9 +61,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     description,
                     category,
                     priority,
-                    location,
-                    farmerId: farmerId || null,
-                    reportedBy: localStorage.getItem('userName') || 'Farmer'
+                    location
                 });
 
                 showToast('Issue reported successfully!');

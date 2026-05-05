@@ -284,7 +284,7 @@
       "id": 3,
       "title": "Fertilizer Application",
       "description": "Apply urea fertilizer to wheat crop",
-      "status": "pending",
+      "status": "completed",
       "priority": "high",
       "location": "Field A",
       "deadlineTime": "",
@@ -307,7 +307,8 @@
       "shortDesc": "Apply urea fertilizer to wheat crop",
       "assignedWorkers": [
         9
-      ]
+      ],
+      "updatedAt": "2026-05-05T23:09:13.710Z"
     },
     {
       "id": 5,
@@ -779,6 +780,16 @@
       "subject": "fsafsdfsadfs",
       "status": "pending",
       "createdAt": "2026-05-05T23:05:49.272Z"
+    },
+    {
+      "id": 3,
+      "farmerId": 3,
+      "farmerName": "Farmer John",
+      "supervisorId": 2,
+      "message": "sdfsdafsdfsad",
+      "subject": "asdfsdfsdf",
+      "status": "pending",
+      "createdAt": "2026-05-05T23:19:06.399Z"
     }
   ],
   "inspectionRequests": [
@@ -927,13 +938,13 @@
     "crops": 4,
     "tasks": 14,
     "resources": 10,
-    "issues": 2,
+    "issues": 3,
     "attendance": 7,
     "wages": 2,
     "leaves": 1,
     "inspections": 4,
     "inspectionRequests": 4,
-    "suggestions": 2,
+    "suggestions": 3,
     "messages": 5
   }
 }
