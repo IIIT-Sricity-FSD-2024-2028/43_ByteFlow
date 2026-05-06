@@ -70,12 +70,13 @@ export class InspectionRequestService {
       throw new NotFoundException(`Inspection request #${id} not found`);
     }
 
-    if (existingRequest.supervisorId !== responderId) {
-      throw new ForbiddenException("You can only respond to requests assigned to you");
-    }
+    // Any supervisor can respond to pending requests.
+    // We remove the strict assignment check to allow all supervisors to see and take action.
+    // We take ownership by setting supervisorId to responderId when updating.
 
     const request = await this.repository.update(id, {
       ...dto,
+      supervisorId: responderId, // take ownership
       respondedBy: responderId,
       respondedAt: new Date().toISOString(),
     });

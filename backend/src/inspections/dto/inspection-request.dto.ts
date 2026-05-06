@@ -64,4 +64,8 @@ export class UpdateInspectionRequestDto {
   @ApiPropertyOptional()
   @IsOptional()
   respondedAt?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  supervisorId?: number;
 }

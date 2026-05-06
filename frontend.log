@@ -1,130 +1,244 @@
-127.0.0.1 - - [04/May/2026 19:12:24] "GET /farmer-dashboard/index.html HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 19:12:24] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 19:12:24] code 404, message File not found
-127.0.0.1 - - [04/May/2026 19:12:24] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [04/May/2026 23:31:15] "GET /api-client.js HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:31:15] "GET /farmer-login/script.js HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:31:19] "GET /farmer-dashboard/index.html HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:31:19] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:31:19] code 404, message File not found
-127.0.0.1 - - [04/May/2026 23:31:19] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [04/May/2026 23:31:43] "GET /tasks-allotment/index.html HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:31:44] "GET /tasks-allotment/task-crud.js HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:31:46] code 404, message File not found
-127.0.0.1 - - [04/May/2026 23:31:46] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [04/May/2026 23:36:01] "GET /crop-planning/index.html HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:36:01] "GET /crop-planning/script.js HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:36:04] code 404, message File not found
-127.0.0.1 - - [04/May/2026 23:36:04] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [04/May/2026 23:49:05] "GET /resource-management/script.js HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:49:08] "GET /add-new-resource/index.html HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:49:08] "GET /add-new-resource/styles.css HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:49:08] "GET /add-new-resource/script.js HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:49:51] code 404, message File not found
-127.0.0.1 - - [04/May/2026 23:49:51] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [04/May/2026 23:49:55] "GET /finiancial_managment_index.html HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:49:58] code 404, message File not found
-127.0.0.1 - - [04/May/2026 23:49:58] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [04/May/2026 23:50:04] code 404, message File not found
-127.0.0.1 - - [04/May/2026 23:50:04] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [04/May/2026 23:56:49] "GET /monthly-farm-activity/index.html HTTP/1.1" 304 -
-127.0.0.1 - - [04/May/2026 23:56:50] code 404, message File not found
-127.0.0.1 - - [04/May/2026 23:56:50] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [04/May/2026 23:57:12] code 404, message File not found
-127.0.0.1 - - [04/May/2026 23:57:12] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/index.html HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /global/global.css HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /global/navbar.js HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /api-client.js HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/styles.css HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/script.js HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/index.html HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /global/global.css HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/styles.css HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /global/navbar.js HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /report-analytics/script.js HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:17] "GET /api-client.js HTTP/1.1" 200 -
-127.0.0.1 - - [04/May/2026 23:57:18] code 404, message File not found
-127.0.0.1 - - [04/May/2026 23:57:18] "GET /favicon.ico HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:07:48] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:07:48] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:07:51] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:07:51] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:08:40] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:08:40] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:25:12] "GET /farmer-dashboard/index.html HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:25:12] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:25:12] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:25:12] "GET /farmer-dashboard/script.js HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:05] "GET /worker-management-farmer/index.html HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:05] "GET /global/global.css HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:05] "GET /worker-management-farmer/worker-management-farmer.css HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:05] "GET /api-client.js HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:05] "GET /worker-management-farmer/worker-management-farmer.js HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:05] "GET /worker-management-farmer/script.js HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:06] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:26:06] "GET /favicon.ico HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:26:06] "GET /worker-management-farmer/index.html HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:06] "GET /global/global.css HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:06] "GET /worker-management-farmer/worker-management-farmer.css HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:06] "GET /api-client.js HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:06] "GET /worker-management-farmer/worker-management-farmer.js HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:06] "GET /worker-management-farmer/script.js HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:07] "GET /worker-management-farmer/index.html HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:07] "GET /global/global.css HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:07] "GET /worker-management-farmer/worker-management-farmer.css HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:07] "GET /api-client.js HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:07] "GET /worker-management-farmer/worker-management-farmer.js HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:07] "GET /worker-management-farmer/script.js HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:26:07] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:26:07] "GET /favicon.ico HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:26:17] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:26:17] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:27:28] "GET /supervisor-login/script.js HTTP/1.1" 304 -
-127.0.0.1 - - [05/May/2026 00:27:35] "GET /supervisor-dashboard/index.html HTTP/1.1" 304 -
-127.0.0.1 - - [05/May/2026 00:27:35] "GET /supervisor-dashboard/styles.css HTTP/1.1" 304 -
-127.0.0.1 - - [05/May/2026 00:27:35] "GET /supervisor-dashboard/script.js HTTP/1.1" 304 -
-127.0.0.1 - - [05/May/2026 00:28:47] "GET /inspect-supervisor/index.html?farm=undefined HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:28:47] "GET /inspect-supervisor/index.html?farm=undefined HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:28:47] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:28:47] "GET /global/local.css HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:28:47] "GET /inspect-supervisor/styles.css HTTP/1.1" 304 -
-127.0.0.1 - - [05/May/2026 00:28:47] "GET /inspect-supervisor/script.js HTTP/1.1" 304 -
-127.0.0.1 - - [05/May/2026 00:31:32] "GET /inspect-supervisor/index.html?farm=undefined HTTP/1.1" 200 -
-----------------------------------------
-Exception occurred during processing of request from ('127.0.0.1', 36572)
-Traceback (most recent call last):
-  File "/home/hemanth/anaconda3/lib/python3.12/socketserver.py", line 697, in process_request_thread
-    self.finish_request(request, client_address)
-  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 1311, in finish_request
-    self.RequestHandlerClass(request, client_address, self,
-  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 672, in __init__
-    super().__init__(*args, **kwargs)
-  File "/home/hemanth/anaconda3/lib/python3.12/socketserver.py", line 766, in __init__
-    self.handle()
-  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 436, in handle
-    self.handle_one_request()
-  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 424, in handle_one_request
-    method()
-  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 679, in do_GET
-    self.copyfile(f, self.wfile)
-  File "/home/hemanth/anaconda3/lib/python3.12/http/server.py", line 878, in copyfile
-    shutil.copyfileobj(source, outputfile)
-  File "/home/hemanth/anaconda3/lib/python3.12/shutil.py", line 204, in copyfileobj
-    fdst_write(buf)
-  File "/home/hemanth/anaconda3/lib/python3.12/socketserver.py", line 845, in write
-    self._sock.sendall(b)
-BrokenPipeError: [Errno 32] Broken pipe
-----------------------------------------
-127.0.0.1 - - [05/May/2026 00:31:32] "GET /inspect-supervisor/index.html?farm=undefined HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:31:33] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:31:33] "GET /global/local.css HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:31:37] "GET /inspect-supervisor/index.html?farm=undefined HTTP/1.1" 200 -
-127.0.0.1 - - [05/May/2026 00:31:37] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:31:37] "GET /global/local.css HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:32:17] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:32:17] "GET /global/local.css HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:37:37] "GET /farmer-dashboard/index.html HTTP/1.1" 304 -
-127.0.0.1 - - [05/May/2026 00:37:37] code 404, message File not found
-127.0.0.1 - - [05/May/2026 00:37:37] "GET /common/global.css HTTP/1.1" 404 -
-127.0.0.1 - - [05/May/2026 00:37:37] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:03:31] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:03:31] "GET /farmer-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:03:31] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:03:31] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:03:40] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:03:40] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:03:51] "GET /chat-with-farmer/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:03:53] "GET /chat-with-farmer/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:03:53] "GET /chat-with-farmer/styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:03:53] "GET /api-client.js HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:03:53] "GET /chat-with-farmer/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:03:54] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:03:54] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:03:54] "GET /chat-with-farmer/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:03:54] "GET /chat-with-farmer/styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:03:54] "GET /api-client.js HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:03:54] "GET /chat-with-farmer/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:03:54] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:03:54] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:09:18] "GET /supervisor-dashboard/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:09:18] "GET /global/global.css HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:09:18] "GET /supervisor-dashboard/styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:09:18] "GET /api-client.js HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:09:18] "GET /supervisor-dashboard/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:09:19] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:09:19] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:09:27] "GET /supervisor-dashboard/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:09:27] "GET /global/global.css HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:09:27] "GET /supervisor-dashboard/styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:09:27] "GET /api-client.js HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:09:27] "GET /supervisor-dashboard/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:09:27] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:09:27] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:12:20] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:12:20] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:12:20] "GET /farmer-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:12:20] "GET /farmer-dashboard/script.js HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:12:51] "GET /crop-planning/index.html?t=1778031771444 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:12:56] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:12:56] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:12:56] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:12:58] "GET /crop-timeline-view/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:12:58] "GET /crop-timeline-view/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:12:58] "GET /crop-timeline-view/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:13:04] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:13:04] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:13:10] "GET /add-new-worker/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:13:47] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:13:47] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:13:47] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:14:03] "GET /worker-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:14:03] "GET /worker-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:14:03] "GET /worker-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:14:20] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:14:20] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:14:22] "GET /attendance-management/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:14:22] "GET /attendance-management/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:14:22] "GET /attendance-management/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:14:28] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:14:28] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:14:28] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:14:52] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:14:52] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:15:00] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:15:00] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:15:03] "GET /tasks-allotment/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:15:03] "GET /tasks-allotment/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:15:03] "GET /tasks-allotment/task-crud.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:15:05] "GET /create-task/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:15:05] "GET /create-task/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:15:58] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:15:58] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:15:58] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:16:11] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:16:11] "GET /worker-dashboard/api-client.js HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:16:11] "GET /worker-dashboard/my-schedule/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:16:11] "GET /worker-dashboard/my-schedule/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:16:11] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:16:11] "GET /worker-dashboard/api-client.js HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:16:19] "GET /worker-dashboard/buttons/start-task/index.html?id=15 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:16:19] "GET /worker-dashboard/buttons/start-task/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:16:26] "GET /worker-dashboard/buttons/mark-complete/index.html?id=15 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:16:45] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:16:45] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:16:45] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:16:52] "GET /farmer-issue-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:16:52] "GET /farmer-issue-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:16:52] "GET /farmer-issue-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:16:54] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:16:54] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:17:12] "GET /supervisor-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:17:12] "GET /supervisor-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:17:42] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:17:42] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:17:42] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:17:46] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:17:46] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:17:59] "GET /report-new-issue-worker/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:17:59] "GET /report-new-issue-worker/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:17:59] "GET /report-new-issue-worker/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:18:24] "GET /worker-dashboard/my-reported-issues/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:18:39] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:18:39] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:18:53] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:18:53] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:18:53] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:19:16] "GET /superuser-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:19:16] "GET /superuser-dashboard/css/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:19:17] "GET /superuser-dashboard/js/main.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:19:19] "GET /user-management/js/main.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:41:17] "GET /api-client.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:42:39] "GET /global/global.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:42:48] "GET /farmer-dashboard/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:42:48] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:42:48] "GET /farmer-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:42:48] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:42:48] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:43:15] "GET /crop-planning/index.html?t=1778033595683 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:43:19] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:43:19] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:43:26] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:43:26] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:43:29] "GET /add-new-worker/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:43:29] "GET /add-new-worker/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:44:14] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:44:14] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:44:28] "GET /worker-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:44:28] "GET /worker-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:44:50] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:44:50] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:44:54] "GET /attendance-management/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:44:54] "GET /attendance-management/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:44:54] "GET /attendance-management/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:46:44] "GET /farmer-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:46:44] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:46:44] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:46:44] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:47:05] "GET /crop-planning/index.html?t=1778033825878 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:47:07] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:47:07] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:47:13] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:47:13] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:49:24] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:49:24] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:49:48] "GET /crop-planning/index.html?t=1778033988159 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:49:52] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:49:52] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:49:58] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:49:58] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:50:44] "GET /farmer-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:50:44] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:50:44] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:50:44] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:51:09] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:51:09] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:51:16] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:51:16] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:51:44] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:51:44] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:51:49] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:51:49] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:51:51] "GET /tasks-allotment/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:51:51] "GET /tasks-allotment/task-crud.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:51:54] "GET /create-task/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:52:27] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:52:27] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:52:51] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:52:51] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:52:51] "GET /farmer-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:52:56] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:52:56] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:52:57] "GET /farmer-issue-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:52:58] "GET /farmer-issue-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:52:58] "GET /farmer-issue-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:53:02] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:53:02] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:53:12] "GET /report-new-issue-worker/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:53:12] "GET /report-new-issue-worker/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:53:12] "GET /report-new-issue-worker/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:53:36] "GET /worker-dashboard/my-reported-issues/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:53:57] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:53:57] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:54:01] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:54:01] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:54:16] "GET /supervisor-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:54:16] "GET /supervisor-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:54:16] "GET /supervisor-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:54:37] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:54:37] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:54:58] "GET /superuser-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:54:58] "GET /superuser-dashboard/css/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:54:58] "GET /superuser-dashboard/js/main.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:55:02] "GET /user-management/js/main.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:57:35] "GET /farmer-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:57:35] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:57:35] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:57:35] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:58:02] "GET /crop-planning/index.html?t=1778034482496 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:58:06] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:58:06] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:58:14] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:58:14] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 07:58:57] "GET /global/global.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:59:03] "GET /assign-task/index.html?workerId=15 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:59:03] "GET /assign-task/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 07:59:10] "GET /worker-management-farmer/view-worker.html?id=12 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:59:18] "GET /worker-management-farmer/view-worker.html?id=20 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:59:23] "GET /worker-management-farmer/view-worker.html?id=19 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:59:28] "GET /worker-management-farmer/view-worker.html?id=18 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 07:59:36] code 404, message File not found
+127.0.0.1 - - [06/May/2026 07:59:36] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:00:02] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:00:02] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:00:36] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:00:36] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:00:59] "GET /crop-planning/index.html?t=1778034659016 HTTP/1.1" 200 -
+127.0.0.1 - - [06/May/2026 08:01:01] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:01:01] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:01:07] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:01:07] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:01:36] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:01:36] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:01:40] "GET /api-client.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 08:02:05] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:02:05] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:02:12] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:02:12] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:02:29] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:02:29] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:02:33] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:02:33] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:02:33] "GET /farmer-dashboard/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 08:02:36] "GET /create-task/script.js HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 08:03:05] "GET /farmer-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 08:03:05] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:03:05] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:03:15] "GET /worker-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 08:04:10] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:04:10] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:04:10] "GET /farmer-dashboard/styles.css HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 08:04:32] code 404, message File not found
+127.0.0.1 - - [06/May/2026 08:04:32] "GET /common/global.css HTTP/1.1" 404 -
+127.0.0.1 - - [06/May/2026 08:04:59] "GET /supervisor-dashboard/index.html HTTP/1.1" 304 -
+127.0.0.1 - - [06/May/2026 08:04:59] "GET /supervisor-dashboard/script.js HTTP/1.1" 304 -

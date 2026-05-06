@@ -22,13 +22,13 @@ export class InspectionRequestRepository {
 
   async findBySupervisor(supervisorId: number): Promise<InspectionRequest[]> {
     return inMemoryStore.inspectionRequests.filter(
-      (r) => r.supervisorId === supervisorId
+      (r) => r.status === RequestStatus.PENDING || r.supervisorId === supervisorId || r.respondedBy === supervisorId
     );
   }
 
   async findPendingBySupervisor(supervisorId: number): Promise<InspectionRequest[]> {
     return inMemoryStore.inspectionRequests.filter(
-      (r) => r.supervisorId === supervisorId && r.status === RequestStatus.PENDING
+      (r) => r.status === RequestStatus.PENDING
     );
   }
 

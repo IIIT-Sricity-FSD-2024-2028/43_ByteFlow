@@ -461,6 +461,8 @@ body {
     margin-top: 4px;
     padding-top: 8px;
     border-top: 1px solid #F3F4F6;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .suggestion-from {
@@ -472,6 +474,22 @@ body {
 .suggestion-date {
     font-size: 11px;
     color: #9CA3AF;
+}
+
+.done-btn {
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #10B981;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.done-btn:hover {
+    background: #059669;
 }
 
 /* Action Cards Row */

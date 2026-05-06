@@ -17,7 +17,35 @@ document.addEventListener('DOMContentLoaded', async function() {
     await loadDashboardData();
     await loadSuggestions();
     attachEventHandlers();
+    setupChatButton();
     loadInspectionRequests();
+
+    async function setupChatButton() {
+        const chatBtn = document.getElementById('chatWithSupervisorBtn');
+        if (!chatBtn) return;
+
+        chatBtn.addEventListener('click', async () => {
+            try {
+                const currentUserId = localStorage.getItem('userId');
+                if (!currentUserId) return;
+                
+                const currentUser = await api.getUser(currentUserId);
+                const supervisorId = currentUser.assignedSupervisorId;
+                
+                if (supervisorId) {
+                    const supervisor = await api.getUser(supervisorId);
+                    localStorage.setItem('chatWithUserId', supervisor.id.toString());
+                    localStorage.setItem('chatWithUserName', supervisor.name);
+                    window.location.href = '../chat-with-supervisor/index.html';
+                } else {
+                    showToast('No supervisor assigned to your account.', 'error');
+                }
+            } catch (error) {
+                console.error('Failed to setup chat:', error);
+                showToast('Failed to open chat.', 'error');
+            }
+        });
+    }
 
     async function loadInspectionRequests() {
         try {
@@ -34,7 +62,8 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         try {
             const suggestions = await api.getSuggestionsByFarmer(parseInt(userId, 10));
-            renderSuggestions(suggestions);
+            const pendingSuggestions = suggestions.filter(s => s.status === 'pending');
+            renderSuggestions(pendingSuggestions);
         } catch (error) {
             console.error('Failed to load suggestions:', error);
         }
@@ -59,9 +88,52 @@ document.addEventListener('DOMContentLoaded', async function() {
                 <div class="suggestion-footer">
                     <span class="suggestion-from">From: ${s.supervisorName || 'Supervisor'}</span>
                     <span class="suggestion-date">${new Date(s.createdAt).toLocaleDateString()}</span>
+                    ${s.status === 'pending' ? `<button class="done-btn" onclick="markSuggestionDone(${s.id})">Mark Done</button>` : ''}
                 </div>
             </div>
         `).join('');
+    }
+
+    window.markSuggestionDone = async function(suggestionId) {
+        const container = document.getElementById('suggestions-list');
+        const allItems = container?.querySelectorAll('.suggestion-item') || [];
+        let targetItem = null;
+        
+        allItems.forEach(item => {
+            const btn = item.querySelector('button[onclick*="markSuggestionDone"]');
+            if (btn && btn.getAttribute('onclick').includes(String(suggestionId))) {
+                targetItem = item;
+            }
+        });
+        
+        if (targetItem) {
+            targetItem.style.transition = 'all 0.3s ease';
+            targetItem.style.opacity = '0';
+            targetItem.style.transform = 'translateX(20px)';
+        }
+        
+        try {
+            await api.updateSuggestion(suggestionId, { status: 'addressed' });
+            console.log('Suggestion marked as done, ID:', suggestionId);
+            
+            setTimeout(() => {
+                if (targetItem) {
+                    targetItem.remove();
+                }
+                if (container && container.children.length === 0) {
+                    container.innerHTML = '<div class="no-data">No suggestions yet</div>';
+                }
+            }, 300);
+            
+            showToast('Suggestion marked as done!');
+        } catch (error) {
+            console.error('Failed to update suggestion:', error);
+            if (targetItem) {
+                targetItem.style.opacity = '1';
+                targetItem.style.transform = 'none';
+            }
+            showToast('Failed to mark suggestion as done', 'error');
+        }
     }
 
     function renderRequestStatus(requests) {
@@ -418,6 +490,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     api.on('tasks:change', () => loadDashboardData());
     api.on('users:change', () => loadDashboardData());
     api.on('issues:change', () => loadDashboardData());
+    api.on('suggestions:change', () => loadSuggestions());
     api.on('inspectionRequests:change', () => {
         loadInspectionRequests();
     });
