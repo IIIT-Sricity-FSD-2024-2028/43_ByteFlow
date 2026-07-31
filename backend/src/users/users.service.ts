@@ -101,10 +101,18 @@ export class UsersService {
     return user;
   }
 
-  async deleteUser(id: number, deletedBy?: number): Promise<boolean> {
+  async deleteUser(
+    id: number,
+    deletedBy?: number,
+    role?: UserRole,
+  ): Promise<boolean> {
     const user = await this.usersRepository.findById(id);
     if (!user) throw new NotFoundException(`User #${id} not found`);
-    if (user.createdBy && user.createdBy !== deletedBy) {
+    if (
+      role !== UserRole.SUPERUSER &&
+      user.createdBy &&
+      user.createdBy !== deletedBy
+    ) {
       throw new ForbiddenException("You can only delete workers you created");
     }
     const result = await this.usersRepository.delete(id);

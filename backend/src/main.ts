@@ -10,13 +10,19 @@ async function bootstrap() {
   await initStore();
 
   app.enableCors({
-    origin: [
-      "http://localhost:3000",
-      "http://localhost:5173",
-      "http://127.0.0.1:5173",
-      "http://localhost:8080",
-      "http://127.0.0.1:8080",
-    ],
+    origin: (origin, callback) => {
+      const allowed = process.env.CORS_ORIGINS?.split(",") ?? [];
+      if (
+        !origin ||
+        allowed.length === 0 ||
+        allowed.includes(origin) ||
+        allowed.includes("*")
+      ) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "x-role", "x-user-id"],

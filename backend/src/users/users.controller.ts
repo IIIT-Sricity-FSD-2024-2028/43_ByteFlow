@@ -143,10 +143,15 @@ export class UsersController {
   @ApiOperation({ summary: "Delete user" })
   @ApiResponse({ status: 200, description: "User deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  async remove(@Headers("x-user-id") userId: string, @Param("id") id: string) {
+  async remove(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+    @Param("id") id: string,
+  ) {
     return this.usersService.deleteUser(
       +id,
       userId ? parseInt(userId, 10) : undefined,
+      role as any,
     );
   }
 

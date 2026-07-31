@@ -69,4 +69,9 @@ export class CreateUserDto {
   @IsString({ each: true })
   @IsOptional()
   skills?: string[];
+
+  @ApiPropertyOptional({ example: "active" })
+  @IsString()
+  @IsOptional()
+  status?: string;
 }

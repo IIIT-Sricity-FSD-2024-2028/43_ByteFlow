@@ -113,20 +113,15 @@ export class AuthService {
       );
     }
 
-    // Supervisors can register but need superuser approval
-    const isPendingSupervisor = requestedRole === UserRole.SUPERVISOR;
-
-    const hashedPassword = await bcrypt.hash(data.password, 10);
-
     const user = await this.usersService.createUser({
       firstName: data.firstName,
       lastName: data.lastName,
       name: `${data.firstName} ${data.lastName}`,
       email: data.email,
-      password: hashedPassword,
+      password: data.password,
       phone: data.phone || "",
       role: (data.role as any) || UserRole.WORKER,
-      status: isPendingSupervisor ? "pending" : "active",
+      status: "active",
     } as any);
 
     const token = jwt.sign(
@@ -144,9 +139,7 @@ export class AuthService {
         status: user.status,
       },
       accessToken: token,
-      message: isPendingSupervisor
-        ? "Registration successful! Your account is pending superuser approval."
-        : "Registration successful!",
+      message: "Registration successful!",
     };
   }
 

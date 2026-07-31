@@ -88,16 +88,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 const result = await api.register(userData);
                 console.log('Registration successful:', result);
                 
-                // Check if account is pending approval (supervisors)
-                if (result.message && result.message.includes('pending')) {
-                    showToast(result.message, 'warning');
-                } else {
-                    showToast('Registration successful! Redirecting to login...', 'success');
-                }
+                showToast('Registration successful! Redirecting to login...', 'success');
                 
                 setTimeout(() => {
                     window.location.href = '../unified-login/index.html';
-                }, 3000);
+                }, 1500);
             } catch (error) {
                 console.error('Registration failed:', error);
                 showToast(error.message || 'Registration failed. Please try again.', 'error');

@@ -429,7 +429,8 @@ async function showEditModal(userId) {
                 firstName,
                 lastName,
                 email,
-                role
+                role,
+                status
             };
             
             await api.updateUser(userId, updateData);
