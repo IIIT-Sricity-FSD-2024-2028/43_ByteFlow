@@ -10,7 +10,6 @@ let isLoading = false;
 document.addEventListener('DOMContentLoaded', async function() {
     const backButton = document.querySelector('.back-button');
     const filterTabs = document.querySelectorAll('.filter-tab');
-    const refreshBtn = document.getElementById('refreshBtn');
     
     await loadAttendance();
     await loadLeaveRequests();
@@ -161,10 +160,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             backButton.addEventListener('click', function() {
                 window.location.href = '../farmer-dashboard/index.html';
             });
-        }
-
-        if (refreshBtn) {
-            refreshBtn.addEventListener('click', () => loadAttendance());
         }
 
         filterTabs?.forEach(tab => {

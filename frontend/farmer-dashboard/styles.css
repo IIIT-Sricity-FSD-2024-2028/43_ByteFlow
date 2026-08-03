@@ -793,13 +793,14 @@ body {
 }
 
 #requestForm .modal-btn-confirm {
-    background: linear-gradient(135deg, #7C3AED 0%, #A78BFA 100%);
+    background: #15803D;
     color: white;
-    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+    box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3);
 }
 
 #requestForm .modal-btn-confirm:hover {
-    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.4);
+    background: #14532D;
+    box-shadow: 0 6px 16px rgba(21, 128, 61, 0.4);
     transform: translateY(-1px);
 }
 
