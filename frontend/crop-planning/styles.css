@@ -6,12 +6,13 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: linear-gradient(135deg, rgba(237, 255, 245, 1) 0%, rgba(240, 228, 254, 98%) 100%);
+    background: #F9FAFB;
     min-height: 100vh;
 }
 
 .crop-planning-page {
-    max-width: 1150px;
+    width: 100%;
+    max-width: 100%;
     margin: 0 auto;
 }
 
@@ -20,9 +21,11 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 20px 32px;
+    padding: 16px 24px;
     background: #FFFFFF;
-    border-bottom: 1px solid #E5E7EB;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    margin-bottom: 24px;
 }
 
 .header-left {
@@ -35,18 +38,20 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border: 1px solid #E5E7EB;
     border-radius: 8px;
     background: #FFFFFF;
+    color: #4B5563;
     cursor: pointer;
     transition: all 0.2s;
+    flex-shrink: 0;
 }
 
 .back-btn:hover {
-    background: #F9FAFB;
-    border-color: #D1D5DB;
+    background: #F3F4F6;
+    color: #111827;
 }
 
 .back-btn svg {
@@ -90,7 +95,7 @@ body {
 
 /* Main Content */
 .main-content {
-    padding: 24px;
+    padding: 20px 24px 40px;
 }
 
 /* Stats Row */

@@ -14,23 +14,28 @@
 }
 
 .back-btn {
-    background: none;
-    border: none;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
     cursor: pointer;
-    padding: 8px;
+    padding: 0;
     margin-right: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 40px;
+    height: 40px;
     border-radius: 8px;
-    transition: background 0.2s;
+    color: #4B5563;
+    transition: all 0.2s;
+    flex-shrink: 0;
 }
 
 .back-btn:hover {
-    background: var(--border-color);
+    background: #F3F4F6;
+    color: #111827;
 }
 
-.back-btn img {
+.back-btn svg {
     width: 20px;
     height: 20px;
 }
@@ -42,23 +47,28 @@
 }
 
 .back-btn {
-    background: none;
-    border: none;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
     cursor: pointer;
-    padding: 8px;
+    padding: 0;
     margin-right: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 40px;
+    height: 40px;
     border-radius: 8px;
-    transition: background 0.2s;
+    color: #4B5563;
+    transition: all 0.2s;
+    flex-shrink: 0;
 }
 
 .back-btn:hover {
-    background: var(--border-color);
+    background: #F3F4F6;
+    color: #111827;
 }
 
-.back-btn img {
+.back-btn svg {
     width: 20px;
     height: 20px;
 }
@@ -317,7 +327,8 @@
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 20px;
-    max-width: 1040px;
+    width: 100%;
+    max-width: 100%;
     margin: 0 auto;
 }
 

@@ -6,15 +6,16 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #f5f6fa;
+    background: #F9FAFB;
     min-height: 100vh;
     color: #0A0A0A;
 }
 
 .worker-management-page {
-    max-width: 1200px;
+    width: 100%;
+    max-width: 100%;
     margin: 0 auto;
-    padding: 24px;
+    padding: 20px 24px 40px;
 }
 
 /* Header Section */
@@ -22,6 +23,10 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    padding: 16px 24px;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
     margin-bottom: 24px;
 }
 
@@ -32,29 +37,29 @@ body {
 }
 
 .back-btn {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     border-radius: 8px;
-    border: none;
+    border: 1px solid #E5E7EB;
     background: #FFFFFF;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #64748B;
+    color: #4B5563;
     transition: all 0.2s;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    flex-shrink: 0;
 }
 
 .back-btn:hover {
-    background: #e2e8f0;
-    color: #0A0A0A;
+    background: #F3F4F6;
+    color: #111827;
 }
 
 .page-title {
-    font-size: 24px;
-    font-weight: 700;
-    color: #0A0A0A;
+    font-size: 20px;
+    font-weight: 600;
+    color: #111827;
 }
 
 .add-worker-btn {

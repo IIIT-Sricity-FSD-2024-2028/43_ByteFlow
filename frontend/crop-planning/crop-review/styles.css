@@ -6,17 +6,18 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: linear-gradient(135deg, rgba(237, 255, 245, 1) 0%, rgba(240, 228, 254, 98%) 100%);
+    background: #F9FAFB;
     min-height: 100vh;
 }
 
 .crop-details-page {
-    max-width: 1000px;
+    width: 100%;
+    max-width: 100%;
     margin: 0 auto;
 }
 
 .main-content {
-    padding: 24px;
+    padding: 20px 24px 40px;
 }
 
 .top-bar {
@@ -79,19 +80,21 @@ body {
     border: 1px solid #E5E7EB;
     border-radius: 8px;
     background: #FFFFFF;
+    color: #4B5563;
     cursor: pointer;
     transition: all 0.2s;
+    flex-shrink: 0;
 }
 
 .back-btn:hover {
-    background: #F9FAFB;
-    border-color: #2E7D32;
+    background: #F3F4F6;
+    color: #111827;
 }
 
 .back-btn svg {
     width: 20px;
     height: 20px;
-    color: #111827;
+    color: currentColor;
 }
 
 .page-title {

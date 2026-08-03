@@ -19,24 +19,27 @@
 }
 
 .back-btn {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--card-background);
-    border: 1px solid var(--border-color);
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
     border-radius: 8px;
     cursor: pointer;
+    color: #4B5563;
     transition: all 0.2s ease;
+    flex-shrink: 0;
 }
 
 .back-btn:hover {
-    background: var(--background-color);
+    background: #F3F4F6;
+    color: #111827;
 }
 
 .back-btn svg {
-    color: var(--text-primary);
+    color: currentColor;
 }
 
 .header-title-group {
@@ -45,11 +48,10 @@
 }
 
 .page-title {
-    font-size: 24px;
-    font-weight: 700;
-    color: var(--text-primary);
+    font-size: 20px;
+    font-weight: 600;
+    color: #111827;
     margin: 0;
-    letter-spacing: -0.025em;
 }
 
 .page-subtitle {

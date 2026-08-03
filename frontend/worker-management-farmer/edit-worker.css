@@ -29,30 +29,30 @@ body {
     align-items: center;
     gap: 16px;
     margin-bottom: 32px;
-    padding: 20px 24px;
+    padding: 16px 24px;
     background: #ffffff;
+    border: 1px solid #E5E7EB;
     border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .back-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    border: none;
-    background: #f3f4f6;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid #E5E7EB;
+    background: #FFFFFF;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #6b7280;
+    color: #4B5563;
     transition: all 0.2s;
     flex-shrink: 0;
 }
 
 .back-btn:hover {
-    background: #e5e7eb;
-    color: #374151;
+    background: #F3F4F6;
+    color: #111827;
 }
 
 .header-text {
@@ -60,15 +60,9 @@ body {
 }
 
 .page-title {
-    font-size: 24px;
-    font-weight: 700;
+    font-size: 20px;
+    font-weight: 600;
     color: #111827;
-    margin-bottom: 4px;
-}
-
-.page-subtitle {
-    font-size: 14px;
-    color: #6b7280;
 }
 
 /* Form Container */
@@ -274,10 +268,6 @@ body {
 
     .btn {
         width: 100%;
-    }
-
-    .page-title {
-        font-size: 20px;
     }
 }
 

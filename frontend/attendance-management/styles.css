@@ -1,3 +1,17 @@
+.page-header {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 16px 24px;
+    margin-bottom: 24px;
+}
+
+.page-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #111827;
+}
+
 .attendance-container {
     display: flex;
     flex-direction: column;
@@ -14,18 +28,20 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: 1px solid var(--border-color, #E2E8F0);
+    width: 40px;
+    height: 40px;
+    border: 1px solid #E5E7EB;
     border-radius: 8px;
-    background: var(--card-background, #FFFFFF);
+    background: #FFFFFF;
+    color: #4B5563;
     cursor: pointer;
-    transition: var(--transition, all 0.2s);
+    transition: all 0.2s;
+    flex-shrink: 0;
 }
 
 .back-btn:hover {
-    background: var(--background-color, #F1F5F9);
-    border-color: #D1D5DB;
+    background: #F3F4F6;
+    color: #111827;
 }
 
 .back-btn svg {

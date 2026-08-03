@@ -11,7 +11,8 @@ body {
 }
 
 .weeds-guide {
-    max-width: 1112px;
+    width: 100%;
+    max-width: 100%;
     margin: 0 auto;
     background: #ffffff;
     min-height: 100vh;
@@ -31,7 +32,7 @@ body {
     align-items: center;
     gap: 16px;
     width: 100%;
-    max-width: 1064px;
+    max-width: 100%;
 }
 
 .back-btn {

@@ -7,15 +7,16 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #f5f6fa;
+    background: #F9FAFB;
     min-height: 100vh;
 }
 
 /* Main Container */
 .dashboard {
-    max-width: 1100px;
+    width: 100%;
+    max-width: 100%;
     margin: 0 auto;
-    padding: 24px;
+    padding: 20px 24px 40px;
 }
 
 /* Header */
@@ -25,8 +26,8 @@ body {
     gap: 16px;
     padding: 16px 24px;
     background: #FFFFFF;
+    border: 1px solid #E5E7EB;
     border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
     margin-bottom: 24px;
 }
 
@@ -36,19 +37,22 @@ body {
     justify-content: center;
     width: 40px;
     height: 40px;
-    border: none;
-    background: #f5f6fa;
+    border: 1px solid #E5E7EB;
+    background: #FFFFFF;
     cursor: pointer;
     border-radius: 8px;
+    color: #4B5563;
     transition: all 0.2s;
+    flex-shrink: 0;
 }
 
 .back-button:hover {
-    background: #e2e8f0;
+    background: #F3F4F6;
+    color: #111827;
 }
 
 .back-button svg {
-    color: #64748B;
+    color: currentColor;
 }
 
 .header-content {
@@ -60,7 +64,7 @@ body {
 .page-title {
     font-size: 20px;
     font-weight: 600;
-    color: #0A0A0A;
+    color: #111827;
 }
 
 /* Top Green Summary Card */

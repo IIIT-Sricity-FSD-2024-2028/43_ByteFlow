@@ -6,7 +6,7 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: linear-gradient(135deg, #EDF5F5 0%, #F0E4FE 100%);
+    background: #F9FAFB;
     min-height: 100vh;
     display: flex;
     justify-content: center;
@@ -16,7 +16,7 @@ body {
 
 .chat-container {
     width: 100%;
-    max-width: 1112px;
+    max-width: 100%;
     background: #ffffff;
     border-radius: 14px;
     box-shadow: 0 0 0 0.8px rgba(0, 0, 0, 0.1);
@@ -37,18 +37,20 @@ body {
     width: 40px;
     height: 40px;
     border-radius: 8px;
-    border: none;
-    background: transparent;
+    border: 1px solid #E5E7EB;
+    background: #FFFFFF;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #0A0A0A;
-    transition: background 0.2s;
+    color: #4B5563;
+    transition: all 0.2s;
+    flex-shrink: 0;
 }
 
 .back-btn:hover {
-    background: #f5f5f5;
+    background: #F3F4F6;
+    color: #111827;
 }
 
 .supervisor-info {
@@ -79,9 +81,9 @@ body {
 }
 
 .supervisor-details h1 {
-    font-size: 16px;
-    font-weight: 500;
-    color: #0A0A0A;
+    font-size: 20px;
+    font-weight: 600;
+    color: #111827;
 }
 
 .status {

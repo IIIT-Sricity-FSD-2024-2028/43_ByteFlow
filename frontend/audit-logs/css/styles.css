@@ -144,7 +144,8 @@ a { text-decoration: none; color: inherit; }
 }
 
 .main-content {
-  max-width: 1280px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
   padding: 32px 40px;
 }

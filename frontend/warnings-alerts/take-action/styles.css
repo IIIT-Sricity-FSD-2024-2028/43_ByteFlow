@@ -6,15 +6,16 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #FFFFFF;
+    background: #F9FAFB;
     color: #0F172A;
     min-height: 100vh;
 }
 
 .main-content {
-    max-width: 800px;
+    width: 100%;
+    max-width: 100%;
     margin: 0 auto;
-    padding: 20px 40px 40px;
+    padding: 20px 24px 40px;
 }
 
 .action-page {
@@ -25,28 +26,31 @@ body {
     display: flex;
     align-items: center;
     gap: 16px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #E2E8F0;
+    padding: 16px 24px;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
     margin-bottom: 24px;
 }
 
 .back-button {
     width: 40px;
     height: 40px;
-    background: #F1F5F9;
-    border: none;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
     border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     transition: background 0.2s;
-    color: #64748B;
+    color: #4B5563;
     flex-shrink: 0;
 }
 
 .back-button:hover {
-    background: #E2E8F0;
+    background: #F3F4F6;
+    color: #111827;
 }
 
 .header-title-group {
@@ -56,10 +60,9 @@ body {
 }
 
 .header-title-group h1 {
-    font-size: 24px;
-    font-weight: 700;
-    color: #0F172A;
-    letter-spacing: -0.5px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #111827;
 }
 
 .action-card {

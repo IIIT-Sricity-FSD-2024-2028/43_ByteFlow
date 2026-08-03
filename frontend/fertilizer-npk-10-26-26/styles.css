@@ -12,7 +12,7 @@ body {
 }
 
 .container {
-    max-width: 1301px;
+    max-width: 100%;
     margin: 0 auto;
 }
 
@@ -66,7 +66,7 @@ body {
 }
 
 .main-content {
-    max-width: 1152px;
+    max-width: 100%;
     margin: 0 auto;
     display: flex;
     flex-direction: column;

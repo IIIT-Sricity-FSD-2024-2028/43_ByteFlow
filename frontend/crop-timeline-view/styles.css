@@ -33,15 +33,16 @@
 
 body {
   font-family: var(--font);
-  background: var(--color-bg);
+  background: #F9FAFB;
   color: var(--color-text);
   min-height: 100vh;
 }
 
 .dashboard {
-  max-width: 1400px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 24px 32px;
+  padding: 20px 24px 40px;
 }
 
 /* Header */
@@ -49,7 +50,11 @@ body {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-bottom: 32px;
+  padding: 16px 24px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  margin-bottom: 24px;
 }
 
 .back-button {
@@ -77,14 +82,14 @@ body {
 }
 
 .page-title {
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--color-text);
+  font-size: 20px;
+  font-weight: 600;
+  color: #111827;
 }
 
 .page-subtitle {
   font-size: 14px;
-  color: var(--color-text-secondary);
+  color: #6B7280;
   margin-top: 2px;
 }
 
