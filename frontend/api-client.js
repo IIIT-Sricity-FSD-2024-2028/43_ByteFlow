@@ -264,9 +264,13 @@ class ApiClient {
     return data.data || data;
   }
 
+  // FARMERS
+  async createFarmer(data) { return this.request('/farmers', { method: 'POST', body: JSON.stringify(data) }); }
+  async getFarmer(id) { return this.request(`/farmers/${id}`); }
+  async updateFarmer(id, data) { return this.request(`/farmers/${id}`, { method: 'PATCH', body: JSON.stringify(data) }); }
+
   // USERS
-  async getUsers() { return this.request('/users'); }
-  async getUser(id) { return this.request(`/users/${id}`); }
+  async getUsers() { return this.request('/users'); }  async getUser(id) { return this.request(`/users/${id}`); }
   async getFarmersOverview(supervisorId) {
     return this.request(`/users/farmers/overview?supervisorId=${supervisorId || ''}`);
   }
@@ -423,7 +427,7 @@ class ApiClient {
 
   // Auth and route protection (must run after api is defined)
   (function() {
-    const PUBLIC_ROUTES = ['login', 'register', 'global', 'getting-started'];
+    const PUBLIC_ROUTES = ['login', 'register', 'farm-details', 'global', 'getting-started'];
     
     const currentPath = window.location.pathname;
     const isRootIndex = currentPath === '/' || currentPath === '/index.html' || currentPath.endsWith('/43_ByteFlow/frontend/') || currentPath.endsWith('/43_ByteFlow/frontend/index.html');

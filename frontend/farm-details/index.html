@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farm Details - Farm Operations Platform</title>
+    <link rel="stylesheet" href="../global/global.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="register-container">
+        <a href="../register/index.html" class="back-link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            Back
+        </a>
+        <div class="register-card">
+            <div class="card-header">
+                <div class="logo">
+                    <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+                        <rect width="56" height="56" rx="12" fill="#DCFCE7"/>
+                        <path d="M28 12L12 22l16 10 16-10-16-10zM12 34l16 10 16-10M12 28l16 10 16-10" stroke="#008236" stroke-width="2.67" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <h1 class="card-title">Farm Details</h1>
+                <p class="card-subtitle">Tell us about your farm to complete your account</p>
+            </div>
+
+            <div class="card-content">
+                <form class="register-form" id="farmForm">
+                    <div class="form-group">
+                        <label for="location" class="form-label">Location</label>
+                        <input type="text" id="location" class="form-input" placeholder="Enter farm location">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="landSize" class="form-label">Land Size (acres)</label>
+                        <div class="select-wrapper">
+                            <select id="landSize" class="form-select">
+                                <option value="" disabled selected>Select land size</option>
+                                <option value="1-2">1-2 acres</option>
+                                <option value="2-5">2-5 acres</option>
+                                <option value="5-10">5-10 acres</option>
+                                <option value="10-50">10-50 acres</option>
+                                <option value="50+">50+ acres</option>
+                            </select>
+                            <svg class="select-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="soilType" class="form-label">Soil Type</label>
+                        <div class="select-wrapper">
+                            <select id="soilType" class="form-select">
+                                <option value="" disabled selected>Select soil type</option>
+                                <option value="Alluvial">Alluvial</option>
+                                <option value="Black">Black</option>
+                                <option value="Red">Red</option>
+                                <option value="Laterite">Laterite</option>
+                                <option value="Sandy">Sandy</option>
+                                <option value="Clay">Clay</option>
+                                <option value="Loamy">Loamy</option>
+                                <option value="Peaty">Peaty</option>
+                            </select>
+                            <svg class="select-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pastCrop" class="form-label">General Crop Grown in Past</label>
+                        <input type="text" id="pastCrop" class="form-input" placeholder="Enter crop grown in past">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="financialCondition" class="form-label">How much do you spend in farming?</label>
+                        <input type="text" id="financialCondition" class="form-input" placeholder="Enter amount spent in farming">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="waterSupply" class="form-label">Water Supply</label>
+                        <div class="select-wrapper">
+                            <select id="waterSupply" class="form-select">
+                                <option value="" disabled selected>Select water supply</option>
+                                <option value="Canal">Canal</option>
+                                <option value="Borewell">Borewell</option>
+                                <option value="Well">Well</option>
+                                <option value="Rain-fed">Rain-fed</option>
+                                <option value="Drip Irrigation">Drip Irrigation</option>
+                                <option value="Pond / Tank">Pond / Tank</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <svg class="select-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                        <input type="text" id="waterSupplyOther" class="form-input" placeholder="Specify water supply" style="display: none;">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ownership" class="form-label">Land Ownership</label>
+                        <div class="select-wrapper">
+                            <select id="ownership" class="form-select">
+                                <option value="" disabled selected>Select ownership type</option>
+                                <option value="Owned">Owned</option>
+                                <option value="Leased">Leased</option>
+                                <option value="Rented">Rented</option>
+                                <option value="Joint">Joint / Shared</option>
+                                <option value="Government Allotted">Government Allotted</option>
+                            </select>
+                            <svg class="select-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="soilColour" class="form-label">Soil Colour</label>
+                        <input type="text" id="soilColour" class="form-input" placeholder="Enter soil colour">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="landProblem" class="form-label">Any Problem with Land</label>
+                        <textarea id="landProblem" class="form-input form-textarea" rows="3" placeholder="e.g. waterlogging, salinity, erosion... (optional)"></textarea>
+                    </div>
+
+                    <button type="submit" class="register-button">Submit</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="../global/toast.js"></script>
+    <script src="../api-client.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

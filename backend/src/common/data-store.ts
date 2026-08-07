@@ -3,6 +3,7 @@ import * as bcrypt from "bcryptjs";
 
 export function getSeedData() {
   return {
+    farmers: [],
     users: [
       {
         id: 1,
@@ -333,6 +334,7 @@ export function getSeedData() {
 
      idCounters: {
        users: 5,
+       farmers: 0,
        crops: 2,
        tasks: 3,
        resources: 5,
@@ -369,6 +371,7 @@ export async function saveStore(): Promise<void> {
 export async function initStore(): Promise<void> {
   const loadedData = await loadData();
   if (loadedData) {
+    inMemoryStore.farmers = loadedData.farmers || [];
     inMemoryStore.users = loadedData.users || [];
     inMemoryStore.crops = loadedData.crops || [];
     inMemoryStore.tasks = loadedData.tasks || [];

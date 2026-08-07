@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
 import { UsersModule } from "./users/users.module";
+import { FarmersModule } from "./farmers/farmers.module";
 import { TasksModule } from "./tasks/tasks.module";
 import { CropsModule } from "./crops/crops.module";
 import { ResourcesModule } from "./resources/resources.module";
@@ -26,6 +27,7 @@ import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
       isGlobal: true,
     }),
     UsersModule,
+    FarmersModule,
     TasksModule,
     CropsModule,
     ResourcesModule,

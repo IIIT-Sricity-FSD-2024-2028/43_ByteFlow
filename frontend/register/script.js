@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const passwordInput = document.getElementById('password');
 
     if (registerForm) {
-        registerForm.addEventListener('submit', async function(e) {
+        registerForm.addEventListener('submit', function(e) {
             e.preventDefault();
             
             const userType = userTypeSelect.value;
@@ -78,29 +78,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 role: roleMap[userType] || 'Worker'
             };
 
+            sessionStorage.setItem('registrationUser', JSON.stringify(userData));
+
             const submitBtn = registerForm.querySelector('button[type="submit"]');
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'Registering...';
+                submitBtn.textContent = 'Next...';
             }
 
-            try {
-                const result = await api.register(userData);
-                console.log('Registration successful:', result);
-                
-                showToast('Registration successful! Redirecting to login...', 'success');
-                
-                setTimeout(() => {
-                    window.location.href = '../unified-login/index.html';
-                }, 1500);
-            } catch (error) {
-                console.error('Registration failed:', error);
-                showToast(error.message || 'Registration failed. Please try again.', 'error');
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Register';
-                }
-            }
+            setTimeout(() => {
+                window.location.href = '../farm-details/index.html';
+            }, 500);
         });
     }
 
