@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 .page-header {
     background: var(--card-background);
     border: 1px solid var(--border-color);
@@ -120,12 +134,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--primary-light, #DCFCE7);
+    background: var(--primary-light, #e7f0dc);
     border-radius: 10px;
 }
 
 .page-icon svg {
-    color: var(--primary-color, #008236);
+    color: var(--primary-color, #063b00);
 }
 
 .page-title {
@@ -301,11 +315,11 @@
 .view-btn { background: #F1F5F9; color: #475569; }
 .view-btn:hover { background: #E2E8F0; }
 
-.edit-btn { background: #DBEAFE; color: #1E40AF; }
-.edit-btn:hover { background: #BFDBFE; }
+.edit-btn { background: #e7f0dc; color: #063b00; }
+.edit-btn:hover { background: #e7f0dc; }
 
-.delete-btn { background: #FEE2E2; color: #991B1B; }
-.delete-btn:hover { background: #FECACA; }
+.delete-btn { background: #fde3e3; color: #7a1a1a; }
+.delete-btn:hover { background: #fde3e3; }
 
 .no-resources, .error {
     text-align: center;
@@ -383,13 +397,13 @@
 }
 
 .status-low {
-    background: #FF6900;
+    background: #cc3636;
     color: white;
     border: 1px solid rgba(0, 0, 0, 0);
 }
 
 .status-good {
-    background: #00C950;
+    background: #266210;
     color: white;
     border: 1px solid rgba(0, 0, 0, 0);
 }
@@ -453,7 +467,7 @@
     align-items: center;
     gap: 6px;
     padding: 10px 16px;
-    background: var(--primary-color, #2E7D32);
+    background: var(--primary-color, #266210);
     color: white;
     border: none;
     border-radius: 8px;
@@ -464,7 +478,7 @@
 }
 
 .btn-primary:hover {
-    background: var(--primary-dark, #1B5E20);
+    background: var(--primary-dark, #063b00);
 }
 
 @media (max-width: 900px) {
@@ -516,21 +530,21 @@
 }
 
 .card-actions .edit-btn {
-    background: #3b82f6;
+    background: #266210;
     color: white;
 }
 
 .card-actions .edit-btn:hover {
-    background: #2563eb;
+    background: #266210;
 }
 
 .card-actions .delete-btn {
-    background: #ef4444;
+    background: #cc3636;
     color: white;
 }
 
 .card-actions .delete-btn:hover {
-    background: #dc2626;
+    background: #cc3636;
 }
 
 .no-resources {
@@ -656,7 +670,7 @@
 
 .qty-btn:hover {
     background: #F3F4F6;
-    border-color: #15803D;
+    border-color: #266210;
 }
 
 #newQuantity {
@@ -699,7 +713,7 @@
 .modal-footer .confirm-btn {
     flex: 1;
     padding: 10px 20px;
-    background: #15803D;
+    background: #266210;
     color: white;
     border: none;
     border-radius: 8px;
@@ -710,5 +724,5 @@
 }
 
 .modal-footer .confirm-btn:hover {
-    background: #14532D;
+    background: #063b00;
 }

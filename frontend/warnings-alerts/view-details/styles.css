@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -89,22 +103,28 @@ body {
 }
 
 .priority-label {
+    display: inline-block;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.10em;
     text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: 6px;
 }
 
 .priority-label.high {
-    color: #DC2626;
+    color: #FFFFFF;
+    background: #CC3636;
 }
 
 .priority-label.medium {
-    color: #EA580C;
+    color: #FFFFFF;
+    background: #266210;
 }
 
 .priority-label.low {
-    color: #16A34A;
+    color: #FFFFFF;
+    background: #063B00;
 }
 
 .dot-sep {
@@ -213,7 +233,7 @@ body {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #1BA73E;
+    background: #266210;
     flex-shrink: 0;
     margin-top: 8px;
 }
@@ -228,7 +248,7 @@ body {
 
 .btn-take-action {
     padding: 10px 20px;
-    background: #1BA73E;
+    background: #266210;
     border: none;
     border-radius: 8px;
     font-size: 14px;
@@ -239,7 +259,7 @@ body {
 }
 
 .btn-take-action:hover {
-    background: #16A34A;
+    background: #266210;
 }
 
 .btn-back-list {

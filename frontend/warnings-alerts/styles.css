@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -84,6 +98,30 @@ body {
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 
+.summary-card.high {
+    background: #CC3636;
+    color: #FFFFFF;
+}
+
+.summary-card.medium {
+    background: #266210;
+    color: #FFFFFF;
+}
+
+.summary-card.low {
+    background: #063B00;
+    color: #FFFFFF;
+}
+
+.summary-card.high .summary-label,
+.summary-card.high .summary-count,
+.summary-card.medium .summary-label,
+.summary-card.medium .summary-count,
+.summary-card.low .summary-label,
+.summary-card.low .summary-count {
+    color: #FFFFFF;
+}
+
 .summary-top {
     display: flex;
     justify-content: space-between;
@@ -157,18 +195,28 @@ body {
 }
 
 .priority-label {
+    display: inline-block;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.10em;
     text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: 6px;
 }
 
 .priority-label.high {
-    color: #DC2626;
+    color: #FFFFFF;
+    background: #CC3636;
 }
 
 .priority-label.medium {
-    color: #EA580C;
+    color: #FFFFFF;
+    background: #266210;
+}
+
+.priority-label.low {
+    color: #FFFFFF;
+    background: #063B00;
 }
 
 .dot-sep {
@@ -222,58 +270,24 @@ body {
     margin-top: 16px;
 }
 
-.btn-view-details {
-    padding: 8px 16px;
-    background: #F1F5F9;
-    border: none;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #0F172A;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-
-.btn-view-details:hover {
-    background: #E2E8F0;
-}
-
-.btn-take-action {
-    padding: 8px 16px;
-    background: #1BA73E;
-    border: none;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #0F172A;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-
-.btn-take-action:hover {
-    background: #16A34A;
-    color: #FFFFFF;
-}
-
 .btn-dismiss {
     width: 36px;
     height: 36px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: transparent;
-    border: 1px solid #E2E8F0;
+    background: #266210;
+    border: none;
     border-radius: 8px;
     cursor: pointer;
     transition: all 0.2s;
-    color: #94A3B8;
+    color: #FFFFFF;
     flex-shrink: 0;
+    margin-left: auto;
 }
 
 .btn-dismiss:hover {
-    background: #FEF2F2;
-    border-color: #FCA5A5;
-    color: #DC2626;
+    background: #063B00;
 }
 
 .warning-card.cleared {

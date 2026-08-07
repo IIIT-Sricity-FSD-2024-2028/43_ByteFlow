@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -6,7 +20,7 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: linear-gradient(135deg, rgba(237, 255, 245, 1) 0%, rgba(240, 228, 254, 98%) 100%);
+    background: linear-gradient(135deg, rgba(231, 240, 220, 1) 0%, rgba(231, 240, 220, 98%) 100%);
     min-height: 100vh;
     padding: 24px;
 }
@@ -113,8 +127,8 @@ body {
 .form-group select:focus,
 .form-group textarea:focus {
     outline: none;
-    border-color: #2E7D32;
-    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
+    border-color: #266210;
+    box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
 .form-group textarea {
@@ -138,13 +152,13 @@ body {
 }
 
 .btn-primary {
-    background: #2E7D32;
+    background: #266210;
     border: none;
     color: #FFFFFF;
 }
 
 .btn-primary:hover {
-    background: #1B5E20;
+    background: #063b00;
 }
 
 .btn-secondary {

@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 .page {
     padding: 20px 24px 40px;
 }
@@ -92,9 +106,9 @@
 .form-group select:focus,
 .form-group textarea:focus {
     outline: none;
-    border-color: #10B981;
+    border-color: #266210;
     background: #FFFFFF;
-    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+    box-shadow: 0 0 0 4px rgba(38, 98, 16, 0.1);
 }
 
 .form-group textarea {
@@ -140,15 +154,15 @@
 }
 
 .btn-primary {
-    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    background: linear-gradient(135deg, #266210 0%, #063b00 100%);
     color: #FFFFFF;
     border: none;
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 4px 12px rgba(38, 98, 16, 0.3);
 }
 
 .btn-primary:hover {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
-    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, #063b00 0%, #063b00 100%);
+    box-shadow: 0 6px 16px rgba(38, 98, 16, 0.4);
     transform: translateY(-1px);
 }
 

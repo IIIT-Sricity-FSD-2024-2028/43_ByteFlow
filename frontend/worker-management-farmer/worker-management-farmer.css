@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -67,7 +81,7 @@ body {
     align-items: center;
     gap: 8px;
     padding: 12px 20px;
-    background: #2e7d32;
+    background: #266210;
     color: #FFFFFF;
     border: none;
     border-radius: 8px;
@@ -78,7 +92,7 @@ body {
 }
 
 .add-worker-btn:hover {
-    background: #1b5e20;
+    background: #063b00;
 }
 
 /* Summary Cards Row */
@@ -125,13 +139,13 @@ body {
 
 .stat-new-badge {
     font-size: 12px;
-    color: #2e7d32;
+    color: #266210;
     font-weight: 600;
 }
 
 .stat-scheduled-badge {
     font-size: 12px;
-    color: #ff9800;
+    color: #cc3636;
     font-weight: 600;
 }
 
@@ -144,14 +158,14 @@ body {
 .attendance-bar {
     width: 100%;
     height: 6px;
-    background: #e8f5e9;
+    background: #e7f0dc;
     border-radius: 3px;
     overflow: hidden;
 }
 
 .attendance-fill {
     height: 100%;
-    background: #2e7d32;
+    background: #266210;
     border-radius: 3px;
 }
 
@@ -194,7 +208,7 @@ body {
 }
 
 .search-box input:focus {
-    border-color: #2e7d32;
+    border-color: #266210;
 }
 
 /* Workers Grid */
@@ -218,7 +232,7 @@ body {
 }
 
 .worker-card.on-leave {
-    border-left: 4px solid #ff9800;
+    border-left: 4px solid #cc3636;
 }
 
 .worker-header {
@@ -268,13 +282,13 @@ body {
 }
 
 .worker-status.active {
-    background: #e8f5e9;
-    color: #2e7d32;
+    background: #e7f0dc;
+    color: #266210;
 }
 
 .worker-status.on-leave {
-    background: #fff3e0;
-    color: #ff9800;
+    background: #fde3e3;
+    color: #cc3636;
 }
 
 .worker-role {
@@ -315,7 +329,7 @@ body {
 }
 
 .detail-value.attendance-green {
-    color: #2e7d32;
+    color: #266210;
 }
 
 .worker-actions {
@@ -341,18 +355,18 @@ body {
 }
 
 .btn-outline:hover {
-    border-color: #2e7d32;
-    color: #2e7d32;
+    border-color: #266210;
+    color: #266210;
 }
 
 .btn-primary {
-    background: #2e7d32;
-    border: 1px solid #2e7d32;
+    background: #266210;
+    border: 1px solid #266210;
     color: #FFFFFF;
 }
 
 .btn-primary:hover {
-    background: #1b5e20;
+    background: #063b00;
 }
 
 .btn-secondary {
@@ -366,13 +380,13 @@ body {
 }
 
 .btn-danger {
-    background: #dc2626;
-    border: 1px solid #dc2626;
+    background: #cc3636;
+    border: 1px solid #cc3636;
     color: #FFFFFF;
 }
 
 .btn-danger:hover {
-    background: #b91c1c;
+    background: #9e2626;
 }
 
 /* Responsive */

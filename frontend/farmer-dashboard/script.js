@@ -503,7 +503,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             document.body.appendChild(toast);
         }
         toast.textContent = message;
-        toast.style.background = type === 'error' ? '#EF4444' : '#10B981';
+        toast.style.background = type === 'error' ? '#CC3636' : '#266210';
         toast.classList.add('show');
         setTimeout(() => toast.classList.remove('show'), 3000);
     }

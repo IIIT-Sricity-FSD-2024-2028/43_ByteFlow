@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -91,13 +91,13 @@
       color: #1f2937;
     }
     .card.expenses .amount {
-      color: #ef4444;
+      color: #cc3636;
     }
     .card.income .amount {
-      color: #22c55e;
+      color: #266210;
     }
     .card.profit {
-      background: #22c55e;
+      background: #266210;
     }
     .card.profit .card-label,
     .card.profit .amount {
@@ -177,11 +177,11 @@
       }
       .card.profit {
         background: white;
-        border: 2px solid #22c55e;
+        border: 2px solid #266210;
       }
       .card.profit .card-label,
       .card.profit .amount {
-        color: #22c55e;
+        color: #266210;
       }
       .expense-list {
         grid-template-columns: 1fr;
@@ -283,12 +283,12 @@ function updateChart(summary) {
         {
           label: 'Income',
           data: [summary.totalIncome],
-          backgroundColor: '#22c55e'
+          backgroundColor: '#266210'
         },
         {
           label: 'Expenses',
           data: [summary.totalExpenses],
-          backgroundColor: '#ef4444'
+          backgroundColor: '#cc3636'
         }
       ]
     },
@@ -322,11 +322,11 @@ function updateExpenses(expenses) {
   list.innerHTML = '';
 
   const colors = {
-    seeds: '#22c55e',
-    fertilizer: '#f59e0b',
-    labour: '#ef4444',
-    equipment: '#3b82f6',
-    water: '#8b5cf6',
+    seeds: '#266210',
+    fertilizer: '#cc3636',
+    labour: '#cc3636',
+    equipment: '#266210',
+    water: '#266210',
     others: '#6b7280'
   };
 

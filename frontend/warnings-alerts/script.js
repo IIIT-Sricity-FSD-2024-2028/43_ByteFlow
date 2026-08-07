@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Warnings & Alerts - Uses Issues API
  */
 
@@ -55,12 +55,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                     <p class="warning-description">${issue.description || ''}</p>
                 </div>
                 <div class="warning-footer">
-                    <button class="btn btn-view-details" onclick="viewIssueDetails(${issue.id})">
-                        View Details
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M5 12h14M12 5l7 7-7 7"/>
-                        </svg>
-                    </button>
                     <button class="btn btn-dismiss" onclick="dismissIssue(${issue.id}, this)">
                         Dismiss
                     </button>
@@ -96,6 +90,25 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     };
 
+    window.dismissWarning = function(btn) {
+        const card = btn.closest('.warning-card');
+        if (!card) return;
+        const priorityLabel = card.querySelector('.priority-label');
+        const priorityClass = priorityLabel ? priorityLabel.className : '';
+        card.remove();
+        const summaryCards = document.querySelectorAll('.summary-card');
+        let index = -1;
+        if (priorityClass.includes('high')) index = 0;
+        else if (priorityClass.includes('medium')) index = 1;
+        else if (priorityClass.includes('low')) index = 2;
+        if (index >= 0 && summaryCards[index]) {
+            const count = summaryCards[index].querySelector('.summary-count');
+            const value = parseInt(count.textContent, 10) || 0;
+            count.textContent = Math.max(0, value - 1);
+        }
+        showNotification('Alert dismissed.', 'success');
+    };
+
     function attachEventHandlers() {
         if (archiveBtn) {
             archiveBtn.addEventListener('click', async function() {
@@ -127,7 +140,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             right: '24px',
             padding: '12px 20px',
             borderRadius: '10px',
-            background: type === 'success' ? '#10B981' : type === 'info' ? '#3B82F6' : '#EF4444',
+            background: type === 'success' ? '#266210' : type === 'info' ? '#266210' : '#cc3636',
             color: 'white',
             zIndex: '9999'
         });

@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 /* Edit Worker Page - Modern Dashboard UI */
 * {
     margin: 0;
@@ -92,8 +106,8 @@ body {
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    background: #dcfce7;
-    color: #16a34a;
+    background: #e7f0dc;
+    color: #266210;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -101,8 +115,8 @@ body {
 }
 
 .card-icon.emergency {
-    background: #fef3c7;
-    color: #d97706;
+    background: #fde3e3;
+    color: #9e2626;
 }
 
 .card-title {
@@ -162,9 +176,9 @@ body {
 .form-input:focus,
 .form-select:focus {
     outline: none;
-    border-color: #22c55e;
+    border-color: #266210;
     background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+    box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
 .form-input:hover,
@@ -233,13 +247,13 @@ body {
 }
 
 .btn-save {
-    background: #22c55e;
+    background: #266210;
     color: #ffffff;
 }
 
 .btn-save:hover {
-    background: #16a34a;
-    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+    background: #266210;
+    box-shadow: 0 4px 12px rgba(38, 98, 16, 0.3);
 }
 
 /* Responsive */

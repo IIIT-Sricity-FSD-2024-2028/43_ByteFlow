@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -126,7 +140,7 @@ body {
     width: 80px;
     height: 80px;
     border-radius: 50%;
-    background: #15803D;
+    background: #266210;
     color: #FFFFFF;
     display: flex;
     align-items: center;
@@ -181,8 +195,8 @@ body {
     padding: 8px 14px;
     font-size: 13px;
     font-weight: 600;
-    color: #15803D;
-    background: #DCFCE7;
+    color: #266210;
+    background: #e7f0dc;
     border: 1px solid #86EFAC;
     border-radius: 8px;
     cursor: pointer;
@@ -191,8 +205,8 @@ body {
 }
 
 .edit-btn:hover {
-    background: #BBF7D0;
-    border-color: #22C55E;
+    background: #e7f0dc;
+    border-color: #266210;
 }
 
 .farm-details {
@@ -266,7 +280,7 @@ body {
 
 .form-input:focus {
     outline: none;
-    border-color: #15803D;
+    border-color: #266210;
 }
 
 .form-input::placeholder {
@@ -279,7 +293,7 @@ body {
 
 .form-group input:focus {
     outline: none;
-    border-color: #15803D;
+    border-color: #266210;
 }
 
 .form-actions {
@@ -305,12 +319,12 @@ body {
 }
 
 .btn-primary {
-    background: #15803D;
+    background: #266210;
     color: #FFFFFF;
 }
 
 .btn-primary:hover {
-    background: #166534;
+    background: #063b00;
 }
 
 .btn-secondary {
@@ -430,8 +444,8 @@ body {
 
 #farmDetailsForm .form-input:focus {
     outline: none;
-    border-color: #15803D;
-    box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.1);
+    border-color: #266210;
+    box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
 #farmDetailsForm .form-textarea {

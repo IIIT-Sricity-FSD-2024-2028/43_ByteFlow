@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -82,23 +96,23 @@ body {
 }
 
 .stat-card.open-issues {
-    background: linear-gradient(135deg, rgba(251, 44, 54, 1) 0%, rgba(231, 0, 11, 1) 100%);
-    border-color: rgba(231, 0, 11, 1);
+    background: linear-gradient(135deg, rgba(204, 54, 54, 1) 0%, rgba(158, 38, 38, 1) 100%);
+    border-color: rgba(158, 38, 38, 1);
 }
 
 .stat-card.in-progress {
-    background: linear-gradient(135deg, rgba(43, 127, 255, 1) 0%, rgba(21, 93, 252, 1) 100%);
-    border-color: rgba(21, 93, 252, 1);
+    background: linear-gradient(135deg, rgba(38, 98, 16, 1) 0%, rgba(38, 98, 16, 1) 100%);
+    border-color: rgba(38, 98, 16, 1);
 }
 
 .stat-card.resolved {
-    background: linear-gradient(135deg, rgba(0, 201, 80, 1) 0%, rgba(0, 166, 62, 1) 100%);
-    border-color: rgba(0, 166, 62, 1);
+    background: linear-gradient(135deg, rgba(38, 98, 16, 1) 0%, rgba(38, 98, 16, 1) 100%);
+    border-color: rgba(38, 98, 16, 1);
 }
 
 .stat-card.total {
-    background: linear-gradient(135deg, rgba(251, 44, 54, 1) 0%, rgba(231, 0, 11, 1) 100%);
-    border-color: rgba(231, 0, 11, 1);
+    background: linear-gradient(135deg, rgba(204, 54, 54, 1) 0%, rgba(158, 38, 38, 1) 100%);
+    border-color: rgba(158, 38, 38, 1);
 }
 
 .stat-card .stat-icon {
@@ -166,15 +180,15 @@ body {
 }
 
 .issue-card.open {
-    border-left: 4px solid #EF4444;
+    border-left: 4px solid #cc3636;
 }
 
 .issue-card.in-progress {
-    border-left: 4px solid #155DFC;
+    border-left: 4px solid #266210;
 }
 
 .issue-card.resolved {
-    border-left: 4px solid #00A63E;
+    border-left: 4px solid #266210;
 }
 
 .issue-content {
@@ -225,17 +239,17 @@ body {
 }
 
 .status-badge.open {
-    background: #FB2C36;
+    background: #cc3636;
     color: #FFFFFF;
 }
 
 .status-badge.in-progress {
-    background: #155DFC;
+    background: #266210;
     color: #FFFFFF;
 }
 
 .status-badge.resolved {
-    background: #00A63E;
+    background: #266210;
     color: #FFFFFF;
 }
 
@@ -247,17 +261,17 @@ body {
 }
 
 .priority-badge.high {
-    background: #D4183D;
+    background: #cc3636;
     color: #FFFFFF;
 }
 
 .priority-badge.medium {
-    background: #F59E0B;
+    background: #cc3636;
     color: #FFFFFF;
 }
 
 .priority-badge.low {
-    background: #F59E0B;
+    background: #cc3636;
     color: #FFFFFF;
 }
 
@@ -297,13 +311,13 @@ body {
 }
 
 .action-btn.filled {
-    background: #15803D;
+    background: #266210;
     color: #FFFFFF;
     border: none;
 }
 
 .action-btn.filled:hover {
-    background: #166534;
+    background: #063b00;
 }
 
 /* Issue Modal */
@@ -482,7 +496,7 @@ body {
     top: 4px;
     width: 10px;
     height: 10px;
-    background: #15803D;
+    background: #266210;
     border-radius: 50%;
     border: 2px solid white;
 }
@@ -651,8 +665,8 @@ body {
 }
 
 .status-step.next .status-icon {
-    border: 2px solid #D1FAE5;
-    background: #F0FDF4;
+    border: 2px solid #e7f0dc;
+    background: #e7f0dc;
 }
 
 .status-label {
@@ -676,8 +690,8 @@ body {
 }
 
 .next-tag {
-    background: #D1FAE5;
-    color: #059669;
+    background: #e7f0dc;
+    color: #063b00;
 }
 
 .status-arrow {
@@ -719,16 +733,16 @@ body {
     font-weight: 500;
     border-radius: 10px;
     border: none;
-    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    background: linear-gradient(135deg, #266210 0%, #063b00 100%);
     color: white;
     cursor: pointer;
     transition: all 0.2s;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 2px 8px rgba(38, 98, 16, 0.3);
 }
 
 .btn-confirm:hover {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, #063b00 0%, #063b00 100%);
+    box-shadow: 0 4px 12px rgba(38, 98, 16, 0.4);
     transform: translateY(-1px);
 }
 
@@ -860,8 +874,8 @@ body {
 }
 
 .status-step.next .status-icon {
-    border: 2px solid #D1FAE5;
-    background: #F0FDF4;
+    border: 2px solid #e7f0dc;
+    background: #e7f0dc;
 }
 
 .status-label {
@@ -885,8 +899,8 @@ body {
 }
 
 .next-tag {
-    background: #D1FAE5;
-    color: #059669;
+    background: #e7f0dc;
+    color: #063b00;
 }
 
 .status-arrow {
@@ -928,16 +942,16 @@ body {
     font-weight: 500;
     border-radius: 10px;
     border: none;
-    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    background: linear-gradient(135deg, #266210 0%, #063b00 100%);
     color: white;
     cursor: pointer;
     transition: all 0.2s;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 2px 8px rgba(38, 98, 16, 0.3);
 }
 
 .btn-confirm:hover {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, #063b00 0%, #063b00 100%);
+    box-shadow: 0 4px 12px rgba(38, 98, 16, 0.4);
     transform: translateY(-1px);
 }
 
@@ -963,7 +977,7 @@ body {
     display: flex;
     align-items: center;
     gap: 12px;
-    border-left: 4px solid #10B981;
+    border-left: 4px solid #266210;
 }
 
 .toast.show {
@@ -972,11 +986,11 @@ body {
 }
 
 .toast.error {
-    border-left-color: #EF4444;
+    border-left-color: #cc3636;
 }
 
 .toast.success {
-    border-left-color: #10B981;
+    border-left-color: #266210;
 }
 
 /* Add Issue Button */
@@ -985,7 +999,7 @@ body {
     align-items: center;
     gap: 8px;
     padding: 10px 16px;
-    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    background: linear-gradient(135deg, #266210 0%, #063b00 100%);
     color: white;
     border: none !important;
     border-radius: 10px;
@@ -993,13 +1007,13 @@ body {
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 2px 8px rgba(38, 98, 16, 0.3);
     text-decoration: none;
 }
 
 .add-issue-btn:hover {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, #063b00 0%, #063b00 100%);
+    box-shadow: 0 4px 12px rgba(38, 98, 16, 0.4);
     transform: translateY(-1px);
 }
 
@@ -1036,10 +1050,10 @@ body {
     top: 4px;
     width: 10px;
     height: 10px;
-    background: #15803D;
+    background: #266210;
     border-radius: 50%;
     border: 2px solid white;
-    box-shadow: 0 0 0 2px #15803D;
+    box-shadow: 0 0 0 2px #266210;
 }
 
 .timeline-content {
@@ -1089,8 +1103,8 @@ body {
 .form-group textarea:focus,
 .form-group input:focus {
     outline: none;
-    border-color: #15803D;
-    box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.1);
+    border-color: #266210;
+    box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
 .form-group textarea {
@@ -1130,15 +1144,15 @@ body {
 }
 
 .modal-btn-primary {
-    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    background: linear-gradient(135deg, #266210 0%, #063b00 100%);
     color: white;
     border: none;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 2px 8px rgba(38, 98, 16, 0.3);
 }
 
 .modal-btn-primary:hover {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, #063b00 0%, #063b00 100%);
+    box-shadow: 0 4px 12px rgba(38, 98, 16, 0.4);
     transform: translateY(-1px);
 }
 
@@ -1202,7 +1216,7 @@ body {
 
 .search-box input:focus {
     outline: none;
-    border-color: #15803D;
+    border-color: #266210;
 }
 
 .filter-buttons {
@@ -1228,9 +1242,9 @@ body {
 }
 
 .filter-btn.active {
-    background: #15803D;
+    background: #266210;
     color: white;
-    border-color: #15803D;
+    border-color: #266210;
 }
 
 .category-filter select {

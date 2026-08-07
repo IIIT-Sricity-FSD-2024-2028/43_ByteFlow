@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 .page-header {
     background: var(--card-background);
     border: 1px solid var(--border-color);
@@ -94,7 +108,7 @@
 }
 
 .stat-icon svg {
-    color: var(--primary-color, #008236);
+    color: var(--primary-color, #063b00);
 }
 
 .stat-content {
@@ -132,7 +146,7 @@
 }
 
 .section-title svg {
-    color: var(--primary-color, #008236);
+    color: var(--primary-color, #063b00);
 }
 
 .reports-grid {
@@ -181,7 +195,7 @@
     text-transform: uppercase;
     letter-spacing: 5%;
     color: #000000;
-    background: rgba(19, 236, 73, 0.1);
+    background: rgba(38, 98, 16, 0.1);
     border-radius: 4px;
     width: fit-content;
 }
@@ -203,7 +217,7 @@
 .view-btn {
     margin-top: auto;
     padding: 8px 16px;
-    background: #00A63E;
+    background: #266210;
     color: white;
     border: none;
     border-radius: 8px;
@@ -215,7 +229,7 @@
 }
 
 .view-btn:hover {
-    background: #008732;
+    background: #063b00;
 }
 
 .bottom-section {
@@ -254,7 +268,7 @@
 }
 
 .action-item {
-    border: 1px solid #FFEDD5;
+    border: 1px solid #fde3e3;
 }
 
 .achievement-icon,
@@ -269,23 +283,23 @@
 }
 
 .icon-green {
-    background: #22C55E;
+    background: #266210;
 }
 
 .icon-blue {
-    background: #3B82F6;
+    background: #266210;
 }
 
 .icon-orange {
-    background: #F97316;
+    background: #cc3636;
 }
 
 .icon-amber {
-    background: #F59E0B;
+    background: #cc3636;
 }
 
 .icon-purple {
-    background: #A855F7;
+    background: #266210;
 }
 
 .achievement-icon svg,

@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -87,22 +101,28 @@ body {
 }
 
 .priority-label {
+    display: inline-block;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.10em;
     text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: 6px;
 }
 
 .priority-label.high {
-    color: #DC2626;
+    color: #FFFFFF;
+    background: #CC3636;
 }
 
 .priority-label.medium {
-    color: #EA580C;
+    color: #FFFFFF;
+    background: #266210;
 }
 
 .priority-label.low {
-    color: #16A34A;
+    color: #FFFFFF;
+    background: #063B00;
 }
 
 .dot-sep {
@@ -140,13 +160,13 @@ body {
 }
 
 .required {
-    color: #DC2626;
+    color: #cc3636;
 }
 
 .field-error {
     display: none;
     font-size: 13px;
-    color: #DC2626;
+    color: #cc3636;
     margin-top: 6px;
     align-items: center;
     gap: 4px;
@@ -161,7 +181,7 @@ body {
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: #DC2626;
+    background: #cc3636;
     flex-shrink: 0;
 }
 
@@ -171,8 +191,8 @@ body {
 
 .form-section.has-error .select-input,
 .form-section.has-error #actionNotes {
-    border-color: #DC2626;
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+    border-color: #cc3636;
+    box-shadow: 0 0 0 3px rgba(204, 54, 54, 0.1);
 }
 
 .char-counter {
@@ -183,11 +203,11 @@ body {
 }
 
 .char-counter.warning {
-    color: #EA580C;
+    color: #cc3636;
 }
 
 .char-counter.limit {
-    color: #DC2626;
+    color: #cc3636;
 }
 
 .checkbox-group {
@@ -208,7 +228,7 @@ body {
 .checkbox-label input[type="checkbox"] {
     width: 18px;
     height: 18px;
-    accent-color: #1BA73E;
+    accent-color: #266210;
     cursor: pointer;
 }
 
@@ -247,13 +267,13 @@ body {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #1BA73E;
+    background: #266210;
     transform: scale(0);
     transition: transform 0.2s;
 }
 
 .radio-label input[type="radio"]:checked + .radio-custom {
-    border-color: #1BA73E;
+    border-color: #266210;
 }
 
 .radio-label input[type="radio"]:checked + .radio-custom::after {
@@ -278,8 +298,8 @@ body {
 
 #actionNotes:focus {
     outline: none;
-    border-color: #1BA73E;
-    box-shadow: 0 0 0 3px rgba(27, 167, 62, 0.1);
+    border-color: #266210;
+    box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
 .select-input {
@@ -297,8 +317,8 @@ body {
 
 .select-input:focus {
     outline: none;
-    border-color: #1BA73E;
-    box-shadow: 0 0 0 3px rgba(27, 167, 62, 0.1);
+    border-color: #266210;
+    box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
 .action-buttons {
@@ -311,7 +331,7 @@ body {
 
 .btn-submit {
     padding: 10px 24px;
-    background: #1BA73E;
+    background: #266210;
     border: none;
     border-radius: 8px;
     font-size: 14px;
@@ -322,7 +342,7 @@ body {
 }
 
 .btn-submit:hover {
-    background: #16A34A;
+    background: #266210;
 }
 
 .btn-clear {
@@ -362,11 +382,11 @@ body {
     align-items: center;
     gap: 12px;
     padding: 16px;
-    background: #F0FDF4;
-    border: 1px solid #BBF7D0;
+    background: #e7f0dc;
+    border: 1px solid #e7f0dc;
     border-radius: 8px;
     margin-top: 16px;
-    color: #16A34A;
+    color: #266210;
     font-weight: 600;
 }
 

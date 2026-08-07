@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -79,7 +93,7 @@ body {
     align-items: center;
     gap: 8px;
     padding: 10px 16px;
-    background: #2E7D32;
+    background: #266210;
     color: white;
     border: none;
     border-radius: 8px;
@@ -90,7 +104,7 @@ body {
 }
 
 .add-crop-btn:hover {
-    background: #1B5E20;
+    background: #063b00;
 }
 
 /* Main Content */
@@ -164,7 +178,7 @@ body {
     width: 44px;
     height: 44px;
     border-radius: 10px;
-    background: #DCFCE7;
+    background: #e7f0dc;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -175,11 +189,11 @@ body {
 }
 
 .crop-icon.corn-icon {
-    background: #FEF3C7;
+    background: #fde3e3;
 }
 
 .crop-icon.tomato-icon {
-    background: #FEE2E2;
+    background: #fde3e3;
 }
 
 .crop-info {
@@ -212,26 +226,26 @@ body {
 }
 
 .badge-growing {
-    background: #DCFCE7;
-    color: #15803D;
+    background: #e7f0dc;
+    color: #266210;
     border: 1px solid #86EFAC;
 }
 
 .badge-harvested {
-    background: #E0E7FF;
-    color: #4F46E5;
-    border: 1px solid #C7D2FE;
+    background: #e7f0dc;
+    color: #266210;
+    border: 1px solid #e7f0dc;
 }
 
 .badge-ready {
-    background: #FEF3C7;
-    color: #D97706;
-    border: 1px solid #FCD34D;
+    background: #fde3e3;
+    color: #9e2626;
+    border: 1px solid #cc3636;
 }
 
 .badge-planned {
-    background-color: #E3F2FD;
-    color: #1976D2;
+    background-color: #e7f0dc;
+    color: #266210;
 }
 
 /* Crop Body */
@@ -328,19 +342,19 @@ body {
 }
 
 .btn-outline:hover {
-    border-color: #15803D;
-    color: #15803D;
+    border-color: #266210;
+    color: #266210;
 }
 
 .btn-primary {
-    background: #2E7D32;
-    border: 1px solid #2E7D32;
+    background: #266210;
+    border: 1px solid #266210;
     color: #FFFFFF;
 }
 
 .btn-primary:hover {
-    background: #1B5E20;
-    border-color: #1B5E20;
+    background: #063b00;
+    border-color: #063b00;
 }
 
 /* Upcoming Planting Schedule */
@@ -378,11 +392,11 @@ body {
 }
 
 .schedule-blue {
-    background: #EFF6FF;
+    background: #e7f0dc;
 }
 
 .schedule-green {
-    background: #F0FDF4;
+    background: #e7f0dc;
 }
 
 .schedule-info {
@@ -466,13 +480,13 @@ body {
 
 /* Delete Button */
 .btn-danger {
-    background: #ef4444;
+    background: #cc3636;
     border: none;
     color: white;
 }
 
 .btn-danger:hover {
-    background: #dc2626;
+    background: #cc3636;
 }
 
 .no-crops {

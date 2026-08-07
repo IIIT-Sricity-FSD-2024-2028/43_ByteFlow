@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -141,7 +155,7 @@ body {
 .form-input:focus,
 .form-select:focus,
 .form-textarea:focus {
-    border-color: #2e7d32;
+    border-color: #266210;
 }
 
 .form-input::placeholder,
@@ -185,7 +199,7 @@ body {
 
 .add-btn {
     padding: 10px 16px;
-    background: #2e7d32;
+    background: #266210;
     color: #FFFFFF;
     border: none;
     border-radius: 8px;
@@ -197,7 +211,7 @@ body {
 }
 
 .add-btn:hover {
-    background: #256327;
+    background: #266210;
 }
 
 /* RIGHT SIDE - Panels */
@@ -209,8 +223,8 @@ body {
 
 /* Tips Card */
 .tips-card {
-    background: #e8f5e9;
-    border: 1px solid #c8e6c9;
+    background: #e7f0dc;
+    border: 1px solid #e7f0dc;
     border-radius: 12px;
     padding: 16px;
 }
@@ -221,7 +235,7 @@ body {
     gap: 8px;
     font-size: 14px;
     font-weight: 600;
-    color: #2e7d32;
+    color: #266210;
     margin-bottom: 12px;
 }
 
@@ -232,7 +246,7 @@ body {
 
 .tips-list li {
     font-size: 13px;
-    color: #4caf50;
+    color: #266210;
     padding: 6px 0;
     padding-left: 16px;
     position: relative;
@@ -242,7 +256,7 @@ body {
     content: "•";
     position: absolute;
     left: 0;
-    color: #2e7d32;
+    color: #266210;
 }
 
 /* Panel Card */
@@ -289,8 +303,8 @@ body {
 .assign-workers-btn {
     padding: 8px 16px;
     background: #FFFFFF;
-    color: #2e7d32;
-    border: 1px solid #2e7d32;
+    color: #266210;
+    border: 1px solid #266210;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 500;
@@ -299,7 +313,7 @@ body {
 }
 
 .assign-workers-btn:hover {
-    background: #2e7d32;
+    background: #266210;
     color: #FFFFFF;
 }
 
@@ -331,7 +345,7 @@ body {
 .submit-btn {
     flex: 1;
     padding: 12px 20px;
-    background: #2e7d32;
+    background: #266210;
     color: #FFFFFF;
     border: none;
     border-radius: 8px;
@@ -342,7 +356,7 @@ body {
 }
 
 .submit-btn:hover {
-    background: #256327;
+    background: #266210;
 }
 
 /* Responsive */

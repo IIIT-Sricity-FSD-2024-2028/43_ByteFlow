@@ -1,11 +1,11 @@
-:root {
-    --primary-color: #15803D;
-    --primary-dark: #14532D;
-    --primary-light: #DCFCE7;
+﻿:root {
+    --primary-color: #266210;
+    --primary-dark: #063b00;
+    --primary-light: #e7f0dc;
     --secondary-color: #4B5563;
-    --danger-color: #DC2626;
-    --warning-color: #F59E0B;
-    --success-color: #00A63E;
+    --danger-color: #cc3636;
+    --warning-color: #cc3636;
+    --success-color: #266210;
     --background-color: #F9FAFB;
     --card-background: #FFFFFF;
     --text-primary: #111827;
@@ -168,14 +168,14 @@ body {
 .form-group select:focus,
 .form-group textarea:focus {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.1);
+    box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
 .form-group input.error,
 .form-group select.error,
 .form-group textarea.error {
     border-color: var(--danger-color);
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+    box-shadow: 0 0 0 3px rgba(204, 54, 54, 0.1);
 }
 
 .form-group input::placeholder,

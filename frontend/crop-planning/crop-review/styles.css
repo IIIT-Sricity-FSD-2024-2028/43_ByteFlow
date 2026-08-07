@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -52,13 +66,13 @@ body {
 
 .edit-btn:hover {
     background: #F9FAFB;
-    border-color: #2E7D32;
-    color: #2E7D32;
+    border-color: #266210;
+    color: #266210;
 }
 
 .manage-btn {
     padding: 10px 20px;
-    background: #2E7D32;
+    background: #266210;
     color: white;
     border: none;
     border-radius: 8px;
@@ -68,7 +82,7 @@ body {
 }
 
 .manage-btn:hover {
-    background: #1B5E20;
+    background: #063b00;
 }
 
 .back-btn {
@@ -135,21 +149,21 @@ body {
 }
 
 .badge-growing {
-    background: #DCFCE7;
-    color: #15803D;
+    background: #e7f0dc;
+    color: #266210;
     border: 1px solid #86EFAC;
 }
 
 .badge-harvested {
-    background: #E0E7FF;
-    color: #4F46E5;
-    border: 1px solid #C7D2FE;
+    background: #e7f0dc;
+    color: #266210;
+    border: 1px solid #e7f0dc;
 }
 
 .badge-ready {
-    background: #FEF3C7;
-    color: #D97706;
-    border: 1px solid #FCD34D;
+    background: #fde3e3;
+    color: #9e2626;
+    border: 1px solid #cc3636;
 }
 
 .details-grid {
@@ -236,7 +250,7 @@ body {
 
 .circle {
     fill: none;
-    stroke: #2E7D32;
+    stroke: #266210;
     stroke-width: 2.5;
     stroke-linecap: round;
     animation: progress 1s ease-out forwards;
@@ -307,7 +321,7 @@ body {
 }
 
 .activity-fertilizer {
-    background: #DBEAFE;
+    background: #e7f0dc;
 }
 
 .activity-fertilizer::before {
@@ -325,7 +339,7 @@ body {
 }
 
 .activity-pest {
-    background: #FEE2E2;
+    background: #fde3e3;
 }
 
 .activity-pest::before {
@@ -334,7 +348,7 @@ body {
 }
 
 .activity-inspection {
-    background: #DCFCE7;
+    background: #e7f0dc;
 }
 
 .activity-inspection::before {
@@ -368,8 +382,8 @@ body {
 }
 
 .activity-status.completed {
-    background: #DCFCE7;
-    color: #15803D;
+    background: #e7f0dc;
+    color: #266210;
 }
 
 @media (max-width: 768px) {

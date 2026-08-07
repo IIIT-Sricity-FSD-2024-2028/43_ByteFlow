@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', function() {
+﻿document.addEventListener('DOMContentLoaded', function() {
     const firstNameInput = document.getElementById('firstName');
     const lastNameInput = document.getElementById('lastName');
     const phoneInput = document.getElementById('phoneNumber');
@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     linkWorkerResult.className = 'link-worker-result success';
                     linkWorkerResult.innerHTML = `
                         <div class="link-result-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#266210" stroke-width="2">
                                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
                             </svg>
                         </div>
@@ -63,7 +63,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     linkWorkerResult.className = 'link-worker-result error';
                     linkWorkerResult.innerHTML = `
                         <div class="link-result-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cc3636" stroke-width="2">
                                 <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
                             </svg>
                         </div>

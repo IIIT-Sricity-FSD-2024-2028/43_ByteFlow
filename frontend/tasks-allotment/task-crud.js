@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Task Management CRUD System
  * Uses backend API for data persistence
  */
@@ -796,7 +796,7 @@ function renderWorkerOptions() {
                     <h4>${worker.name}</h4>
                     <p>${worker.role}</p>
                 </div>
-                ${isSelected ? '<span style="color: #2e7d32; margin-left: auto;">✓</span>' : ''}
+                ${isSelected ? '<span style="color: #266210; margin-left: auto;">✓</span>' : ''}
             </div>
         `;
     }).join('');

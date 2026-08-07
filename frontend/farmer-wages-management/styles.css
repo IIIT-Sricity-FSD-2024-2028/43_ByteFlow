@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 /* Global Reset */
 * {
     margin: 0;
@@ -73,7 +87,7 @@ body {
 }
 
 .stat-card.primary {
-    background: #2e7d32;
+    background: #266210;
     border-radius: 12px;
     padding: 24px;
     color: #FFFFFF;
@@ -143,7 +157,7 @@ body {
 .worker-card {
     padding: 18px 20px;
     background: #FFFFFF;
-    border: 2px solid #2e7d32;
+    border: 2px solid #266210;
     border-radius: 12px;
     display: flex;
     flex-direction: column;
@@ -152,7 +166,7 @@ body {
 }
 
 .worker-card:hover {
-    box-shadow: 0 4px 12px rgba(46, 125, 50, 0.15);
+    box-shadow: 0 4px 12px rgba(38, 98, 16, 0.15);
     transform: translateY(-1px);
 }
 
@@ -188,8 +202,8 @@ body {
 }
 
 .status-badge.paid {
-    background: #e8f5e9;
-    color: #2e7d32;
+    background: #e7f0dc;
+    color: #266210;
 }
 
 /* Worker Stats Row */
@@ -220,7 +234,7 @@ body {
 }
 
 .stat-item.total .stat-value {
-    color: #2e7d32;
+    color: #266210;
     font-weight: 700;
 }
 
@@ -282,7 +296,7 @@ body {
 .summary-row.total .value {
     font-size: 20px;
     font-weight: 700;
-    color: #2e7d32;
+    color: #266210;
 }
 
 /* Responsive */

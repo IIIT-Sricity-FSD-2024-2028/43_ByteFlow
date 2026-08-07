@@ -1,20 +1,20 @@
-/* ========================================
+﻿/* ========================================
    Crop Timeline View - Styles
    ======================================== */
 :root {
-  --color-primary: #00A63E;
-  --color-primary-dark: #008F36;
-  --color-primary-light: #E8F8EE;
+  --color-primary: #266210;
+  --color-primary-dark: #266210;
+  --color-primary-light: #e7f0dc;
   --color-bg: #F5F7FB;
   --color-surface: #FFFFFF;
   --color-text: #0F172A;
   --color-text-secondary: #64748B;
   --color-text-muted: #94A3B8;
   --color-border: #E2E8F0;
-  --color-success: #10B981;
-  --color-warning: #F59E0B;
-  --color-danger: #EF4444;
-  --color-info: #3B82F6;
+  --color-success: #266210;
+  --color-warning: #cc3636;
+  --color-danger: #cc3636;
+  --color-info: #266210;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -294,12 +294,12 @@ body {
   box-shadow: 0 0 0 2px var(--color-primary);
 }
 
-.timeline-item.sowing::before { background: #8B5CF6; box-shadow: 0 0 0 2px #8B5CF6; }
-.timeline-item.irrigation::before { background: #3B82F6; box-shadow: 0 0 0 2px #3B82F6; }
-.timeline-item.weeding::before { background: #10B981; box-shadow: 0 0 0 2px #10B981; }
-.timeline-item.harvesting::before { background: #F59E0B; box-shadow: 0 0 0 2px #F59E0B; }
-.timeline-item.fertilizing::before { background: #EF4444; box-shadow: 0 0 0 2px #EF4444; }
-.timeline-item.pest-control::before { background: #F97316; box-shadow: 0 0 0 2px #F97316; }
+.timeline-item.sowing::before { background: #266210; box-shadow: 0 0 0 2px #266210; }
+.timeline-item.irrigation::before { background: #266210; box-shadow: 0 0 0 2px #266210; }
+.timeline-item.weeding::before { background: #266210; box-shadow: 0 0 0 2px #266210; }
+.timeline-item.harvesting::before { background: #cc3636; box-shadow: 0 0 0 2px #cc3636; }
+.timeline-item.fertilizing::before { background: #cc3636; box-shadow: 0 0 0 2px #cc3636; }
+.timeline-item.pest-control::before { background: #cc3636; box-shadow: 0 0 0 2px #cc3636; }
 
 .timeline-card {
   background: var(--color-bg);

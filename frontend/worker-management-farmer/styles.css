@@ -1,3 +1,17 @@
+﻿:root {
+  --primary-color: #266210;
+  --primary-dark: #063B00;
+  --primary-light: #E7F0DC;
+  --secondary-color: #4B5563;
+  --danger-color: #CC3636;
+  --warning-color: #CC3636;
+  --success-color: #266210;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+}
 * {
     margin: 0;
     padding: 0;
@@ -75,7 +89,7 @@ body {
     align-items: center;
     gap: 8px;
     padding: 10px 16px;
-    background: #2E7D32;
+    background: #266210;
     color: white;
     border: none;
     border-radius: 8px;
@@ -86,7 +100,7 @@ body {
 }
 
 .add-worker-btn:hover {
-    background: #1B5E20;
+    background: #063b00;
 }
 
 /* Main Content */
@@ -130,8 +144,8 @@ body {
 .stat-badge {
     font-size: 11px;
     font-weight: 500;
-    color: #16A34A;
-    background: #F0FDF4;
+    color: #266210;
+    background: #e7f0dc;
     padding: 2px 8px;
     border-radius: 9999px;
 }
@@ -143,11 +157,11 @@ body {
 }
 
 .stat-dot.active {
-    background: #22C55E;
+    background: #266210;
 }
 
 .stat-dot.leave {
-    background: #F59E0B;
+    background: #cc3636;
 }
 
 .stat-value {
@@ -165,8 +179,8 @@ body {
 .stat-new-badge {
     font-size: 11px;
     font-weight: 500;
-    color: #16A34A;
-    background: #F0FDF4;
+    color: #266210;
+    background: #e7f0dc;
     padding: 2px 8px;
     border-radius: 9999px;
 }
@@ -174,14 +188,14 @@ body {
 .stat-scheduled-badge {
     font-size: 11px;
     font-weight: 500;
-    color: #B45309;
-    background: #FFF7ED;
+    color: #9e2626;
+    background: #fde3e3;
     padding: 2px 8px;
     border-radius: 9999px;
 }
 
 .attendance-green {
-    color: #16A34A;
+    color: #266210;
 }
 
 /* Attendance */
@@ -201,7 +215,7 @@ body {
 
 .attendance-fill {
     height: 100%;
-    background: #22C55E;
+    background: #266210;
     border-radius: 9999px;
 }
 
@@ -266,7 +280,7 @@ body {
 }
 
 .worker-card.on-leave {
-    border-left: 4px solid #F59E0B;
+    border-left: 4px solid #cc3636;
 }
 
 .worker-header {
@@ -286,7 +300,7 @@ body {
 }
 
 .worker-avatar.leave-avatar {
-    background: #FFF7ED;
+    background: #fde3e3;
 }
 
 .worker-avatar .initials {
@@ -345,21 +359,21 @@ body {
 }
 
 .worker-status.active {
-    background: #F0FDF4;
-    color: #16A34A;
+    background: #e7f0dc;
+    color: #266210;
 }
 
 .worker-status.active::before {
-    background: #22C55E;
+    background: #266210;
 }
 
 .worker-status.on-leave {
-    background: #FFF7ED;
-    color: #B45309;
+    background: #fde3e3;
+    color: #9e2626;
 }
 
 .worker-status.on-leave::before {
-    background: #F59E0B;
+    background: #cc3636;
 }
 
 /* Worker Body */
@@ -417,19 +431,19 @@ body {
 
 .btn-outline:hover {
     background: #F8FAFC;
-    border-color: #2E7D32;
-    color: #2E7D32;
+    border-color: #266210;
+    color: #266210;
 }
 
 .btn-primary {
-    background: #2E7D32;
-    border: 1px solid #2E7D32;
+    background: #266210;
+    border: 1px solid #266210;
     color: #FFFFFF;
 }
 
 .btn-primary:hover {
-    background: #1B5E20;
-    border-color: #1B5E20;
+    background: #063b00;
+    border-color: #063b00;
 }
 
 /* Responsive */
