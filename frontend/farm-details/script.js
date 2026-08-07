@@ -115,8 +115,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     land_problem: fields.landProblem.value.trim() || 'None'
                 };
 
-                await api.createFarmer(farmerData);
-                console.log('Farmer details saved:', farmerData);
+                const createdFarmer = await api.createFarmer(farmerData);
+                console.log('Farmer details saved:', createdFarmer || farmerData);
+
+                if (createdFarmer && createdFarmer.id) {
+                    localStorage.setItem('farmerId', createdFarmer.id.toString());
+                }
 
                 let accountCreated = true;
                 try {

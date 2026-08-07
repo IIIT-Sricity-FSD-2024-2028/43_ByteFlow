@@ -28,27 +28,162 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.error('Failed to load profile:', err);
     }
 
-    try {
-        const farmDetails = localStorage.getItem('farmDetails');
-        if (farmDetails) {
-            const farm = JSON.parse(farmDetails);
-            const farmFields = {
-                farmLocation: farm.location,
-                farmLandSize: farm.landSize ? `${farm.landSize} acres` : null,
-                farmSoilType: farm.soilType,
-                farmPastCrop: farm.pastCrop,
-                farmFinancialCondition: farm.financialCondition,
-                farmWaterSupply: farm.waterSupply,
-                farmOwnership: farm.ownership,
-                farmSoilColour: farm.soilColour,
-                farmLandProblem: farm.landProblem
-            };
-            for (const [id, value] of Object.entries(farmFields)) {
-                const el = document.getElementById(id);
-                if (el && value) el.textContent = value;
-            }
+    function getFarmDetails() {
+        try {
+            const raw = localStorage.getItem('farmDetails');
+            return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+            console.error('Failed to parse farm details:', err);
+            return null;
         }
-    } catch (err) {
-        console.error('Failed to load farm details:', err);
+    }
+
+    async function loadFarmDetailsFromServer() {
+        const farmerId = localStorage.getItem('farmerId');
+        if (!farmerId) return null;
+        try {
+            const farmer = await api.getFarmer(farmerId);
+            if (!farmer) return null;
+            return {
+                location: farmer.location,
+                landSize: farmer.land_area,
+                soilType: farmer.soil_type,
+                pastCrop: farmer.past_crop,
+                waterSupply: farmer.water_source,
+                ownership: farmer.land_ownership,
+                landProblem: farmer.land_problem
+            };
+        } catch (err) {
+            console.error('Failed to load farm details from server:', err);
+            return null;
+        }
+    }
+
+    function renderFarmDetails(farm) {
+        if (!farm) return;
+        const fields = {
+            farmLocation: farm.location,
+            farmLandSize: farm.landSize ? `${farm.landSize} acres` : null,
+            farmSoilType: farm.soilType,
+            farmPastCrop: farm.pastCrop,
+            farmFinancialCondition: farm.financialCondition,
+            farmWaterSupply: farm.waterSupply,
+            farmOwnership: farm.ownership,
+            farmSoilColour: farm.soilColour,
+            farmLandProblem: farm.landProblem
+        };
+        for (const [id, value] of Object.entries(fields)) {
+            const el = document.getElementById(id);
+            if (el && value) el.textContent = value;
+        }
+    }
+
+    renderFarmDetails(getFarmDetails());
+
+    (async function initFarmDetails() {
+        const local = getFarmDetails() || {};
+        const server = await loadFarmDetailsFromServer() || {};
+        renderFarmDetails({ ...server, ...local });
+    })();
+
+    const modal = document.getElementById('farmDetailsModal');
+    const editBtn = document.getElementById('editFarmDetailsBtn');
+    const closeFarmModal = document.getElementById('closeFarmModal');
+    const cancelFarmModal = document.getElementById('cancelFarmModal');
+    const farmDetailsForm = document.getElementById('farmDetailsForm');
+
+    function openModal() {
+        const farm = getFarmDetails() || {};
+        const formValues = {
+            editLocation: farm.location,
+            editLandSize: farm.landSize,
+            editSoilType: farm.soilType,
+            editWaterSupply: farm.waterSupply,
+            editOwnership: farm.ownership,
+            editPastCrop: farm.pastCrop,
+            editFinancialCondition: farm.financialCondition,
+            editSoilColour: farm.soilColour,
+            editLandProblem: farm.landProblem
+        };
+        for (const [id, value] of Object.entries(formValues)) {
+            const el = document.getElementById(id);
+            if (el && value) el.value = value;
+        }
+        if (modal) {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    function closeModal() {
+        if (modal) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    }
+
+    if (editBtn) {
+        editBtn.addEventListener('click', openModal);
+    }
+
+    if (closeFarmModal) {
+        closeFarmModal.addEventListener('click', closeModal);
+    }
+
+    if (cancelFarmModal) {
+        cancelFarmModal.addEventListener('click', closeModal);
+    }
+
+    if (modal) {
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+    }
+
+    if (farmDetailsForm) {
+        farmDetailsForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const farmDetails = {
+                location: document.getElementById('editLocation').value.trim(),
+                landSize: document.getElementById('editLandSize').value,
+                soilType: document.getElementById('editSoilType').value,
+                pastCrop: document.getElementById('editPastCrop').value.trim(),
+                financialCondition: document.getElementById('editFinancialCondition').value.trim(),
+                waterSupply: document.getElementById('editWaterSupply').value,
+                ownership: document.getElementById('editOwnership').value,
+                soilColour: document.getElementById('editSoilColour').value.trim(),
+                landProblem: document.getElementById('editLandProblem').value.trim() || 'None'
+            };
+
+            localStorage.setItem('farmDetails', JSON.stringify(farmDetails));
+            renderFarmDetails(farmDetails);
+
+            const farmerId = localStorage.getItem('farmerId');
+            if (farmerId) {
+                const farmerData = {
+                    location: farmDetails.location,
+                    land_area: farmDetails.landSize,
+                    land_ownership: farmDetails.ownership,
+                    soil_type: farmDetails.soilType,
+                    water_source: farmDetails.waterSupply,
+                    past_crop: farmDetails.pastCrop,
+                    land_problem: farmDetails.landProblem
+                };
+
+                try {
+                    await api.updateFarmer(farmerId, farmerData);
+                    console.log('Farmer details updated on server:', farmerData);
+                } catch (err) {
+                    console.error('Failed to update farmer details on server:', err);
+                }
+            } else {
+                console.warn('No farmerId found, farm details saved locally only.');
+            }
+
+            closeModal();
+        });
     }
 });
