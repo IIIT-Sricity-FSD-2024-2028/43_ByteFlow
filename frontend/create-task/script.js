@@ -35,7 +35,6 @@ document.addEventListener('DOMContentLoaded', function() {
             description: shortDesc,
             status: document.getElementById('status').value,
             priority: document.getElementById('priority').value,
-            location: document.getElementById('fieldLocation').value.trim(),
             detailedDescription: document.getElementById('detailedDesc').value.trim(),
             equipment: document.getElementById('equipment').value.trim() ? [document.getElementById('equipment').value.trim()] : [],
             distance: document.getElementById('distance').value,

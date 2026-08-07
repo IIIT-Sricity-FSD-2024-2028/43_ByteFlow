@@ -75,12 +75,6 @@ function updateTaskDisplay(task) {
     }
 
     // Update task details
-    const detailValues = document.querySelectorAll('.detail-value');
-    if (detailValues.length > 0) {
-        const locationEl = document.querySelector('.detail-item .detail-value');
-        if (locationEl) locationEl.textContent = task.location || 'Not specified';
-    }
-
     const descriptionEl = document.querySelector('.detail-description');
     if (descriptionEl) descriptionEl.textContent = task.detailedDescription || task.description || 'No description';
 

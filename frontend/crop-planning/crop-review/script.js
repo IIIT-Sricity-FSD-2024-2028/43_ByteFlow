@@ -109,9 +109,6 @@ function populateCropDetails(crop) {
     const fieldArea = document.getElementById('fieldArea');
     if (fieldArea) fieldArea.textContent = crop.area ? crop.area + ' acres' : (crop.areaInAcres || 'N/A');
 
-    const fieldLocation = document.getElementById('fieldLocation');
-    if (fieldLocation) fieldLocation.textContent = crop.field || crop.fieldLocation || 'Not specified';
-
     const soilType = document.getElementById('soilType');
     if (soilType) soilType.textContent = crop.soilType || 'Not specified';
 

@@ -45,11 +45,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             deadlineInput.value = task.deadline;
         }
         
-        const locationInput = document.getElementById('location');
-        if (locationInput) {
-            locationInput.value = task.location || '';
-        }
-        
         const descTextarea = document.getElementById('detailedDesc');
         if (descTextarea) {
             descTextarea.value = task.detailedDescription || task.description || '';
@@ -75,7 +70,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 status: document.getElementById('status')?.value,
                 priority: document.getElementById('priority')?.value,
                 deadline: document.getElementById('deadline')?.value,
-                location: document.getElementById('location')?.value,
                 detailedDescription: document.getElementById('detailedDesc')?.value
             };
             

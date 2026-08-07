@@ -45,7 +45,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('area').value = crop.area || '';
                 document.getElementById('plantingDate').value = crop.sowingDate || crop.plantingDate || '';
                 document.getElementById('harvestDate').value = crop.harvestDate || '';
-                document.getElementById('field').value = crop.field || '';
                 document.getElementById('irrigationType').value = crop.irrigationType || '';
                 document.getElementById('soilType').value = crop.soilType || '';
                 document.getElementById('estimatedBudget').value = crop.estimatedBudget || '';
@@ -81,8 +80,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 showToast('success', editId ? 'Crop plan updated successfully!' : 'Crop plan created successfully!');
 
                 setTimeout(() => {
-                    const timestamp = new Date().getTime();
-                    window.location.href = `../crop-planning/index.html?t=${timestamp}`;
+                    window.location.href = '../farmer-dashboard/index.html';
                 }, 1500);
             } catch (error) {
                 console.error('Failed to save crop:', error);
@@ -142,10 +140,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         if (!validateRequired('harvestDate', 'Harvest date is required')) {
-            isValid = false;
-        }
-
-        if (!validateRequired('field', 'Field location is required')) {
             isValid = false;
         }
 
@@ -221,7 +215,6 @@ document.addEventListener('DOMContentLoaded', function() {
             area: parseFloat(document.getElementById('area').value),
             sowingDate: document.getElementById('plantingDate').value,
             harvestDate: document.getElementById('harvestDate').value,
-            field: document.getElementById('field').value,
             irrigationType: document.getElementById('irrigationType').value,
             soilType: document.getElementById('soilType').value,
             estimatedBudget: parseFloat(document.getElementById('estimatedBudget').value) || 0,

@@ -276,6 +276,29 @@
       "createdBy": 3,
       "assignedSupervisorId": 2,
       "createdAt": "2026-05-06T02:30:57.504Z"
+    },
+    {
+      "id": 15,
+      "name": "dfghjk",
+      "variety": "basmati",
+      "season": "Rabi",
+      "area": 45677.4,
+      "sowingDate": "2026-08-21",
+      "harvestDate": "2026-08-28",
+      "field": "Field B",
+      "irrigationType": "Drip",
+      "soilType": "Black",
+      "estimatedBudget": 4567400,
+      "expectedYield": 456788.5,
+      "notes": "",
+      "cropName": "dfghjk",
+      "plantingDate": "2026-08-21",
+      "fieldLocation": "Field B",
+      "status": "planned",
+      "health": 100,
+      "createdBy": 30,
+      "assignedSupervisorId": null,
+      "createdAt": "2026-08-07T07:27:35.005Z"
     }
   ],
   "tasks": [
@@ -1272,7 +1295,7 @@
   "idCounters": {
     "users": 30,
     "farmers": 3,
-    "crops": 14,
+    "crops": 15,
     "tasks": 25,
     "resources": 11,
     "issues": 13,

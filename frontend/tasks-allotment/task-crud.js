@@ -33,7 +33,6 @@ async function createTask() {
     const shortDesc = document.getElementById('shortDesc').value.trim();
     const status = document.getElementById('status').value;
     const priority = document.getElementById('priority').value;
-    const fieldLocation = document.getElementById('fieldLocation').value.trim();
     const detailedDesc = document.getElementById('detailedDesc').value.trim();
     const distance = document.getElementById('distance').value;
     const fieldSize = document.getElementById('fieldSize').value;
@@ -50,7 +49,6 @@ async function createTask() {
         detailedDescription: detailedDesc,
         status: status,
         priority: priority,
-        location: fieldLocation,
         fieldSize: fieldSize,
         distance: distance,
         duration: duration,
@@ -177,13 +175,6 @@ function createTaskCard(task) {
                 </svg>
                 ${deadlineText}
             </span>
-            <span class="meta-item">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                    <circle cx="12" cy="10" r="3"/>
-                </svg>
-                ${task.location || 'No location specified'}
-            </span>
         </div>
         <div class="worker-tags">
             ${workerTags}
@@ -241,7 +232,6 @@ async function editTask(id) {
         document.getElementById('shortDesc').value = task.description || '';
         document.getElementById('status').value = task.status || 'pending';
         document.getElementById('priority').value = task.priority || 'low';
-        document.getElementById('fieldLocation').value = task.location || '';
         document.getElementById('detailedDesc').value = task.detailedDescription || '';
         
         currentEquipment = task.equipment || [];
@@ -281,7 +271,6 @@ async function updateTask(id) {
         detailedDescription: document.getElementById('detailedDesc').value.trim(),
         status: document.getElementById('status').value,
         priority: document.getElementById('priority').value,
-        location: document.getElementById('fieldLocation').value.trim(),
         fieldSize: document.getElementById('fieldSize').value,
         distance: document.getElementById('distance').value,
         duration: document.getElementById('duration').value,
@@ -325,7 +314,6 @@ async function viewTask(id) {
         document.getElementById('shortDesc').value = task.description || '';
         document.getElementById('status').value = task.status || 'pending';
         document.getElementById('priority').value = task.priority || 'low';
-        document.getElementById('fieldLocation').value = task.location || '';
         document.getElementById('detailedDesc').value = task.detailedDescription || '';
         
         currentEquipment = task.equipment || [];

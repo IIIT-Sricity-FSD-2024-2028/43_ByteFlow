@@ -38,7 +38,6 @@ document.addEventListener('DOMContentLoaded', async function() {
         const statusEl = document.getElementById('taskStatus');
         const descEl = document.getElementById('taskDesc');
         const deadlineEl = document.getElementById('taskDeadline');
-        const locationEl = document.getElementById('taskLocation');
         const assignedByEl = document.getElementById('taskAssignedBy');
         const durationEl = document.getElementById('taskDuration');
 
@@ -58,7 +57,6 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         if (descEl) descEl.textContent = task.description || task.detailedDescription || task.shortDesc || '';
         if (deadlineEl) deadlineEl.textContent = task.deadlineTime || task.deadline || '-';
-        if (locationEl) locationEl.textContent = task.location || '-';
         if (assignedByEl) assignedByEl.textContent = task.createdBy ? `User #${task.createdBy}` : '-';
         if (durationEl) durationEl.textContent = task.duration || '-';
 

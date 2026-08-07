@@ -69,10 +69,6 @@ function selectCrop(cropId) {
                 <span class="info-value">${crop.name || crop.cropName}</span>
             </div>
             <div class="info-item">
-                <span class="info-label">Field/Location</span>
-                <span class="info-value">${crop.field || crop.location || 'N/A'}</span>
-            </div>
-            <div class="info-item">
                 <span class="info-label">Area</span>
                 <span class="info-value">${crop.area || 'N/A'}</span>
             </div>

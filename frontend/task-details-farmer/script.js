@@ -39,7 +39,6 @@ document.addEventListener('DOMContentLoaded', async function() {
         document.getElementById('taskArea').textContent = task.fieldSize || '-';
         document.getElementById('taskWorkers').textContent = `${task.currentWorkers || 0}/${task.totalWorkers || 1}`;
         document.getElementById('taskDeadline').textContent = task.deadlineTime || task.deadline || '-';
-        document.getElementById('taskLocation').textContent = task.location || '-';
         document.getElementById('taskDetailDesc').textContent = task.detailedDescription || task.description || 'No description';
         
         const equipmentContainer = document.getElementById('taskEquipment');

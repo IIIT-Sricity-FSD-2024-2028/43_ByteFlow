@@ -365,7 +365,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 if (btnText === 'Alerts') {
                     window.location.href = '../warnings-alerts/index.html';
                 } else if (btnText.includes('Add Crop')) {
-                    window.location.href = '../crop-planning/index.html';
+                    window.location.href = '../plan-new-crop/index.html';
                 }
             });
         });
@@ -407,7 +407,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         if (newCropBtn) {
             newCropBtn.addEventListener('click', function() {
-                window.location.href = '../crop-planning/index.html';
+                window.location.href = '../plan-new-crop/index.html';
             });
         }
 

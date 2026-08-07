@@ -23,7 +23,6 @@ async function loadTask() {
         document.getElementById('shortDesc').value = task.description || '';
         document.getElementById('status').value = task.status || 'pending';
         document.getElementById('priority').value = task.priority || 'low';
-        document.getElementById('fieldLocation').value = task.location || '';
         document.getElementById('detailedDesc').value = task.detailedDescription || '';
         document.getElementById('equipment').value = (task.equipment || []).join(', ');
         document.getElementById('distance').value = task.distance || '';
@@ -51,7 +50,6 @@ async function saveTask() {
         description: document.getElementById('shortDesc').value,
         status: document.getElementById('status').value,
         priority: document.getElementById('priority').value,
-        location: document.getElementById('fieldLocation').value,
         detailedDescription: document.getElementById('detailedDesc').value,
         equipment: document.getElementById('equipment').value.split(',').map(e => e.trim()).filter(e => e),
         distance: document.getElementById('distance').value,
