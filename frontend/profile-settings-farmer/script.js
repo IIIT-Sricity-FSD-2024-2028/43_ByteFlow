@@ -27,4 +27,28 @@ document.addEventListener('DOMContentLoaded', async function() {
     } catch (err) {
         console.error('Failed to load profile:', err);
     }
+
+    try {
+        const farmDetails = localStorage.getItem('farmDetails');
+        if (farmDetails) {
+            const farm = JSON.parse(farmDetails);
+            const farmFields = {
+                farmLocation: farm.location,
+                farmLandSize: farm.landSize ? `${farm.landSize} acres` : null,
+                farmSoilType: farm.soilType,
+                farmPastCrop: farm.pastCrop,
+                farmFinancialCondition: farm.financialCondition,
+                farmWaterSupply: farm.waterSupply,
+                farmOwnership: farm.ownership,
+                farmSoilColour: farm.soilColour,
+                farmLandProblem: farm.landProblem
+            };
+            for (const [id, value] of Object.entries(farmFields)) {
+                const el = document.getElementById(id);
+                if (el && value) el.textContent = value;
+            }
+        }
+    } catch (err) {
+        console.error('Failed to load farm details:', err);
+    }
 });
