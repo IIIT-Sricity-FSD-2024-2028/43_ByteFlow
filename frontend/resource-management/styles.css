@@ -17,6 +17,7 @@
     border: 1px solid var(--border-color);
     border-radius: 12px;
     padding: 20px 24px;
+    margin-top: 24px;
     margin-bottom: 24px;
 }
 

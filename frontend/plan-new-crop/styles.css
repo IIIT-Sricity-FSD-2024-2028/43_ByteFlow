@@ -41,6 +41,7 @@ body {
     background: var(--card-background);
     border-bottom: 1px solid var(--border-color);
     padding: 20px 24px;
+    margin-top: 24px;
     margin-bottom: 24px;
     border-radius: var(--border-radius);
 }

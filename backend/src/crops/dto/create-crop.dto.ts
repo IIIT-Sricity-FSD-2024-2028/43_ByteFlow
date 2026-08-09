@@ -31,10 +31,10 @@ export class CreateCropDto {
   @Min(0)
   area: number;
 
-  @ApiProperty({ example: "Field A" })
+  @ApiPropertyOptional({ example: "Field A" })
   @IsString()
-  @IsNotEmpty()
-  field: string;
+  @IsOptional()
+  field?: string;
 
   @ApiPropertyOptional({ example: "Field A" })
   @IsString()

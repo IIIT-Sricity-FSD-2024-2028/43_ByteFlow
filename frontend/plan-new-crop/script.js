@@ -20,7 +20,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (editId) {
         document.querySelector('.page-title').textContent = 'Edit Crop Plan';
-        document.querySelector('.page-subtitle').textContent = 'Update your crop plan details';
+        const pageSubtitle = document.querySelector('.page-subtitle');
+        if (pageSubtitle) pageSubtitle.textContent = 'Update your crop plan details';
         const submitBtn = document.querySelector('button[type="submit"]');
         submitBtn.innerHTML = `
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

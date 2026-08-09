@@ -14,6 +14,14 @@ const WS_URL = window.BYTEFLOW_WS_URL || window.location.origin;
 const MAX_RETRIES = 3;
 const RETRY_DELAYS = [1000, 2000, 4000];
 
+class SessionExpiredError extends Error {
+  constructor(serverMessage) {
+    super(serverMessage || 'Your session has expired. Please log in again.');
+    this.name = 'SessionExpiredError';
+    this.serverMessage = serverMessage || '';
+  }
+}
+
 class ApiClient {
   constructor() {
     this.socket = null;
@@ -187,8 +195,8 @@ class ApiClient {
 
         const data = await response.json();
 
-        if (!data.success && response.status === 401) {
-          throw new Error('Role required - set x-role header');
+        if (response.status === 401) {
+          throw new SessionExpiredError(data.message);
         }
         if (!data.success && response.status === 403) {
           throw new Error('Insufficient permissions');
@@ -200,6 +208,10 @@ class ApiClient {
         this.retryCount = 0;
         return data.data;
       } catch (error) {
+        if (error instanceof SessionExpiredError) {
+          lastError = error;
+          break;
+        }
         lastError = error;
         console.error(`API attempt ${attempt + 1} failed:`, error);
 
@@ -210,7 +222,34 @@ class ApiClient {
     }
 
     this.retryCount++;
+    if (lastError instanceof SessionExpiredError) {
+      this.handleSessionExpired();
+    }
     throw lastError || new Error('Max retries exceeded');
+  }
+
+  handleSessionExpired() {
+    const currentPath = window.location.pathname || '';
+    const isAuthPage =
+      currentPath.includes('global') ||
+      currentPath.includes('login') ||
+      currentPath.includes('register') ||
+      currentPath.includes('getting-started');
+    if (isAuthPage) return;
+
+    console.warn('Session expired/invalid - redirecting to login');
+    localStorage.removeItem('userId');
+    localStorage.removeItem('userRole');
+    localStorage.removeItem('userName');
+    localStorage.removeItem('userEmail');
+    localStorage.removeItem('accessToken');
+
+    const pathParts = currentPath.split('/').filter((p) => p && p !== '..');
+    const frontendIndex = pathParts.indexOf('frontend');
+    const levelsUp =
+      frontendIndex !== -1 ? pathParts.length - frontendIndex - 2 : pathParts.length - 1;
+    const prefix = levelsUp > 0 ? '../'.repeat(levelsUp) : '';
+    window.location.href = prefix + 'global/index.html';
   }
 
   // AUTH
