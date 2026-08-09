@@ -19,7 +19,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     await loadOverview();
     await loadTasks();
     await loadInspectionRequests();
+    await loadPlans();
+    await loadSupervisions();
     attachEventHandlers();
+    attachPlanAndSupervisionHandlers();
 
     async function loadOverview() {
         if (isLoading) return;
@@ -600,6 +603,400 @@ if (farmsList && overviewData.farmers) {
     }
 
     loadRecentActivity();
+
+    // ==========================================
+    // PLANS & SUPERVISION REQUESTS LOGIC
+    // ==========================================
+    let cachedPlans = [];
+    let cachedSupervisions = [];
+
+    async function loadPlans() {
+        const container = document.getElementById('supervisorPlansList');
+        if (!container) return;
+
+        try {
+            cachedPlans = await api.getSupervisorPlans(supervisorId, true);
+            renderPlans();
+        } catch (error) {
+            console.error('Failed to load plans:', error);
+            container.innerHTML = '<div class="no-data">Failed to load service plans.</div>';
+        }
+    }
+
+    function renderPlans() {
+        const container = document.getElementById('supervisorPlansList');
+        if (!container) return;
+
+        if (!cachedPlans || cachedPlans.length === 0) {
+            container.innerHTML = `
+                <div class="no-data full-width">
+                    <p style="margin-bottom:12px;">You haven't created any service plans yet.</p>
+                    <button class="primary-btn" onclick="document.getElementById('createPlanBtn').click()">+ Create Your First Plan</button>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = cachedPlans.map(plan => {
+            const isActive = plan.isActive !== false;
+            const services = Array.isArray(plan.services) ? plan.services : [plan.services];
+            const crops = Array.isArray(plan.targetCrops) ? plan.targetCrops : [plan.targetCrops];
+
+            return `
+                <div class="plan-card ${isActive ? '' : 'inactive'}" data-plan-id="${plan.id}">
+                    <div>
+                        <div class="plan-card-header">
+                            <div>
+                                <h4 class="plan-card-title">${escapeHtml(plan.title)}</h4>
+                                <span class="badge ${isActive ? 'badge-green' : 'badge-gray'}">${isActive ? 'Active' : 'Disabled'}</span>
+                            </div>
+                            <div class="plan-card-price">
+                                ₹${plan.price} <span>/ ${plan.duration || '3 Months'}</span>
+                            </div>
+                        </div>
+                        <p class="plan-card-desc">${escapeHtml(plan.description)}</p>
+                        
+                        <div class="services-tags">
+                            ${services.map(s => `<span class="service-tag">✓ ${escapeHtml(s)}</span>`).join('')}
+                        </div>
+
+                        <div class="plan-meta-info">
+                            <div><strong>Frequency:</strong> ${escapeHtml(plan.frequency || 'N/A')}</div>
+                            <div><strong>Suitable Crops:</strong> ${crops.map(c => escapeHtml(c)).join(', ')}</div>
+                            ${plan.limitations ? `<div><strong>Limitations:</strong> ${escapeHtml(plan.limitations)}</div>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="plan-actions-row">
+                        <button class="btn-secondary-sm edit-plan-btn" data-id="${plan.id}">Edit</button>
+                        <button class="btn-secondary-sm toggle-plan-btn" data-id="${plan.id}">${isActive ? 'Disable' : 'Enable'}</button>
+                        <button class="btn-danger-sm delete-plan-btn" data-id="${plan.id}">Delete</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // Attach event handlers for plan action buttons
+        container.querySelectorAll('.edit-plan-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pId = parseInt(btn.dataset.id);
+                const plan = cachedPlans.find(p => p.id === pId);
+                if (plan) openPlanModal(plan);
+            });
+        });
+
+        container.querySelectorAll('.toggle-plan-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const pId = parseInt(btn.dataset.id);
+                try {
+                    await api.togglePlanStatus(pId);
+                    showToast('Plan status updated!');
+                    await loadPlans();
+                } catch (err) {
+                    console.error('Failed to toggle plan status:', err);
+                    showToast('Failed to update plan status', 'error');
+                }
+            });
+        });
+
+        container.querySelectorAll('.delete-plan-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (confirm('Are you sure you want to delete this supervision plan?')) {
+                    const pId = parseInt(btn.dataset.id);
+                    try {
+                        await api.deletePlan(pId);
+                        showToast('Plan deleted successfully');
+                        await loadPlans();
+                    } catch (err) {
+                        console.error('Failed to delete plan:', err);
+                        showToast('Failed to delete plan', 'error');
+                    }
+                }
+            });
+        });
+    }
+
+    async function loadSupervisions() {
+        const incomingContainer = document.getElementById('incomingRequestsList');
+        const activeContainer = document.getElementById('supervisedFarmersList');
+        const pendingBadge = document.getElementById('pendingRequestsCount');
+        const activeBadge = document.getElementById('activeFarmersCount');
+
+        try {
+            cachedSupervisions = await api.getMySupervisorSupervisions();
+            const pendingList = cachedSupervisions.filter(s => s.status === 'pending');
+            const activeList = cachedSupervisions.filter(s => s.status === 'accepted');
+
+            if (pendingBadge) pendingBadge.textContent = `${pendingList.length} Pending`;
+            if (activeBadge) activeBadge.textContent = `${activeList.length} Active`;
+
+            // Render Pending Requests
+            if (incomingContainer) {
+                if (pendingList.length === 0) {
+                    incomingContainer.innerHTML = '<div class="no-data">No pending supervision requests.</div>';
+                } else {
+                    incomingContainer.innerHTML = pendingList.map(req => {
+                        const snap = req.planSnapshot || {};
+                        const services = Array.isArray(snap.services) ? snap.services : [snap.services];
+                        const reqDate = req.createdAt ? new Date(req.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently';
+                        const avatarInitial = (req.farmerName || 'F').charAt(0).toUpperCase();
+
+                        return `
+                            <div class="request-card-item" style="border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; margin-bottom: 12px; background: #FFFFFF;">
+                                <div class="request-user-info" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <div style="width: 38px; height: 38px; border-radius: 50%; background: #7C3AED; color: white; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center;">
+                                            ${avatarInitial}
+                                        </div>
+                                        <div>
+                                            <span class="request-user-name" style="font-weight: 700; font-size: 15px; color: #0F172A; display: block;">${escapeHtml(req.farmerName)}</span>
+                                            <span style="font-size: 12px; color: #64748B;">📧 ${escapeHtml(req.farmerEmail || 'N/A')} • 📞 ${escapeHtml(req.farmerPhone || 'N/A')}</span>
+                                        </div>
+                                    </div>
+                                    <span class="badge badge-purple" style="font-size: 11px;">Pending Approval</span>
+                                </div>
+
+                                <div class="request-plan-name" style="font-size: 14px; font-weight: 700; color: #00A955; margin-bottom: 8px;">
+                                    Requested Plan: ${escapeHtml(snap.title || 'Supervision Plan')} — ₹${snap.price || 0} <span style="font-size: 12px; color: #64748B; font-weight: 400;">/ ${escapeHtml(snap.duration || '3 Months')}</span>
+                                </div>
+
+                                <div class="request-details-box" style="background: #F8FAFC; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #334155; display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
+                                    <div><strong>Requested Start Date:</strong> ${req.requestedStartDate || 'Immediate'} • <strong>Submitted On:</strong> ${reqDate}</div>
+                                    <div><strong>Included Services:</strong> ${services.map(s => escapeHtml(s)).join(', ')}</div>
+                                    ${req.farmerLocation ? `<div><strong>Farm Location:</strong> ${escapeHtml(req.farmerLocation)}</div>` : ''}
+                                    ${req.notes ? `<div style="font-style: italic; color: #475569; margin-top: 2px;">"Farmer Notes: ${escapeHtml(req.notes)}"</div>` : ''}
+                                </div>
+
+                                <div class="request-actions" style="display: flex; gap: 10px;">
+                                    <button class="btn-accept respond-req-btn" data-id="${req.id}" data-action="accepted" style="flex: 1; padding: 8px 12px; font-size: 13px; font-weight: 600;">Accept Supervision</button>
+                                    <button class="btn-reject respond-req-btn" data-id="${req.id}" data-action="rejected" style="padding: 8px 14px; font-size: 13px; font-weight: 600;">Decline</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    incomingContainer.querySelectorAll('.respond-req-btn').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const reqId = parseInt(btn.dataset.id);
+                            const action = btn.dataset.action;
+                            openRespondModal(reqId, action);
+                        });
+                    });
+                }
+            }
+
+            // Render Active Supervised Farmers
+            if (activeContainer) {
+                if (activeList.length === 0) {
+                    activeContainer.innerHTML = '<div class="no-data">No farmers currently under active supervision.</div>';
+                } else {
+                    activeContainer.innerHTML = activeList.map(item => {
+                        const snap = item.planSnapshot || {};
+                        const avatarInitial = (item.farmerName || 'F').charAt(0).toUpperCase();
+
+                        return `
+                            <div class="supervised-farmer-card" style="border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; margin-bottom: 12px; background: #FFFFFF;">
+                                <div class="request-user-info" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <div style="width: 36px; height: 36px; border-radius: 50%; background: #10B981; color: white; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center;">
+                                            ${avatarInitial}
+                                        </div>
+                                        <div>
+                                            <span class="request-user-name" style="font-weight: 700; font-size: 15px; color: #0F172A; display: block;">${escapeHtml(item.farmerName)}</span>
+                                            <span style="font-size: 12px; color: #64748B;">📧 ${escapeHtml(item.farmerEmail || 'N/A')} • 📞 ${escapeHtml(item.farmerPhone || 'N/A')}</span>
+                                        </div>
+                                    </div>
+                                    <span class="badge badge-green" style="font-size: 11px;">Active Supervision</span>
+                                </div>
+                                <div class="request-plan-name" style="font-size: 13.5px; font-weight: 700; color: #059669; margin-bottom: 6px;">
+                                    Plan: ${escapeHtml(snap.title || 'Plan')} (₹${snap.price || 0} / ${snap.duration || '3 Months'})
+                                </div>
+                                <div class="request-details-box" style="background: #F0FDF4; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #166534; display: flex; flex-direction: column; gap: 4px;">
+                                    <div><strong>Period:</strong> ${item.startDate || 'Active'} to ${item.endDate || 'Ongoing'}</div>
+                                    <div><strong>Frequency:</strong> ${escapeHtml(snap.frequency || 'Weekly')}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+        } catch (error) {
+            console.error('Failed to load supervisions:', error);
+            if (incomingContainer) incomingContainer.innerHTML = '<div class="no-data">Failed to load requests.</div>';
+            if (activeContainer) activeContainer.innerHTML = '<div class="no-data">Failed to load active farmers.</div>';
+        }
+    }
+
+    function openPlanModal(planToEdit = null) {
+        const modal = document.getElementById('planModal');
+        const titleEl = document.getElementById('planModalTitle');
+        const form = document.getElementById('planForm');
+        if (!modal || !form) return;
+
+        form.reset();
+
+        if (planToEdit) {
+            titleEl.textContent = 'Edit Supervision Plan';
+            document.getElementById('planIdInput').value = planToEdit.id;
+            document.getElementById('planTitleInput').value = planToEdit.title || '';
+            document.getElementById('planDescInput').value = planToEdit.description || '';
+            document.getElementById('planPriceInput').value = planToEdit.price || 0;
+            document.getElementById('planDurationInput').value = planToEdit.duration || '3 Months';
+            document.getElementById('planFrequencyInput').value = planToEdit.frequency || '';
+            document.getElementById('planServicesInput').value = (planToEdit.services || []).join(', ');
+            document.getElementById('planCropsInput').value = (planToEdit.targetCrops || []).join(', ');
+            document.getElementById('planLimitationsInput').value = planToEdit.limitations || '';
+            document.getElementById('planIsActiveInput').checked = planToEdit.isActive !== false;
+        } else {
+            titleEl.textContent = 'Create Supervision Plan';
+            document.getElementById('planIdInput').value = '';
+            document.getElementById('planIsActiveInput').checked = true;
+        }
+
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function openRespondModal(requestId, defaultAction = 'accepted') {
+        const modal = document.getElementById('respondRequestModal');
+        const summaryBox = document.getElementById('respondRequestSummary');
+        const form = document.getElementById('respondRequestForm');
+        if (!modal || !form) return;
+
+        const req = cachedSupervisions.find(s => s.id === requestId);
+        if (!req) return;
+
+        document.getElementById('respondRequestIdInput').value = req.id;
+        document.getElementById('respondActionSelect').value = defaultAction;
+        
+        const rejectionGroup = document.getElementById('rejectionReasonGroup');
+        if (rejectionGroup) {
+            rejectionGroup.style.display = defaultAction === 'rejected' ? 'block' : 'none';
+        }
+
+        const snap = req.planSnapshot || {};
+        if (summaryBox) {
+            summaryBox.innerHTML = `
+                <strong>Farmer:</strong> ${escapeHtml(req.farmerName)}<br>
+                <strong>Requested Plan:</strong> ${escapeHtml(snap.title)} (₹${snap.price})<br>
+                <strong>Requested Start Date:</strong> ${req.requestedStartDate || 'Immediate'}<br>
+                ${req.notes ? `<strong>Notes:</strong> "${escapeHtml(req.notes)}"` : ''}
+            `;
+        }
+
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function attachPlanAndSupervisionHandlers() {
+        const createPlanBtn = document.getElementById('createPlanBtn');
+        const planModal = document.getElementById('planModal');
+        const closePlanModal = document.getElementById('closePlanModal');
+        const cancelPlanBtn = document.getElementById('cancelPlanBtn');
+        const planForm = document.getElementById('planForm');
+
+        const respondModal = document.getElementById('respondRequestModal');
+        const closeRespondModal = document.getElementById('closeRespondModal');
+        const cancelRespondBtn = document.getElementById('cancelRespondBtn');
+        const respondForm = document.getElementById('respondRequestForm');
+        const respondActionSelect = document.getElementById('respondActionSelect');
+
+        if (createPlanBtn) {
+            createPlanBtn.addEventListener('click', () => openPlanModal(null));
+        }
+
+        const closePModal = () => {
+            planModal?.classList.remove('active');
+            document.body.style.overflow = '';
+        };
+
+        closePlanModal?.addEventListener('click', closePModal);
+        cancelPlanBtn?.addEventListener('click', closePModal);
+
+        if (planForm) {
+            planForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const planId = document.getElementById('planIdInput').value;
+                const dto = {
+                    title: document.getElementById('planTitleInput').value.trim(),
+                    description: document.getElementById('planDescInput').value.trim(),
+                    price: Number(document.getElementById('planPriceInput').value),
+                    duration: document.getElementById('planDurationInput').value,
+                    frequency: document.getElementById('planFrequencyInput').value.trim(),
+                    services: document.getElementById('planServicesInput').value.split(',').map(s => s.trim()).filter(Boolean),
+                    targetCrops: document.getElementById('planCropsInput').value.split(',').map(c => c.trim()).filter(Boolean),
+                    limitations: document.getElementById('planLimitationsInput').value.trim(),
+                    isActive: document.getElementById('planIsActiveInput').checked,
+                };
+
+                try {
+                    if (planId) {
+                        await api.updatePlan(parseInt(planId), dto);
+                        showToast('Plan updated successfully!');
+                    } else {
+                        await api.createPlan(dto);
+                        showToast('New plan created successfully!');
+                    }
+                    closePModal();
+                    await loadPlans();
+                } catch (error) {
+                    console.error('Failed to save plan:', error);
+                    showToast('Failed to save plan: ' + (error.message || 'Unknown error'), 'error');
+                }
+            });
+        }
+
+        const closeRModal = () => {
+            respondModal?.classList.remove('active');
+            document.body.style.overflow = '';
+        };
+
+        closeRespondModal?.addEventListener('click', closeRModal);
+        cancelRespondBtn?.addEventListener('click', closeRModal);
+
+        if (respondActionSelect) {
+            respondActionSelect.addEventListener('change', () => {
+                const rejectionGroup = document.getElementById('rejectionReasonGroup');
+                if (rejectionGroup) {
+                    rejectionGroup.style.display = respondActionSelect.value === 'rejected' ? 'block' : 'none';
+                }
+            });
+        }
+
+        if (respondForm) {
+            respondForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const reqId = parseInt(document.getElementById('respondRequestIdInput').value);
+                const action = document.getElementById('respondActionSelect').value;
+                const rejectionReason = document.getElementById('rejectionReasonInput').value.trim();
+
+                try {
+                    await api.respondSupervisionRequest(reqId, {
+                        status: action,
+                        rejectionReason: action === 'rejected' ? rejectionReason : undefined,
+                    });
+                    showToast(`Supervision request ${action}!`);
+                    closeRModal();
+                    await loadSupervisions();
+                    await loadOverview();
+                } catch (error) {
+                    console.error('Failed to respond to supervision request:', error);
+                    showToast('Failed to submit response', 'error');
+                }
+            });
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
 
     // Logout Modal Handlers
     const logoutBtn = document.getElementById('logoutBtn');

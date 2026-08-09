@@ -50,6 +50,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 localStorage.setItem('userRole', userRole);
                 localStorage.setItem('userEmail', user.email);
                 localStorage.setItem('userName', user.name);
+                if (user.status) {
+                    localStorage.setItem('userStatus', user.status);
+                }
                 
                 let redirectUrl = '../global/index.html';
                 
@@ -58,7 +61,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 } else if (userRole === 'Worker') {
                     redirectUrl = '../worker-dashboard/index.html';
                 } else if (userRole === 'Supervisor') {
-                    redirectUrl = '../supervisor-dashboard/index.html';
+                    if (user.status === 'VERIFIED' || user.status === 'active') {
+                        redirectUrl = '../supervisor-dashboard/index.html';
+                    } else {
+                        redirectUrl = '../supervisor-verification/index.html';
+                    }
                 } else if (userRole === 'Superuser') {
                     redirectUrl = '../superuser-dashboard/index.html';
                 }

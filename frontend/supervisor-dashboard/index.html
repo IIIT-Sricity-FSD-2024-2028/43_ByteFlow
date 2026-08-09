@@ -37,7 +37,7 @@
                         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                     </svg>
                 </button>
-                <button class="icon-btn" title="Logout" id="logoutBtn">
+                <button class="icon-btn" title="Logout" id="logoutBtn" onclick="document.getElementById('logoutModal').classList.add('active'); document.body.style.overflow='hidden';">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                         <polyline points="16 17 21 12 16 7"/>
@@ -215,6 +215,58 @@
                 </div>
             </div>
 
+            <!-- Supervisor Service Plans & Schemes Row -->
+            <div class="cards-row margin-top-large">
+                <div class="card plans-card full-width">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Service Plans & Schemes</h3>
+                            <p class="card-subtitle">Manage your supervision offerings and pricing for farmers</p>
+                        </div>
+                        <button class="primary-btn" id="createPlanBtn">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                            </svg>
+                            Create New Plan
+                        </button>
+                    </div>
+                    <div class="plans-grid" id="supervisorPlansList">
+                        <div class="loading">Loading service plans...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Supervision Requests & Active Relationships Row -->
+            <div class="cards-row margin-top-large">
+                <!-- Incoming Requests Card -->
+                <div class="card requests-card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Supervision Requests</h3>
+                            <p class="card-subtitle">Pending requests from farmers</p>
+                        </div>
+                        <span class="badge badge-purple" id="pendingRequestsCount">0 Pending</span>
+                    </div>
+                    <div class="requests-list" id="incomingRequestsList">
+                        <div class="loading">Loading requests...</div>
+                    </div>
+                </div>
+
+                <!-- Active Supervised Farmers Card -->
+                <div class="card active-farmers-card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Supervised Farmers</h3>
+                            <p class="card-subtitle">Farmers currently under active supervision</p>
+                        </div>
+                        <span class="badge badge-green" id="activeFarmersCount">0 Active</span>
+                    </div>
+                    <div class="supervised-farmers-list" id="supervisedFarmersList">
+                        <div class="loading">Loading supervised farmers...</div>
+                    </div>
+                </div>
+            </div>
+
             <div class="bottom-actions">
                 <button class="bottom-action-btn" onclick="window.location.href='../supervisor-analytics/index.html'">
                     <div class="icon">
@@ -295,6 +347,99 @@
             <p>© 2024 AgriTrack Systems. All rights reserved. Enterprise Version 2.4.0</p>
         </footer>
     </div>
+    <!-- Create/Edit Plan Modal -->
+    <div class="modal-overlay" id="planModal">
+        <div class="modal large-modal">
+            <div class="modal-header">
+                <h3 id="planModalTitle">Create Supervision Plan</h3>
+                <button class="modal-close" id="closePlanModal">&times;</button>
+            </div>
+            <form id="planForm">
+                <input type="hidden" id="planIdInput" value="">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="planTitleInput">Plan Title / Name <span class="required">*</span></label>
+                        <input type="text" id="planTitleInput" required placeholder="e.g. Basic Crop Supervision Scheme">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="planDescInput">Detailed Description <span class="required">*</span></label>
+                        <textarea id="planDescInput" required rows="3" placeholder="Describe what advice, visits, and support this plan offers..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="planPriceInput">Price / Fee (₹) <span class="required">*</span></label>
+                        <input type="number" id="planPriceInput" required min="0" placeholder="e.g. 2500">
+                    </div>
+                    <div class="form-group">
+                        <label for="planDurationInput">Duration <span class="required">*</span></label>
+                        <select id="planDurationInput" required>
+                            <option value="1 Month">1 Month</option>
+                            <option value="3 Months" selected>3 Months</option>
+                            <option value="6 Months">6 Months</option>
+                            <option value="1 Year">1 Year</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="planFrequencyInput">Visit & Advice Frequency <span class="required">*</span></label>
+                        <input type="text" id="planFrequencyInput" required placeholder="e.g. Weekly phone advice & 1 monthly farm visit">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="planServicesInput">Services Included (comma separated) <span class="required">*</span></label>
+                        <input type="text" id="planServicesInput" required placeholder="e.g. Weekly Advice, Crop Health Monitoring, Pest Guidance">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="planCropsInput">Suitable Farming Types / Target Crops (comma separated) <span class="required">*</span></label>
+                        <input type="text" id="planCropsInput" required placeholder="e.g. Wheat, Rice, Cotton, Vegetables">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="planLimitationsInput">Limitations & Conditions (Optional)</label>
+                        <textarea id="planLimitationsInput" rows="2" placeholder="e.g. Max farm area 15 acres. Additional visits charged separately."></textarea>
+                    </div>
+                    <div class="form-group full-width checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="planIsActiveInput" checked>
+                            <span>Enable Plan (Active & Visible to Farmers)</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="modal-btn modal-btn-cancel" id="cancelPlanBtn">Cancel</button>
+                    <button type="submit" class="modal-btn modal-btn-confirm" id="savePlanBtn">Save Plan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Respond to Supervision Request Modal -->
+    <div class="modal-overlay" id="respondRequestModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Respond to Supervision Request</h3>
+                <button class="modal-close" id="closeRespondModal">&times;</button>
+            </div>
+            <form id="respondRequestForm">
+                <input type="hidden" id="respondRequestIdInput" value="">
+                <div class="request-summary-box" id="respondRequestSummary">
+                    <!-- Dynamically populated -->
+                </div>
+                <div class="form-group">
+                    <label for="respondActionSelect">Action <span class="required">*</span></label>
+                    <select id="respondActionSelect" required>
+                        <option value="accepted">Accept Request & Start Supervision</option>
+                        <option value="rejected">Decline Request</option>
+                    </select>
+                </div>
+                <div class="form-group" id="rejectionReasonGroup" style="display: none;">
+                    <label for="rejectionReasonInput">Reason for Declining</label>
+                    <textarea id="rejectionReasonInput" rows="2" placeholder="Provide a brief explanation for the farmer..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="modal-btn modal-btn-cancel" id="cancelRespondBtn">Cancel</button>
+                    <button type="submit" class="modal-btn modal-btn-confirm" id="submitRespondBtn">Submit Response</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Logout Modal -->
     <div class="modal-overlay" id="logoutModal">
         <div class="modal-content">
@@ -308,8 +453,8 @@
             <h3 class="modal-title">Logout</h3>
             <p class="modal-desc">Are you sure you want to logout from your account?</p>
             <div class="modal-actions">
-                <button class="modal-btn modal-btn-cancel" id="cancelLogout">Cancel</button>
-                <button class="modal-btn modal-btn-confirm" id="confirmLogout">Logout</button>
+                <button class="modal-btn modal-btn-cancel" id="cancelLogout" onclick="document.getElementById('logoutModal').classList.remove('active'); document.body.style.overflow='';">Cancel</button>
+                <button class="modal-btn modal-btn-confirm" id="confirmLogout" onclick="localStorage.clear(); window.location.href='../global/index.html';">Logout</button>
             </div>
         </div>
     </div>

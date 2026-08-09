@@ -5,6 +5,8 @@ document.addEventListener('DOMContentLoaded', function() {
   initHeaderUser();
   loadDashboardStats();
   loadPendingApprovals();
+  loadSupervisorVerifications();
+  initReviewModal();
 });
 
 function initHeaderUser() {
@@ -272,5 +274,201 @@ function updateApprovalBadge() {
   if (count === 0) {
     tbody.closest('.table-container').style.display = 'none';
     if (emptyState) emptyState.style.display = 'block';
+  }
+}
+
+// --- Supervisor Verification Management ---
+
+let currentVerificationRecord = null;
+
+async function loadSupervisorVerifications() {
+  const section = document.getElementById('supervisorVerificationsSection');
+  const tbody = document.getElementById('supervisorVerificationsTableBody');
+  const badge = document.getElementById('supervisorVerificationsBadge');
+  const emptyState = document.getElementById('supervisorVerificationsEmpty');
+
+  if (!section || !tbody) return;
+
+  try {
+    const pendingVerifications = await api.request('/verifications/pending');
+
+    if (pendingVerifications && pendingVerifications.length > 0) {
+      section.style.display = 'block';
+      badge.textContent = `${pendingVerifications.length} pending`;
+
+      tbody.innerHTML = pendingVerifications.map(item => `
+        <tr data-verification-id="${item.id}">
+          <td>
+            <div class="user-cell">
+              <div class="user-avatar">${getInitials(item.user?.name)}</div>
+              <div class="user-info">
+                <span class="user-name">${item.user?.name || 'Supervisor'}</span>
+                <span class="user-email">${item.user?.email || item.user?.phone || '—'}</span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="font-size:13px; font-weight:500;">${item.education?.highestQualification || '—'}</div>
+            <div style="font-size:12px; color:var(--color-text-secondary);">${item.education?.institution || '—'}</div>
+          </td>
+          <td><span class="timestamp">${formatDate(item.createdAt)}</span></td>
+          <td><span class="badge badge-pending">PENDING</span></td>
+          <td>
+            <button class="modal-btn confirm" style="padding: 6px 14px; font-size: 13px;" onclick="openReviewModal(${item.id})">
+              Review Application
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.closest('.table-container').style.display = 'block';
+      emptyState.style.display = 'none';
+    } else {
+      section.style.display = 'block';
+      badge.textContent = '0 pending';
+      tbody.closest('.table-container').style.display = 'none';
+      emptyState.style.display = 'block';
+    }
+  } catch (error) {
+    console.error('Failed to load supervisor verifications:', error);
+    section.style.display = 'none';
+  }
+}
+
+let pendingVerificationsCache = [];
+
+window.openReviewModal = async function(id) {
+  try {
+    const pendingVerifications = await api.request('/verifications/pending');
+    pendingVerificationsCache = pendingVerifications;
+    const record = pendingVerifications.find(v => v.id === id);
+
+    if (!record) {
+      showToast('Verification record not found', 'error');
+      return;
+    }
+
+    currentVerificationRecord = record;
+    const reviewModal = document.getElementById('reviewModal');
+    const applicantName = document.getElementById('reviewApplicantName');
+    const reviewBody = document.getElementById('reviewDetailsBody');
+    const rejectionContainer = document.getElementById('rejectionReasonContainer');
+    const rejectionInput = document.getElementById('rejectionReasonInput');
+
+    if (applicantName) applicantName.textContent = `Applicant: ${record.user?.name || 'Supervisor'} (${record.user?.email || ''})`;
+    if (rejectionContainer) rejectionContainer.style.display = 'none';
+    if (rejectionInput) rejectionInput.value = '';
+
+    if (reviewBody) {
+      reviewBody.innerHTML = `
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">Educational Qualifications</h4>
+          <p style="margin: 4px 0;"><strong>Highest Qualification:</strong> ${record.education?.highestQualification || '—'}</p>
+          <p style="margin: 4px 0;"><strong>Institution:</strong> ${record.education?.institution || '—'}</p>
+          <p style="margin: 4px 0;"><strong>Field of Study:</strong> ${record.education?.fieldOfStudy || '—'}</p>
+          <p style="margin: 4px 0;"><strong>Graduation Year:</strong> ${record.education?.graduationYear || '—'}</p>
+          <p style="margin: 4px 0;"><strong>Certifications:</strong> ${record.education?.certifications || 'None'}</p>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">Professional Experience</h4>
+          <p style="margin: 4px 0;"><strong>Previous Employers:</strong> ${record.experience?.previousEmployers || 'None'}</p>
+          <p style="margin: 4px 0;"><strong>Years of Experience:</strong> ${record.experience?.yearsOfExperience || 'None'}</p>
+          <p style="margin: 4px 0;"><strong>Skills / Specialization:</strong> ${record.experience?.skills || 'None'}</p>
+        </div>
+
+        <div>
+          <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">Submitted Documents (${record.documents?.length || 0})</h4>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            ${(record.documents || []).map(doc => `
+              <div style="display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--color-border);">
+                <div>
+                  <strong>${doc.name}</strong> <span style="font-size: 12px; color: var(--color-text-secondary);">(${doc.typeLabel || doc.type})</span>
+                </div>
+                ${doc.url ? `<a href="${doc.url}" target="_blank" style="color: #10b981; text-decoration: underline; font-weight: 500;">View File</a>` : '<span style="color:#94a3b8">No URL</span>'}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    if (reviewModal) reviewModal.classList.add('active');
+  } catch (err) {
+    console.error('Failed to open review modal:', err);
+  }
+};
+
+function initReviewModal() {
+  const reviewModal = document.getElementById('reviewModal');
+  const closeBtn = document.getElementById('closeReviewModal');
+  const approveBtn = document.getElementById('approveVerificationBtn');
+  const rejectBtn = document.getElementById('rejectVerificationBtn');
+  const rejectionContainer = document.getElementById('rejectionReasonContainer');
+  const rejectionInput = document.getElementById('rejectionReasonInput');
+
+  if (closeBtn && reviewModal) {
+    closeBtn.addEventListener('click', () => {
+      reviewModal.classList.remove('active');
+    });
+  }
+
+  if (approveBtn) {
+    approveBtn.addEventListener('click', async () => {
+      if (!currentVerificationRecord) return;
+      approveBtn.disabled = true;
+      approveBtn.textContent = 'Approving...';
+      try {
+        await api.request(`/verifications/${currentVerificationRecord.id}/approve`, {
+          method: 'PATCH',
+        });
+        showToast('Supervisor verification approved successfully!', 'success');
+        if (reviewModal) reviewModal.classList.remove('active');
+        await loadSupervisorVerifications();
+      } catch (err) {
+        console.error('Approval failed:', err);
+        showToast(err.message || 'Failed to approve verification', 'error');
+      } finally {
+        approveBtn.disabled = false;
+        approveBtn.textContent = 'Approve & Verify';
+      }
+    });
+  }
+
+  if (rejectBtn) {
+    rejectBtn.addEventListener('click', async () => {
+      if (!currentVerificationRecord) return;
+
+      if (rejectionContainer.style.display === 'none') {
+        rejectionContainer.style.display = 'block';
+        rejectionInput.focus();
+        showToast('Please enter the rejection reason and click Reject again.', 'warning');
+        return;
+      }
+
+      const rejectionReason = rejectionInput.value.trim();
+      if (!rejectionReason) {
+        showToast('Please enter a rejection reason.', 'error');
+        return;
+      }
+
+      rejectBtn.disabled = true;
+      rejectBtn.textContent = 'Rejecting...';
+      try {
+        await api.request(`/verifications/${currentVerificationRecord.id}/reject`, {
+          method: 'PATCH',
+          body: JSON.stringify({ rejectionReason }),
+        });
+        showToast('Supervisor verification request rejected.', 'success');
+        if (reviewModal) reviewModal.classList.remove('active');
+        await loadSupervisorVerifications();
+      } catch (err) {
+        console.error('Rejection failed:', err);
+        showToast(err.message || 'Failed to reject verification', 'error');
+      } finally {
+        rejectBtn.disabled = false;
+        rejectBtn.textContent = 'Reject Application';
+      }
+    });
   }
 }

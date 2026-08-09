@@ -49,9 +49,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     throw new Error(`Access denied. You are registered as a ${user.role}, not a Supervisor.`);
                 }
                 
+                if (user.status) {
+                    localStorage.setItem('userStatus', user.status);
+                }
+                
+                let redirectUrl = '../supervisor-dashboard/index.html';
+                if (user.status !== 'VERIFIED' && user.status !== 'active') {
+                    redirectUrl = '../supervisor-verification/index.html';
+                }
+                
                 showToast('Login successful! Redirecting...', 'success');
                 setTimeout(() => {
-                    window.location.href = '../supervisor-dashboard/index.html';
+                    window.location.href = redirectUrl;
                 }, 1000);
             } catch (error) {
                 console.error('Login failed:', error);

@@ -207,7 +207,69 @@
         </div>
       </div>
     </section>
+
+    <!-- Supervisor Verifications Section -->
+    <section class="section" id="supervisorVerificationsSection" style="display:block;">
+      <div class="section-header">
+        <h2>Supervisor Verification Requests</h2>
+        <span class="approvals-count-badge" id="supervisorVerificationsBadge">0 pending</span>
+        <div class="section-divider"></div>
+      </div>
+      <div class="approvals-container">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-user">Supervisor</th>
+                <th>Education</th>
+                <th style="width:160px;">Submitted Date</th>
+                <th style="width:140px;">Status</th>
+                <th style="width:240px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="supervisorVerificationsTableBody">
+              <tr>
+                <td colspan="5" style="text-align:center; padding:32px; color:var(--color-text-secondary);">Loading pending verification requests...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="approvals-empty" id="supervisorVerificationsEmpty" style="display:none;">
+          <div class="approvals-empty-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-tertiary)" stroke-width="1.5">
+              <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <p class="approvals-empty-title">No pending verification requests</p>
+          <p class="approvals-empty-desc">All supervisor verification requests have been reviewed.</p>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <!-- Review Modal -->
+  <div class="modal-overlay" id="reviewModal">
+    <div class="modal" style="max-width: 650px; text-align: left; padding: 24px 32px;">
+      <h3 class="modal-title" style="margin-bottom: 4px;">Review Supervisor Verification</h3>
+      <p class="modal-desc" id="reviewApplicantName" style="margin-bottom: 20px; font-weight: 500; color: #a7f3d0;"></p>
+      
+      <div id="reviewDetailsBody" style="max-height: 400px; overflow-y: auto; font-size: 14px; color: #e2e8f0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); padding: 16px 0; margin-bottom: 20px;">
+        <!-- Dynamically rendered -->
+      </div>
+
+      <!-- Rejection Reason Input Container -->
+      <div id="rejectionReasonContainer" style="display: none; margin-bottom: 20px;">
+        <label style="display: block; font-size: 13px; font-weight: 600; color: #f87171; margin-bottom: 6px;">Reason for Rejection:</label>
+        <textarea id="rejectionReasonInput" class="form-input" style="width: 100%; height: 70px; background: #0f172a; border: 1px solid #ef4444; color: #fff; padding: 10px; border-radius: 8px;" placeholder="Provide details on why the application was rejected..."></textarea>
+      </div>
+
+      <div class="modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button class="modal-btn cancel" id="closeReviewModal">Close</button>
+        <button class="modal-btn" id="rejectVerificationBtn" style="background: #ef4444; color: white;">Reject Application</button>
+        <button class="modal-btn confirm" id="approveVerificationBtn" style="background: #10b981; color: white;">Approve & Verify</button>
+      </div>
+    </div>
+  </div>
 
   <script src="../global/toast.js"></script>
   <script src="../api-client.js"></script>

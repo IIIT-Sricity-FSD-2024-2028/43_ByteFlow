@@ -949,12 +949,199 @@ body {
     transform: translateY(-1px);
 }
 
+/* ==========================================
+   SUPERVISOR DISCOVERY & PLANS STYLING
+   ========================================== */
+
+.modal.large-modal {
+    max-width: 800px;
+    width: 92%;
+}
+
+.discovery-filters-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    background: #F8FAFC;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid #E2E8F0;
+}
+
+.discovery-filters-bar input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #FFFFFF;
+}
+
+.discovery-filters-bar select {
+    padding: 10px 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #FFFFFF;
+}
+
+.supervisors-discovery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+    max-height: 520px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.supervisor-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    transition: all 0.25s ease;
+}
+
+.supervisor-card:hover {
+    border-color: #00A955;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -3px rgba(0, 169, 85, 0.12);
+}
+
+.supervisor-card-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.supervisor-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00A955 0%, #059669 100%);
+    color: white;
+    font-size: 22px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0, 169, 85, 0.25);
+    flex-shrink: 0;
+}
+
+.supervisor-info {
+    flex: 1;
+}
+
+.supervisor-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.verified-badge {
+    background: #D1FAE5;
+    color: #059669;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.supervisor-qual {
+    font-size: 13px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.supervisor-stats-pills {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.stat-pill {
+    background: #F1F5F9;
+    color: #475569;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.supervisor-plans-summary {
+    background: #F8FAFC;
+    border: 1px dashed #CBD5E1;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #334155;
+}
+
+.plans-comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    max-height: 440px;
+    overflow-y: auto;
+}
+
+.plan-select-card {
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+}
+
+.plan-select-card:hover {
+    border-color: #00A955;
+    background: #FFFFFF;
+    box-shadow: 0 8px 16px rgba(0, 169, 85, 0.1);
+}
+
+.plan-select-price {
+    font-size: 22px;
+    font-weight: 800;
+    color: #00A955;
+    margin: 8px 0;
+}
+
+.plan-select-price span {
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748B;
+}
+
+.supervisor-profile-header-card {
+    background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
+    border: 1px solid #BBF7D0;
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
 .modal-btn-confirm:active {
     transform: translateY(0);
 }
 
 /* Logout Modal */
-.modal-overlay {
+#logoutModal.modal-overlay {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.5);
@@ -968,12 +1155,12 @@ body {
     transition: all 0.3s ease;
 }
 
-.modal-overlay.active {
+#logoutModal.modal-overlay.active {
     opacity: 1;
     visibility: visible;
 }
 
-.modal-content {
+#logoutModal .modal-content {
     background: #FFFFFF;
     border-radius: 20px;
     padding: 40px 32px 32px;
@@ -985,11 +1172,11 @@ body {
     transition: transform 0.3s ease;
 }
 
-.modal-overlay.active .modal-content {
+#logoutModal.modal-overlay.active .modal-content {
     transform: scale(1) translateY(0);
 }
 
-.modal-icon {
+#logoutModal .modal-icon {
     width: 80px;
     height: 80px;
     margin: 0 auto 20px;
@@ -1001,26 +1188,26 @@ body {
     color: #CC3636;
 }
 
-.modal-title {
+#logoutModal .modal-title {
     font-size: 22px;
     font-weight: 700;
     color: #111827;
     margin-bottom: 8px;
 }
 
-.modal-desc {
+#logoutModal .modal-desc {
     font-size: 15px;
     color: #6B7280;
     line-height: 1.5;
     margin-bottom: 28px;
 }
 
-.modal-actions {
+#logoutModal .modal-actions {
     display: flex;
     gap: 12px;
 }
 
-.modal-btn {
+#logoutModal .modal-btn {
     flex: 1;
     padding: 12px 20px;
     font-size: 15px;
@@ -1032,12 +1219,12 @@ body {
     font-family: inherit;
 }
 
-.modal-btn-cancel {
+#logoutModal .modal-btn-cancel {
     background: #F3F4F6;
     color: #374151;
 }
 
-.modal-btn-cancel:hover {
+#logoutModal .modal-btn-cancel:hover {
     background: #E5E7EB;
 }
 
@@ -1050,10 +1237,6 @@ body {
 .modal-btn-confirm:hover {
     box-shadow: 0 6px 16px rgba(204, 54, 54, 0.4);
     transform: translateY(-1px);
-}
-
-.modal-btn-confirm:active {
-    transform: translateY(0);
 }
 
 

@@ -8,8 +8,8 @@ if (typeof io === 'undefined') {
   document.write('<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"><\/script>');
 }
 
-const API_BASE_URL = 'http://localhost:3000/api';
-const WS_URL = 'http://localhost:3000';
+const API_BASE_URL = window.BYTEFLOW_API_BASE || window.location.origin + '/api';
+const WS_URL = window.BYTEFLOW_WS_URL || window.location.origin;
 
 const MAX_RETRIES = 3;
 const RETRY_DELAYS = [1000, 2000, 4000];
@@ -244,6 +244,9 @@ class ApiClient {
       localStorage.setItem('userRole', user.role);
       localStorage.setItem('userEmail', user.email);
       localStorage.setItem('userName', user.name);
+      if (user.status) {
+        localStorage.setItem('userStatus', user.status);
+      }
     }
     if (token) {
       localStorage.setItem('accessToken', token);
@@ -419,6 +422,42 @@ class ApiClient {
     
     // NOTIFICATIONS
     async getNotifications(userId) { return this.request(`/messages/user/${userId}`); }
+
+    // PLANS
+    async createPlan(data) { return this.request('/plans', { method: 'POST', body: JSON.stringify(data) }); }
+    async getSupervisorPlans(supervisorId, includeInactive = false) { 
+      return this.request(`/plans/supervisor/${supervisorId}?includeInactive=${includeInactive}`); 
+    }
+    async getAllActivePlans() { return this.request('/plans/all'); }
+    async getPlan(id) { return this.request(`/plans/${id}`); }
+    async updatePlan(id, data) { return this.request(`/plans/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+    async togglePlanStatus(id, isActive) { return this.request(`/plans/${id}/status`, { method: 'PATCH', body: JSON.stringify({ isActive }) }); }
+    async deletePlan(id) { return this.request(`/plans/${id}`, { method: 'DELETE' }); }
+
+    // SUPERVISIONS
+    async discoverSupervisors(filters = {}, cropArg = '') {
+      let opts = {};
+      if (typeof filters === 'string') {
+        opts = { search: filters, crop: cropArg };
+      } else {
+        opts = filters || {};
+      }
+      const params = new URLSearchParams();
+      if (opts.search) params.append('search', opts.search);
+      if (opts.crop) params.append('crop', opts.crop);
+      if (opts.experience) params.append('experience', opts.experience);
+      if (opts.location) params.append('location', opts.location);
+      if (opts.minPrice) params.append('minPrice', opts.minPrice);
+      if (opts.maxPrice) params.append('maxPrice', opts.maxPrice);
+      const query = params.toString() ? `?${params.toString()}` : '';
+      return this.request(`/supervisions/discover${query}`);
+    }
+    async getSupervisorProfile(supervisorId) { return this.request(`/supervisions/supervisor/${supervisorId}/profile`); }
+    async requestSupervision(data) { return this.request('/supervisions/request', { method: 'POST', body: JSON.stringify(data) }); }
+    async getMyFarmerSupervisions() { return this.request('/supervisions/my-requests'); }
+    async getMySupervisorSupervisions() { return this.request('/supervisions/incoming'); }
+    async respondSupervisionRequest(id, data) { return this.request(`/supervisions/${id}/respond`, { method: 'PATCH', body: JSON.stringify(data) }); }
+    async cancelSupervision(id, reason) { return this.request(`/supervisions/${id}/cancel`, { method: 'PATCH', body: JSON.stringify({ reason }) }); }
   }
 
   // Create and expose the api instance globally
@@ -453,6 +492,21 @@ class ApiClient {
       const relativePath = (levelsUp > 0 ? '../'.repeat(levelsUp) : '') + 'global/index.html';
       window.location.href = relativePath;
     } else {
+      const userStatus = localStorage.getItem('userStatus');
+      
+      // Supervisor verification check
+      if (userRole === 'Supervisor' && userStatus !== 'VERIFIED' && userStatus !== 'active') {
+        const isVerificationPage = currentPath.includes('supervisor-verification');
+        if (!isVerificationPage) {
+          const pathParts = currentPath.split('/').filter(p => p && p !== '..');
+          const frontendIndex = pathParts.indexOf('frontend');
+          let levelsUp = (frontendIndex !== -1) ? (pathParts.length - frontendIndex - 2) : (pathParts.length - 1);
+          const prefix = (levelsUp > 0) ? '../'.repeat(levelsUp) : '';
+          window.location.href = prefix + 'supervisor-verification/index.html';
+          return;
+        }
+      }
+
       const dashboardRoles = {
         'farmer-dashboard': 'Farmer',
         'farmer-issue-dashboard': 'Farmer',

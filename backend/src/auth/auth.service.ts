@@ -58,7 +58,7 @@ export class AuthService {
     password: string,
   ): Promise<{
     accessToken: string;
-    user: { id: number; name: string; email: string; role: string };
+    user: { id: number; name: string; email: string; role: string; status?: string };
   }> {
     const user = await this.validateUser(emailOrPhone, password);
 
@@ -83,6 +83,7 @@ export class AuthService {
         name: user.name,
         email: user.email,
         role: user.role,
+        status: user.status,
       },
     };
   }
@@ -113,6 +114,8 @@ export class AuthService {
       );
     }
 
+    const initialStatus = requestedRole === UserRole.SUPERVISOR ? "PENDING_VERIFICATION" : "active";
+
     const user = await this.usersService.createUser({
       firstName: data.firstName,
       lastName: data.lastName,
@@ -121,7 +124,7 @@ export class AuthService {
       password: data.password,
       phone: data.phone || "",
       role: (data.role as any) || UserRole.WORKER,
-      status: "active",
+      status: initialStatus,
     } as any);
 
     const token = jwt.sign(

@@ -74,6 +74,24 @@
                 </div>
             </div>
 
+            <!-- Supervision & Service Plans Card Row -->
+            <div class="supervision-section-row" style="margin-bottom: 24px;">
+                <div class="card my-supervision-card" style="width: 100%;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3 class="card-title">My Supervision & Service Plans</h3>
+                            <p style="font-size: 13px; color: #64748B; margin-top: 2px;">Track active supervisor guidance and submitted scheme requests</p>
+                        </div>
+                        <button class="action-btn green-btn" id="discoverSupervisorsBtn" onclick="window.location.href='../find-supervisors/index.html'" style="padding: 8px 16px; font-size: 13px;">
+                            + Browse Supervisors & Plans
+                        </button>
+                    </div>
+                    <div id="mySupervisionContainer">
+                        <div class="loading">Loading supervision status...</div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Horizontal Cards Row -->
             <div class="cards-row">
                 <!-- Reminders Card -->
@@ -268,6 +286,79 @@
         </div>
     </div>
 
+    <!-- 1. Discover Supervisors Modal -->
+    <div class="modal-overlay" id="discoverSupervisorsModal">
+        <div class="modal large-modal">
+            <div class="modal-header">
+                <div>
+                    <h3>Discover Verified Supervisors</h3>
+                    <p style="font-size: 13px; color: #64748B; margin-top: 2px;">Find agricultural experts & supervision schemes suited for your farm</p>
+                </div>
+                <button class="modal-close" id="closeDiscoverModal">&times;</button>
+            </div>
+            <div class="discovery-filters-bar">
+                <input type="text" id="discoverSearchInput" placeholder="🔍 Search supervisor name, crop, expertise, or location...">
+                <select id="discoverCropFilter">
+                    <option value="">All Crop Specializations</option>
+                    <option value="wheat">Wheat & Grains</option>
+                    <option value="rice">Rice & Paddy</option>
+                    <option value="cotton">Cotton & Cash Crops</option>
+                    <option value="vegetables">Vegetables & Organic</option>
+                    <option value="fruits">Horticulture / Fruits</option>
+                </select>
+                <button class="modal-btn modal-btn-confirm" id="applyFiltersBtn" style="padding: 8px 16px; flex: 0 0 auto;">Filter</button>
+            </div>
+            <div class="supervisors-discovery-grid" id="supervisorsDiscoveryList">
+                <div class="loading">Searching verified supervisors...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Supervisor Profile & Plans Detail Modal -->
+    <div class="modal-overlay" id="supervisorProfileModal">
+        <div class="modal large-modal">
+            <div class="modal-header">
+                <h3 id="profileSupervisorName">Supervisor Profile & Service Plans</h3>
+                <button class="modal-close" id="closeProfileModal">&times;</button>
+            </div>
+            <div class="supervisor-profile-header-card" id="profileCardHeader">
+                <!-- Dynamically populated -->
+            </div>
+            <h4 style="font-size: 16px; font-weight: 700; color: #0F172A; margin: 20px 0 12px 0;">Available Service Plans & Schemes</h4>
+            <div class="plans-comparison-grid" id="supervisorProfilePlansList">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Confirm Supervision Request Modal -->
+    <div class="modal-overlay" id="confirmSupervisionRequestModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Submit Supervision Request</h3>
+                <button class="modal-close" id="closeConfirmRequestModal">&times;</button>
+            </div>
+            <form id="submitSupervisionForm">
+                <input type="hidden" id="selectedPlanIdInput" value="">
+                <div class="request-summary-box" id="requestPlanSummaryBox">
+                    <!-- Dynamically populated -->
+                </div>
+                <div class="form-group">
+                    <label for="requestedStartDateInput">Preferred Supervision Start Date <span class="required">*</span></label>
+                    <input type="date" id="requestedStartDateInput" required>
+                </div>
+                <div class="form-group">
+                    <label for="requestNotesInput">Notes / Message for Supervisor (Optional)</label>
+                    <textarea id="requestNotesInput" rows="3" placeholder="Tell the supervisor about your farm size, current crop stage, or specific assistance needed..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="modal-btn modal-btn-cancel" id="cancelConfirmRequestBtn">Cancel</button>
+                    <button type="submit" class="modal-btn modal-btn-confirm" id="submitRequestBtn" style="background: #00A955;">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Logout Modal -->
     <div class="modal-overlay" id="logoutModal">
         <div class="modal-content">
@@ -281,8 +372,8 @@
             <h3 class="modal-title">Logout</h3>
             <p class="modal-desc">Are you sure you want to logout from your account?</p>
             <div class="modal-actions">
-                <button class="modal-btn modal-btn-cancel" id="cancelLogout">Cancel</button>
-                <button class="modal-btn modal-btn-confirm" id="confirmLogout">Logout</button>
+                <button class="modal-btn modal-btn-cancel" id="cancelLogout" onclick="document.getElementById('logoutModal').classList.remove('active'); document.body.style.overflow='';">Cancel</button>
+                <button class="modal-btn modal-btn-confirm" id="confirmLogout" onclick="localStorage.clear(); window.location.href='../global/index.html';">Logout</button>
             </div>
         </div>
     </div>

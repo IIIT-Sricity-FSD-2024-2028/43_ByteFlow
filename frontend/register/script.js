@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const passwordInput = document.getElementById('password');
 
     if (registerForm) {
-        registerForm.addEventListener('submit', function(e) {
+        registerForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             
             const userType = userTypeSelect.value;
@@ -86,9 +86,36 @@ document.addEventListener('DOMContentLoaded', function() {
                 submitBtn.textContent = 'Next...';
             }
 
-            setTimeout(() => {
-                window.location.href = '../farm-details/index.html';
-            }, 500);
+            try {
+                const result = await api.register(userData);
+                console.log('Registration successful:', result);
+                
+                showToast('Registration successful! Redirecting...', 'success');
+                
+                setTimeout(() => {
+                    const isSupervisor = roleMap[userType] === 'Supervisor';
+                    if (isSupervisor) {
+                        const user = result.user || result;
+                        if (user) {
+                            localStorage.setItem('userId', user.id);
+                            localStorage.setItem('userRole', user.role);
+                            localStorage.setItem('userEmail', user.email || '');
+                            localStorage.setItem('userName', user.name || '');
+                            localStorage.setItem('userStatus', user.status || 'PENDING_VERIFICATION');
+                        }
+                        window.location.href = '../supervisor-verification/index.html';
+                    } else {
+                        window.location.href = '../unified-login/index.html';
+                    }
+                }, 1500);
+            } catch (error) {
+                console.error('Registration failed:', error);
+                showToast(error.message || 'Registration failed. Please try again.', 'error');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Register';
+                }
+            }
         });
     }
 

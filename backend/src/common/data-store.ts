@@ -332,8 +332,60 @@ export function getSeedData() {
       },
     ],
 
+    supervisorVerifications: [],
+
+    plans: [
+      {
+        id: 1,
+        supervisorId: 2,
+        title: "Basic Crop Supervision",
+        description: "Essential monthly crop monitoring, pest identification, and soil fertilizer guidance for small-to-medium farms.",
+        services: ["Weekly Farming Advice", "Crop Health Monitoring", "Fertilizer Recommendations", "Pest & Disease Guidance", "1 Monthly On-Site Farm Visit"],
+        targetCrops: ["Wheat", "Rice", "Maize", "Cotton"],
+        duration: "3 Months",
+        price: 2500,
+        frequency: "Weekly advice & 1 monthly farm visit",
+        limitations: "Max farm area 10 acres. Additional visits charged separately.",
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: 2,
+        supervisorId: 2,
+        title: "Premium Full-Season Organic Package",
+        description: "Comprehensive end-to-end supervision for organic farming including soil health restoration, drip irrigation setup, and bi-weekly site visits.",
+        services: ["Bi-Weekly Farm Visits", "Organic Certification Guidance", "Custom Drip Irrigation Plan", "Yield Maximization Strategy", "Priority 24/7 Chat Support"],
+        targetCrops: ["Vegetables", "Fruits", "Organic Wheat", "Pulses"],
+        duration: "6 Months",
+        price: 5500,
+        frequency: "Bi-weekly visits & daily messaging support",
+        limitations: "Covers up to 25 acres.",
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: 3,
+        supervisorId: 13,
+        title: "Advanced Agronomy Oversight",
+        description: "Expert agronomic advisory service focusing on soil analysis, precision farming, and sustainable crop rotation.",
+        services: ["Soil Nutrient Analysis", "Precision Irrigation", "Integrated Pest Management", "Monthly Progress Reports"],
+        targetCrops: ["Sugarcane", "Mustard", "Potato"],
+        duration: "4 Months",
+        price: 4000,
+        frequency: "Weekly check-ins & 2 farm visits/month",
+        limitations: "Standard service region only.",
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }
+    ],
+
+    supervisions: [],
+
      idCounters: {
-       users: 5,
+       users: 13,
        farmers: 0,
        crops: 2,
        tasks: 3,
@@ -344,9 +396,12 @@ export function getSeedData() {
        leaves: 1,
        inspections: 1,
        inspectionRequests: 0,
-        suggestions: 0,
-        messages: 0,
-      },
+       suggestions: 0,
+       messages: 0,
+       supervisorVerifications: 0,
+       plans: 3,
+       supervisions: 0,
+     },
    };
 }
 
@@ -357,6 +412,9 @@ export const inMemoryStore: any = { ...seedData };
 export function getNextId(
   entity: keyof typeof inMemoryStore.idCounters,
 ): number {
+  if (inMemoryStore.idCounters[entity] === undefined) {
+    inMemoryStore.idCounters[entity] = 0;
+  }
   return ++inMemoryStore.idCounters[entity];
 }
 
@@ -385,6 +443,9 @@ export async function initStore(): Promise<void> {
      inMemoryStore.suggestions = loadedData.suggestions || [];
      inMemoryStore.messages = loadedData.messages || [];
      inMemoryStore.finance = loadedData.finance || [];
+     inMemoryStore.supervisorVerifications = loadedData.supervisorVerifications || [];
+     inMemoryStore.plans = loadedData.plans || getSeedData().plans;
+     inMemoryStore.supervisions = loadedData.supervisions || [];
      inMemoryStore.idCounters = {
       ...getSeedData().idCounters,
       ...(loadedData.idCounters || {})

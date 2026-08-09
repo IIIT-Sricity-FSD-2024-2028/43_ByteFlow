@@ -16,6 +16,9 @@ import { SuggestionsModule } from "./suggestions/suggestions.module";
 import { FinanceModule } from "./finance/finance.module";
 import { CommonModule } from "./common/common.module";
 import { AuthModule } from "./auth/auth.module";
+import { VerificationsModule } from "./verifications/verifications.module";
+import { PlansModule } from "./plans/plans.module";
+import { SupervisionsModule } from "./supervisions/supervisions.module";
 import { RateLimitModule } from "./common/modules/rate-limit.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
@@ -41,6 +44,9 @@ import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
      FinanceModule,
     CommonModule,
     AuthModule,
+    VerificationsModule,
+    PlansModule,
+    SupervisionsModule,
     RateLimitModule,
   ],
   providers: [

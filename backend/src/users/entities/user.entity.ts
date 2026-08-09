@@ -45,7 +45,7 @@ export class User {
   assignedFarmerId?: number;
 
   @Column({ default: "active" })
-  status: "active" | "pending" | "blocked";
+  status: "active" | "pending" | "blocked" | "PENDING_VERIFICATION" | "VERIFIED" | "REJECTED";
 
   @Column({ default: 0 })
   attendance: number;

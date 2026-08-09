@@ -14,10 +14,13 @@ document.addEventListener('DOMContentLoaded', async function() {
     const remindersList = document.getElementById('reminders-list');
     const warningsList = document.getElementById('warnings-list');
 
-    await loadDashboardData();
-    await loadSuggestions();
     attachEventHandlers();
+    attachSupervisionDiscoveryHandlers();
     setupChatButton();
+
+    loadDashboardData();
+    loadSuggestions();
+    loadMySupervisionStatus();
     loadInspectionRequests();
 
     async function setupChatButton() {
@@ -443,6 +446,19 @@ document.addEventListener('DOMContentLoaded', async function() {
         const logoutModal = document.getElementById('logoutModal');
         const cancelLogout = document.getElementById('cancelLogout');
         const confirmLogout = document.getElementById('confirmLogout');
+        const logoutBtn = document.getElementById('logoutBtn') || document.querySelector('.icon-btn[title="Logout"]');
+
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', function() {
+                if (logoutModal) {
+                    logoutModal.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                } else if (confirm('Are you sure you want to logout?')) {
+                    localStorage.clear();
+                    window.location.href = '../global/index.html';
+                }
+            });
+        }
 
         if (logoutModal) {
             if (cancelLogout) {
@@ -475,18 +491,445 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
-    const logoutBtn = document.getElementById('logoutBtn');
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', function() {
-            const logoutModal = document.getElementById('logoutModal');
-            if (logoutModal) {
-                logoutModal.classList.add('active');
-                document.body.style.overflow = 'hidden';
+    api.on('supervisions:change', () => loadMySupervisionStatus());
+    api.on('plans:change', () => {
+        loadMySupervisionStatus();
+    });
+
+    // ==========================================
+    // FARMER SUPERVISION & SCHEME WORKFLOW LOGIC
+    // ==========================================
+    let cachedSupervisions = [];
+    let cachedDiscoveredSupervisors = [];
+    let selectedPlanForRequest = null;
+
+    async function loadMySupervisionStatus() {
+        const container = document.getElementById('mySupervisionContainer');
+        if (!container) return;
+
+        try {
+            if (!cachedSupervisions || cachedSupervisions.length === 0) {
+                container.innerHTML = `
+                    <div style="background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 12px; padding: 20px; text-align: center;">
+                        <div style="width: 24px; height: 24px; border: 2px solid #E2E8F0; border-top-color: #00A955; border-radius: 50%; margin: 0 auto 8px auto; animation: supervisionSpin 0.8s linear infinite;"></div>
+                        <style>@keyframes supervisionSpin { to { transform: rotate(360deg); } }</style>
+                        <p style="font-size: 13px; color: #64748B;">Loading supervision requests...</p>
+                    </div>
+                `;
             }
-        });
+
+            cachedSupervisions = await api.getMyFarmerSupervisions();
+
+            if (!cachedSupervisions || cachedSupervisions.length === 0) {
+                container.innerHTML = `
+                    <div style="background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 12px; padding: 24px; text-align: center;">
+                        <p style="font-size: 14px; font-weight: 600; color: #334155; margin-bottom: 4px;">No Active Supervision or Pending Requests</p>
+                        <p style="font-size: 13px; color: #64748B; margin-bottom: 14px;">Browse verified supervisors and select a plan tailored for your farm.</p>
+                        <button class="action-btn green-btn" onclick="document.getElementById('discoverSupervisorsBtn').click()" style="padding: 9px 18px; font-size: 13px; margin: 0 auto; display: inline-flex; align-items: center; gap: 6px;">
+                            🔍 Discover Supervisors & Choose Plan
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const activeList = cachedSupervisions.filter(s => s.status === 'accepted');
+            const pendingList = cachedSupervisions.filter(s => s.status === 'pending');
+            const otherList = cachedSupervisions.filter(s => s.status === 'rejected' || s.status === 'cancelled');
+
+            let html = '<div style="display: flex; flex-direction: column; gap: 14px; margin-top: 8px;">';
+
+            // Active Supervision Agreements
+            if (activeList.length > 0) {
+                activeList.forEach(item => {
+                    const snap = item.planSnapshot || {};
+                    const services = Array.isArray(snap.services) ? snap.services : [snap.services];
+                    const avatarInitial = (item.supervisorName || 'S').charAt(0).toUpperCase();
+
+                    html += `
+                        <div class="active-supervision-box" style="background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%); border: 1px solid #BBF7D0; border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                            <div style="display: flex; gap: 14px; align-items: flex-start;">
+                                <div style="width: 44px; height: 44px; border-radius: 50%; background: #00A955; color: white; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                    ${avatarInitial}
+                                </div>
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                        <span style="font-weight: 700; font-size: 16px; color: #0F172A;">Supervisor: ${escapeHtml(item.supervisorName)}</span>
+                                        <span class="badge" style="background: #10B981; color: white; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 12px;">Active Supervision</span>
+                                    </div>
+                                    <div style="font-size: 14px; font-weight: 700; color: #059669; margin-bottom: 4px;">
+                                        Plan: ${escapeHtml(snap.title || 'Supervision Plan')} — ₹${snap.price || 0} <span style="font-size: 12px; font-weight: 500; color: #475569;">/ ${escapeHtml(snap.duration || '3 Months')}</span>
+                                    </div>
+                                    <div style="font-size: 12.5px; color: #334155;">
+                                        <strong>Services:</strong> ${services.map(s => escapeHtml(s)).join(', ')} • <strong>Frequency:</strong> ${escapeHtml(snap.frequency || 'Weekly')}
+                                    </div>
+                                    <div style="font-size: 12px; color: #64748B; margin-top: 2px;">
+                                        Start Date: ${item.startDate || item.requestedStartDate || 'Active'} • End Date: ${item.endDate || 'Ongoing'}
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="action-btn" onclick="openChatWithSupervisor(${item.supervisorId}, '${escapeHtml(item.supervisorName)}')" style="padding: 8px 14px; font-size: 13px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 8px; cursor: pointer;">
+                                    💬 Chat with Supervisor
+                                </button>
+                                <button class="action-btn" onclick="cancelMySupervision(${item.id})" style="padding: 8px 14px; font-size: 13px; background: #FEF2F2; color: #DC2626; border: 1px solid #FCA5A5; border-radius: 8px; cursor: pointer;">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Pending Plan Requests
+            if (pendingList.length > 0) {
+                pendingList.forEach(item => {
+                    const snap = item.planSnapshot || {};
+                    const avatarInitial = (item.supervisorName || 'S').charAt(0).toUpperCase();
+                    const reqDate = item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently';
+
+                    html += `
+                        <div class="pending-supervision-box" style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                            <div style="display: flex; gap: 14px; align-items: flex-start;">
+                                <div style="width: 44px; height: 44px; border-radius: 50%; background: #F59E0B; color: white; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                    ${avatarInitial}
+                                </div>
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                        <span style="font-weight: 700; font-size: 15.5px; color: #78350F;">Supervisor: ${escapeHtml(item.supervisorName)}</span>
+                                        <span class="badge" style="background: #F59E0B; color: white; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 12px;">⏳ Request Pending</span>
+                                    </div>
+                                    <div style="font-size: 14px; font-weight: 700; color: #B45309; margin-bottom: 4px;">
+                                        Plan: ${escapeHtml(snap.title || 'Supervision Plan')} — ₹${snap.price || 0} <span style="font-size: 12px; font-weight: 500; color: #78350F;">/ ${escapeHtml(snap.duration || '3 Months')}</span>
+                                    </div>
+                                    <div style="font-size: 12.5px; color: #92400E;">
+                                        <strong>Requested On:</strong> ${reqDate} • <strong>Requested Start Date:</strong> ${item.requestedStartDate || 'Asap'}
+                                    </div>
+                                    ${item.notes ? `<div style="font-size: 12px; color: #B45309; margin-top: 2px; font-style: italic;">"Notes: ${escapeHtml(item.notes)}"</div>` : ''}
+                                </div>
+                            </div>
+                            <button onclick="cancelMySupervision(${item.id})" style="padding: 8px 14px; font-size: 13px; background: #FFFFFF; color: #92400E; border: 1px solid #FCD34D; border-radius: 8px; cursor: pointer; font-weight: 600;">
+                                Cancel Request
+                            </button>
+                        </div>
+                    `;
+                });
+            }
+
+            // Rejected / Cancelled Requests
+            if (otherList.length > 0) {
+                otherList.forEach(item => {
+                    if (item.status === 'rejected') {
+                        html += `
+                            <div style="background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                                <div>
+                                    <div style="font-size: 13.5px; font-weight: 700; color: #991B1B;">❌ Request Declined by ${escapeHtml(item.supervisorName)}</div>
+                                    <div style="font-size: 12.5px; color: #7F1D1D; margin-top: 2px;">
+                                        Plan: ${escapeHtml(item.planSnapshot?.title || 'Plan')} (₹${item.planSnapshot?.price || 0}) ${item.rejectionReason ? `• Reason: "${escapeHtml(item.rejectionReason)}"` : ''}
+                                    </div>
+                                </div>
+                                <span class="badge" style="background: #EF4444; color: white; font-size: 11px; padding: 2px 8px; border-radius: 10px;">Rejected</span>
+                            </div>
+                        `;
+                    }
+                });
+            }
+
+            html += '</div>';
+            container.innerHTML = html;
+
+        } catch (error) {
+            console.error('Failed to load my supervision status:', error);
+            container.innerHTML = `
+                <div style="padding: 20px; text-align: center; border: 1px dashed #FCA5A5; background: #FEF2F2; border-radius: 12px;">
+                    <p style="font-size: 14px; font-weight: 600; color: #991B1B;">Unable to load supervision status</p>
+                    <button class="action-btn" onclick="window.loadMySupervisionStatus()" style="margin-top: 8px; padding: 6px 14px; font-size: 12px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; cursor: pointer;">
+                        ↺ Retry
+                    </button>
+                </div>
+            `;
+        }
     }
 
-    api.on('crops:change', () => loadDashboardData());
+    // Expose to window scope for retry button onclick handler
+    window.loadMySupervisionStatus = loadMySupervisionStatus;
+
+    window.openChatWithSupervisor = function(supId, supName) {
+        localStorage.setItem('chatWithUserId', supId.toString());
+        localStorage.setItem('chatWithUserName', supName);
+        window.location.href = '../chat-with-supervisor/index.html';
+    };
+
+    window.cancelMySupervision = async function(supervisionId) {
+        if (confirm('Are you sure you want to cancel this supervision request / agreement?')) {
+            try {
+                await api.cancelSupervision(supervisionId);
+                showToast('Supervision cancelled.');
+                await loadMySupervisionStatus();
+            } catch (err) {
+                console.error('Failed to cancel supervision:', err);
+                showToast('Failed to cancel supervision', 'error');
+            }
+        }
+    };
+
+    async function loadDiscoveredSupervisors() {
+        const container = document.getElementById('supervisorsDiscoveryList');
+        if (!container) return;
+
+        const searchQuery = document.getElementById('discoverSearchInput')?.value || '';
+        const cropFilter = document.getElementById('discoverCropFilter')?.value || '';
+
+        try {
+            container.innerHTML = '<div class="loading">Searching verified supervisors...</div>';
+            cachedDiscoveredSupervisors = await api.discoverSupervisors(searchQuery, cropFilter);
+
+            if (!cachedDiscoveredSupervisors || cachedDiscoveredSupervisors.length === 0) {
+                container.innerHTML = '<div class="no-data full-width">No supervisors found matching your criteria. Try clearing filters.</div>';
+                return;
+            }
+
+            container.innerHTML = cachedDiscoveredSupervisors.map(sup => {
+                const plans = sup.plans || sup.activePlans || [];
+                const priceText = plans.length > 0 
+                    ? `Plans starting from ₹${Math.min(...plans.map(p => Number(p.price) || 0))}`
+                    : 'No public schemes currently';
+
+                return `
+                    <div class="supervisor-card">
+                        <div>
+                            <div class="supervisor-card-header">
+                                <div class="supervisor-avatar">${sup.name ? sup.name.charAt(0).toUpperCase() : 'S'}</div>
+                                <div class="supervisor-info">
+                                    <div class="supervisor-name">
+                                        ${escapeHtml(sup.name)}
+                                        <span class="verified-badge">✓ Verified</span>
+                                    </div>
+                                    <div class="supervisor-qual">${escapeHtml(sup.qualification || 'Agri Specialist')}</div>
+                                </div>
+                            </div>
+
+                            <div class="supervisor-stats-pills">
+                                <span class="stat-pill">⭐ ${sup.rating || 4.8} Rating</span>
+                                <span class="stat-pill">📍 ${escapeHtml(sup.serviceArea || sup.district || 'Regional')}</span>
+                                <span class="stat-pill">💼 ${sup.experience || sup.experienceYears || 5} Exp</span>
+                            </div>
+
+                            <div class="supervisor-plans-summary">
+                                <strong>${plans.length} Supervision Plan(s) Available</strong><br>
+                                <span style="color:#00A955; font-weight:600;">${priceText}</span>
+                            </div>
+                        </div>
+
+                        <button class="action-btn view-sup-profile-btn" data-id="${sup.id}" style="width: 100%; padding: 10px; background: #F0FDF4; border: 1px solid #86EFAC; color: #166534; font-weight: 600; border-radius: 8px; cursor: pointer;">
+                            View Profile & Select Plan →
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.view-sup-profile-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const supId = parseInt(btn.dataset.id);
+                    openSupervisorProfileModal(supId);
+                });
+            });
+
+        } catch (error) {
+            console.error('Failed to discover supervisors:', error);
+            container.innerHTML = '<div class="no-data full-width">Failed to load supervisors.</div>';
+        }
+    }
+    window.loadDiscoveredSupervisors = loadDiscoveredSupervisors;
+
+    async function openSupervisorProfileModal(supervisorId) {
+        const modal = document.getElementById('supervisorProfileModal');
+        const headerContainer = document.getElementById('profileCardHeader');
+        const plansContainer = document.getElementById('supervisorProfilePlansList');
+        if (!modal || !headerContainer || !plansContainer) return;
+
+        try {
+            plansContainer.innerHTML = '<div class="loading">Loading plans...</div>';
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+
+            const data = await api.getSupervisorProfile(supervisorId);
+            const sup = (data && data.supervisor) ? data.supervisor : data;
+            const plans = (data && data.plans && data.plans.length) ? data.plans : (sup.plans || sup.activePlans || []);
+
+            headerContainer.innerHTML = `
+                <div class="supervisor-avatar" style="width:64px; height:64px; font-size:26px;">${(sup.name || 'S').charAt(0).toUpperCase()}</div>
+                <div>
+                    <h3 style="font-size: 20px; font-weight: 700; color: #0F172A; display:flex; align-items:center; gap:8px;">
+                        ${escapeHtml(sup.name || 'Supervisor')}
+                        <span class="verified-badge">✓ Verified Supervisor</span>
+                    </h3>
+                    <p style="font-size: 14px; color: #475569; margin-top:2px;">${escapeHtml(sup.qualification || 'Agricultural Specialist')} • ${escapeHtml(sup.serviceArea || sup.district || 'All Districts')}</p>
+                    <p style="font-size: 13px; color: #64748B; margin-top:6px;">${escapeHtml(sup.bio || 'Provides expert crop guidance, pest management, and regular farm visits to boost yield.')}</p>
+                </div>
+            `;
+
+            if (!plans || plans.length === 0) {
+                plansContainer.innerHTML = '<div class="no-data full-width">This supervisor has not created any active plans yet.</div>';
+                return;
+            }
+
+            plansContainer.innerHTML = plans.map(plan => {
+                const services = Array.isArray(plan.services) ? plan.services : (plan.services ? [plan.services] : []);
+                const crops = Array.isArray(plan.targetCrops) ? plan.targetCrops : (plan.targetCrops ? [plan.targetCrops] : []);
+
+                return `
+                    <div class="plan-select-card">
+                        <div>
+                            <h4 style="font-size: 17px; font-weight: 700; color: #0F172A;">${escapeHtml(plan.title)}</h4>
+                            <div class="plan-select-price">₹${plan.price} <span>/ ${plan.duration || '3 Months'}</span></div>
+                            <p style="font-size: 13px; color: #475569; margin-bottom: 12px;">${escapeHtml(plan.description)}</p>
+
+                            <div style="font-size: 12px; color: #334155; margin-bottom: 10px;">
+                                <div><strong>Frequency:</strong> ${escapeHtml(plan.frequency)}</div>
+                                <div><strong>Target Crops:</strong> ${crops.map(c => escapeHtml(c)).join(', ')}</div>
+                            </div>
+
+                            <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom: 14px;">
+                                ${services.map(s => `<span style="background:#E2E8F0; padding:2px 8px; border-radius:4px; font-size:11px;">✓ ${escapeHtml(s)}</span>`).join('')}
+                            </div>
+                        </div>
+
+                        <button class="action-btn select-plan-btn" data-plan-id="${plan.id}" style="width:100%; padding:10px; background:#00A955; color:white; font-weight:600; border:none; border-radius:8px; cursor:pointer;">
+                            Select Plan & Request Supervision →
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            plansContainer.querySelectorAll('.select-plan-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const pId = parseInt(btn.dataset.planId);
+                    const selectedPlan = plans.find(p => p.id === pId);
+                    if (selectedPlan) {
+                        openConfirmRequestModal(selectedPlan, sup);
+                    }
+                });
+            });
+
+        } catch (error) {
+            console.error('Failed to load supervisor profile:', error);
+            showToast('Failed to load supervisor profile', 'error');
+        }
+    }
+
+    function openConfirmRequestModal(plan, supervisor) {
+        selectedPlanForRequest = { plan, supervisor };
+        const modal = document.getElementById('confirmSupervisionRequestModal');
+        const summaryBox = document.getElementById('requestPlanSummaryBox');
+        if (!modal || !summaryBox) return;
+
+        document.getElementById('selectedPlanIdInput').value = plan.id;
+        
+        // Default preferred date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('requestedStartDateInput').value = today;
+
+        summaryBox.innerHTML = `
+            <strong>Supervisor:</strong> ${escapeHtml(supervisor.name)}<br>
+            <strong>Plan Name:</strong> ${escapeHtml(plan.title)}<br>
+            <strong>Price / Fee:</strong> ₹${plan.price} (${plan.duration})<br>
+            <strong>Advice Frequency:</strong> ${escapeHtml(plan.frequency)}<br>
+            <strong>Services Included:</strong> ${(plan.services || []).join(', ')}
+        `;
+
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function attachSupervisionDiscoveryHandlers() {
+        const findHeaderBtn = document.getElementById('findSupervisorHeaderBtn');
+        const discoverBtn = document.getElementById('discoverSupervisorsBtn');
+
+        const discoverModal = document.getElementById('discoverSupervisorsModal');
+        const closeDiscoverModal = document.getElementById('closeDiscoverModal');
+        const applyFiltersBtn = document.getElementById('applyFiltersBtn');
+        const searchInput = document.getElementById('discoverSearchInput');
+
+        const profileModal = document.getElementById('supervisorProfileModal');
+        const closeProfileModal = document.getElementById('closeProfileModal');
+
+        const confirmModal = document.getElementById('confirmSupervisionRequestModal');
+        const closeConfirmModal = document.getElementById('closeConfirmRequestModal');
+        const cancelConfirmBtn = document.getElementById('cancelConfirmRequestBtn');
+        const submitForm = document.getElementById('submitSupervisionForm');
+
+        const openDiscoverPage = () => {
+            window.location.href = '../find-supervisors/index.html';
+        };
+
+        findHeaderBtn?.addEventListener('click', openDiscoverPage);
+        discoverBtn?.addEventListener('click', openDiscoverPage);
+
+        const closeD = () => {
+            discoverModal?.classList.remove('active');
+            document.body.style.overflow = '';
+        };
+
+        closeDiscoverModal?.addEventListener('click', closeD);
+        applyFiltersBtn?.addEventListener('click', loadDiscoveredSupervisors);
+        searchInput?.addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') loadDiscoveredSupervisors();
+        });
+
+        closeProfileModal?.addEventListener('click', () => {
+            profileModal?.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+
+        const closeC = () => {
+            confirmModal?.classList.remove('active');
+            document.body.style.overflow = '';
+        };
+
+        closeConfirmModal?.addEventListener('click', closeC);
+        cancelConfirmBtn?.addEventListener('click', closeC);
+
+        if (submitForm) {
+            submitForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const planId = parseInt(document.getElementById('selectedPlanIdInput').value);
+                const requestedStartDate = document.getElementById('requestedStartDateInput').value;
+                const notes = document.getElementById('requestNotesInput').value.trim();
+
+                try {
+                    await api.requestSupervision({
+                        planId,
+                        requestedStartDate,
+                        notes,
+                    });
+
+                    showToast('Supervision request sent successfully! Awaiting supervisor acceptance.');
+                    closeC();
+                    profileModal?.classList.remove('active');
+                    discoverModal?.classList.remove('active');
+                    document.body.style.overflow = '';
+
+                    await loadMySupervisionStatus();
+                } catch (error) {
+                    console.error('Failed to submit supervision request:', error);
+                    showToast('Failed to submit request: ' + (error.message || 'Unknown error'), 'error');
+                }
+            });
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'success') {
     api.on('tasks:change', () => loadDashboardData());
     api.on('users:change', () => loadDashboardData());
     api.on('issues:change', () => loadDashboardData());
