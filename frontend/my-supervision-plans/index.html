@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Supervision & Service Plans - Farm Operations Platform</title>
+    <link rel="stylesheet" href="../global/global.css">
+    <link rel="stylesheet" href="../register/styles.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="register-container">
+        <a href="../farm-details/index.html" class="back-link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            Back
+        </a>
+        <div class="register-card supervision-card">
+            <div class="card-header">
+                <div class="logo">
+                    <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+                        <rect width="56" height="56" rx="12" fill="#DCFCE7"/>
+                        <path d="M28 12L12 22l16 10 16-10-16-10zM12 34l16 10 16-10M12 28l16 10 16-10" stroke="#008236" stroke-width="2.67" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <h1 class="card-title">My Supervision & Service Plans</h1>
+                <p class="card-subtitle">Track active supervisor guidance and submitted scheme requests</p>
+            </div>
+
+            <div class="card-content">
+                <div class="supervision-panel">
+                    <div class="supervision-panel-header">
+                        <h3>My Supervision & Service Plans</h3>
+                        <button type="button" class="browse-plans-btn" id="discoverSupervisorsBtn">
+                            + Browse Supervisors & Plans
+                        </button>
+                    </div>
+                    <div id="mySupervisionContainer">
+                        <div class="loading">Loading supervision status...</div>
+                    </div>
+                </div>
+
+                <button type="button" class="register-button" id="continueBtn">Continue to Dashboard</button>
+            </div>
+        </div>
+    </div>
+    <script src="../global/toast.js"></script>
+    <script src="../api-client.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -38,6 +38,9 @@ export class Farmer {
   @Column({ nullable: true })
   land_problem?: string;
 
+  @Column({ type: "json", nullable: true })
+  subscription?: any;
+
   @CreateDateColumn()
   createdAt: Date;
 

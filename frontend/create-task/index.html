@@ -156,15 +156,16 @@
                     <!-- Assigned Workers Card -->
                     <div class="panel-card">
                         <h3 class="panel-title">Assigned Workers</h3>
-                        <div class="workers-placeholder">
+                        <div class="workers-placeholder" id="assignedWorkersPanel">
                             <div class="workers-icon">
                                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                                     <circle cx="12" cy="7" r="4"/>
                                 </svg>
                             </div>
-                            <p>No workers assigned yet</p>
-                            <button type="button" class="assign-workers-btn">+ Assign Workers</button>
+                            <p id="assignedWorkersEmpty">No workers assigned yet</p>
+                            <div id="assignedWorkersList" style="display:none;"></div>
+                            <button type="button" class="assign-workers-btn" id="assignWorkersBtn">+ Assign Workers</button>
                         </div>
                     </div>
                 </div>
@@ -176,6 +177,24 @@
                 <button type="submit" class="submit-btn" id="submitBtn">Create Task</button>
             </div>
         </form>
+    </div>
+
+    <!-- Assign Workers Modal -->
+    <div class="assign-modal-overlay" id="assignModalOverlay">
+        <div class="assign-modal">
+            <div class="assign-modal-header">
+                <h3>Assign Workers</h3>
+                <button type="button" class="assign-modal-close" id="assignModalClose">&times;</button>
+            </div>
+            <p class="assign-modal-subtitle">Select the workers to assign to this task</p>
+            <div class="assign-modal-body" id="assignWorkersListModal">
+                <div class="assign-modal-loading">Loading your workers...</div>
+            </div>
+            <div class="assign-modal-footer">
+                <button type="button" class="assign-modal-cancel" id="assignModalCancel">Cancel</button>
+                <button type="button" class="assign-modal-done" id="assignModalDone">Done</button>
+            </div>
+        </div>
     </div>
 
     <script src="../api-client.js"></script>

@@ -5,6 +5,11 @@ export interface RequestSupervisionDto {
   planId: number;
   notes?: string;
   requestedStartDate?: string;
+  billingCycle?: string;
+  farmSize?: string;
+  farmSizeMultiplier?: number;
+  calculatedPrice?: number;
+  totalPrice?: number;
 }
 
 export interface RespondSupervisionDto {
@@ -189,6 +194,11 @@ export class SupervisionsService {
       requestedStartDate: startDate,
       startDate: null,
       endDate: null,
+      billingCycle: dto.billingCycle || "monthly",
+      farmSize: dto.farmSize || "Not specified",
+      farmSizeMultiplier: Number(dto.farmSizeMultiplier) || 1,
+      calculatedPrice: Number(dto.calculatedPrice) || Number(plan.price) || 0,
+      totalPrice: Number(dto.totalPrice) || Number(plan.price) || 0,
       status: "pending",
       rejectionReason: null,
       responseNotes: null,
@@ -234,18 +244,27 @@ export class SupervisionsService {
       request.rejectionReason = dto.rejectionReason || "Request declined by supervisor.";
     } else if (dto.status === "accepted") {
       request.startDate = request.requestedStartDate || new Date().toISOString().split("T")[0];
-      
-      // Calculate end date based on duration
-      const durationStr = request.planSnapshot?.duration || "3 Months";
+
+      // Calculate end date based on billing cycle, else plan duration
+      const cycle = (request.billingCycle || "").toLowerCase();
       const start = new Date(request.startDate);
-      if (durationStr.toLowerCase().includes("month")) {
-        const months = parseInt(durationStr, 10) || 3;
-        start.setMonth(start.getMonth() + months);
-      } else if (durationStr.toLowerCase().includes("year")) {
-        const years = parseInt(durationStr, 10) || 1;
-        start.setFullYear(start.getFullYear() + years);
+      if (cycle.includes("5 year") || cycle.includes("five") || cycle.includes("60")) {
+        start.setFullYear(start.getFullYear() + 5);
+      } else if (cycle.includes("year")) {
+        start.setFullYear(start.getFullYear() + 1);
+      } else if (cycle.includes("month")) {
+        start.setMonth(start.getMonth() + 1);
       } else {
-        start.setMonth(start.getMonth() + 3);
+        const durationStr = request.planSnapshot?.duration || "3 Months";
+        if (durationStr.toLowerCase().includes("month")) {
+          const months = parseInt(durationStr, 10) || 3;
+          start.setMonth(start.getMonth() + months);
+        } else if (durationStr.toLowerCase().includes("year")) {
+          const years = parseInt(durationStr, 10) || 1;
+          start.setFullYear(start.getFullYear() + years);
+        } else {
+          start.setMonth(start.getMonth() + 3);
+        }
       }
       request.endDate = start.toISOString().split("T")[0];
 

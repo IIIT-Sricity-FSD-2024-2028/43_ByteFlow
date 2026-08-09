@@ -1,0 +1,364 @@
+/* Select Subscription Page - Stylesheet */
+
+/* Supervisor Line on Plan Cards */
+.plan-supervisor-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.plan-supervisor-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00A955 0%, #059669 100%);
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.plan-supervisor-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.plan-supervisor-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F172A;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.plan-supervisor-meta {
+    font-size: 12px;
+    color: #64748B;
+}
+
+/* Farm Size Banner */
+.farm-size-banner {
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin-bottom: 24px;
+}
+
+.farm-size-banner .loading-state {
+    background: transparent;
+    border: none;
+    padding: 4px 0;
+}
+
+.farm-size-banner-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.farm-size-icon {
+    font-size: 22px;
+    flex-shrink: 0;
+}
+
+.farm-size-banner-content strong {
+    font-size: 14px;
+    font-weight: 700;
+    color: #166534;
+    display: block;
+}
+
+.farm-size-banner-content span:not(.farm-size-icon) {
+    font-size: 13px;
+    color: #15803D;
+}
+
+/* Plan Card Base Price Note */
+.plan-base-price {
+    font-size: 12px;
+    color: #94A3B8;
+    margin-top: -6px;
+    margin-bottom: 10px;
+    text-decoration: line-through;
+}
+
+/* In-Card Billing Cycle Selector */
+.plan-billing-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #64748B;
+    margin-bottom: 8px;
+}
+
+.plan-billing-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.plan-billing-option {
+    width: 100%;
+    background: #FFFFFF;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.plan-billing-option:hover {
+    border-color: #00A955;
+    background: #F8FAFC;
+}
+
+.plan-billing-option.selected {
+    border-color: #00A955;
+    background: #F0FDF4;
+    box-shadow: 0 4px 12px rgba(0, 169, 85, 0.15);
+}
+
+.pb-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.pb-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.plan-billing-option.selected .pb-name {
+    color: #00A955;
+}
+
+.pb-price {
+    font-size: 15px;
+    font-weight: 800;
+    color: #00A955;
+}
+
+.pb-note {
+    font-size: 11.5px;
+    color: #64748B;
+}
+
+.plan-billing-option.selected .pb-note {
+    color: #15803D;
+}
+
+/* Price Summary Box */
+.price-summary-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.price-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13.5px;
+    color: #475569;
+}
+
+.price-summary-row span:last-child {
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.price-summary-total {
+    border-top: 1px solid #E2E8F0;
+    padding-top: 10px;
+    margin-top: 2px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.price-summary-total span:last-child {
+    font-size: 19px;
+    font-weight: 800;
+    color: #00A955;
+}
+
+.price-summary-save {
+    background: #DCFCE7;
+    color: #15803D;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+/* Plan Select Row */
+.plan-select-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.select-circle {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #CBD5E1;
+    background: #FFFFFF;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.select-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+}
+
+/* Selected Plan Card State */
+.selectable-plan {
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.selectable-plan:hover {
+    border-color: #00A955;
+    box-shadow: 0 8px 24px rgba(0, 169, 85, 0.12);
+}
+
+.selectable-plan.selected {
+    border-color: #00A955;
+    background: #F0FDF4;
+    box-shadow: 0 8px 24px rgba(0, 169, 85, 0.18);
+}
+
+.selectable-plan.selected .select-circle {
+    border-color: #00A955;
+    background: #00A955;
+    box-shadow: inset 0 0 0 4px #FFFFFF;
+}
+
+.selectable-plan.selected .select-label {
+    color: #00A955;
+}
+
+/* Request Details Card */
+.request-box {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 24px 28px;
+    margin-top: 28px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    max-width: 720px;
+}
+
+.request-box h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 16px;
+}
+
+.request-box .form-group {
+    margin-bottom: 16px;
+}
+
+/* Sticky Submit Bar */
+.selection-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 900;
+    background: #FFFFFF;
+    border-top: 1px solid #E2E8F0;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 32px;
+}
+
+.selection-bar-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.selection-bar-info #selectedPlanSummary {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0F172A;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.selection-bar-info #selectedPlanHint {
+    font-size: 12.5px;
+    color: #64748B;
+}
+
+.next-btn {
+    padding: 12px 32px;
+    background: #00A955;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s, opacity 0.2s;
+}
+
+.next-btn:hover:not(:disabled) {
+    background: #059669;
+}
+
+.next-btn:disabled {
+    background: #CBD5E1;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+    .selection-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 14px 20px;
+    }
+    .next-btn {
+        width: 100%;
+    }
+}

@@ -20,6 +20,7 @@ import { VerificationsModule } from "./verifications/verifications.module";
 import { PlansModule } from "./plans/plans.module";
 import { SupervisionsModule } from "./supervisions/supervisions.module";
 import { RateLimitModule } from "./common/modules/rate-limit.module";
+import { PresenceModule } from "./presence/presence.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
 import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
@@ -48,6 +49,7 @@ import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
     PlansModule,
     SupervisionsModule,
     RateLimitModule,
+    PresenceModule,
   ],
   providers: [
     BroadcastGateway,

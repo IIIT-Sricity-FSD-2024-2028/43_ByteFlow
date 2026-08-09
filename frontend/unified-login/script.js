@@ -3,6 +3,15 @@ document.addEventListener('DOMContentLoaded', function() {
     const emailInput = document.getElementById('email');
     const passwordInput = document.getElementById('password');
 
+    // Pre-fill credentials auto-created for a farmer during onboarding
+    try {
+        const auto = JSON.parse(localStorage.getItem('farmerAutoCredentials') || 'null');
+        if (auto && auto.email) {
+            if (emailInput && !emailInput.value) emailInput.value = auto.email;
+            if (passwordInput && !passwordInput.value) passwordInput.value = auto.password || '';
+        }
+    } catch (e) { /* ignore */ }
+
     if (loginForm) {
         loginForm.addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -53,6 +62,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (user.status) {
                     localStorage.setItem('userStatus', user.status);
                 }
+                localStorage.removeItem('farmerAutoCredentials');
                 
                 let redirectUrl = '../global/index.html';
                 

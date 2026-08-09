@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Choose Subscription Plan - FarmOps</title>
+    <link rel="stylesheet" href="../common/global.css">
+    <link rel="stylesheet" href="../find-supervisors/styles.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="find-supervisors-wrapper">
+        <!-- Page Title -->
+        <div class="page-heading">
+            <h1 class="page-title">Choose Your Subscription</h1>
+            <p class="page-subtitle">Pick the supervision subscription plan that fits your farm</p>
+        </div>
+
+        <!-- Farm Size Notice -->
+        <div class="farm-size-banner" id="farmSizeBanner">
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <p>Loading your farm details...</p>
+            </div>
+        </div>
+
+        <!-- Plans Section Header -->
+        <div class="plans-section-header">
+            <div>
+                <h2>Available Subscription Plans</h2>
+                <p id="plansSectionSubtitle">Prices are adjusted to your farm size. Select a plan, then pick your billing cycle.</p>
+            </div>
+        </div>
+
+        <!-- Subscription Plans Grid -->
+        <div id="supervisorPlansGrid" class="supervisor-plans-grid">
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <p>Loading subscription plans...</p>
+            </div>
+        </div>
+
+        <!-- Request Details Form -->
+        <div class="request-box" id="requestBox" style="display:none;">
+            <h3>Request Summary</h3>
+
+            <div class="price-summary-box" id="priceSummaryBox">
+                <div class="price-summary-row">
+                    <span>Base monthly price</span>
+                    <span id="summaryBaseMonthly">—</span>
+                </div>
+                <div class="price-summary-row">
+                    <span>Farm size multiplier</span>
+                    <span id="summaryFarmMultiplier">×1.0</span>
+                </div>
+                <div class="price-summary-row">
+                    <span>Discounted monthly rate</span>
+                    <span id="summaryMonthlyRate">—</span>
+                </div>
+                <div class="price-summary-row price-summary-total">
+                    <span id="summaryCycleLabel">Total for billing cycle</span>
+                    <span id="summaryTotalPrice">—</span>
+                </div>
+                <div class="price-summary-save" id="summarySavings"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="requestedStartDateInput">Requested Start Date *</label>
+                <input type="date" id="requestedStartDateInput">
+            </div>
+            <div class="form-group">
+                <label for="requestNotesInput">Notes & Field Details for Supervisor (Optional)</label>
+                <textarea id="requestNotesInput" rows="3" placeholder="Specify your crop variety, field size, current crop stage, or specific problems you need advice on..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sticky Bottom Bar -->
+    <div class="selection-bar" id="selectionBar">
+        <div class="selection-bar-info">
+            <span id="selectedPlanSummary">No plan selected</span>
+            <span id="selectedPlanHint">Choose a plan above to continue</span>
+        </div>
+        <button class="next-btn" id="submitBtn" disabled>Submit Request</button>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast" class="toast"></div>
+
+    <script src="../api-client.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

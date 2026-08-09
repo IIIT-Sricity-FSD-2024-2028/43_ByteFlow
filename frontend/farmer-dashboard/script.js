@@ -5,6 +5,8 @@
 
 let dashboardData = { crops: [], tasks: [], users: [], issues: [] };
 let isLoading = false;
+let onlineUsers = new Map();
+let farmerWorkers = [];
 
 document.addEventListener('DOMContentLoaded', async function() {
     const headerButtons = document.querySelectorAll('.action-btn');
@@ -22,6 +24,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     loadSuggestions();
     loadMySupervisionStatus();
     loadInspectionRequests();
+    loadOnlineUsers();
 
     window.addEventListener('storage', function(e) {
         if (e.key === 'activeWarningsCounts') updateAlertCounts();
@@ -277,7 +280,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     function renderDashboard() {
         const activeTasks = dashboardData.tasks.filter(t => t.status === 'in-progress' || t.status === 'pending').length;
-        const activeWorkers = dashboardData.users.filter(u => u.role === 'Worker' && u.status === 'active').length;
+        farmerWorkers = dashboardData.users.filter(u => u.role === 'Worker');
         const issueAlerts = dashboardData.issues.filter(i => (i.priority === 'high' || i.priority === 'medium') && i.status !== 'resolved').length;
         
         const statTasks = document.getElementById('stat-active-tasks');
@@ -285,7 +288,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const statAlerts = document.getElementById('stat-high-alerts');
         
         if (statTasks) statTasks.textContent = activeTasks;
-        if (statWorkers) statWorkers.textContent = activeWorkers;
+        updateWorkersOnline();
         if (statAlerts && !getStoredAlertCounts()) statAlerts.textContent = issueAlerts;
 
         renderReminders();
@@ -293,6 +296,72 @@ document.addEventListener('DOMContentLoaded', async function() {
         renderCrops();
         updateAlertCounts();
     }
+
+    async function loadOnlineUsers() {
+        try {
+            const online = await api.getOnlineUsers();
+            onlineUsers.clear();
+            (online || []).forEach(u => {
+                if (u && u.userId !== undefined && u.userId !== null) {
+                    onlineUsers.set(Number(u.userId), { role: u.role, userId: Number(u.userId) });
+                }
+            });
+            updateWorkersOnline();
+        } catch (error) {
+            console.error('Failed to load online users:', error);
+        }
+    }
+
+    function updateWorkersOnline() {
+        const container = document.getElementById('workers-online-list');
+        const countBadge = document.getElementById('workers-online-count');
+        const statWorkers = document.getElementById('stat-active-workers');
+
+        const onlineWorkers = farmerWorkers.filter(w => onlineUsers.has(Number(w.id)));
+        const totalWorkers = farmerWorkers.length;
+
+        if (statWorkers) statWorkers.textContent = totalWorkers;
+        if (countBadge) countBadge.textContent = `${onlineWorkers.length} online`;
+
+        if (!container) return;
+
+        if (totalWorkers === 0) {
+            container.innerHTML = '<div class="no-data">No workers assigned yet. Add workers to see live status.</div>';
+            return;
+        }
+
+        const sorted = [...farmerWorkers].sort((a, b) => {
+            const ao = onlineUsers.has(Number(a.id)) ? 1 : 0;
+            const bo = onlineUsers.has(Number(b.id)) ? 1 : 0;
+            return bo - ao;
+        });
+
+        container.innerHTML = sorted.map(w => {
+            const isOnline = onlineUsers.has(Number(w.id));
+            const workerName = escapeHtml(w.name || `${w.firstName || ''} ${w.lastName || ''}`.trim() || 'Worker');
+            return `
+                <div class="worker-online-item ${isOnline ? 'is-online' : ''}">
+                    <span class="online-dot ${isOnline ? 'online' : 'offline'}"></span>
+                    <span class="worker-online-name">${workerName}</span>
+                    <span class="worker-online-status ${isOnline ? 'online' : 'offline'}">${isOnline ? 'Online' : 'Offline'}</span>
+                </div>
+            `;
+        }).join('');
+    }
+
+    api.on('presence:online', (data) => {
+        if (data && data.userId !== undefined && data.userId !== null) {
+            onlineUsers.set(Number(data.userId), { role: data.role, userId: Number(data.userId) });
+            updateWorkersOnline();
+        }
+    });
+
+    api.on('presence:offline', (data) => {
+        if (data && data.userId !== undefined && data.userId !== null) {
+            onlineUsers.delete(Number(data.userId));
+            updateWorkersOnline();
+        }
+    });
 
     function getStoredAlertCounts() {
         try {
@@ -970,7 +1039,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             .replace(/'/g, '&#039;');
     }
 
-    function showToast(message, type = 'success') {
     api.on('tasks:change', () => loadDashboardData());
     api.on('users:change', () => loadDashboardData());
     api.on('issues:change', () => loadDashboardData());

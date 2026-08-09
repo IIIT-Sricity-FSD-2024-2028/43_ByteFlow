@@ -12,40 +12,11 @@
 </head>
 <body>
     <div class="find-supervisors-wrapper">
-        <!-- Main Header -->
-        <header class="page-header">
-            <div class="header-left">
-                <button class="back-btn" id="backToDashboardBtn" title="Back to Farmer Dashboard">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M19 12H5M12 19l-7-7 7-7"/>
-                    </svg>
-                    <span>Back to Dashboard</span>
-                </button>
-                <div class="header-title-group">
-                    <h1 class="page-title">Find Agricultural Supervisors</h1>
-                    <p class="page-subtitle">Discover verified agricultural experts, review supervision schemes, and choose a plan for your farm</p>
-                </div>
-            </div>
-            <div class="header-actions">
-                <button class="action-btn my-requests-btn" id="viewMyRequestsBtn">
-                    📋 My Requests & Plans
-                </button>
-                <button class="icon-btn" title="Logout" id="logoutBtn" onclick="document.getElementById('logoutModal').classList.add('active'); document.body.style.overflow='hidden';">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                        <polyline points="16 17 21 12 16 7"/>
-                        <line x1="21" y1="12" x2="9" y2="12"/>
-                    </svg>
-                </button>
-            </div>
-        </header>
-
-        <!-- Breadcrumb Navigation -->
-        <nav class="breadcrumb-bar" id="breadcrumbBar">
-            <a href="../farmer-dashboard/index.html">Farmer Dashboard</a>
-            <span class="separator">/</span>
-            <span id="breadcrumbCurrent" class="current">Find Supervisors</span>
-        </nav>
+        <!-- Page Title -->
+        <div class="page-heading">
+            <h1 class="page-title">Find Agricultural Supervisors</h1>
+            <p class="page-subtitle">Discover verified agricultural experts, review supervision schemes, and choose a plan for your farm</p>
+        </div>
 
         <!-- SEARCH & GRID VIEW SECTION -->
         <div id="supervisorGridViewSection" class="view-section active">
@@ -73,16 +44,6 @@
                             <option value="fruits">Fruits & Orchards</option>
                             <option value="pulses">Pulses / Dal</option>
                             <option value="maize">Maize / Corn</option>
-                        </select>
-                    </div>
-
-                    <div class="filter-group">
-                        <label for="priceFilter">Price Range</label>
-                        <select id="priceFilter">
-                            <option value="">All Prices</option>
-                            <option value="under1000">Under ₹1,000 / mo</option>
-                            <option value="1000to2500">₹1,000 - ₹2,500 / mo</option>
-                            <option value="above2500">Above ₹2,500 / mo</option>
                         </select>
                     </div>
 
@@ -126,102 +87,15 @@
                 </div>
             </div>
         </div>
-
-        <!-- DEDICATED SUPERVISOR PROFILE & PLANS SECTION -->
-        <div id="supervisorProfileViewSection" class="view-section">
-            <!-- Profile Top Bar -->
-            <div class="profile-nav-header">
-                <button class="back-to-grid-btn" id="backToGridBtn">
-                    ← Back to All Supervisors
-                </button>
-            </div>
-
-            <!-- Profile Summary Hero Card -->
-            <div class="profile-hero-card" id="profileHeroCard">
-                <div class="loading-state">
-                    <div class="spinner"></div>
-                    <p>Loading supervisor profile...</p>
-                </div>
-            </div>
-
-            <!-- Plans Section Header -->
-            <div class="plans-section-header">
-                <div>
-                    <h2>Available Supervision Schemes & Service Plans</h2>
-                    <p>Compare plans created by this supervisor and choose the best fit for your farming requirements.</p>
-                </div>
-            </div>
-
-            <!-- Supervisor Full Plans Grid -->
-            <div id="supervisorPlansGrid" class="supervisor-plans-grid">
-                <div class="loading-state">
-                    <div class="spinner"></div>
-                    <p>Loading supervision plans...</p>
-                </div>
-            </div>
-        </div>
     </div>
 
-    <!-- PLAN SELECTION CONFIRMATION MODAL -->
-    <div class="modal-overlay" id="confirmPlanModal">
-        <div class="modal-card modal-lg">
-            <div class="modal-header">
-                <div class="modal-title-group">
-                    <h3>Confirm Supervision Request</h3>
-                    <p>Review details before submitting request to supervisor</p>
-                </div>
-                <button class="close-modal-btn" id="closeConfirmPlanModal">×</button>
-            </div>
-
-            <div class="modal-body">
-                <div class="plan-summary-box" id="modalPlanSummaryBox">
-                    <!-- Populated dynamically -->
-                </div>
-
-                <form id="planRequestForm" class="request-form">
-                    <input type="hidden" id="selectedPlanIdInput">
-                    <input type="hidden" id="selectedSupervisorIdInput">
-
-                    <div class="form-group">
-                        <label for="requestedStartDateInput">Requested Start Date *</label>
-                        <input type="date" id="requestedStartDateInput" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="requestNotesInput">Notes & Field Details for Supervisor (Optional)</label>
-                        <textarea id="requestNotesInput" rows="3" placeholder="Specify your crop variety, field size, current crop stage, or specific problems you need advice on..."></textarea>
-                    </div>
-
-                    <div class="form-group checkbox-group">
-                        <input type="checkbox" id="termsCheck" required>
-                        <label for="termsCheck">I agree to submit this supervision request to the supervisor under the plan terms.</label>
-                    </div>
-
-                    <div class="modal-actions">
-                        <button type="button" class="action-btn secondary-btn" id="cancelPlanRequestBtn">Cancel</button>
-                        <button type="submit" class="action-btn primary-btn" id="submitPlanRequestBtn">
-                            Submit Supervision Request →
-                        </button>
-                    </div>
-                </form>
-            </div>
+    <!-- Sticky Selection Bar -->
+    <div class="selection-bar" id="selectionBar">
+        <div class="selection-bar-info">
+            <span id="selectedSupervisorName">No supervisor selected</span>
+            <span id="selectedSupervisorHint">Tap a supervisor card to select it</span>
         </div>
-    </div>
-
-    <!-- LOGOUT MODAL -->
-    <div class="modal-overlay" id="logoutModal">
-        <div class="modal-card">
-            <div class="modal-header">
-                <h3>Confirm Logout</h3>
-            </div>
-            <div class="modal-body">
-                <p>Are you sure you want to log out of FarmOps?</p>
-            </div>
-            <div class="modal-actions">
-                <button class="action-btn secondary-btn" onclick="document.getElementById('logoutModal').classList.remove('active'); document.body.style.overflow='';">Cancel</button>
-                <button class="action-btn red-btn" onclick="localStorage.clear(); window.location.href='../farmer-login/index.html';">Logout</button>
-            </div>
-        </div>
+        <button class="next-btn" id="nextBtn">Next →</button>
     </div>
 
     <!-- Toast Notifications -->

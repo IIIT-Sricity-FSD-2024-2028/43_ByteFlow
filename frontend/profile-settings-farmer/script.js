@@ -86,6 +86,59 @@ document.addEventListener('DOMContentLoaded', async function() {
         renderFarmDetails({ ...server, ...local });
     })();
 
+    function getSubscriptionDetails() {
+        try {
+            const raw = localStorage.getItem('subscriptionDetails');
+            return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+            console.error('Failed to parse subscription details:', err);
+            return null;
+        }
+    }
+
+    async function loadSubscriptionFromServer() {
+        const farmerId = localStorage.getItem('farmerId');
+        if (!farmerId) return null;
+        try {
+            const farmer = await api.getFarmer(farmerId);
+            return (farmer && farmer.subscription) ? farmer.subscription : null;
+        } catch (err) {
+            console.error('Failed to load subscription from server:', err);
+            return null;
+        }
+    }
+
+    const CYCLE_LABELS = { monthly: 'Monthly', yearly: 'Yearly', '5-years': '5 Years' };
+
+    function renderSubscription(sub) {
+        if (!sub) {
+            const box = document.getElementById('subscriptionDetailsBox');
+            if (box) {
+                box.innerHTML = '<div class="detail-row"><span class="detail-label">Subscription</span><span class="detail-value">No subscription selected yet</span></div>';
+            }
+            return;
+        }
+        const setText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        };
+        setText('subPackage', sub.packageName || 'Supervision Package');
+        setText('subCycle', CYCLE_LABELS[sub.billingCycle] || sub.cycleLabel || sub.billingCycle || '—');
+        setText('subFarmSize', sub.farmSize ? `${sub.farmSize}` : '—');
+        setText('subTotalPrice', sub.totalPrice != null ? `₹${Number(sub.totalPrice).toLocaleString('en-IN')}` : '—');
+        setText('subStartDate', sub.requestedStartDate || '—');
+        setText('subStatus', sub.status ? sub.status.charAt(0).toUpperCase() + sub.status.slice(1) : '—');
+        setText('subNotes', sub.notes || '—');
+    }
+
+    renderSubscription(getSubscriptionDetails());
+
+    (async function initSubscription() {
+        const local = getSubscriptionDetails();
+        const server = await loadSubscriptionFromServer();
+        renderSubscription(server || local);
+    })();
+
     const modal = document.getElementById('farmDetailsModal');
     const editBtn = document.getElementById('editFarmDetailsBtn');
     const closeFarmModal = document.getElementById('closeFarmModal');

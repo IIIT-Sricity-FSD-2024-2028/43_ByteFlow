@@ -52,4 +52,12 @@ export class CreateFarmerDto {
   @IsString()
   @IsOptional()
   land_problem?: string;
+
+  @ApiPropertyOptional({
+    type: Object,
+    description: "Farmer's selected supervision subscription package",
+    example: { packageName: "Standard Package", billingCycle: "yearly", totalPrice: 16200 },
+  })
+  @IsOptional()
+  subscription?: any;
 }

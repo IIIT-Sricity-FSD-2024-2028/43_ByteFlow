@@ -8,8 +8,8 @@ if (typeof io === 'undefined') {
   document.write('<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"><\/script>');
 }
 
-const API_BASE_URL = window.BYTEFLOW_API_BASE || window.location.origin + '/api';
-const WS_URL = window.BYTEFLOW_WS_URL || window.location.origin;
+const API_BASE_URL = window.BYTEFLOW_API_BASE || 'http://localhost:3000/api';
+const WS_URL = window.BYTEFLOW_WS_URL || 'http://localhost:3000';
 
 const MAX_RETRIES = 3;
 const RETRY_DELAYS = [1000, 2000, 4000];
@@ -193,7 +193,15 @@ class ApiClient {
           },
         });
 
-        const data = await response.json();
+        const raw = await response.text();
+        let data = {};
+        if (raw) {
+          try {
+            data = JSON.parse(raw);
+          } catch (e) {
+            data = {};
+          }
+        }
 
         if (response.status === 401) {
           throw new SessionExpiredError(data.message);
@@ -202,7 +210,7 @@ class ApiClient {
           throw new Error('Insufficient permissions');
         }
         if (!data.success) {
-          throw new Error(data.message || 'API Error');
+          throw new Error(data.message || `API Error (HTTP ${response.status})`);
         }
 
         this.retryCount = 0;
@@ -267,7 +275,15 @@ class ApiClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    const data = await response.json();
+    const raw = await response.text();
+    let data = {};
+    if (raw) {
+      try {
+        data = JSON.parse(raw);
+      } catch (e) {
+        data = {};
+      }
+    }
     if (!response.ok) {
       if (data.errors && Array.isArray(data.errors)) {
         const errorMsg = data.errors.map(err => err.message).join(', ');
@@ -299,7 +315,15 @@ class ApiClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(userData),
     });
-    const data = await response.json();
+    const raw = await response.text();
+    let data = {};
+    if (raw) {
+      try {
+        data = JSON.parse(raw);
+      } catch (e) {
+        data = {};
+      }
+    }
     if (!response.ok) {
       throw new Error(data.message || 'Registration failed');
     }
@@ -322,6 +346,9 @@ class ApiClient {
   async getUsersByRole(role) {
     return this.request(`/users/role/${role}`);
   }
+  async searchUsers(q) {
+    return this.request(`/users/search/query?q=${encodeURIComponent(q || '')}`);
+  }
   async createUser(data) { return this.request('/users', { method: 'POST', body: JSON.stringify(data) }); }
   async updateUser(id, data) { return this.request(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
   async deleteUser(id) { return this.request(`/users/${id}`, { method: 'DELETE' }); }
@@ -329,6 +356,86 @@ class ApiClient {
   async approveUser(id) { return this.request(`/users/${id}/approve`, { method: 'PATCH' }); }
   async rejectUser(id) { return this.request(`/users/${id}/reject`, { method: 'PATCH' }); }
   async linkWorkerToFarmer(identifier) { return this.request('/users/link-worker', { method: 'POST', body: JSON.stringify({ identifier }) }); }
+
+  setSessionUser(user, extra = {}) {
+    if (!user || !user.id) return;
+    localStorage.setItem('userId', user.id.toString());
+    localStorage.setItem('userRole', user.role || 'Farmer');
+    localStorage.setItem('userName', user.name || '');
+    localStorage.setItem('userEmail', user.email || extra.email || '');
+    localStorage.setItem('userStatus', user.status || 'active');
+    if (extra.password) {
+      localStorage.setItem('farmerAutoCredentials', JSON.stringify({
+        email: user.email || extra.email || '',
+        password: extra.password,
+      }));
+    }
+  }
+
+  // Ensures a valid Farmer user account exists for the current farmer, so the
+  // onboarding flow (register -> farm details -> supervision request) can
+  // authenticate against the users store. Resolves the account by phone, or
+  // auto-creates one as a last resort.
+  async ensureFarmerUser() {
+    const farmerId = localStorage.getItem('farmerId');
+    const storedUserId = localStorage.getItem('userId');
+
+    if (storedUserId) {
+      try {
+        const user = await this.getUser(storedUserId);
+        if (user && user.id && user.role === 'Farmer') {
+          return { userId: user.id, user };
+        }
+      } catch (e) { /* invalid - recover below */ }
+    }
+
+    if (!farmerId) return null;
+
+    try {
+      const farmer = await this.getFarmer(farmerId);
+      if (!farmer) return null;
+
+      const phone = farmer.phone || '';
+      if (phone) {
+        const matches = await this.searchUsers(phone).catch(() => []);
+        const match = (matches || []).find(
+          (m) => String(m.phone) === String(phone) && m.role === 'Farmer',
+        );
+        if (match && match.id) {
+          this.setSessionUser(match);
+          return { userId: match.id, user: match };
+        }
+      }
+
+      const name = farmer.name || 'Farmer';
+      const nameParts = String(name).split(' ').filter(Boolean);
+      const firstName = nameParts[0] || 'Farmer';
+      const lastName = nameParts.slice(1).join(' ') || firstName;
+      const email = farmer.email || `farmer${phone || farmer.id}@byteflow.com`;
+      const password = `Farmer@${phone || farmer.id}`;
+
+      const regResult = await this.register({
+        firstName,
+        lastName,
+        email,
+        phone: phone || undefined,
+        password,
+        role: 'Farmer',
+      });
+      const user = regResult && (regResult.user || regResult);
+      if (user && user.id) {
+        this.setSessionUser(user, { email, password });
+        console.warn(`Auto-created farmer login: ${email} / ${password}`);
+        return { userId: user.id, user };
+      }
+    } catch (e) {
+      console.error('ensureFarmerUser failed:', e);
+    }
+    return null;
+  }
+
+  // PRESENCE
+  async getOnlineUsers() { return this.request('/presence/online'); }
 
   // TASKS
   async getTasks() { return this.request('/tasks'); }
@@ -505,7 +612,7 @@ class ApiClient {
 
   // Auth and route protection (must run after api is defined)
   (function() {
-    const PUBLIC_ROUTES = ['login', 'register', 'farm-details', 'global', 'getting-started'];
+    const PUBLIC_ROUTES = ['login', 'register', 'farm-details', 'my-supervision-plans', 'global', 'getting-started'];
     
     const currentPath = window.location.pathname;
     const isRootIndex = currentPath === '/' || currentPath === '/index.html' || currentPath.endsWith('/43_ByteFlow/frontend/') || currentPath.endsWith('/43_ByteFlow/frontend/index.html');

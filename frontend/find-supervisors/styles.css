@@ -17,7 +17,188 @@ body {
     width: 100%;
     max-width: 1400px;
     margin: 0 auto;
-    padding: 0 24px 48px 24px;
+    padding: 24px 24px 110px 24px;
+}
+
+/* Sticky Selection Bar */
+.selection-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 900;
+    background: #FFFFFF;
+    border-top: 1px solid #E2E8F0;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 32px;
+}
+
+.selection-bar-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.selection-bar-info #selectedSupervisorName {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.selection-bar-info #selectedSupervisorHint {
+    font-size: 12.5px;
+    color: #64748B;
+}
+
+.next-btn {
+    padding: 12px 32px;
+    background: #00A955;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+}
+
+.next-btn:hover:not(:disabled) {
+    background: #008F47;
+}
+
+.next-btn:disabled {
+    background: #CBD5E1;
+    cursor: not-allowed;
+}
+
+/* Selectable Supervisor Cards */
+.supervisor-card {
+    position: relative;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.supervisor-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+}
+
+.supervisor-card.selected {
+    border: 2px solid #00A955;
+    box-shadow: 0 8px 24px rgba(0, 169, 85, 0.18);
+}
+
+.supervisor-card-select {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.select-circle {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #CBD5E1;
+    background: #FFFFFF;
+    transition: background 0.2s, border-color 0.2s;
+    flex-shrink: 0;
+}
+
+.supervisor-card.selected .select-circle {
+    border-color: #00A955;
+    background: #00A955;
+    box-shadow: inset 0 0 0 4px #FFFFFF;
+}
+
+.select-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.supervisor-card.selected .select-label {
+    color: #00A955;
+}
+
+/* Page Heading */
+.page-heading {
+    padding: 8px 0 20px 0;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 16px;
+}
+
+.page-heading .page-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 4px;
+}
+
+.page-heading .page-subtitle {
+    font-size: 14px;
+    color: #64748B;
+}
+
+/* Success Overlay */
+.success-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.success-overlay.active {
+    display: flex;
+}
+
+.success-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    max-width: 420px;
+    width: 100%;
+    padding: 36px 28px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+
+.success-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #DCFCE7;
+    color: #00A955;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px auto;
+}
+
+.success-card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 8px;
+}
+
+.success-card p {
+    font-size: 14px;
+    color: #64748B;
+    margin-bottom: 22px;
+}
+
+.success-card .primary-btn {
+    width: 100%;
 }
 
 /* Page Header */

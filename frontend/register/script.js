@@ -94,16 +94,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 setTimeout(() => {
                     const isSupervisor = roleMap[userType] === 'Supervisor';
+                    const isFarmer = roleMap[userType] === 'Farmer';
+                    const user = result.user || result;
+                    if (user && user.id) {
+                        localStorage.setItem('userId', user.id);
+                        localStorage.setItem('userRole', user.role);
+                        localStorage.setItem('userEmail', user.email || '');
+                        localStorage.setItem('userName', user.name || '');
+                        localStorage.setItem('userStatus', user.status || '');
+                    }
                     if (isSupervisor) {
-                        const user = result.user || result;
-                        if (user) {
-                            localStorage.setItem('userId', user.id);
-                            localStorage.setItem('userRole', user.role);
-                            localStorage.setItem('userEmail', user.email || '');
-                            localStorage.setItem('userName', user.name || '');
-                            localStorage.setItem('userStatus', user.status || 'PENDING_VERIFICATION');
-                        }
                         window.location.href = '../supervisor-verification/index.html';
+                    } else if (isFarmer) {
+                        window.location.href = '../farm-details/index.html';
                     } else {
                         window.location.href = '../unified-login/index.html';
                     }

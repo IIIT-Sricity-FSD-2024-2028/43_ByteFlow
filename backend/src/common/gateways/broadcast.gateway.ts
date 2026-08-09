@@ -31,11 +31,21 @@ export class BroadcastGateway
       ? parseInt(client.handshake.query.userId as string)
       : undefined;
     this.connectedClients.set(client.id, { role, userId });
+    if (userId !== undefined) {
+      this.server.emit("presence:online", { role, userId });
+    }
     console.log(`Client connected: ${client.id} (role: ${role || "unknown"})`);
   }
 
   handleDisconnect(client: Socket) {
+    const info = this.connectedClients.get(client.id);
     this.connectedClients.delete(client.id);
+    if (info?.userId !== undefined) {
+      this.server.emit("presence:offline", {
+        role: info.role,
+        userId: info.userId,
+      });
+    }
     console.log(`Client disconnected: ${client.id}`);
   }
 
@@ -48,8 +58,24 @@ export class BroadcastGateway
     client.join(`role:${data.role}`);
     if (data.userId) {
       client.join(`user:${data.userId}`);
+      this.server.emit("presence:online", {
+        role: data.role,
+        userId: data.userId,
+      });
     }
     return { event: "registered", data: { role: data.role } };
+  }
+
+  getOnlineUsers(): { role: string; userId: number }[] {
+    const seen = new Set<number>();
+    const users: { role: string; userId: number }[] = [];
+    this.connectedClients.forEach(({ role, userId }) => {
+      if (userId !== undefined && !seen.has(userId)) {
+        seen.add(userId);
+        users.push({ role, userId });
+      }
+    });
+    return users;
   }
 
   broadcastUserChange(action: "created" | "updated" | "deleted", user: any) {

@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const submitBtn = farmForm.querySelector('button[type="submit"]');
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'Submitting...';
+                submitBtn.textContent = 'Next...';
             }
 
             try {
@@ -124,21 +124,46 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 let accountCreated = true;
                 try {
-                    await api.register(userData);
+                    const regResult = await api.register(userData);
+                    const regUser = regResult && (regResult.user || regResult);
+                    if (regUser && regUser.id) {
+                        localStorage.setItem('userId', regUser.id.toString());
+                        localStorage.setItem('userRole', regUser.role || 'Farmer');
+                        localStorage.setItem('userName', regUser.name || name);
+                        localStorage.setItem('userEmail', regUser.email || userData.email || '');
+                        localStorage.setItem('userStatus', regUser.status || 'active');
+                    }
                     console.log('Registration successful:', userData);
                 } catch (regError) {
                     accountCreated = false;
                     console.error('Account creation failed:', regError);
+                    // A user may already exist for this phone (duplicate registration) — reuse it
+                    try {
+                        const matches = await api.searchUsers(userData.phone || '');
+                        const existing = (matches || []).find(
+                            (u) => String(u.phone) === String(userData.phone)
+                        );
+                        if (existing && existing.id) {
+                            localStorage.setItem('userId', existing.id.toString());
+                            localStorage.setItem('userRole', existing.role || 'Farmer');
+                            localStorage.setItem('userName', existing.name || name);
+                            localStorage.setItem('userEmail', existing.email || userData.email || '');
+                            localStorage.setItem('userStatus', existing.status || 'active');
+                            accountCreated = true;
+                        }
+                    } catch (lookupError) {
+                        console.error('Failed to find existing user:', lookupError);
+                    }
                 }
 
                 sessionStorage.removeItem('registrationUser');
 
                 showToast(accountCreated
-                    ? 'Farmer details saved! Registration successful. Redirecting to login...'
-                    : 'Farmer details saved. Redirecting to login...', 'success');
+                    ? 'Farmer details saved! Registration successful. Redirecting...'
+                    : 'Farmer details saved. Redirecting...', 'success');
 
                 setTimeout(() => {
-                    window.location.href = '../unified-login/index.html';
+                    window.location.href = '../my-supervision-plans/index.html';
                 }, 1500);
             } catch (error) {
                 console.error('Saving farm details failed:', error);
