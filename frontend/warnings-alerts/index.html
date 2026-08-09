@@ -24,7 +24,7 @@
 
             <!-- Summary Section -->
             <div class="summary-section">
-                <div class="summary-card high">
+                <div class="summary-card high" data-priority="high" role="button" tabindex="0" title="Show high priority warnings">
                     <div class="summary-top">
                         <span class="summary-label">High Priority</span>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -35,7 +35,7 @@
                     </div>
                     <span class="summary-count">2</span>
                 </div>
-                <div class="summary-card medium">
+                <div class="summary-card medium" data-priority="medium" role="button" tabindex="0" title="Show medium priority warnings">
                     <div class="summary-top">
                         <span class="summary-label">Medium Priority</span>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -46,7 +46,7 @@
                     </div>
                     <span class="summary-count">2</span>
                 </div>
-                <div class="summary-card low">
+                <div class="summary-card low" data-priority="low" role="button" tabindex="0" title="Show low priority warnings">
                     <div class="summary-top">
                         <span class="summary-label">Low Priority</span>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -61,150 +61,21 @@
 
             <!-- Active Warnings Heading -->
             <div class="active-warnings-heading">
-                <h2>Active Warnings</h2>
+                <div class="warnings-title-row">
+                    <h2>Active Warnings</h2>
+                    <div class="weather-status" id="weatherStatus">
+                        <span class="weather-status-text">Connecting to weather service...</span>
+                        <button class="weather-refresh" id="weatherRefresh" title="Refresh weather data">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            <!-- Warning Cards Grid -->
+            <!-- Warning Cards Grid (populated dynamically from Issues, Weather, and module APIs) -->
             <div class="warnings-grid">
-                <!-- Card 1: High Priority - Rain -->
-                <div class="warning-card">
-                    <div class="warning-card-body">
-                        <div class="warning-meta">
-                            <div class="warning-labels">
-                                <span class="priority-label high">HIGH PRIORITY</span>
-                                <span class="dot-sep"></span>
-                                <span class="category-label">Weather Alert</span>
-                            </div>
-                            <h3 class="warning-title">Heavy Rain Expected</h3>
-                            <div class="warning-details">
-                                <div class="detail-row">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
-                                    </svg>
-                                    <span>Expected rainfall: 45mm</span>
-                                </div>
-                                <div class="detail-row">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-                                    </svg>
-                                    <span>March 5 - March 7</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="warning-actions">
-                            <button class="btn-dismiss" title="Dismiss this alert" onclick="dismissWarning(this)">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <polyline points="20 6 9 17 4 12"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 2: Medium Priority - Fertilizer -->
-                <div class="warning-card">
-                    <div class="warning-card-body">
-                        <div class="warning-meta">
-                            <div class="warning-labels">
-                                <span class="priority-label medium">MEDIUM PRIORITY</span>
-                                <span class="dot-sep"></span>
-                                <span class="category-label">Inventory</span>
-                            </div>
-                            <h3 class="warning-title">Fertilizer Stock Low</h3>
-                            <div class="warning-details">
-                                <div class="detail-row">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-                                    </svg>
-                                    <span>NPK 10-26-26 critical level</span>
-                                </div>
-                                <div class="detail-row">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                                    </svg>
-                                    <span>Status: Now</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="warning-actions">
-                            <button class="btn-dismiss" title="Dismiss this alert" onclick="dismissWarning(this)">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <polyline points="20 6 9 17 4 12"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 3: High Priority - Aphids -->
-                <div class="warning-card">
-                    <div class="warning-card-body">
-                        <div class="warning-meta">
-                            <div class="warning-labels">
-                                <span class="priority-label high">HIGH PRIORITY</span>
-                                <span class="dot-sep"></span>
-                                <span class="category-label">Pest Control</span>
-                            </div>
-                            <h3 class="warning-title">Aphid Infestation Risk</h3>
-                            <div class="warning-details">
-                                <div class="detail-row">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                                    </svg>
-                                    <span>Reported in 3 neighboring farms</span>
-                                </div>
-                                <div class="detail-row">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                                    </svg>
-                                    <span>Window: This week</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="warning-actions">
-                            <button class="btn-dismiss" title="Dismiss this alert" onclick="dismissWarning(this)">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <polyline points="20 6 9 17 4 12"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 4: Medium Priority - Payment -->
-                <div class="warning-card">
-                    <div class="warning-card-body">
-                        <div class="warning-meta">
-                            <div class="warning-labels">
-                                <span class="priority-label medium">MEDIUM PRIORITY</span>
-                                <span class="dot-sep"></span>
-                                <span class="category-label">Financial</span>
-                            </div>
-                            <h3 class="warning-title">Payment Due Soon</h3>
-                            <div class="warning-details">
-                                <div class="detail-row">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                                    </svg>
-                                    <span>Seasonal worker salary payroll</span>
-                                </div>
-                                <div class="detail-row">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                                    </svg>
-                                    <span>Due: March 7</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="warning-actions">
-                            <button class="btn-dismiss" title="Dismiss this alert" onclick="dismissWarning(this)">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <polyline points="20 6 9 17 4 12"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
             </div>
 
             <!-- Bottom Action -->

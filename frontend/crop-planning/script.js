@@ -63,7 +63,6 @@ async function renderCrops() {
         const cropName = crop.name || crop.cropName || 'Unnamed Crop';
         const imgSrc = cropImages[cropName] || '';
         const emoji = cropEmojis[cropName] || '🌱';
-        const health = crop.health !== undefined ? crop.health : 100;
         
         return `
             <div class="crop-card">
@@ -73,8 +72,7 @@ async function renderCrops() {
                         <h3 class="crop-name">${cropName}</h3>
                         <span class="crop-area">${crop.area || 0} acres</span>
                     </div>
-                    <span class="badge ${statusClass}">${crop.status || 'planned'}</span>
-                </div>
+                    </div>
                 <div class="crop-body">
                     <div class="date-row">
                         <div class="date-item">
@@ -84,15 +82,6 @@ async function renderCrops() {
                         <div class="date-item">
                             <span class="date-label">Harvest Date</span>
                             <span class="date-value">${crop.harvestDate || 'N/A'}</span>
-                        </div>
-                    </div>
-                    <div class="health-row">
-                        <div class="health-info">
-                            <span class="health-label">Crop Health</span>
-                            <span class="health-value">${health}%</span>
-                        </div>
-                        <div class="health-bar">
-                            <div class="health-fill" style="width: ${health}%"></div>
                         </div>
                     </div>
                     <div class="action-buttons">
@@ -133,7 +122,7 @@ function renderSchedule() {
                             <span class="schedule-date">Planned: ${crop.sowingDate || 'Not set'}</span>
                         </div>
                     </div>
-                    <span class="schedule-badge">Planned</span>
+
                 </div>
             `;
         }).join('');

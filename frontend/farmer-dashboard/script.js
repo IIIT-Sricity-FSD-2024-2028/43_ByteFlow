@@ -23,6 +23,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     loadMySupervisionStatus();
     loadInspectionRequests();
 
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'activeWarningsCounts') updateAlertCounts();
+    });
+    setInterval(updateAlertCounts, 30000);
+
     async function setupChatButton() {
         const chatBtn = document.getElementById('chatWithSupervisorBtn');
         if (!chatBtn) return;
@@ -273,7 +278,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     function renderDashboard() {
         const activeTasks = dashboardData.tasks.filter(t => t.status === 'in-progress' || t.status === 'pending').length;
         const activeWorkers = dashboardData.users.filter(u => u.role === 'Worker' && u.status === 'active').length;
-        const highAlerts = dashboardData.issues.filter(i => (i.priority === 'high' || i.priority === 'medium') && i.status !== 'resolved').length;
+        const issueAlerts = dashboardData.issues.filter(i => (i.priority === 'high' || i.priority === 'medium') && i.status !== 'resolved').length;
         
         const statTasks = document.getElementById('stat-active-tasks');
         const statWorkers = document.getElementById('stat-active-workers');
@@ -281,11 +286,47 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         if (statTasks) statTasks.textContent = activeTasks;
         if (statWorkers) statWorkers.textContent = activeWorkers;
-        if (statAlerts) statAlerts.textContent = highAlerts;
+        if (statAlerts && !getStoredAlertCounts()) statAlerts.textContent = issueAlerts;
 
         renderReminders();
         renderWarnings();
         renderCrops();
+        updateAlertCounts();
+    }
+
+    function getStoredAlertCounts() {
+        try {
+            const raw = localStorage.getItem('activeWarningsCounts');
+            if (raw) {
+                const data = JSON.parse(raw);
+                if (typeof data.high === 'number' || typeof data.medium === 'number' || typeof data.low === 'number') {
+                    return data;
+                }
+            }
+        } catch (e) {
+            console.error('Failed to read stored alert counts:', e);
+        }
+        return null;
+    }
+
+    function updateAlertCounts() {
+        const statAlerts = document.getElementById('stat-high-alerts');
+        const badge = document.getElementById('alertsBadge');
+        if (!statAlerts && !badge) return;
+
+        const stored = getStoredAlertCounts();
+        const total = stored
+            ? (Number(stored.high) || 0) + (Number(stored.medium) || 0) + (Number(stored.low) || 0)
+            : dashboardData.issues.filter(i => (i.priority === 'high' || i.priority === 'medium') && i.status !== 'resolved').length;
+        const highAlerts = stored
+            ? (Number(stored.high) || 0) + (Number(stored.medium) || 0)
+            : total;
+
+        if (statAlerts) statAlerts.textContent = highAlerts;
+        if (badge) {
+            badge.textContent = total;
+            badge.style.display = total > 0 ? 'inline-flex' : 'none';
+        }
     }
 
     function renderReminders() {
