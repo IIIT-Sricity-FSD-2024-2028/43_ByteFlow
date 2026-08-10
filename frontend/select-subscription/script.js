@@ -193,7 +193,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
 
             card.querySelectorAll('.plan-billing-option').forEach(btn => {
-                btn.addEventListener('click', (e) => e.stopPropagation());
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const planId = Number(card.dataset.planId);
+                    const pkg = PACKAGES.find(p => Number(p.planId) === planId) || null;
+                    if (pkg) selectPackage(pkg, btn.dataset.cycle, card);
+                });
             });
         });
     }

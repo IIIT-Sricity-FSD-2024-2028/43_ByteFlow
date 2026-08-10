@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     : 'Farmer details saved. Redirecting...', 'success');
 
                 setTimeout(() => {
-                    window.location.href = '../my-supervision-plans/index.html';
+                    window.location.href = '../find-supervisors/index.html';
                 }, 1500);
             } catch (error) {
                 console.error('Saving farm details failed:', error);

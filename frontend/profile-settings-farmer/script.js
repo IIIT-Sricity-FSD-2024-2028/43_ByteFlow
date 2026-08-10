@@ -8,6 +8,13 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
+    const renewBtn = document.getElementById('renewSubscriptionBtn');
+    if (renewBtn) {
+        renewBtn.addEventListener('click', () => {
+            window.location.href = '../select-subscription/index.html?supervisorId=28';
+        });
+    }
+
     try {
         const user = await api.getUser(userId);
         if (user) {
@@ -110,6 +117,11 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     const CYCLE_LABELS = { monthly: 'Monthly', yearly: 'Yearly', '5-years': '5 Years' };
 
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
+
     function renderSubscription(sub) {
         if (!sub) {
             const box = document.getElementById('subscriptionDetailsBox');
@@ -118,11 +130,11 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
             return;
         }
-        const setText = (id, value) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = value;
-        };
-        setText('subPackage', sub.packageName || 'Supervision Package');
+        const plan = sub.planSnapshot || {};
+        setText('subPackage', sub.packageName || plan.title || 'Supervision Package');
+        setText('subDescription', plan.description || sub.description || '—');
+        setText('subDuration', plan.duration || sub.duration || '—');
+        setText('subFeatures', Array.isArray(plan.services) ? plan.services.join(', ') : (Array.isArray(sub.features) ? sub.features.join(', ') : (plan.services || '—')));
         setText('subCycle', CYCLE_LABELS[sub.billingCycle] || sub.cycleLabel || sub.billingCycle || '—');
         setText('subFarmSize', sub.farmSize ? `${sub.farmSize}` : '—');
         setText('subTotalPrice', sub.totalPrice != null ? `₹${Number(sub.totalPrice).toLocaleString('en-IN')}` : '—');
@@ -131,12 +143,59 @@ document.addEventListener('DOMContentLoaded', async function() {
         setText('subNotes', sub.notes || '—');
     }
 
+    function renderSupervisor(sup) {
+        const box = document.getElementById('supervisorDetailsBox');
+        if (!sup) {
+            if (box) {
+                box.innerHTML = '<div class="detail-row"><span class="detail-label">Supervisor</span><span class="detail-value">No supervisor assigned yet</span></div>';
+            }
+            return;
+        }
+        setText('supName', sup.name || sup.supervisorName || '—');
+        setText('supEmail', sup.email || sup.supervisorEmail || '—');
+        setText('supPhone', sup.phone || sup.supervisorPhone || '—');
+        setText('supQualification', sup.qualification || '—');
+        setText('supExperience', sup.experience || '—');
+        setText('supServiceArea', sup.serviceArea || sup.location || sup.district || '—');
+    }
+
     renderSubscription(getSubscriptionDetails());
+    renderSupervisor(null);
 
     (async function initSubscription() {
         const local = getSubscriptionDetails();
         const server = await loadSubscriptionFromServer();
         renderSubscription(server || local);
+
+        try {
+            const requests = await api.getMyFarmerSupervisions();
+            if (Array.isArray(requests) && requests.length > 0) {
+                const latest = requests[requests.length - 1];
+                renderSubscription({
+                    packageName: latest.planSnapshot?.title,
+                    planSnapshot: latest.planSnapshot,
+                    billingCycle: latest.billingCycle,
+                    farmSize: latest.farmSize,
+                    totalPrice: latest.totalPrice,
+                    requestedStartDate: latest.requestedStartDate,
+                    status: latest.status,
+                    notes: latest.notes,
+                });
+
+                if (latest.supervisorId) {
+                    try {
+                        const profile = await api.getSupervisorProfile(latest.supervisorId);
+                        renderSupervisor(profile || latest);
+                    } catch (e) {
+                        renderSupervisor(latest);
+                    }
+                } else {
+                    renderSupervisor(latest);
+                }
+            }
+        } catch (err) {
+            console.error('Failed to load supervision requests:', err);
+        }
     })();
 
     const modal = document.getElementById('farmDetailsModal');
