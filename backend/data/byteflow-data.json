@@ -216,6 +216,44 @@
       "skills": [],
       "password": "$2a$10$o9Q695sxfSgaeaWee65l/uoV64ZcRM9SRiIfiBaYf266syxhMgcZy",
       "assignedFarmerId": null
+    },
+    {
+      "id": 33,
+      "name": "asdfg asdfg",
+      "firstName": "asdfg",
+      "lastName": "asdfg",
+      "phone": "8888888888",
+      "email": "a@gmail.com",
+      "role": "Farmer",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-08-11",
+      "createdBy": null,
+      "createdAt": "2026-08-11T09:52:03.857Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$vo0utLzhhfz4RynNZteoPetnC/Sl4CS0CXoaFmbVU16U6emIrnrBK",
+      "assignedFarmerId": null
+    },
+    {
+      "id": 34,
+      "name": "asdfg asdfg",
+      "firstName": "asdfg",
+      "lastName": "asdfg",
+      "phone": "8888888777",
+      "email": "p@gmail.com",
+      "role": "Farmer",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-08-11",
+      "createdBy": null,
+      "createdAt": "2026-08-11T09:52:30.470Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$imHvp9JCHLAaXJsMN7TwqOm7NVOwkOmDm/a0IwWrjvNeF5aVM58z6",
+      "assignedFarmerId": null
     }
   ],
   "crops": [
@@ -1460,7 +1498,7 @@
   ],
   "supervisions": [],
   "idCounters": {
-    "users": 32,
+    "users": 34,
     "farmers": 5,
     "crops": 23,
     "tasks": 25,
