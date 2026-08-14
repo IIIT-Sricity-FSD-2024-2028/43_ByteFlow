@@ -55,6 +55,20 @@
       "land_problem": "no",
       "createdAt": "2026-08-09T17:10:22.621Z",
       "updatedAt": "2026-08-09T17:10:22.621Z"
+    },
+    {
+      "id": 5,
+      "name": "yello yello",
+      "phone": "1001299238",
+      "location": "wesdrg",
+      "land_area": "2-5",
+      "land_ownership": "Rented",
+      "soil_type": "Loamy",
+      "water_source": "Rain-fed",
+      "past_crop": "sdf",
+      "land_problem": "None",
+      "createdAt": "2026-08-14T06:02:01.008Z",
+      "updatedAt": "2026-08-14T06:02:01.008Z"
     }
   ],
   "users": [
@@ -182,6 +196,25 @@
       "jobTitle": null,
       "skills": [],
       "password": "$2a$10$CvwacK4JDdWnybhxA2lak.SrO5ygsWqZCLJP25g0WOv92nqfLWuVK",
+      "assignedFarmerId": null
+    },
+    {
+      "id": 32,
+      "name": "yello yello",
+      "firstName": "yello",
+      "lastName": "yello",
+      "phone": "1001299238",
+      "email": "y@gmail.com",
+      "role": "Farmer",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-08-14",
+      "createdBy": null,
+      "createdAt": "2026-08-14T06:01:42.045Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$o9Q695sxfSgaeaWee65l/uoV64ZcRM9SRiIfiBaYf266syxhMgcZy",
       "assignedFarmerId": null
     }
   ],
@@ -1347,11 +1380,88 @@
     }
   ],
   "supervisorVerifications": [],
-  "plans": [],
+  "plans": [
+    {
+      "id": 1,
+      "supervisorId": 28,
+      "title": "Basic Crop Supervision",
+      "description": "Essential monthly crop monitoring, pest identification, and soil fertilizer guidance for small-to-medium farms.",
+      "services": [
+        "Weekly Farming Advice",
+        "Crop Health Monitoring",
+        "Fertilizer Recommendations",
+        "Pest & Disease Guidance",
+        "1 Monthly On-Site Farm Visit"
+      ],
+      "targetCrops": [
+        "Wheat",
+        "Rice",
+        "Maize",
+        "Cotton"
+      ],
+      "duration": "3 Months",
+      "price": 2500,
+      "frequency": "Weekly advice & 1 monthly farm visit",
+      "limitations": "Max farm area 10 acres. Additional visits charged separately.",
+      "isActive": true,
+      "createdAt": "2026-08-14T06:01:03.697Z",
+      "updatedAt": "2026-08-14T06:01:03.697Z"
+    },
+    {
+      "id": 2,
+      "supervisorId": 28,
+      "title": "Premium Full-Season Organic Package",
+      "description": "Comprehensive end-to-end supervision for organic farming including soil health restoration, drip irrigation setup, and bi-weekly site visits.",
+      "services": [
+        "Bi-Weekly Farm Visits",
+        "Organic Certification Guidance",
+        "Custom Drip Irrigation Plan",
+        "Yield Maximization Strategy",
+        "Priority 24/7 Chat Support"
+      ],
+      "targetCrops": [
+        "Vegetables",
+        "Fruits",
+        "Organic Wheat",
+        "Pulses"
+      ],
+      "duration": "6 Months",
+      "price": 5500,
+      "frequency": "Bi-weekly visits & daily messaging support",
+      "limitations": "Covers up to 25 acres.",
+      "isActive": true,
+      "createdAt": "2026-08-14T06:01:03.697Z",
+      "updatedAt": "2026-08-14T06:01:03.697Z"
+    },
+    {
+      "id": 3,
+      "supervisorId": 28,
+      "title": "Advanced Agronomy Oversight",
+      "description": "Expert agronomic advisory service focusing on soil analysis, precision farming, and sustainable crop rotation.",
+      "services": [
+        "Soil Nutrient Analysis",
+        "Precision Irrigation",
+        "Integrated Pest Management",
+        "Monthly Progress Reports"
+      ],
+      "targetCrops": [
+        "Sugarcane",
+        "Mustard",
+        "Potato"
+      ],
+      "duration": "4 Months",
+      "price": 4000,
+      "frequency": "Weekly check-ins & 2 farm visits/month",
+      "limitations": "Standard service region only.",
+      "isActive": true,
+      "createdAt": "2026-08-14T06:01:03.697Z",
+      "updatedAt": "2026-08-14T06:01:03.697Z"
+    }
+  ],
   "supervisions": [],
   "idCounters": {
-    "users": 31,
-    "farmers": 4,
+    "users": 32,
+    "farmers": 5,
     "crops": 23,
     "tasks": 25,
     "resources": 11,

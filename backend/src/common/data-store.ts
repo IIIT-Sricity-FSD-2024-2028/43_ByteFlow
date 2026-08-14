@@ -337,7 +337,7 @@ export function getSeedData() {
     plans: [
       {
         id: 1,
-        supervisorId: 2,
+        supervisorId: 28,
         title: "Basic Crop Supervision",
         description: "Essential monthly crop monitoring, pest identification, and soil fertilizer guidance for small-to-medium farms.",
         services: ["Weekly Farming Advice", "Crop Health Monitoring", "Fertilizer Recommendations", "Pest & Disease Guidance", "1 Monthly On-Site Farm Visit"],
@@ -352,7 +352,7 @@ export function getSeedData() {
       },
       {
         id: 2,
-        supervisorId: 2,
+        supervisorId: 28,
         title: "Premium Full-Season Organic Package",
         description: "Comprehensive end-to-end supervision for organic farming including soil health restoration, drip irrigation setup, and bi-weekly site visits.",
         services: ["Bi-Weekly Farm Visits", "Organic Certification Guidance", "Custom Drip Irrigation Plan", "Yield Maximization Strategy", "Priority 24/7 Chat Support"],
@@ -367,7 +367,7 @@ export function getSeedData() {
       },
       {
         id: 3,
-        supervisorId: 13,
+        supervisorId: 28,
         title: "Advanced Agronomy Oversight",
         description: "Expert agronomic advisory service focusing on soil analysis, precision farming, and sustainable crop rotation.",
         services: ["Soil Nutrient Analysis", "Precision Irrigation", "Integrated Pest Management", "Monthly Progress Reports"],
@@ -396,12 +396,12 @@ export function getSeedData() {
        leaves: 1,
        inspections: 1,
        inspectionRequests: 0,
-       suggestions: 0,
-       messages: 0,
-       supervisorVerifications: 0,
-       plans: 3,
-       supervisions: 0,
-     },
+        suggestions: 0,
+        messages: 0,
+        supervisorVerifications: 0,
+        plans: 3,
+        supervisions: 0,
+      },
    };
 }
 
@@ -444,7 +444,7 @@ export async function initStore(): Promise<void> {
      inMemoryStore.messages = loadedData.messages || [];
      inMemoryStore.finance = loadedData.finance || [];
      inMemoryStore.supervisorVerifications = loadedData.supervisorVerifications || [];
-     inMemoryStore.plans = loadedData.plans || getSeedData().plans;
+     inMemoryStore.plans = (loadedData.plans && loadedData.plans.length) ? loadedData.plans : getSeedData().plans;
      inMemoryStore.supervisions = loadedData.supervisions || [];
      inMemoryStore.idCounters = {
       ...getSeedData().idCounters,
