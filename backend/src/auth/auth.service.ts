@@ -6,6 +6,7 @@ import {
 import { UsersService } from "../users/users.service";
 import { User } from "../users/entities/user.entity";
 import { UserRole } from "../common/enums/role.enum";
+import { buildDisplayName } from "../users/name.utils";
 import * as bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
 
@@ -119,7 +120,7 @@ export class AuthService {
     const user = await this.usersService.createUser({
       firstName: data.firstName,
       lastName: data.lastName,
-      name: `${data.firstName} ${data.lastName}`,
+      name: buildDisplayName(data.firstName, data.lastName),
       email: data.email,
       password: data.password,
       phone: data.phone || "",

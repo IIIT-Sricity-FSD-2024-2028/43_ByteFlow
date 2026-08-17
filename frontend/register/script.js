@@ -65,9 +65,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 'Worker': 'Worker',
             };
 
-            const nameParts = name.split(' ');
-            const firstName = nameParts[0];
-            const lastName = nameParts.slice(1).join(' ') || firstName;
+            const nameParts = name.split(/\s+/).filter(Boolean);
+            const firstName = nameParts[0] || '';
+            const lastName = nameParts.slice(1).join(' ');
             
             const userData = {
                 firstName,

@@ -194,7 +194,7 @@
       "createdAt": "2026-08-05T06:36:49.319Z",
       "jobTitle": null,
       "skills": [],
-      "password": "$2a$10$YOmU/OFG2RFxji56dICRJ.5BymL2VM9Zf7huZQPJX3oVhOrjHeanO",
+      "password": "$2a$10$ieeETgI.V.AyuyY9UtXsqeXkE5wPO1ju/NcfdUopluHcb4YJ2M1py",
       "assignedFarmerId": null
     },
     {
@@ -328,7 +328,8 @@
       "jobTitle": null,
       "skills": [],
       "password": "$2a$10$w.1ompuDdhSonkW2DnljK.R78zqZdOHygj/zVQ4Ey.uS6GivTQOlm",
-      "assignedFarmerId": null
+      "assignedFarmerId": null,
+      "assignedSupervisorId": 28
     },
     {
       "id": 36,
@@ -347,6 +348,45 @@
       "jobTitle": null,
       "skills": [],
       "password": "$2a$10$nJqx01gZ8cj8TZ0YZtKN.uJnHvYBOaLDyoFxafUzrW1963Zncc1n6",
+      "assignedFarmerId": null,
+      "assignedSupervisorId": 28
+    },
+    {
+      "id": 37,
+      "name": "new name",
+      "firstName": "new",
+      "lastName": "name",
+      "phone": "1745298492",
+      "email": "new@gmail.com",
+      "role": "Farmer",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-08-17",
+      "createdBy": null,
+      "createdAt": "2026-08-17T10:11:08.211Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$zHNAgVepViQXjevQ6SPet.4sHg1deJjEXJyDPvNzgdmrVFOiwgwze",
+      "assignedFarmerId": null
+    },
+    {
+      "id": 38,
+      "name": "new name",
+      "firstName": "new",
+      "lastName": "name",
+      "phone": "5298463718",
+      "email": "newww@gmail.com",
+      "role": "Farmer",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-08-17",
+      "createdBy": null,
+      "createdAt": "2026-08-17T10:11:42.829Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$4fDsyBfd.vleY9joTdhtmeDaVqSKbHD.Wrx7lVNjeQFKstj809j22",
       "assignedFarmerId": null
     }
   ],
@@ -536,8 +576,85 @@
       "status": "planned",
       "health": 100,
       "createdBy": 35,
-      "assignedSupervisorId": null,
-      "createdAt": "2026-08-17T07:12:05.631Z"
+      "assignedSupervisorId": 28,
+      "createdAt": "2026-08-17T07:12:05.631Z",
+      "timelineStatus": "confirmed",
+      "timeline": [
+        {
+          "id": "evt_1_qws1p",
+          "type": "sowing",
+          "title": "Sowing / Planting",
+          "date": "2026-08-19",
+          "description": "Sow seeds / plant seedlings in the prepared field.",
+          "status": "pending"
+        },
+        {
+          "id": "evt_2_0c3a2",
+          "type": "irrigation",
+          "title": "First Irrigation",
+          "date": "2026-09-03",
+          "description": "Provide first irrigation to ensure good germination.",
+          "status": "pending"
+        },
+        {
+          "id": "evt_3_56qf3",
+          "type": "fertilizing",
+          "title": "Fertilizer Application 1",
+          "date": "2026-09-08",
+          "description": "Apply basal dose of fertilizer as per crop requirement.",
+          "status": "pending"
+        },
+        {
+          "id": "evt_4_6ocl4",
+          "type": "weeding",
+          "title": "Weeding",
+          "date": "2026-09-18",
+          "description": "Remove weeds to reduce competition for water and nutrients.",
+          "status": "pending"
+        },
+        {
+          "id": "evt_5_vsonr",
+          "type": "irrigation",
+          "title": "Second Irrigation",
+          "date": "2026-09-28",
+          "description": "Maintain soil moisture during the critical growth stage.",
+          "status": "pending"
+        },
+        {
+          "id": "evt_6_rbn05",
+          "type": "pest-control",
+          "title": "Pest Control",
+          "date": "2026-10-08",
+          "description": "Monitor for pests and apply control measures if required.",
+          "status": "pending"
+        },
+        {
+          "id": "evt_7_nqqd3",
+          "type": "fertilizing",
+          "title": "Fertilizer Application 2",
+          "date": "2026-10-18",
+          "description": "Apply top dressing at flowering / fruiting stage.",
+          "status": "pending"
+        },
+        {
+          "id": "evt_8_47bv8",
+          "type": "irrigation",
+          "title": "Third Irrigation",
+          "date": "2026-11-02",
+          "description": "Give final irrigation before maturity.",
+          "status": "pending"
+        },
+        {
+          "id": "evt_9_5oggi",
+          "type": "harvesting",
+          "title": "Harvesting",
+          "date": "2026-11-17",
+          "description": "Harvest the crop at maturity.",
+          "status": "pending"
+        }
+      ],
+      "timelineConfirmedBy": 28,
+      "timelineConfirmedAt": "2026-08-17T09:46:44.205Z"
     }
   ],
   "tasks": [
@@ -1647,18 +1764,19 @@
       },
       "notes": "",
       "requestedStartDate": "2026-08-17",
-      "startDate": null,
-      "endDate": null,
+      "startDate": "2026-08-17",
+      "endDate": "2026-09-17",
       "billingCycle": "monthly",
       "farmSize": "2-5 acres",
       "farmSizeMultiplier": 1.2,
       "calculatedPrice": 960,
       "totalPrice": 960,
-      "status": "pending",
+      "status": "accepted",
       "rejectionReason": null,
       "responseNotes": null,
       "createdAt": "2026-08-17T06:50:22.158Z",
-      "updatedAt": "2026-08-17T06:50:22.158Z"
+      "updatedAt": "2026-08-17T09:36:56.771Z",
+      "respondedAt": "2026-08-17T09:36:56.771Z"
     },
     {
       "id": 2,
@@ -1694,22 +1812,23 @@
       },
       "notes": "",
       "requestedStartDate": "2026-08-17",
-      "startDate": null,
-      "endDate": null,
+      "startDate": "2026-08-17",
+      "endDate": "2026-09-17",
       "billingCycle": "monthly",
       "farmSize": "2-5 acres",
       "farmSizeMultiplier": 1.2,
       "calculatedPrice": 1800,
       "totalPrice": 1800,
-      "status": "pending",
+      "status": "accepted",
       "rejectionReason": null,
       "responseNotes": null,
       "createdAt": "2026-08-17T06:53:32.011Z",
-      "updatedAt": "2026-08-17T06:53:32.011Z"
+      "updatedAt": "2026-08-17T09:40:10.193Z",
+      "respondedAt": "2026-08-17T09:40:10.193Z"
     }
   ],
   "idCounters": {
-    "users": 36,
+    "users": 38,
     "farmers": 7,
     "crops": 24,
     "tasks": 25,

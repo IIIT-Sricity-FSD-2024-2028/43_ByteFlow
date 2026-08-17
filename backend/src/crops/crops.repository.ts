@@ -13,39 +13,64 @@ export class CropsRepository {
     role?: UserRole,
   ): Crop[] {
     if (!userId) return [];
-    if (role === UserRole.SUPERUSER) return crops;
-    if (role === UserRole.FARMER)
-      return crops.filter((c) => c.createdBy === userId);
-    if (role === UserRole.SUPERVISOR) {
-      return (crops as any[]).filter(
-        (c) => c.createdBy === userId || c.assignedSupervisorId === userId,
-      );
-    }
-    return (crops as any[]).filter((c) => c.createdBy === userId);
-  }
-
-  async findAll(userId?: number, role?: UserRole): Promise<Crop[]> {
+    let filtered: Crop[] = [];
+    
     if (role === UserRole.SUPERUSER) {
-      return [...inMemoryStore.crops];
-    }
-    if (role === UserRole.SUPERVISOR && userId) {
+      filtered = crops;
+    } else if (role === UserRole.FARMER) {
+      filtered = crops.filter((c) => c.createdBy === userId);
+    } else if (role === UserRole.SUPERVISOR) {
       const assignedFarmers = inMemoryStore.users
         .filter((u: any) => u.assignedSupervisorId === userId)
         .map((u: any) => u.id);
-      return (inMemoryStore.crops as any[]).filter(
+      filtered = (crops as any[]).filter(
+        (c) => c.createdBy === userId || c.assignedSupervisorId === userId || assignedFarmers.includes(c.createdBy),
+      );
+    } else {
+      filtered = (crops as any[]).filter((c) => c.createdBy === userId);
+    }
+
+    // Enrich with farmer names
+    return filtered.map((crop: any) => {
+      const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+      return {
+        ...crop,
+        farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+        farmerEmail: farmer?.email || null,
+      };
+    });
+  }
+
+  async findAll(userId?: number, role?: UserRole): Promise<Crop[]> {
+    let crops: Crop[] = [];
+
+    if (role === UserRole.SUPERUSER) {
+      crops = [...inMemoryStore.crops];
+    } else if (role === UserRole.SUPERVISOR && userId) {
+      const assignedFarmers = inMemoryStore.users
+        .filter((u: any) => u.assignedSupervisorId === userId)
+        .map((u: any) => u.id);
+      crops = (inMemoryStore.crops as any[]).filter(
         (c: any) =>
           c.createdBy === userId || assignedFarmers.includes(c.createdBy),
       );
-    }
-    if (role === UserRole.FARMER && userId) {
-      return inMemoryStore.crops.filter((c) => c.createdBy === userId);
-    }
-    if (userId) {
-      return (inMemoryStore.crops as any[]).filter(
+    } else if (role === UserRole.FARMER && userId) {
+      crops = inMemoryStore.crops.filter((c) => c.createdBy === userId);
+    } else if (userId) {
+      crops = (inMemoryStore.crops as any[]).filter(
         (c: any) => c.createdBy === userId,
       );
     }
-    return [];
+
+    // Enrich crops with farmer names
+    return crops.map((crop: any) => {
+      const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+      return {
+        ...crop,
+        farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+        farmerEmail: farmer?.email || null,
+      };
+    });
   }
 
   async findById(
@@ -57,18 +82,52 @@ export class CropsRepository {
       (inMemoryStore.crops as any[]).find((c) => c.id === id) || null;
     if (!crop) return null;
     if (!userId) return null;
-    if (role === UserRole.SUPERUSER) return crop;
-    if (role === UserRole.FARMER && crop.createdBy === userId) return crop;
+    if (role === UserRole.SUPERUSER) {
+      const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+      return {
+        ...crop,
+        farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+        farmerEmail: farmer?.email || null,
+      };
+    }
+    if (role === UserRole.FARMER && crop.createdBy === userId) {
+      const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+      return {
+        ...crop,
+        farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+        farmerEmail: farmer?.email || null,
+      };
+    }
     if (role === UserRole.SUPERVISOR) {
-      if (crop.createdBy === userId || crop.assignedSupervisorId === userId)
-        return crop;
+      if (crop.createdBy === userId || crop.assignedSupervisorId === userId) {
+        const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+        return {
+          ...crop,
+          farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+          farmerEmail: farmer?.email || null,
+        };
+      }
       const assignedFarmers = inMemoryStore.users
         .filter((u: any) => u.assignedSupervisorId === userId)
         .map((u: any) => u.id);
-      if (assignedFarmers.includes(crop.createdBy)) return crop;
+      if (assignedFarmers.includes(crop.createdBy)) {
+        const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+        return {
+          ...crop,
+          farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+          farmerEmail: farmer?.email || null,
+        };
+      }
       return null;
     }
-    if (crop.createdBy === userId) return crop;
+    if (crop.createdBy === userId) {
+      const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+      return {
+        ...crop,
+        farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+        farmerEmail: farmer?.email || null,
+      };
+    }
     return null;
   }
 

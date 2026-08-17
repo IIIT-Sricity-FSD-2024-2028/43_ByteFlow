@@ -15,15 +15,34 @@ import { TasksService } from "../tasks/tasks.service";
 import { IssuesService } from "../issues/issues.service";
 import { InspectionsService } from "../inspections/inspections.service";
 
+import { buildDisplayName } from "./name.utils";
+
 function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
   const normalized = { ...user };
 
   if (user.name && !user.firstName && !user.lastName) {
-    const parts = user.name.split(" ");
-    normalized.firstName = parts[0];
-    normalized.lastName = parts.slice(1).join(" ") || parts[0];
-  } else if (user.firstName && user.lastName && !user.name) {
-    normalized.name = `${user.firstName} ${user.lastName}`;
+    const parts = user.name.split(/\s+/).filter(Boolean);
+    normalized.firstName = parts[0] || "";
+    normalized.lastName = parts.slice(1).join(" ") || "";
+  }
+
+  if (!normalized.name) {
+    normalized.name = buildDisplayName(
+      normalized.firstName,
+      normalized.lastName,
+      user.name,
+    );
+  }
+
+  if (normalized.firstName && normalized.lastName) {
+    if (normalized.lastName.toLowerCase() === normalized.firstName.toLowerCase()) {
+      normalized.lastName = "";
+      normalized.name = buildDisplayName(
+        normalized.firstName,
+        normalized.lastName,
+        user.name,
+      );
+    }
   }
 
   if (user.phoneNumber && !user.phone) {

@@ -7,9 +7,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     try {
         const user = await api.getUser(userId);
         if (user) {
-            const nameParts = (user.name || '').split(' ');
+            const nameParts = (user.name || '').split(/\s+/).filter(Boolean);
             const firstName = nameParts[0] || '';
-            const lastName = nameParts.slice(1).join(' ') || '';
+            const lastName = nameParts.slice(1).join(' ');
 
             const fullNameInput = document.getElementById('fullName');
             const emailInput = document.getElementById('email');

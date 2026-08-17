@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     let crops = [];
     let farmers = [];
+    const farmerMap = {};
 
     try {
         farmers = await api.getFarmersBySupervisor(supervisorId) || [];
@@ -20,10 +21,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.error('Failed to load farmers:', error);
         farmers = [];
     }
-    await loadCrops();
 
-    const farmerMap = {};
     farmers.forEach(f => { farmerMap[f.id] = f; });
+    await loadCrops();
 
     async function loadCrops() {
         const container = document.getElementById('cropsContainer');

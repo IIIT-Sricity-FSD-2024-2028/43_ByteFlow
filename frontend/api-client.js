@@ -414,9 +414,9 @@ class ApiClient {
       }
 
       const name = farmer.name || 'Farmer';
-      const nameParts = String(name).split(' ').filter(Boolean);
+      const nameParts = String(name).split(/\s+/).filter(Boolean);
       const firstName = nameParts[0] || 'Farmer';
-      const lastName = nameParts.slice(1).join(' ') || firstName;
+      const lastName = nameParts.slice(1).join(' ');
       const email = farmer.email || `farmer${phone || farmer.id}@byteflow.com`;
       const password = `Farmer@${phone || farmer.id}`;
 

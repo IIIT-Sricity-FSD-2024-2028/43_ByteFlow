@@ -8,6 +8,9 @@ let tasksData = [];
 let inspectionRequestsData = [];
 let supervisorId = null;
 let isLoading = false;
+let cropTimelineRequests = [];
+let cachedPlans = [];
+let cachedSupervisions = [];
 
 document.addEventListener('DOMContentLoaded', async function() {
     const viewAllBtn = document.querySelector('.view-all-btn');
@@ -20,10 +23,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     await loadTasks();
     await loadInspectionRequests();
     await loadCropTimelineRequests();
-    await loadPlans();
     await loadSupervisions();
     attachEventHandlers();
-    attachPlanAndSupervisionHandlers();
 
     async function loadOverview() {
         if (isLoading) return;
@@ -52,20 +53,10 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 
-    let cropTimelineRequests = [];
-
     async function loadCropTimelineRequests() {
         try {
-            let farmerMap = {};
-            try {
-                const farmers = await api.getFarmersBySupervisor(supervisorId);
-                (farmers || []).forEach(f => { farmerMap[f.id] = f.name; });
-            } catch (e) { /* optional enrichment */ }
             const crops = await api.getCrops();
-            cropTimelineRequests = (crops || []).map(c => ({
-                ...c,
-                farmerName: farmerMap[c.createdBy] || c.farmerName || 'Farmer',
-            })).filter(c => c.timelineStatus !== 'confirmed');
+            cropTimelineRequests = (crops || []).filter(c => c.timelineStatus !== 'confirmed');
             renderCropTimelineRequests();
         } catch (error) {
             console.error('Failed to load crop timeline requests:', error);
@@ -578,78 +569,7 @@ if (farmsList && overviewData.farmers) {
         const activityList = document.querySelector('.activity-list');
         if (!activityList) return;
 
-        try {
-            const [messages, inspections, allTasks] = await Promise.all([
-                api.getMessages(),
-                api.getInspections(),
-                api.getTasks()
-            ]);
-            
-            let activities = [];
-
-            if (messages) {
-                const msgsArray = Array.isArray(messages) ? messages : (messages.data || []);
-                msgsArray.forEach(msg => {
-                    activities.push({
-                        type: 'chat',
-                        title: `Message from ${msg.senderId === supervisorId ? 'You' : 'Farmer'}`,
-                        time: new Date(msg.timestamp || msg.createdAt || new Date()),
-                        icon: 'chat'
-                    });
-                });
-            }
-
-            if (inspections) {
-                const inspArray = Array.isArray(inspections) ? inspections : (inspections.data || []);
-                inspArray.forEach(insp => {
-                    activities.push({
-                        type: 'inspection',
-                        title: `Inspection ${insp.status === 'completed' ? 'completed' : 'scheduled'}`,
-                        time: new Date(insp.date || insp.createdAt || new Date()),
-                        score: insp.status === 'completed' ? `SCORE: ${insp.findings ? '85' : 'N/A'}%` : '',
-                        icon: 'inspection'
-                    });
-                });
-            }
-
-            if (allTasks) {
-                const tasksArray = Array.isArray(allTasks) ? allTasks : (allTasks.data || []);
-                const completedTasks = tasksArray.filter(t => t.status === 'completed');
-                completedTasks.forEach(task => {
-                    activities.push({
-                        type: 'task',
-                        title: `Task completed: ${task.title || task.taskName}`,
-                        time: new Date(task.updatedAt || task.createdAt || new Date()),
-                        icon: 'task'
-                    });
-                });
-            }
-
-            // Sort chronologically (newest first)
-            activities.sort((a, b) => b.time - a.time);
-
-            if (activities.length === 0) {
-                activityList.innerHTML = '<div class="no-data">No recent activity</div>';
-                return;
-            }
-
-            activityList.innerHTML = activities.slice(0, 5).map(activity => `
-                <div class="activity-item">
-                    <div class="activity-icon ${activity.icon}">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            ${activity.icon === 'chat' ? '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' : activity.icon === 'task' ? '<polyline points="20 6 9 17 4 12"/>' : '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'}
-                        </svg>
-                    </div>
-                    <div class="activity-content">
-                        <span class="activity-title">${activity.title}</span>
-                        <span class="activity-time">${activity.time.toLocaleString()}</span>
-                        ${activity.score ? `<span class="activity-score">${activity.score}</span>` : ''}
-                    </div>
-                </div>
-            `).join('');
-        } catch (error) {
-            console.error('Failed to load recent activity:', error);
-        }
+        activityList.innerHTML = '<div class="no-data">No recent activity</div>';
     }
 
     loadRecentActivity();
@@ -657,8 +577,6 @@ if (farmsList && overviewData.farmers) {
     // ==========================================
     // PLANS & SUPERVISION REQUESTS LOGIC
     // ==========================================
-    let cachedPlans = [];
-    let cachedSupervisions = [];
 
     async function loadPlans() {
         const container = document.getElementById('supervisorPlansList');
