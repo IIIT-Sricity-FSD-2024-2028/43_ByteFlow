@@ -518,6 +518,26 @@
       "createdBy": 31,
       "assignedSupervisorId": null,
       "createdAt": "2026-08-09T17:11:08.880Z"
+    },
+    {
+      "id": 24,
+      "name": "rice",
+      "variety": "basmati",
+      "season": "Rabi",
+      "area": 49.9,
+      "sowingDate": "2026-08-19",
+      "irrigationType": "Drip",
+      "soilType": "Clay",
+      "estimatedBudget": 8762,
+      "expectedYield": 873,
+      "notes": "none",
+      "cropName": "rice",
+      "plantingDate": "2026-08-19",
+      "status": "planned",
+      "health": 100,
+      "createdBy": 35,
+      "assignedSupervisorId": null,
+      "createdAt": "2026-08-17T07:12:05.631Z"
     }
   ],
   "tasks": [
@@ -1691,7 +1711,7 @@
   "idCounters": {
     "users": 36,
     "farmers": 7,
-    "crops": 23,
+    "crops": 24,
     "tasks": 25,
     "resources": 11,
     "issues": 13,

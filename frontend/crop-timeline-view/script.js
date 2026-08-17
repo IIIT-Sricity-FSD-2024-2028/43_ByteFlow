@@ -140,11 +140,17 @@ window.requestActivityTimeline = async function(cropId) {
     }
     try {
         await api.requestCropTimeline(cropId);
+        if (typeof showToast === 'function') {
+            showToast('Activity timeline request sent to your supervisor!');
+        }
         await loadCrops();
         const crop = crops.find(c => c.id === cropId);
         if (crop) selectCrop(cropId);
     } catch (error) {
         console.error('Failed to request timeline:', error);
+        if (typeof showToast === 'function') {
+            showToast(error.message || 'Failed to send timeline request. Please try again.', 'error');
+        }
         if (btn) {
             btn.disabled = false;
             btn.textContent = 'Request Activity Timeline';

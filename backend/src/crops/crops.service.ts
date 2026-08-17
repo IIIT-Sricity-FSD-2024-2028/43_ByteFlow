@@ -11,6 +11,7 @@ import { CreateCropDto } from "./dto/create-crop.dto";
 import { UpdateCropDto } from "./dto/update-crop.dto";
 import { UpdateCropTimelineDto } from "./dto/update-crop-timeline.dto";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import { MessagesService } from "../messages/messages.service";
 import { UserRole } from "../common/enums/role.enum";
 import { normalizeDate } from "../common/utils/date.utils";
 import { sanitizeObject } from "../common/utils/sanitize.utils";
@@ -53,6 +54,8 @@ export class CropsService {
     private readonly cropsRepository: CropsRepository,
     @Inject(forwardRef(() => BroadcastGateway))
     private readonly broadcastGateway: BroadcastGateway,
+    @Inject(forwardRef(() => MessagesService))
+    private readonly messagesService: MessagesService,
   ) {}
 
   async createCrop(dto: CreateCropDto, userId?: string): Promise<Crop> {
@@ -264,6 +267,48 @@ export class CropsService {
       timelineStatus: "requested",
     } as any);
     this.broadcastGateway.broadcastCropChange("updated", updatedCrop);
+
+    // Send a direct message from the farmer to the assigned supervisor
+    if (userId) {
+      const farmerUser = (inMemoryStore.users || []).find(
+        (u: any) => u.id === Number(userId),
+      );
+      if (farmerUser && farmerUser.assignedSupervisorId) {
+        const supervisorId = Number(farmerUser.assignedSupervisorId);
+        const farmerName = farmerUser.name || "Farmer";
+        const cropName = (crop as any).cropName || crop.name || "Unnamed Crop";
+        const cropDetails = [
+          crop.variety ? `Variety: ${crop.variety}` : null,
+          crop.area ? `Area: ${crop.area} ${(crop as any).areaUnit || "acres"}` : null,
+          crop.season ? `Season: ${crop.season}` : null,
+          crop.sowingDate || (crop as any).plantingDate
+            ? `Sowing: ${crop.sowingDate || (crop as any).plantingDate}`
+            : null,
+          crop.harvestDate ? `Harvest: ${crop.harvestDate}` : null,
+          crop.field ? `Field: ${crop.field}` : null,
+          crop.soilType ? `Soil: ${crop.soilType}` : null,
+          crop.irrigationType ? `Irrigation: ${crop.irrigationType}` : null,
+          crop.estimatedBudget
+            ? `Budget: ₹${Number(crop.estimatedBudget).toLocaleString()}`
+            : null,
+          crop.expectedYield
+            ? `Expected Yield: ${crop.expectedYield} qtl`
+            : null,
+          crop.notes ? `Notes: ${crop.notes}` : null,
+        ]
+          .filter(Boolean)
+          .join(" | ");
+
+        const content = `[Timeline Request] ${farmerName} has requested an activity timeline for "${cropName}". ${cropDetails ? "Crop Details: " + cropDetails : ""} Please review and assign a timeline.`;
+
+        this.messagesService.create({
+          senderId: Number(userId),
+          receiverId: supervisorId,
+          content,
+        });
+      }
+    }
+
     return updatedCrop;
   }
 }
