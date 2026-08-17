@@ -117,6 +117,20 @@
                         </div>
                     </div>
 
+                    <!-- Crop Timeline Requests -->
+                    <div class="todo-section crop-timeline-requests-section">
+                        <div class="section-header">
+                            <div>
+                                <h3 class="section-title">Crop Timeline Requests</h3>
+                                <p class="section-subtitle">Farmers awaiting an assigned timeline</p>
+                            </div>
+                            <a class="view-all-link" href="../supervisor-crop-timelines/index.html">Open</a>
+                        </div>
+                        <div class="todo-list" id="cropTimelineRequestsList">
+                            <div class="loading">Loading crop plans...</div>
+                        </div>
+                    </div>
+
                     <!-- Add Task Modal -->
                     <div class="modal-overlay" id="addTaskModal">
                         <div class="modal">
@@ -315,6 +329,16 @@
                     <span>Reports & Analytics</span>
                 </button>
 
+                <button class="bottom-action-btn" onclick="window.location.href='../supervisor-crop-timelines/index.html'">
+                    <div class="icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22c-4-3-8-7-8-12a8 8 0 0116 0c0 5-4 9-8 12z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                    </div>
+                    <span>Crop Timelines</span>
+                </button>
+
                 <button class="bottom-action-btn" onclick="sessionStorage.setItem('userSource','supervisor');window.location.href='../disease-guide/index.html'">
                     <div class="icon">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -382,68 +406,6 @@
             <p>© 2024 AgriTrack Systems. All rights reserved. Enterprise Version 2.4.0</p>
         </footer>
     </div>
-    <!-- Create/Edit Plan Modal -->
-    <div class="modal-overlay" id="planModal">
-        <div class="modal large-modal">
-            <div class="modal-header">
-                <h3 id="planModalTitle">Create Supervision Plan</h3>
-                <button class="modal-close" id="closePlanModal">&times;</button>
-            </div>
-            <form id="planForm">
-                <input type="hidden" id="planIdInput" value="">
-                <div class="form-grid">
-                    <div class="form-group full-width">
-                        <label for="planTitleInput">Plan Title / Name <span class="required">*</span></label>
-                        <input type="text" id="planTitleInput" required placeholder="e.g. Basic Crop Supervision Scheme">
-                    </div>
-                    <div class="form-group full-width">
-                        <label for="planDescInput">Detailed Description <span class="required">*</span></label>
-                        <textarea id="planDescInput" required rows="3" placeholder="Describe what advice, visits, and support this plan offers..."></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label for="planPriceInput">Price / Fee (₹) <span class="required">*</span></label>
-                        <input type="number" id="planPriceInput" required min="0" placeholder="e.g. 2500">
-                    </div>
-                    <div class="form-group">
-                        <label for="planDurationInput">Duration <span class="required">*</span></label>
-                        <select id="planDurationInput" required>
-                            <option value="1 Month">1 Month</option>
-                            <option value="3 Months" selected>3 Months</option>
-                            <option value="6 Months">6 Months</option>
-                            <option value="1 Year">1 Year</option>
-                        </select>
-                    </div>
-                    <div class="form-group full-width">
-                        <label for="planFrequencyInput">Visit & Advice Frequency <span class="required">*</span></label>
-                        <input type="text" id="planFrequencyInput" required placeholder="e.g. Weekly phone advice & 1 monthly farm visit">
-                    </div>
-                    <div class="form-group full-width">
-                        <label for="planServicesInput">Services Included (comma separated) <span class="required">*</span></label>
-                        <input type="text" id="planServicesInput" required placeholder="e.g. Weekly Advice, Crop Health Monitoring, Pest Guidance">
-                    </div>
-                    <div class="form-group full-width">
-                        <label for="planCropsInput">Suitable Farming Types / Target Crops (comma separated) <span class="required">*</span></label>
-                        <input type="text" id="planCropsInput" required placeholder="e.g. Wheat, Rice, Cotton, Vegetables">
-                    </div>
-                    <div class="form-group full-width">
-                        <label for="planLimitationsInput">Limitations & Conditions (Optional)</label>
-                        <textarea id="planLimitationsInput" rows="2" placeholder="e.g. Max farm area 15 acres. Additional visits charged separately."></textarea>
-                    </div>
-                    <div class="form-group full-width checkbox-group">
-                        <label class="checkbox-label">
-                            <input type="checkbox" id="planIsActiveInput" checked>
-                            <span>Enable Plan (Active & Visible to Farmers)</span>
-                        </label>
-                    </div>
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="modal-btn modal-btn-cancel" id="cancelPlanBtn">Cancel</button>
-                    <button type="submit" class="modal-btn modal-btn-confirm" id="savePlanBtn">Save Plan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- Respond to Supervision Request Modal -->
     <div class="modal-overlay" id="respondRequestModal">
         <div class="modal">

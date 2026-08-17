@@ -16,6 +16,8 @@ import { IssuesService } from "../issues/issues.service";
 import { InspectionsService } from "../inspections/inspections.service";
 import { inMemoryStore } from "../common/data-store";
 
+import { buildDisplayName } from "./name.utils";
+
 function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
   const normalized = { ...user };
 
@@ -23,8 +25,25 @@ function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
     const parts = user.name.trim().split(/\s+/).filter(Boolean);
     normalized.firstName = parts[0] || "";
     normalized.lastName = parts.slice(1).join(" ");
-  } else if (user.firstName && !user.name) {
-    normalized.name = user.lastName ? `${user.firstName} ${user.lastName}`.trim() : user.firstName.trim();
+  }
+
+  if (!normalized.name) {
+    normalized.name = buildDisplayName(
+      normalized.firstName,
+      normalized.lastName,
+      user.name,
+    );
+  }
+
+  if (normalized.firstName && normalized.lastName) {
+    if (normalized.lastName.toLowerCase() === normalized.firstName.toLowerCase()) {
+      normalized.lastName = "";
+      normalized.name = buildDisplayName(
+        normalized.firstName,
+        normalized.lastName,
+        user.name,
+      );
+    }
   }
 
   if (user.phoneNumber && !user.phone) {

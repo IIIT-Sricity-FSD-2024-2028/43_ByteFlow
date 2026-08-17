@@ -91,9 +91,9 @@ async function loadWorker(workerId) {
         const name = workerData.name || workerData.firstName + ' ' + workerData.lastName;
         document.getElementById('pageTitle').textContent = `Edit Worker - ${name}`;
         
-        const nameParts = name.split(' ');
+        const nameParts = name.split(/\s+/).filter(Boolean);
         const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ') || '';
+        const lastName = nameParts.slice(1).join(' ');
         
         document.getElementById('firstName').value = firstName;
         document.getElementById('lastName').value = lastName;

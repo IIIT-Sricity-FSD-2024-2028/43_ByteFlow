@@ -78,6 +78,18 @@ export function getSeedData() {
         status: "active",
         createdAt: new Date(),
       },
+      {
+        id: 32,
+        firstName: "Aarav",
+        lastName: "Patel",
+        name: "Aarav Patel",
+        email: "aarav.supervisor@gmail.com",
+        phone: "9876501234",
+        password: "Aarav@2026",
+        role: "Supervisor",
+        status: "active",
+        createdAt: new Date(),
+      },
     ],
     crops: [
       {
@@ -387,7 +399,7 @@ export function getSeedData() {
     supervisions: [],
 
      idCounters: {
-       users: 13,
+       users: 32,
        farmers: 0,
        crops: 2,
        tasks: 3,

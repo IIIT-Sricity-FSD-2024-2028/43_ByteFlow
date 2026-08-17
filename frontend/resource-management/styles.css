@@ -727,3 +727,366 @@
 .modal-footer .confirm-btn:hover {
     background: #063b00;
 }
+
+/* Section titles */
+.section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0 0 16px;
+}
+
+.section-subtitle {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 4px 0 0;
+}
+
+/* Agricultural Resources Marketplace */
+.agri-marketplace-section {
+    padding: 24px;
+    min-height: auto;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    margin-top: 24px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.agri-marketplace-header {
+    margin-bottom: 20px;
+}
+
+.agri-marketplace-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.agri-search-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 240px;
+    max-width: 480px;
+}
+
+.agri-search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+    pointer-events: none;
+}
+
+.agri-search-input {
+    width: 100%;
+    padding: 10px 14px 10px 42px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--card-background);
+    transition: border-color 0.2s;
+}
+
+.agri-search-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
+}
+
+.agri-sort-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.agri-sort-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.agri-sort-select {
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--card-background);
+    cursor: pointer;
+}
+
+.agri-category-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.agri-filter-btn {
+    padding: 8px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--card-background);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.agri-filter-btn:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.agri-filter-btn.active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+}
+
+.agri-demo-banner {
+    margin-bottom: 20px;
+    padding: 10px 14px;
+    background: #FEF3C7;
+    border: 1px solid #FDE68A;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #92400E;
+}
+
+.agri-products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    width: 100%;
+}
+
+.agri-product-card {
+    background: var(--card-background);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 0.2s;
+}
+
+.agri-product-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.agri-product-image-wrap {
+    width: 100%;
+    height: 180px;
+    overflow: hidden;
+    background: var(--primary-light);
+}
+
+.agri-product-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.agri-product-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+}
+
+.agri-product-category {
+    align-self: flex-start;
+}
+
+.agri-product-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    line-height: 1.3;
+}
+
+.agri-product-description {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.agri-product-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.agri-product-price {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+.agri-product-stock {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.agri-stock-available {
+    color: var(--success-color);
+}
+
+.agri-stock-unavailable {
+    color: var(--danger-color);
+}
+
+.agri-product-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.agri-product-actions .action-btn {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+}
+
+.agri-product-actions .buy-btn {
+    background: var(--primary-color);
+    color: white;
+}
+
+.agri-product-actions .buy-btn:hover:not(:disabled) {
+    background: var(--primary-dark);
+}
+
+.agri-product-actions .buy-btn-disabled {
+    background: #E5E7EB;
+    color: #9CA3AF;
+    cursor: not-allowed;
+}
+
+.agri-products-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-secondary);
+    font-size: 15px;
+}
+
+.agri-state-error button,
+.agri-retry-btn {
+    margin-top: 12px;
+    padding: 8px 20px;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.agri-state-error button:hover,
+.agri-retry-btn:hover {
+    background: var(--primary-dark);
+}
+
+.agri-product-modal .agri-modal-image {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-bottom: 16px;
+}
+
+.agri-product-modal .detail-row-block {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.agri-product-modal .detail-row-block .detail-value {
+    text-align: left;
+    max-width: 100%;
+}
+
+.agri-demo-notice {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: #FEF3C7;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #92400E;
+}
+
+.agri-external-link {
+    color: var(--primary-color);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.agri-external-link:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .agri-marketplace-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .agri-search-wrapper {
+        max-width: none;
+    }
+
+    .agri-sort-wrapper {
+        justify-content: space-between;
+    }
+
+    .agri-sort-select {
+        flex: 1;
+    }
+
+    .agri-products-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .agri-category-filters {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .agri-filter-btn {
+        flex-shrink: 0;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+    .agri-products-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

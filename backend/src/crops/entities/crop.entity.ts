@@ -65,6 +65,18 @@ export class Crop {
   @Column({ type: "json", nullable: true })
   activities?: any[];
 
+  @Column({ type: "json", nullable: true })
+  timeline?: any[];
+
+  @Column({ nullable: true })
+  timelineStatus?: string;
+
+  @Column({ nullable: true })
+  timelineConfirmedBy?: number;
+
+  @Column({ nullable: true })
+  timelineConfirmedAt?: string;
+
   @UpdateDateColumn()
   updatedAt: Date;
 }

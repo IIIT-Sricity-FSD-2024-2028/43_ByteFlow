@@ -18,11 +18,14 @@ if (typeof io === 'undefined') {
   document.head.appendChild(script);
 }
 
-const PAGE_ORIGIN = (window.location.origin && window.location.origin !== 'null')
-  ? window.location.origin
-  : 'http://localhost:8000';
-const API_BASE_URL = window.BYTEFLOW_API_BASE || PAGE_ORIGIN + '/api';
-const WS_URL = window.BYTEFLOW_WS_URL || PAGE_ORIGIN;
+function resolveDefaultBase() {
+  const host = window.location.hostname;
+  const isLocalhost = host === 'localhost' || host === '127.0.0.1' || host === '';
+  return isLocalhost ? 'http://localhost:3000' : window.location.origin;
+}
+
+const API_BASE_URL = window.BYTEFLOW_API_BASE || resolveDefaultBase() + '/api';
+const WS_URL = window.BYTEFLOW_WS_URL || resolveDefaultBase();
 
 const MAX_RETRIES = 3;
 const RETRY_DELAYS = [1000, 2000, 4000];
@@ -471,6 +474,10 @@ class ApiClient {
   async createCrop(data) { return this.request('/crops', { method: 'POST', body: JSON.stringify(data) }); }
   async updateCrop(id, data) { return this.request(`/crops/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
   async deleteCrop(id) { return this.request(`/crops/${id}`, { method: 'DELETE' }); }
+  async getCropTimeline(id) { return this.request(`/crops/${id}/timeline`); }
+  async saveCropTimeline(id, timeline) { return this.request(`/crops/${id}/timeline`, { method: 'PUT', body: JSON.stringify({ timeline }) }); }
+  async confirmCropTimeline(id, timeline) { return this.request(`/crops/${id}/timeline/confirm`, { method: 'POST', body: JSON.stringify({ timeline }) }); }
+  async requestCropTimeline(id) { return this.request(`/crops/${id}/timeline/request`, { method: 'POST' }); }
 
   // RESOURCES
   async getResources() { return this.request('/resources'); }
@@ -482,6 +489,20 @@ class ApiClient {
   async createResource(data) { return this.request('/resources', { method: 'POST', body: JSON.stringify(data) }); }
   async updateResource(id, data) { return this.request(`/resources/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
   async deleteResource(id) { return this.request(`/resources/${id}`, { method: 'DELETE' }); }
+
+  // AGRIBAZAAR (Agricultural Marketplace)
+  async getAgriBazaarConfig() { return this.request('/agribazaar/config'); }
+  async getAgriProducts(filters = {}) {
+    const params = new URLSearchParams();
+    if (filters.q) params.append('q', filters.q);
+    if (filters.category && filters.category !== 'all') params.append('category', filters.category);
+    if (filters.sort) params.append('sort', filters.sort);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return this.request(`/agribazaar/products${query}`);
+  }
+  async searchAgriProducts(query) { return this.request(`/agribazaar/products/search?q=${encodeURIComponent(query || '')}`); }
+  async getAgriProductsByCategory(category) { return this.request(`/agribazaar/products/category/${encodeURIComponent(category)}`); }
+  async getAgriProduct(id) { return this.request(`/agribazaar/products/${id}`); }
 
     // ISSUES
     async getIssues() { return this.request('/issues'); }
@@ -707,6 +728,7 @@ class ApiClient {
         'report-new-issue-worker': 'Worker',
         'supervisor-dashboard': 'Supervisor',
         'supervisor-analytics': 'Supervisor',
+        'supervisor-crop-timelines': 'Supervisor',
         'settings-supervisor': 'Supervisor',
         'inspect-supervisor': 'Supervisor',
         'superuser-dashboard': 'Superuser',

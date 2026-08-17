@@ -1,19 +1,21 @@
-document.addEventListener('DOMContentLoaded', async function() {
+document.addEventListener('DOMContentLoaded', async () => {
     const userId = localStorage.getItem('userId');
-    const backBtn = document.getElementById('backBtn');
+    const userRole = localStorage.getItem('userRole');
 
-    if (backBtn) {
-        backBtn.addEventListener('click', () => {
-            window.location.href = '../farmer-dashboard/index.html';
-        });
-    }
+    // Tab Switching
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanes = document.querySelectorAll('.tab-pane');
 
-    const renewBtn = document.getElementById('renewSubscriptionBtn');
-    if (renewBtn) {
-        renewBtn.addEventListener('click', () => {
-            window.location.href = '../find-supervisors/index.html';
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            tabBtns.forEach(b => b.classList.remove('active'));
+            tabPanes.forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            const target = btn.dataset.tab;
+            const pane = document.getElementById(target);
+            if (pane) pane.classList.add('active');
         });
-    }
+    });
 
     const setText = (id, value) => {
         const el = document.getElementById(id);
@@ -68,6 +70,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                             <div>
                                 <strong style="color: #0F172A; font-size: 14px;">🌾 ${c.cropName || 'Crop'}</strong>
                                 ${c.variety ? `<span style="color: #64748B; font-size: 12px; margin-left: 6px;">(${c.variety})</span>` : ''}
+                                ${c.soilType ? `<span style="color: #475569; font-size: 12px; margin-left: 6px; background:#F1F5F9; padding:2px 6px; border-radius:4px;">Soil: ${c.soilType}</span>` : ''}
                             </div>
                             <div style="display: flex; gap: 8px; align-items: center;">
                                 <span style="background: #E0F2FE; color: #0369A1; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 12px;">${c.season || 'Kharif'}</span>
@@ -97,7 +100,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             setText('requirementsVal', Array.isArray(fp.requirements) && fp.requirements.length > 0 ? fp.requirements.join(' • ') : '—');
 
             // Supervision Details
-            loadSupervisionDetails();
+            await loadSupervisionDetails();
 
         } catch (err) {
             console.error('Failed to load full farmer profile:', err);
@@ -112,6 +115,9 @@ document.addEventListener('DOMContentLoaded', async function() {
                 setText('subPackage', activeOrLatest.planSnapshot?.title || 'Supervision Plan');
                 setText('subTotalPrice', activeOrLatest.planSnapshot?.price ? `₹${activeOrLatest.planSnapshot.price}` : '—');
                 setText('subStatus', activeOrLatest.status ? activeOrLatest.status.toUpperCase() : '—');
+                setText('subDuration', activeOrLatest.planSnapshot?.duration || '3 Months');
+                setText('subCycle', activeOrLatest.billingCycle ? activeOrLatest.billingCycle.toUpperCase() : 'MONTHLY');
+                setText('subStartDate', activeOrLatest.startDate || activeOrLatest.requestedStartDate || '—');
 
                 if (activeOrLatest.supervisorName) {
                     setText('supName', activeOrLatest.supervisorName);
@@ -124,6 +130,9 @@ document.addEventListener('DOMContentLoaded', async function() {
                             setText('supName', supervisor.name);
                             setText('supEmail', supervisor.email);
                             setText('supPhone', supervisor.phone);
+                            setText('supQualification', supervisor.qualification || 'Agricultural Specialist');
+                            setText('supExperience', supervisor.experience || '5+ Years');
+                            setText('supServiceArea', supervisor.serviceArea || supervisor.district || 'Regional');
                         }
                     } catch (e) {}
                 }

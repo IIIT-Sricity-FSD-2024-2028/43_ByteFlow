@@ -67,6 +67,7 @@ async function bootstrap() {
     .addTag("Tasks", "Task management - Assignment and tracking")
     .addTag("Crops", "Crop planning and field management")
     .addTag("Resources", "Resource and inventory management")
+    .addTag("AgriBazaar", "Agricultural marketplace product catalog")
     .addTag("Issues", "Issue reporting and tracking")
     .addTag("Attendance", "Worker attendance tracking")
     .addTag("Wages", "Worker wage calculation")

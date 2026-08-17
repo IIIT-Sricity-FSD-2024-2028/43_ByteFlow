@@ -45,7 +45,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('season').value = crop.season || '';
                 document.getElementById('area').value = crop.area || '';
                 document.getElementById('plantingDate').value = crop.sowingDate || crop.plantingDate || '';
-                document.getElementById('harvestDate').value = crop.harvestDate || '';
                 document.getElementById('irrigationType').value = crop.irrigationType || '';
                 document.getElementById('soilType').value = crop.soilType || '';
                 document.getElementById('estimatedBudget').value = crop.estimatedBudget || '';
@@ -111,14 +110,6 @@ document.addEventListener('DOMContentLoaded', function() {
         const today = new Date().toISOString().split('T')[0];
         const plantingDate = document.getElementById('plantingDate');
         plantingDate.setAttribute('min', today);
-
-        plantingDate.addEventListener('change', function() {
-            const harvestDate = document.getElementById('harvestDate');
-            harvestDate.setAttribute('min', this.value);
-            if (harvestDate.value && harvestDate.value <= this.value) {
-                harvestDate.value = '';
-            }
-        });
     }
 
     function validateForm() {
@@ -138,20 +129,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (!validateRequired('plantingDate', 'Planting date is required')) {
             isValid = false;
-        }
-
-        if (!validateRequired('harvestDate', 'Harvest date is required')) {
-            isValid = false;
-        }
-
-        if (isValid) {
-            const plantingDate = document.getElementById('plantingDate').value;
-            const harvestDate = document.getElementById('harvestDate').value;
-
-            if (harvestDate <= plantingDate) {
-                showFieldError('harvestDate', 'Harvest date must be after planting date');
-                isValid = false;
-            }
         }
 
         return isValid;
@@ -215,7 +192,6 @@ document.addEventListener('DOMContentLoaded', function() {
             season: document.getElementById('season').value,
             area: parseFloat(document.getElementById('area').value),
             sowingDate: document.getElementById('plantingDate').value,
-            harvestDate: document.getElementById('harvestDate').value,
             irrigationType: document.getElementById('irrigationType').value,
             soilType: document.getElementById('soilType').value,
             estimatedBudget: parseFloat(document.getElementById('estimatedBudget').value) || 0,

@@ -113,6 +113,84 @@
       "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
+      "id": 2,
+      "firstName": "Supervisor",
+      "lastName": "Raj",
+      "name": "Supervisor Raj",
+      "email": "supervisor@farmops.com",
+      "phone": "9876543211",
+      "password": "$2a$10$MaMww8PZEfP3y1BaV91iFOZFBe5pT0pFJghZf8CDhZrXqiQ.5m9qC",
+      "role": "Supervisor",
+      "status": "active",
+      "createdAt": "2026-08-17T10:32:44.829Z"
+    },
+    {
+      "id": 3,
+      "firstName": "Farmer",
+      "lastName": "John",
+      "name": "Farmer John",
+      "email": "farmer@farmops.com",
+      "phone": "9876543212",
+      "password": "$2a$10$Q7.G6B9ZSoHxn8kJNajsU.djiOvCVXVhmUKIqgjW3V01AH9Joo/Cm",
+      "role": "Farmer",
+      "status": "active",
+      "assignedSupervisorId": 13,
+      "createdAt": "2026-08-17T10:32:44.829Z"
+    },
+    {
+      "id": 4,
+      "firstName": "Worker",
+      "lastName": "Ramu",
+      "name": "Worker Ramu",
+      "phone": "9876543213",
+      "password": "$2a$10$0IfT9kgDONubQl2RbO/YCOeeZe3sgErIEUesMeKgt0HMaDUJjIBry",
+      "role": "Worker",
+      "status": "active",
+      "createdAt": "2026-08-17T10:32:44.829Z"
+    },
+    {
+      "id": 5,
+      "firstName": "Worker",
+      "lastName": "Priya",
+      "name": "Worker Priya",
+      "phone": "9876543214",
+      "password": "$2a$10$nWj2vfrUXkseJs1YjkK8H.0RuAMKFQU9Vdxx.1zU9xvRUcpdeeUfO",
+      "role": "Worker",
+      "status": "active",
+      "createdAt": "2026-08-17T10:32:44.829Z"
+    },
+    {
+      "id": 13,
+      "firstName": "fafasdf",
+      "lastName": "fafasdf",
+      "name": "fafasdf fafasdf",
+      "email": "priya@gmail.com",
+      "phone": "9876543215",
+      "password": "$2a$10$vpIu4p9JGYUktE8PXynuBuPVTtoEtD9Z0heWV6u56XM7JW2CJFp9m",
+      "role": "Supervisor",
+      "status": "active",
+      "createdAt": "2026-08-17T10:32:44.829Z"
+    },
+    {
+      "id": 32,
+      "firstName": "yello",
+      "lastName": "",
+      "name": "yello",
+      "email": "y@gmail.com",
+      "phone": "1001299238",
+      "password": "$2a$10$o9Q695sxfSgaeaWee65l/uoV64ZcRM9SRiIfiBaYf266syxhMgcZy",
+      "role": "Farmer",
+      "status": "active",
+      "createdAt": "2026-08-14T06:01:42.045Z",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-08-14",
+      "createdBy": null,
+      "jobTitle": null,
+      "skills": [],
+      "assignedFarmerId": null
+    },
+    {
       "id": 26,
       "name": "Gargi Diware",
       "firstName": "Gargi",
@@ -258,25 +336,6 @@
       "jobTitle": null,
       "skills": [],
       "password": "$2a$10$CvwacK4JDdWnybhxA2lak.SrO5ygsWqZCLJP25g0WOv92nqfLWuVK",
-      "assignedFarmerId": null
-    },
-    {
-      "id": 32,
-      "name": "yello",
-      "firstName": "yello",
-      "lastName": "",
-      "phone": "1001299238",
-      "email": "y@gmail.com",
-      "role": "Farmer",
-      "status": "active",
-      "attendance": 0,
-      "tasks": 0,
-      "joinedDate": "2026-08-14",
-      "createdBy": null,
-      "createdAt": "2026-08-14T06:01:42.045Z",
-      "jobTitle": null,
-      "skills": [],
-      "password": "$2a$10$o9Q695sxfSgaeaWee65l/uoV64ZcRM9SRiIfiBaYf266syxhMgcZy",
       "assignedFarmerId": null
     },
     {
@@ -2519,6 +2578,16 @@
       "createdAt": "2026-05-04T20:46:32.555Z"
     },
     {
+      "id": 2,
+      "title": "Water logging in Field B",
+      "description": "Excess water accumulation after heavy rain",
+      "category": "water",
+      "priority": "Medium",
+      "status": "resolved",
+      "reporterId": 3,
+      "createdAt": "2026-08-17T10:32:44.829Z"
+    },
+    {
       "id": 9,
       "title": "Pest found",
       "description": "A new pest is found in Field C",
@@ -3520,82 +3589,6 @@
   "plans": [
     {
       "id": 1,
-      "supervisorId": 28,
-      "title": "Basic Crop Supervision",
-      "description": "Essential monthly crop monitoring, pest identification, and soil fertilizer guidance for small-to-medium farms.",
-      "services": [
-        "Weekly Farming Advice",
-        "Crop Health Monitoring",
-        "Fertilizer Recommendations",
-        "Pest & Disease Guidance",
-        "1 Monthly On-Site Farm Visit"
-      ],
-      "targetCrops": [
-        "Wheat",
-        "Rice",
-        "Maize",
-        "Cotton"
-      ],
-      "duration": "3 Months",
-      "price": 2500,
-      "frequency": "Weekly advice & 1 monthly farm visit",
-      "limitations": "Max farm area 10 acres. Additional visits charged separately.",
-      "isActive": true,
-      "createdAt": "2026-08-14T06:01:03.697Z",
-      "updatedAt": "2026-08-14T06:01:03.697Z"
-    },
-    {
-      "id": 2,
-      "supervisorId": 28,
-      "title": "Premium Full-Season Organic Package",
-      "description": "Comprehensive end-to-end supervision for organic farming including soil health restoration, drip irrigation setup, and bi-weekly site visits.",
-      "services": [
-        "Bi-Weekly Farm Visits",
-        "Organic Certification Guidance",
-        "Custom Drip Irrigation Plan",
-        "Yield Maximization Strategy",
-        "Priority 24/7 Chat Support"
-      ],
-      "targetCrops": [
-        "Vegetables",
-        "Fruits",
-        "Organic Wheat",
-        "Pulses"
-      ],
-      "duration": "6 Months",
-      "price": 5500,
-      "frequency": "Bi-weekly visits & daily messaging support",
-      "limitations": "Covers up to 25 acres.",
-      "isActive": true,
-      "createdAt": "2026-08-14T06:01:03.697Z",
-      "updatedAt": "2026-08-14T06:01:03.697Z"
-    },
-    {
-      "id": 3,
-      "supervisorId": 28,
-      "title": "Advanced Agronomy Oversight",
-      "description": "Expert agronomic advisory service focusing on soil analysis, precision farming, and sustainable crop rotation.",
-      "services": [
-        "Soil Nutrient Analysis",
-        "Precision Irrigation",
-        "Integrated Pest Management",
-        "Monthly Progress Reports"
-      ],
-      "targetCrops": [
-        "Sugarcane",
-        "Mustard",
-        "Potato"
-      ],
-      "duration": "4 Months",
-      "price": 4000,
-      "frequency": "Weekly check-ins & 2 farm visits/month",
-      "limitations": "Standard service region only.",
-      "isActive": true,
-      "createdAt": "2026-08-14T06:01:03.697Z",
-      "updatedAt": "2026-08-14T06:01:03.697Z"
-    },
-    {
-      "id": 1,
       "supervisorId": 51,
       "title": "Full Season Agronomy Plan",
       "description": "Comprehensive farm guidance",
@@ -3635,6 +3628,30 @@
       "isActive": true,
       "createdAt": "2026-08-17T11:48:07.485Z",
       "updatedAt": "2026-08-17T11:48:07.485Z"
+    },
+    {
+      "id": 3,
+      "supervisorId": 28,
+      "title": "Advanced Agronomy Oversight",
+      "description": "Expert agronomic advisory service focusing on soil analysis, precision farming, and sustainable crop rotation.",
+      "services": [
+        "Soil Nutrient Analysis",
+        "Precision Irrigation",
+        "Integrated Pest Management",
+        "Monthly Progress Reports"
+      ],
+      "targetCrops": [
+        "Sugarcane",
+        "Mustard",
+        "Potato"
+      ],
+      "duration": "4 Months",
+      "price": 4000,
+      "frequency": "Weekly check-ins & 2 farm visits/month",
+      "limitations": "Standard service region only.",
+      "isActive": true,
+      "createdAt": "2026-08-14T06:01:03.697Z",
+      "updatedAt": "2026-08-14T06:01:03.697Z"
     },
     {
       "id": 4,

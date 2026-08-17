@@ -418,9 +418,9 @@ async function showEditModal(userId) {
             return;
         }
 
-        const nameParts = name.split(' ');
-        const firstName = nameParts[0];
-        const lastName = nameParts.slice(1).join(' ') || firstName;
+        const nameParts = name.split(/\s+/).filter(Boolean);
+        const firstName = nameParts[0] || '';
+        const lastName = nameParts.slice(1).join(' ');
 
         try {
             console.log('Updating user:', userId, { firstName, lastName, email, role, status });
@@ -635,9 +635,9 @@ function showFilterModal() {
           return;
         }
 
-        const nameParts = name.split(' ');
-        const firstName = nameParts[0];
-        const lastName = nameParts.slice(1).join(' ') || firstName;
+        const nameParts = name.split(/\s+/).filter(Boolean);
+        const firstName = nameParts[0] || '';
+        const lastName = nameParts.slice(1).join(' ');
 
         try {
           const newUser = await api.createUser({

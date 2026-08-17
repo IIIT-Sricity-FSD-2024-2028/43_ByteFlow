@@ -5,6 +5,7 @@ import { UpdateUserDto } from "./dto/update-user.dto";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { UserRole } from "../common/enums/role.enum";
 import * as bcrypt from "bcryptjs";
+import { buildDisplayName } from "./name.utils";
 
 function generateDefaultPassword(length: number = 8): string {
   const chars =
@@ -78,11 +79,27 @@ export class UsersRepository {
   }
 
   async findBySupervisor(supervisorId: number): Promise<User[]> {
-    return inMemoryStore.users.filter(
+    // Get farmers with direct assignedSupervisorId
+    const directFarmers = inMemoryStore.users.filter(
       (u) =>
         u.role === this.UserRole.FARMER &&
         u.assignedSupervisorId === supervisorId,
     );
+
+    // Also get farmers from supervisions table (those with pending/accepted supervision)
+    const supervisions = inMemoryStore.supervisions || [];
+    const supervisedFarmerIds = supervisions
+      .filter((s: any) => Number(s.supervisorId) === Number(supervisorId))
+      .map((s: any) => Number(s.farmerId));
+
+    const supervisedFarmers = inMemoryStore.users.filter(
+      (u) =>
+        u.role === this.UserRole.FARMER &&
+        supervisedFarmerIds.includes(Number(u.id)) &&
+        !directFarmers.find((df) => df.id === u.id), // Avoid duplicates
+    );
+
+    return [...directFarmers, ...supervisedFarmers];
   }
 
   async search(query: string): Promise<User[]> {
@@ -124,7 +141,7 @@ export class UsersRepository {
     const isWorker = dto.role === UserRole.WORKER;
     const user: any = {
       id,
-      name: calculatedName,
+      name: buildDisplayName(fName, lName, dto.name) || calculatedName,
       firstName: fName,
       lastName: lName,
       phone: dto.phone,
@@ -163,7 +180,10 @@ export class UsersRepository {
     } else if (dto.firstName !== undefined || dto.lastName !== undefined) {
       const f = dto.firstName !== undefined ? (dto.firstName || "").trim() : (user.firstName || "").trim();
       const l = dto.lastName !== undefined ? (dto.lastName || "").trim() : (user.lastName || "").trim();
-      updateData.name = l ? `${f} ${l}`.trim() : f;
+      const nextLastName = l && l.toLowerCase() === f.toLowerCase() ? "" : l;
+      updateData.firstName = f;
+      updateData.lastName = nextLastName;
+      updateData.name = buildDisplayName(f, nextLastName, user.name || "");
     }
 
     inMemoryStore.users[index] = { ...user, ...updateData };

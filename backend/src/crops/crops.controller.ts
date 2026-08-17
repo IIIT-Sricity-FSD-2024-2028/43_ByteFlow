@@ -24,6 +24,7 @@ import { RolesGuard } from "../common/guards/roles.guard";
 import { CropsService } from "./crops.service";
 import { CreateCropDto } from "./dto/create-crop.dto";
 import { UpdateCropDto } from "./dto/update-crop.dto";
+import { UpdateCropTimelineDto } from "./dto/update-crop-timeline.dto";
 
 @ApiTags("Crops")
 @Controller("crops")
@@ -157,6 +158,77 @@ export class CropsController {
     @Headers("x-role") role: string,
   ) {
     return this.cropsService.deleteCrop(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
+  }
+
+  @Get(":id/timeline")
+  @ApiOperation({ summary: "Get crop timeline" })
+  @ApiResponse({ status: 200, description: "Crop timeline retrieved" })
+  @ApiResponse({ status: 404, description: "Crop not found" })
+  getTimeline(
+    @Param("id") id: string,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.cropsService.getCropTimeline(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
+  }
+
+  @Put(":id/timeline")
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @ApiOperation({ summary: "Save crop timeline (draft)" })
+  @ApiResponse({ status: 200, description: "Timeline saved successfully" })
+  @ApiResponse({ status: 403, description: "Insufficient permissions" })
+  saveTimeline(
+    @Param("id") id: string,
+    @Body() updateCropTimelineDto: UpdateCropTimelineDto,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.cropsService.saveCropTimeline(
+      +id,
+      updateCropTimelineDto,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
+  }
+
+  @Post(":id/timeline/confirm")
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @ApiOperation({ summary: "Confirm crop timeline for farmer" })
+  @ApiResponse({ status: 200, description: "Timeline confirmed successfully" })
+  @ApiResponse({ status: 403, description: "Insufficient permissions" })
+  confirmTimeline(
+    @Param("id") id: string,
+    @Body() updateCropTimelineDto: UpdateCropTimelineDto,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.cropsService.confirmCropTimeline(
+      +id,
+      updateCropTimelineDto,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
+  }
+
+  @Post(":id/timeline/request")
+  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
+  @ApiOperation({ summary: "Farmer requests an activity timeline for the crop" })
+  @ApiResponse({ status: 200, description: "Timeline request sent" })
+  @ApiResponse({ status: 403, description: "Insufficient permissions" })
+  requestTimeline(
+    @Param("id") id: string,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.cropsService.requestCropTimeline(
       +id,
       userId ? parseInt(userId, 10) : undefined,
       role as any,
