@@ -33,10 +33,61 @@
         </div>
 
         <div class="resources-container">
+            <h2 class="section-title">My Farm Resources</h2>
             <div id="resourcesGrid" class="resources-grid">
                 <!-- Dynamic resource cards will be loaded here -->
             </div>
         </div>
+
+        <!-- Agricultural Resources Marketplace -->
+        <section class="agri-marketplace-section" id="agriMarketplaceSection">
+            <div class="agri-marketplace-header">
+                <div class="agri-marketplace-title-group">
+                    <h2 class="section-title">Agricultural Resources</h2>
+                    <p class="section-subtitle">Browse seeds, fertilizers, equipment and more from the AgriBazaar marketplace</p>
+                </div>
+            </div>
+
+            <div class="agri-marketplace-toolbar">
+                <div class="agri-search-wrapper">
+                    <span class="agri-search-icon" aria-hidden="true">🔍</span>
+                    <input
+                        type="search"
+                        id="agriSearchInput"
+                        class="agri-search-input"
+                        placeholder="Search agricultural resources..."
+                        autocomplete="off"
+                    >
+                </div>
+                <div class="agri-sort-wrapper">
+                    <label for="agriSortSelect" class="agri-sort-label">Sort by</label>
+                    <select id="agriSortSelect" class="agri-sort-select">
+                        <option value="">Default</option>
+                        <option value="price-asc">Price: Low to High</option>
+                        <option value="price-desc">Price: High to Low</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="agri-category-filters" id="agriCategoryFilters" role="tablist" aria-label="Product categories">
+                <button type="button" class="agri-filter-btn active" data-category="all">All</button>
+                <button type="button" class="agri-filter-btn" data-category="seeds">Seeds</button>
+                <button type="button" class="agri-filter-btn" data-category="fertilizers">Fertilizers</button>
+                <button type="button" class="agri-filter-btn" data-category="pesticides">Pesticides</button>
+                <button type="button" class="agri-filter-btn" data-category="equipment">Equipment</button>
+                <button type="button" class="agri-filter-btn" data-category="irrigation">Irrigation</button>
+                <button type="button" class="agri-filter-btn" data-category="tools">Tools</button>
+            </div>
+
+            <div id="agriDemoBanner" class="agri-demo-banner" hidden>
+                Demo mode — purchase links are unavailable. Product data uses mock catalog until official AgriBazaar API is connected.
+            </div>
+
+            <div id="agriProductsState" class="agri-products-state" hidden></div>
+            <div id="agriProductsGrid" class="agri-products-grid">
+                <!-- Agricultural product cards loaded dynamically -->
+            </div>
+        </section>
     </main>
 
     <!-- Update Stock Modal -->
@@ -69,5 +120,6 @@
     <script src="../api-client.js"></script>
     <script src="../global/navbar.js"></script>
     <script src="script.js"></script>
+    <script src="agricultural-marketplace.js"></script>
 </body>
 </html>

@@ -21,6 +21,7 @@ import { PlansModule } from "./plans/plans.module";
 import { SupervisionsModule } from "./supervisions/supervisions.module";
 import { RateLimitModule } from "./common/modules/rate-limit.module";
 import { PresenceModule } from "./presence/presence.module";
+import { AgribazaarModule } from "./agribazaar/agribazaar.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
 import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
@@ -50,6 +51,7 @@ import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
     SupervisionsModule,
     RateLimitModule,
     PresenceModule,
+    AgribazaarModule,
   ],
   providers: [
     BroadcastGateway,

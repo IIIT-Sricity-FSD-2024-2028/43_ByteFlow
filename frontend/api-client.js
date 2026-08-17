@@ -476,6 +476,20 @@ class ApiClient {
   async updateResource(id, data) { return this.request(`/resources/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
   async deleteResource(id) { return this.request(`/resources/${id}`, { method: 'DELETE' }); }
 
+  // AGRIBAZAAR (Agricultural Marketplace)
+  async getAgriBazaarConfig() { return this.request('/agribazaar/config'); }
+  async getAgriProducts(filters = {}) {
+    const params = new URLSearchParams();
+    if (filters.q) params.append('q', filters.q);
+    if (filters.category && filters.category !== 'all') params.append('category', filters.category);
+    if (filters.sort) params.append('sort', filters.sort);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return this.request(`/agribazaar/products${query}`);
+  }
+  async searchAgriProducts(query) { return this.request(`/agribazaar/products/search?q=${encodeURIComponent(query || '')}`); }
+  async getAgriProductsByCategory(category) { return this.request(`/agribazaar/products/category/${encodeURIComponent(category)}`); }
+  async getAgriProduct(id) { return this.request(`/agribazaar/products/${id}`); }
+
     // ISSUES
     async getIssues() { return this.request('/issues'); }
     async getIssue(id) { return this.request(`/issues/${id}`); }
