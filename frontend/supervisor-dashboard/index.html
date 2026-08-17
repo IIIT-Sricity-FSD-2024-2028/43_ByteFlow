@@ -117,6 +117,20 @@
                         </div>
                     </div>
 
+                    <!-- Crop Timeline Requests -->
+                    <div class="todo-section crop-timeline-requests-section">
+                        <div class="section-header">
+                            <div>
+                                <h3 class="section-title">Crop Timeline Requests</h3>
+                                <p class="section-subtitle">Farmers awaiting an assigned timeline</p>
+                            </div>
+                            <a class="view-all-link" href="../supervisor-crop-timelines/index.html">Open</a>
+                        </div>
+                        <div class="todo-list" id="cropTimelineRequestsList">
+                            <div class="loading">Loading crop plans...</div>
+                        </div>
+                    </div>
+
                     <!-- Add Task Modal -->
                     <div class="modal-overlay" id="addTaskModal">
                         <div class="modal">
@@ -278,6 +292,16 @@
                         </svg>
                     </div>
                     <span>Reports & Analytics</span>
+                </button>
+
+                <button class="bottom-action-btn" onclick="window.location.href='../supervisor-crop-timelines/index.html'">
+                    <div class="icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22c-4-3-8-7-8-12a8 8 0 0116 0c0 5-4 9-8 12z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                    </div>
+                    <span>Crop Timelines</span>
                 </button>
 
                 <button class="bottom-action-btn" onclick="sessionStorage.setItem('userSource','supervisor');window.location.href='../disease-guide/index.html'">

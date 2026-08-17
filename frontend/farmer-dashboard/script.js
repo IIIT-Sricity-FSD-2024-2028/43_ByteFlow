@@ -609,9 +609,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     // ==========================================
     // FARMER SUPERVISION & SCHEME WORKFLOW LOGIC
     // ==========================================
-    let cachedSupervisions = [];
-    let cachedDiscoveredSupervisors = [];
-    let selectedPlanForRequest = null;
+    var cachedSupervisions = [];
+    var cachedDiscoveredSupervisors = [];
+    var selectedPlanForRequest = null;
 
     async function loadMySupervisionStatus() {
         const container = document.getElementById('mySupervisionContainer');

@@ -79,16 +79,120 @@ function selectCrop(cropId) {
         `;
     }
 
+    // Show timeline confirmation status banner
+    renderTimelineBanner(crop);
+
     // Render timeline
     renderTimeline(crop);
 }
+
+function renderTimelineBanner(crop) {
+    const banner = document.getElementById('timelineBanner');
+    if (!banner) return;
+
+    const isConfirmed = crop.timelineStatus === 'confirmed';
+    const isRequested = crop.timelineStatus === 'requested';
+    const hasTimeline = Array.isArray(crop.timeline) && crop.timeline.length > 0;
+
+    if (isConfirmed && hasTimeline) {
+        const confirmedDate = crop.timelineConfirmedAt
+            ? `on ${formatDate(crop.timelineConfirmedAt)}`
+            : '';
+        banner.innerHTML = `
+            <div class="banner-confirmed">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>Timeline confirmed by your supervisor ${confirmedDate}. Follow the schedule below.</span>
+            </div>`;
+        banner.style.display = 'block';
+    } else if (isRequested) {
+        banner.innerHTML = `
+            <div class="banner-requested">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 6v6l4 2"/>
+                </svg>
+                <span>Activity timeline request sent to your supervisor. It will appear here once confirmed.</span>
+            </div>`;
+        banner.style.display = 'block';
+    } else {
+        banner.innerHTML = `
+            <div class="banner-pending">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 6v6l4 2"/>
+                </svg>
+                <span>Your crop timeline is being prepared by your supervisor. It will appear here once confirmed.</span>
+            </div>
+            <button class="btn-request-timeline" onclick="requestActivityTimeline(${crop.id})">
+                Request Activity Timeline
+            </button>`;
+        banner.style.display = 'block';
+    }
+}
+
+window.requestActivityTimeline = async function(cropId) {
+    const btn = document.querySelector('.btn-request-timeline');
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Sending request...';
+    }
+    try {
+        await api.requestCropTimeline(cropId);
+        await loadCrops();
+        const crop = crops.find(c => c.id === cropId);
+        if (crop) selectCrop(cropId);
+    } catch (error) {
+        console.error('Failed to request timeline:', error);
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Request Activity Timeline';
+        }
+    }
+};
 
 function renderTimeline(crop) {
     const container = document.getElementById('timelineContainer');
     if (!container) return;
 
     const today = new Date().toISOString().split('T')[0];
-    
+
+    // Supervisor-confirmed timeline takes priority
+    const isConfirmed = crop.timelineStatus === 'confirmed';
+    const storedTimeline = Array.isArray(crop.timeline) ? crop.timeline : [];
+
+    if (isConfirmed && storedTimeline.length > 0) {
+        const events = storedTimeline
+            .map(event => ({
+                type: event.type || 'other',
+                title: event.title || 'Activity',
+                date: event.date,
+                description: event.description || '',
+                status: event.status === 'completed' || (event.date && event.date < today) ? 'completed' : 'upcoming'
+            }))
+            .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        container.innerHTML = events.map(event => `
+            <div class="timeline-item ${event.type}">
+                <div class="timeline-card">
+                    <div class="timeline-card-header">
+                        <div class="timeline-title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                ${getEventIcon(event.type)}
+                            </svg>
+                            ${event.title}
+                        </div>
+                        <span class="timeline-date">${formatDate(event.date)}</span>
+                    </div>
+                    ${event.description ? `<p class="timeline-desc">${event.description}</p>` : ''}
+                    <span class="timeline-status ${event.status}">${event.status === 'completed' ? 'Completed' : 'Upcoming'}</span>
+                </div>
+            </div>
+        `).join('');
+        return;
+    }
+
     // Build timeline events from crop data
     const events = [];
 

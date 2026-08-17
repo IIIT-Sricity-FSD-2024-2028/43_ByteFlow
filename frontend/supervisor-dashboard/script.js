@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     await loadOverview();
     await loadTasks();
     await loadInspectionRequests();
+    await loadCropTimelineRequests();
     await loadPlans();
     await loadSupervisions();
     attachEventHandlers();
@@ -49,6 +50,55 @@ document.addEventListener('DOMContentLoaded', async function() {
         } catch (error) {
             console.error('Failed to load inspection requests:', error);
         }
+    }
+
+    let cropTimelineRequests = [];
+
+    async function loadCropTimelineRequests() {
+        try {
+            let farmerMap = {};
+            try {
+                const farmers = await api.getFarmersBySupervisor(supervisorId);
+                (farmers || []).forEach(f => { farmerMap[f.id] = f.name; });
+            } catch (e) { /* optional enrichment */ }
+            const crops = await api.getCrops();
+            cropTimelineRequests = (crops || []).map(c => ({
+                ...c,
+                farmerName: farmerMap[c.createdBy] || c.farmerName || 'Farmer',
+            })).filter(c => c.timelineStatus !== 'confirmed');
+            renderCropTimelineRequests();
+        } catch (error) {
+            console.error('Failed to load crop timeline requests:', error);
+            cropTimelineRequests = [];
+        }
+    }
+
+    function renderCropTimelineRequests() {
+        const requestsList = document.getElementById('cropTimelineRequestsList');
+        if (!requestsList) return;
+
+        if (cropTimelineRequests.length === 0) {
+            requestsList.innerHTML = '<div class="no-data">No pending crop timeline requests.</div>';
+            return;
+        }
+
+        requestsList.innerHTML = cropTimelineRequests.map(crop => {
+            const requested = crop.timelineStatus === 'requested';
+            const badgeClass = requested ? 'badge-requested' : 'badge-pending';
+            const badgeText = requested ? 'Requested' : 'Pending';
+            const farmerName = crop.farmerName || 'Farmer';
+            return `
+                <div class="timeline-request-item ${requested ? 'timeline-request-highlight' : ''}">
+                    <div class="todo-content">
+                        <h4>${escapeHtml(crop.name || crop.cropName || 'Crop')} plan</h4>
+                        <span class="todo-time">${farmerName} • ${crop.sowingDate || crop.plantingDate || 'No sowing date'}</span>
+                    </div>
+                    <span class="todo-tag ${badgeClass}">Timeline ${badgeText}</span>
+                    <button class="todo-action-btn timeline-action-btn" onclick="window.location.href='../supervisor-crop-timelines/index.html'">
+                        Assign Timeline
+                    </button>
+                </div>`;
+        }).join('');
     }
 
     function renderRequestStats() {

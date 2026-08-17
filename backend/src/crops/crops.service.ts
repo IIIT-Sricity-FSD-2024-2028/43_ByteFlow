@@ -9,6 +9,7 @@ import { CropsRepository } from "./crops.repository";
 import { Crop, CropSeason, CropStatus } from "./entities/crop.entity";
 import { CreateCropDto } from "./dto/create-crop.dto";
 import { UpdateCropDto } from "./dto/update-crop.dto";
+import { UpdateCropTimelineDto } from "./dto/update-crop-timeline.dto";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { UserRole } from "../common/enums/role.enum";
 import { normalizeDate } from "../common/utils/date.utils";
@@ -159,5 +160,110 @@ export class CropsService {
       this.broadcastGateway.broadcastCropChange("deleted", { id });
     }
     return result;
+  }
+
+  private canSuperviseCrop(crop: Crop, userId: number): boolean {
+    return inMemoryStore.users.some(
+      (u: any) =>
+        u.id === crop.createdBy && u.assignedSupervisorId === userId,
+    );
+  }
+
+  private assertTimelineAccess(
+    crop: Crop,
+    userId?: number,
+    role?: UserRole,
+  ): void {
+    if (role === UserRole.SUPERUSER) return;
+    if (
+      role === UserRole.SUPERVISOR &&
+      userId &&
+      (crop.createdBy === userId || this.canSuperviseCrop(crop, userId))
+    ) {
+      return;
+    }
+    throw new ForbiddenException(
+      "Only the assigned supervisor can manage this crop timeline",
+    );
+  }
+
+  async getCropTimeline(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<any> {
+    const crop = await this.cropsRepository.findById(id, userId, role);
+    if (!crop) throw new NotFoundException(`Crop #${id} not found`);
+
+    return {
+      cropId: crop.id,
+      timeline: crop.timeline || [],
+      timelineStatus: crop.timelineStatus || "pending",
+      timelineConfirmedBy: crop.timelineConfirmedBy ?? null,
+      timelineConfirmedAt: crop.timelineConfirmedAt ?? null,
+    };
+  }
+
+  async saveCropTimeline(
+    id: number,
+    dto: UpdateCropTimelineDto,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop> {
+    const crop = await this.cropsRepository.findById(id, userId, role);
+    if (!crop) throw new NotFoundException(`Crop #${id} not found`);
+
+    this.assertTimelineAccess(crop, userId, role);
+
+    const updatedCrop = await this.cropsRepository.update(id, {
+      timeline: Array.isArray(dto.timeline) ? dto.timeline : [],
+      timelineStatus: "pending",
+    } as any);
+    this.broadcastGateway.broadcastCropChange("updated", updatedCrop);
+    return updatedCrop;
+  }
+
+  async confirmCropTimeline(
+    id: number,
+    dto: UpdateCropTimelineDto,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop> {
+    const crop = await this.cropsRepository.findById(id, userId, role);
+    if (!crop) throw new NotFoundException(`Crop #${id} not found`);
+
+    this.assertTimelineAccess(crop, userId, role);
+
+    const updatedCrop = await this.cropsRepository.update(id, {
+      timeline: Array.isArray(dto.timeline) ? dto.timeline : [],
+      timelineStatus: "confirmed",
+      timelineConfirmedBy: userId ?? null,
+      timelineConfirmedAt: new Date().toISOString(),
+    } as any);
+    this.broadcastGateway.broadcastCropChange("updated", updatedCrop);
+    return updatedCrop;
+  }
+
+  async requestCropTimeline(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Crop> {
+    const crop = await this.cropsRepository.findById(id, userId, role);
+    if (!crop) throw new NotFoundException(`Crop #${id} not found`);
+
+    const isOwner = userId != null && Number(crop.createdBy) === Number(userId);
+    const isSuperuser = role === UserRole.SUPERUSER;
+    if (!isSuperuser && !isOwner) {
+      throw new ForbiddenException(
+        "Only the farmer who owns the crop can request an activity timeline",
+      );
+    }
+
+    const updatedCrop = await this.cropsRepository.update(id, {
+      timelineStatus: "requested",
+    } as any);
+    this.broadcastGateway.broadcastCropChange("updated", updatedCrop);
+    return updatedCrop;
   }
 }

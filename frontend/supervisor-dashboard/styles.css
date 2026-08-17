@@ -526,6 +526,68 @@ body {
     color: #FFFFFF;
 }
 
+.crop-timeline-requests-section {
+    border: 1px solid #E2E8F0;
+}
+
+.view-all-link {
+    font-size: 12px;
+    font-weight: 600;
+    color: #7C3AED;
+    text-decoration: none;
+    padding: 4px 10px;
+    background: #F5F3FF;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+.view-all-link:hover {
+    background: #EDE9FE;
+}
+
+.timeline-request-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    flex-wrap: wrap;
+}
+
+.timeline-request-item.timeline-request-highlight {
+    background: #EFF6FF;
+    border-color: #93C5FD;
+}
+
+.timeline-request-item .todo-tag.badge-requested {
+    background: #DBEAFE;
+    color: #1D4ED8;
+}
+
+.timeline-request-item .todo-tag.badge-pending {
+    background: #FEF3C7;
+    color: #D97706;
+}
+
+.todo-action-btn.timeline-action-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: none;
+    background: #15803D;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.todo-action-btn.timeline-action-btn:hover {
+    background: #14532D;
+}
+
 .todo-item.completed {
     opacity: 0.6;
 }

@@ -124,10 +124,16 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     function renderSubscription(sub) {
         if (!sub) {
-            const box = document.getElementById('subscriptionDetailsBox');
-            if (box) {
-                box.innerHTML = '<div class="detail-row"><span class="detail-label">Subscription</span><span class="detail-value">No subscription selected yet</span></div>';
-            }
+            setText('subPackage', 'No subscription selected yet');
+            setText('subDescription', '—');
+            setText('subDuration', '—');
+            setText('subFeatures', '—');
+            setText('subCycle', '—');
+            setText('subFarmSize', '—');
+            setText('subTotalPrice', '—');
+            setText('subStartDate', '—');
+            setText('subStatus', '—');
+            setText('subNotes', '—');
             return;
         }
         const plan = sub.planSnapshot || {};
@@ -145,10 +151,14 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     function renderSupervisor(sup) {
         const box = document.getElementById('supervisorDetailsBox');
+        if (!box) return;
         if (!sup) {
-            if (box) {
-                box.innerHTML = '<div class="detail-row"><span class="detail-label">Supervisor</span><span class="detail-value">No supervisor assigned yet</span></div>';
-            }
+            setText('supName', 'No supervisor assigned yet');
+            setText('supEmail', '—');
+            setText('supPhone', '—');
+            setText('supQualification', '—');
+            setText('supExperience', '—');
+            setText('supServiceArea', '—');
             return;
         }
         setText('supName', sup.name || sup.supervisorName || '—');

@@ -69,6 +69,62 @@
       "land_problem": "None",
       "createdAt": "2026-08-14T06:02:01.008Z",
       "updatedAt": "2026-08-14T06:02:01.008Z"
+    },
+    {
+      "id": 6,
+      "name": "Ananya Ananya",
+      "phone": "1029102910",
+      "location": "Nagpur",
+      "land_area": "2-5",
+      "land_ownership": "Rented",
+      "soil_type": "Black",
+      "water_source": "Canal",
+      "past_crop": "Cotton",
+      "land_problem": "no",
+      "createdAt": "2026-08-17T06:49:32.101Z",
+      "updatedAt": "2026-08-17T06:50:22.168Z",
+      "subscription": {
+        "packageName": "Basic Package",
+        "planId": 1,
+        "billingCycle": "monthly",
+        "cycleLabel": "Monthly",
+        "farmSize": "2-5 acres",
+        "farmSizeMultiplier": 1.2,
+        "calculatedPrice": 960,
+        "totalPrice": 960,
+        "requestedStartDate": "2026-08-17",
+        "notes": "",
+        "status": "pending",
+        "createdAt": "2026-08-17T06:50:22.130Z"
+      }
+    },
+    {
+      "id": 7,
+      "name": "Aaloo Aaloo",
+      "phone": "1029384715",
+      "location": "Nagpur",
+      "land_area": "2-5",
+      "land_ownership": "Joint",
+      "soil_type": "Laterite",
+      "water_source": "Rain-fed",
+      "past_crop": "rice",
+      "land_problem": "no",
+      "createdAt": "2026-08-17T06:53:19.427Z",
+      "updatedAt": "2026-08-17T06:53:32.021Z",
+      "subscription": {
+        "packageName": "Standard Package",
+        "planId": 3,
+        "billingCycle": "monthly",
+        "cycleLabel": "Monthly",
+        "farmSize": "2-5 acres",
+        "farmSizeMultiplier": 1.2,
+        "calculatedPrice": 1800,
+        "totalPrice": 1800,
+        "requestedStartDate": "2026-08-17",
+        "notes": "",
+        "status": "pending",
+        "createdAt": "2026-08-17T06:53:31.983Z"
+      }
     }
   ],
   "users": [
@@ -253,6 +309,44 @@
       "jobTitle": null,
       "skills": [],
       "password": "$2a$10$imHvp9JCHLAaXJsMN7TwqOm7NVOwkOmDm/a0IwWrjvNeF5aVM58z6",
+      "assignedFarmerId": null
+    },
+    {
+      "id": 35,
+      "name": "Ananya Ananya",
+      "firstName": "Ananya",
+      "lastName": "Ananya",
+      "phone": "1029102910",
+      "email": "ab@gmail.com",
+      "role": "Farmer",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-08-17",
+      "createdBy": null,
+      "createdAt": "2026-08-17T06:49:15.847Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$w.1ompuDdhSonkW2DnljK.R78zqZdOHygj/zVQ4Ey.uS6GivTQOlm",
+      "assignedFarmerId": null
+    },
+    {
+      "id": 36,
+      "name": "Aaloo Aaloo",
+      "firstName": "Aaloo",
+      "lastName": "Aaloo",
+      "phone": "1029384715",
+      "email": "aaloo@gmail.com",
+      "role": "Farmer",
+      "status": "active",
+      "attendance": 0,
+      "tasks": 0,
+      "joinedDate": "2026-08-17",
+      "createdBy": null,
+      "createdAt": "2026-08-17T06:53:02.644Z",
+      "jobTitle": null,
+      "skills": [],
+      "password": "$2a$10$nJqx01gZ8cj8TZ0YZtKN.uJnHvYBOaLDyoFxafUzrW1963Zncc1n6",
       "assignedFarmerId": null
     }
   ],
@@ -1496,10 +1590,107 @@
       "updatedAt": "2026-08-14T06:01:03.697Z"
     }
   ],
-  "supervisions": [],
+  "supervisions": [
+    {
+      "id": 1,
+      "farmerId": 35,
+      "farmerName": "Ananya Ananya",
+      "farmerEmail": "ab@gmail.com",
+      "farmerPhone": "1029102910",
+      "farmerLocation": "Regional Farm District",
+      "supervisorId": 28,
+      "supervisorName": "sup sup",
+      "supervisorEmail": "123@gmail.com",
+      "supervisorPhone": "9999999999",
+      "planId": 1,
+      "planSnapshot": {
+        "id": 1,
+        "title": "Basic Crop Supervision",
+        "description": "Essential monthly crop monitoring, pest identification, and soil fertilizer guidance for small-to-medium farms.",
+        "services": [
+          "Weekly Farming Advice",
+          "Crop Health Monitoring",
+          "Fertilizer Recommendations",
+          "Pest & Disease Guidance",
+          "1 Monthly On-Site Farm Visit"
+        ],
+        "targetCrops": [
+          "Wheat",
+          "Rice",
+          "Maize",
+          "Cotton"
+        ],
+        "duration": "3 Months",
+        "price": 2500,
+        "frequency": "Weekly advice & 1 monthly farm visit",
+        "limitations": "Max farm area 10 acres. Additional visits charged separately."
+      },
+      "notes": "",
+      "requestedStartDate": "2026-08-17",
+      "startDate": null,
+      "endDate": null,
+      "billingCycle": "monthly",
+      "farmSize": "2-5 acres",
+      "farmSizeMultiplier": 1.2,
+      "calculatedPrice": 960,
+      "totalPrice": 960,
+      "status": "pending",
+      "rejectionReason": null,
+      "responseNotes": null,
+      "createdAt": "2026-08-17T06:50:22.158Z",
+      "updatedAt": "2026-08-17T06:50:22.158Z"
+    },
+    {
+      "id": 2,
+      "farmerId": 36,
+      "farmerName": "Aaloo Aaloo",
+      "farmerEmail": "aaloo@gmail.com",
+      "farmerPhone": "1029384715",
+      "farmerLocation": "Regional Farm District",
+      "supervisorId": 28,
+      "supervisorName": "sup sup",
+      "supervisorEmail": "123@gmail.com",
+      "supervisorPhone": "9999999999",
+      "planId": 3,
+      "planSnapshot": {
+        "id": 3,
+        "title": "Advanced Agronomy Oversight",
+        "description": "Expert agronomic advisory service focusing on soil analysis, precision farming, and sustainable crop rotation.",
+        "services": [
+          "Soil Nutrient Analysis",
+          "Precision Irrigation",
+          "Integrated Pest Management",
+          "Monthly Progress Reports"
+        ],
+        "targetCrops": [
+          "Sugarcane",
+          "Mustard",
+          "Potato"
+        ],
+        "duration": "4 Months",
+        "price": 4000,
+        "frequency": "Weekly check-ins & 2 farm visits/month",
+        "limitations": "Standard service region only."
+      },
+      "notes": "",
+      "requestedStartDate": "2026-08-17",
+      "startDate": null,
+      "endDate": null,
+      "billingCycle": "monthly",
+      "farmSize": "2-5 acres",
+      "farmSizeMultiplier": 1.2,
+      "calculatedPrice": 1800,
+      "totalPrice": 1800,
+      "status": "pending",
+      "rejectionReason": null,
+      "responseNotes": null,
+      "createdAt": "2026-08-17T06:53:32.011Z",
+      "updatedAt": "2026-08-17T06:53:32.011Z"
+    }
+  ],
   "idCounters": {
-    "users": 34,
-    "farmers": 5,
+    "users": 36,
+    "farmers": 7,
     "crops": 23,
     "tasks": 25,
     "resources": 11,
@@ -1513,6 +1704,6 @@
     "messages": 7,
     "supervisorVerifications": 0,
     "plans": 0,
-    "supervisions": 0
+    "supervisions": 2
   }
 }
