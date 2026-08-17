@@ -3,228 +3,432 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reports & Analytics - FarmOps</title>
+    <title>Agriculture Report & Analytics - FarmOps</title>
     <link rel="stylesheet" href="../global/global.css">
     <link rel="stylesheet" href="styles.css">
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <main class="main-content">
+        <!-- Page Header -->
         <div class="page-header">
             <div class="page-header-content">
                 <div class="header-left">
-                    <button class="back-btn" onclick="window.location.href='../farmer-dashboard/index.html'">
+                    <button class="back-btn" onclick="window.location.href='../farmer-dashboard/index.html'" title="Back to Dashboard">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M19 12H5M12 19l-7-7 7-7"/>
                         </svg>
                     </button>
                     <div class="header-title-group">
-                        <h1 class="page-title">Reports & Analytics</h1>
+                        <h1 class="page-title">
+                            🌾 Agriculture Report & Analytics
+                            <span class="read-only-badge">DISPLAY ONLY</span>
+                        </h1>
+                        <p class="page-subtitle">Real-time display dashboard powered by Supervisor data and farm analytics</p>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="analytics-container">
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-icon">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Total Crops</span>
-                        <span class="stat-value" id="totalCrops">-</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                            <polyline points="22 4 12 14.01 9 11.01"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Active Tasks</span>
-                        <span class="stat-value" id="activeTasks">-</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Workers</span>
-                        <span class="stat-value" id="totalWorkers">-</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="12" y1="1" x2="12" y2="23"/>
-                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Net Profit</span>
-                        <span class="stat-value" id="netProfit">-</span>
-                    </div>
-                </div>
-                <div class="stat-card inspection-completed">
-                    <div class="stat-icon">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                            <polyline points="22 4 12 14.01 9 11.01"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Completed Inspections</span>
-                        <span class="stat-value" id="completedInspections">-</span>
-                    </div>
-                </div>
-                <div class="stat-card inspection-pending">
-                    <div class="stat-icon">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"/>
-                            <path d="M12 6v6l4 2"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <span class="stat-label">Pending Inspections</span>
-                        <span class="stat-value" id="pendingInspections">-</span>
-                    </div>
-                </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="state-container">
+                <div class="spinner"></div>
+                <h3 class="state-title">Loading agriculture report...</h3>
+                <p class="state-desc">Fetching live crop, harvest, resource, and financial analytics from existing APIs...</p>
             </div>
 
-            <div class="reports-section">
-                <h2 class="section-title">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                        <polyline points="14 2 14 8 20 8"/>
+            <!-- Error State -->
+            <div id="errorState" class="state-container hidden">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <h3 class="state-title">Unable to load agriculture report.</h3>
+                <p class="state-desc" id="errorMessage">There was an issue retrieving the latest data from the backend/Supervisor data source.</p>
+                <button id="retryBtn" class="retry-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M23 4v6h-6M1 20v-6h6"/>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
                     </svg>
-                    Available Reports
-                </h2>
-                <div class="reports-grid">
-                    <div class="report-card">
-                        <div class="report-image">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
-                            </svg>
-                        </div>
-                        <div class="report-content">
-                            <span class="report-category">Operations</span>
-                            <h3 class="report-title">Monthly Farm Activity</h3>
-                            <p class="report-desc">Comprehensive report on monthly yields, resource usage, and overall output trends.</p>
-                            <button class="view-btn" onclick="window.location.href='../monthly-farm-activity/index.html'">View</button>
-                        </div>
-                    </div>
-                    <div class="report-card">
-                        <div class="report-image">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                                <line x1="12" y1="1" x2="12" y2="23"/>
-                                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                            </svg>
-                        </div>
-                        <div class="report-content">
-                            <span class="report-category">Finance</span>
-                            <h3 class="report-title">Financial Summary</h3>
-                            <p class="report-desc">Detailed breakdown of operational costs, revenue streams, and ROI for the quarter.</p>
-                            <button class="view-btn" onclick="window.location.href='../finiancial_managment_index.html'">View</button>
-                        </div>
-                    </div>
-                </div>
+                    Retry
+                </button>
             </div>
 
-            <div class="bottom-section">
-                <div class="achievements-section">
-                    <h2 class="section-title">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="8" r="7"/>
-                            <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
-                        </svg>
-                        Recent Achievements
-                    </h2>
-                    <div class="achievements-list">
-                        <div class="achievement-item">
-                            <div class="achievement-icon icon-green">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                                    <polyline points="22 4 12 14.01 9 11.01"/>
-                                </svg>
+            <!-- No Data State -->
+            <div id="noDataState" class="state-container hidden">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="1.5">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                <h3 class="state-title">No agriculture report available.</h3>
+                <p class="state-desc">No crop or harvest records were found in the system.</p>
+            </div>
+
+            <!-- Dashboard Content Container -->
+            <div id="dashboardContent" class="hidden flex-col gap-6">
+
+                <!-- 1. Overall Agriculture Performance Score Box -->
+                <div class="score-card">
+                    <div class="score-main">
+                        <div class="score-badge-val" id="overallScoreVal">82</div>
+                        <div class="score-total">/ 100</div>
+                        <div class="score-status-tag" id="overallScoreStatus">GOOD</div>
+                        <div class="score-title">Overall Score</div>
+                    </div>
+                    <div class="score-breakdown-grid">
+                        <div class="score-metric-item">
+                            <div class="metric-label-row">
+                                <span>Crop Health</span>
+                                <span id="scoreCropHealth">82%</span>
                             </div>
-                            <div class="achievement-content">
-                                <h4>Corn Harvest Completed</h4>
-                                <p>Harvest exceeded yield targets by 15%.</p>
+                            <div class="metric-bar-bg"><div class="metric-bar-fill" id="barCropHealth" style="width: 82%;"></div></div>
+                        </div>
+                        <div class="score-metric-item">
+                            <div class="metric-label-row">
+                                <span>Yield Performance</span>
+                                <span id="scoreYieldPerf">91%</span>
+                            </div>
+                            <div class="metric-bar-bg"><div class="metric-bar-fill" id="barYieldPerf" style="width: 91%;"></div></div>
+                        </div>
+                        <div class="score-metric-item">
+                            <div class="metric-label-row">
+                                <span>Water Efficiency</span>
+                                <span id="scoreWaterEff">78%</span>
+                            </div>
+                            <div class="metric-bar-bg"><div class="metric-bar-fill" id="barWaterEff" style="width: 78%;"></div></div>
+                        </div>
+                        <div class="score-metric-item">
+                            <div class="metric-label-row">
+                                <span>Resource Efficiency</span>
+                                <span id="scoreResourceEff">81%</span>
+                            </div>
+                            <div class="metric-bar-bg"><div class="metric-bar-fill" id="barResourceEff" style="width: 81%;"></div></div>
+                        </div>
+                        <div class="score-metric-item">
+                            <div class="metric-label-row">
+                                <span>Profitability</span>
+                                <span id="scoreProfitability">84%</span>
+                            </div>
+                            <div class="metric-bar-bg"><div class="metric-bar-fill" id="barProfitability" style="width: 84%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Overview Boxes (6 Summary Cards) -->
+                <div>
+                    <div class="section-title-wrapper">
+                        <h2 class="section-title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="7" height="7"/>
+                                <rect x="14" y="3" width="7" height="7"/>
+                                <rect x="14" y="14" width="7" height="7"/>
+                                <rect x="3" y="14" width="7" height="7"/>
+                            </svg>
+                            Farm Metrics Overview
+                        </h2>
+                    </div>
+
+                    <div class="overview-grid">
+                        <!-- 🌾 Last Harvest -->
+                        <div class="overview-card">
+                            <div class="overview-card-header">
+                                <span class="overview-card-title">🌾 Last Harvest</span>
+                                <div class="overview-card-icon">🌾</div>
+                            </div>
+                            <div class="overview-card-main">
+                                <span class="overview-primary-value" id="lastHarvestCrop">Rice</span>
+                                <span class="overview-sub-value" id="lastHarvestDate">Harvested: 28 Sep 2026</span>
+                            </div>
+                            <div class="overview-metrics-list">
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Total Yield:</span>
+                                    <span class="metric-val" id="lastHarvestTotalYield">254 Quintals</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Yield / Acre:</span>
+                                    <span class="metric-val" id="lastHarvestYieldPerAcre">25.4 Q/acre</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Crop Quality:</span>
+                                    <span class="metric-val text-success" id="lastHarvestQuality">Grade A</span>
+                                </div>
                             </div>
                         </div>
-                        <div class="achievement-item">
-                            <div class="achievement-icon icon-blue">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                                    <circle cx="9" cy="7" r="4"/>
-                                </svg>
+
+                        <!-- 🌱 Current Crop -->
+                        <div class="overview-card">
+                            <div class="overview-card-header">
+                                <span class="overview-card-title">🌱 Current Crop</span>
+                                <div class="overview-card-icon">🌱</div>
                             </div>
-                            <div class="achievement-content">
-                                <h4>Full Attendance Streak</h4>
-                                <p>Workers maintained 100% attendance for 14 days.</p>
+                            <div class="overview-card-main">
+                                <span class="overview-primary-value" id="currentCropName">Wheat</span>
+                                <span class="overview-sub-value" id="currentCropStage">Flowering Stage</span>
+                            </div>
+                            <div class="overview-metrics-list">
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Crop Age:</span>
+                                    <span class="metric-val" id="currentCropAge">76 Days</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Area:</span>
+                                    <span class="metric-val" id="currentCropArea">15 Acres</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Crop Health:</span>
+                                    <span class="metric-val text-success" id="currentCropHealth">82%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 📊 Yield Performance -->
+                        <div class="overview-card">
+                            <div class="overview-card-header">
+                                <span class="overview-card-title">📊 Yield Performance</span>
+                                <div class="overview-card-icon">📊</div>
+                            </div>
+                            <div class="overview-card-main">
+                                <span class="overview-primary-value text-success" id="yieldPerfBadge">+15.4%</span>
+                                <span class="overview-sub-value" id="yieldPerfSummary">Above Expected</span>
+                            </div>
+                            <div class="overview-metrics-list">
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Expected Yield:</span>
+                                    <span class="metric-val" id="yieldExpected">22.0 q/acre</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Actual Yield:</span>
+                                    <span class="metric-val" id="yieldActual">25.4 q/acre</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Difference:</span>
+                                    <span class="metric-val text-success" id="yieldDiff">+3.4 q/acre</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 💧 Water Usage -->
+                        <div class="overview-card">
+                            <div class="overview-card-header">
+                                <span class="overview-card-title">💧 Water Usage</span>
+                                <div class="overview-card-icon">💧</div>
+                            </div>
+                            <div class="overview-card-main">
+                                <span class="overview-primary-value" id="waterEfficiency">78%</span>
+                                <span class="overview-sub-value">Usage Efficiency</span>
+                            </div>
+                            <div class="overview-metrics-list">
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Total Water Used:</span>
+                                    <span class="metric-val" id="waterTotal">12,500 L</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Expected Usage:</span>
+                                    <span class="metric-val" id="waterExpected">16,000 L</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Savings:</span>
+                                    <span class="metric-val text-success" id="waterSavings">3,500 L Saved</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 🧪 Resource Usage -->
+                        <div class="overview-card">
+                            <div class="overview-card-header">
+                                <span class="overview-card-title">🧪 Resource Usage</span>
+                                <div class="overview-card-icon">🧪</div>
+                            </div>
+                            <div class="overview-card-main">
+                                <span class="overview-primary-value" id="totalResourcesCount">800 kg</span>
+                                <span class="overview-sub-value">Total Inputs Consumed</span>
+                            </div>
+                            <div class="overview-metrics-list">
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Fertilizer Used:</span>
+                                    <span class="metric-val" id="resFertilizer">500 kg</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Pesticide Used:</span>
+                                    <span class="metric-val" id="resPesticide">50 Liters</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Seeds Used:</span>
+                                    <span class="metric-val" id="resSeeds">200 kg</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 💰 Financial Summary -->
+                        <div class="overview-card">
+                            <div class="overview-card-header">
+                                <span class="overview-card-title">💰 Financial Summary</span>
+                                <div class="overview-card-icon">💰</div>
+                            </div>
+                            <div class="overview-card-main">
+                                <span class="overview-primary-value text-success" id="finProfit">₹1,24,000</span>
+                                <span class="overview-sub-value" id="finMargin">Profit Margin: 50.8%</span>
+                            </div>
+                            <div class="overview-metrics-list">
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Cultivation Cost:</span>
+                                    <span class="metric-val" id="finCost">₹1,20,000</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Total Revenue:</span>
+                                    <span class="metric-val" id="finRevenue">₹2,44,000</span>
+                                </div>
+                                <div class="overview-metric-row">
+                                    <span class="metric-name">Financial Status:</span>
+                                    <span class="metric-val text-success">Profitable</span>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="action-items-section">
-                    <h2 class="section-title">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                            <line x1="12" y1="9" x2="12" y2="13"/>
-                            <line x1="12" y1="17" x2="12.01" y2="17"/>
-                        </svg>
-                        Action Items
-                    </h2>
-                    <div class="action-items-list">
-                        <div class="action-item">
-                            <div class="action-icon icon-orange">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <!-- 3. 🌱 Current Crop Condition Boxes -->
+                <div>
+                    <div class="section-title-wrapper">
+                        <h2 class="section-title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                            </svg>
+                            🌱 Current Crop Condition
+                        </h2>
+                    </div>
+                    
+                    <div class="condition-grid">
+                        <!-- Crop Health -->
+                        <div class="condition-card">
+                            <div class="condition-icon-wrap">🌿</div>
+                            <span class="condition-label">Crop Health</span>
+                            <span class="condition-status-badge badge-green" id="condCropHealth">82% — Healthy</span>
+                        </div>
+                        
+                        <!-- Soil Moisture -->
+                        <div class="condition-card">
+                            <div class="condition-icon-wrap">💧</div>
+                            <span class="condition-label">Soil Moisture</span>
+                            <span class="condition-status-badge badge-green" id="condSoilMoisture">68% — Good</span>
+                        </div>
+
+                        <!-- Pest Risk -->
+                        <div class="condition-card">
+                            <div class="condition-icon-wrap">🐛</div>
+                            <span class="condition-label">Pest Risk</span>
+                            <span class="condition-status-badge badge-yellow" id="condPestRisk">Medium</span>
+                        </div>
+
+                        <!-- Disease Risk -->
+                        <div class="condition-card">
+                            <div class="condition-icon-wrap">🦠</div>
+                            <span class="condition-label">Disease Risk</span>
+                            <span class="condition-status-badge badge-green" id="condDiseaseRisk">Low</span>
+                        </div>
+
+                        <!-- Water Requirement -->
+                        <div class="condition-card">
+                            <div class="condition-icon-wrap">🚰</div>
+                            <span class="condition-label">Water Req.</span>
+                            <span class="condition-status-badge badge-blue" id="condWaterReq">Normal</span>
+                        </div>
+
+                        <!-- Nutrient Status -->
+                        <div class="condition-card">
+                            <div class="condition-icon-wrap">🧪</div>
+                            <span class="condition-label">Nutrients</span>
+                            <span class="condition-status-badge badge-green" id="condNutrientStatus">Good</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. 📊 Analytics / Charts -->
+                <div>
+                    <div class="section-title-wrapper">
+                        <h2 class="section-title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="18" y1="20" x2="18" y2="10"/>
+                                <line x1="12" y1="20" x2="12" y2="4"/>
+                                <line x1="6" y1="20" x2="6" y2="14"/>
+                            </svg>
+                            Crop & Resource Analytics
+                        </h2>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <span class="chart-title">Yield Comparison (Q/acre)</span>
+                            </div>
+                            <div class="chart-canvas-wrap">
+                                <canvas id="yieldChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <span class="chart-title">Resource Consumption</span>
+                            </div>
+                            <div class="chart-canvas-wrap">
+                                <canvas id="resourceChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <span class="chart-title">Crop Health Trend</span>
+                            </div>
+                            <div class="chart-canvas-wrap">
+                                <canvas id="healthTrendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Bottom Section (Issues & Recommendations) -->
+                <div class="bottom-grid">
+                    <!-- ⚠️ Crop Issues -->
+                    <div class="info-box-card">
+                        <div class="section-title-wrapper" style="margin-bottom: 0;">
+                            <h2 class="section-title">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2">
                                     <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
                                     <line x1="12" y1="9" x2="12" y2="13"/>
                                     <line x1="12" y1="17" x2="12.01" y2="17"/>
                                 </svg>
-                            </div>
-                            <div class="action-content">
-                                <h4>Low Fertilizer Stock</h4>
-                                <p>Inventory for NPK fertilizer below 10%.</p>
-                            </div>
+                                ⚠️ Crop Issues
+                            </h2>
                         </div>
-                        <div class="action-item">
-                            <div class="action-icon icon-amber">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M12 2v6M12 22v-6M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M2 12h6M22 12h-6M4.93 19.07l4.24-4.24M14.83 9.17l4.24-4.24"/>
-                                </svg>
-                            </div>
-                            <div class="action-content">
-                                <h4>Weather Alert</h4>
-                                <p>Heavy rain expected in 24h.</p>
-                            </div>
+                        <div id="cropIssuesList" class="issues-list">
+                            <!-- Populated dynamically -->
                         </div>
-                        <div class="action-item">
-                            <div class="action-icon icon-purple">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <circle cx="12" cy="12" r="3"/>
-                                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </div>
+
+                    <!-- 💡 Recommendations -->
+                    <div class="info-box-card">
+                        <div class="section-title-wrapper" style="margin-bottom: 0;">
+                            <h2 class="section-title">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 16v-4"/>
+                                    <path d="M12 8h.01"/>
                                 </svg>
-                            </div>
-                            <div class="action-content">
-                                <h4>Tractor Maintenance</h4>
-                                <p>Tractor scheduled for engine service.</p>
-                            </div>
+                                💡 Recommendations
+                            </h2>
+                        </div>
+                        <div id="recommendationsList" class="recommendations-list">
+                            <!-- Populated dynamically -->
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </main>
