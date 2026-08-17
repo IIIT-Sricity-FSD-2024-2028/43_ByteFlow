@@ -8,8 +8,14 @@ if (typeof io === 'undefined') {
   document.write('<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"><\/script>');
 }
 
-const API_BASE_URL = window.BYTEFLOW_API_BASE || 'http://localhost:3000/api';
-const WS_URL = window.BYTEFLOW_WS_URL || 'http://localhost:3000';
+function resolveDefaultBase() {
+  const host = window.location.hostname;
+  const isLocalhost = host === 'localhost' || host === '127.0.0.1' || host === '';
+  return isLocalhost ? 'http://localhost:3000' : window.location.origin;
+}
+
+const API_BASE_URL = window.BYTEFLOW_API_BASE || resolveDefaultBase() + '/api';
+const WS_URL = window.BYTEFLOW_WS_URL || resolveDefaultBase();
 
 const MAX_RETRIES = 3;
 const RETRY_DELAYS = [1000, 2000, 4000];
@@ -454,6 +460,10 @@ class ApiClient {
   async createCrop(data) { return this.request('/crops', { method: 'POST', body: JSON.stringify(data) }); }
   async updateCrop(id, data) { return this.request(`/crops/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
   async deleteCrop(id) { return this.request(`/crops/${id}`, { method: 'DELETE' }); }
+  async getCropTimeline(id) { return this.request(`/crops/${id}/timeline`); }
+  async saveCropTimeline(id, timeline) { return this.request(`/crops/${id}/timeline`, { method: 'PUT', body: JSON.stringify({ timeline }) }); }
+  async confirmCropTimeline(id, timeline) { return this.request(`/crops/${id}/timeline/confirm`, { method: 'POST', body: JSON.stringify({ timeline }) }); }
+  async requestCropTimeline(id) { return this.request(`/crops/${id}/timeline/request`, { method: 'POST' }); }
 
   // RESOURCES
   async getResources() { return this.request('/resources'); }
@@ -685,6 +695,7 @@ class ApiClient {
         'report-new-issue-worker': 'Worker',
         'supervisor-dashboard': 'Supervisor',
         'supervisor-analytics': 'Supervisor',
+        'supervisor-crop-timelines': 'Supervisor',
         'settings-supervisor': 'Supervisor',
         'inspect-supervisor': 'Supervisor',
         'superuser-dashboard': 'Superuser',

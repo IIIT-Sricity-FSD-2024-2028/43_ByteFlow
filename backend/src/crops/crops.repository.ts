@@ -122,6 +122,11 @@ export class CropsRepository {
       health: dto.health || 100,
       createdBy: numericUserId,
       assignedSupervisorId,
+      // When a farmer creates a crop plan, automatically request an activity
+      // timeline from their assigned supervisor so it shows up as a pending
+      // request on the supervisor's crop-timelines page.
+      timelineStatus:
+        assignedSupervisorId != null ? "requested" : (dto as any).timelineStatus,
       createdAt: new Date(),
     };
     inMemoryStore.crops.push(crop);

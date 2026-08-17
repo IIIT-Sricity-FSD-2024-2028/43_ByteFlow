@@ -228,6 +228,71 @@ body {
   color: white;
 }
 
+/* Timeline Status Banner */
+.timeline-banner {
+  display: none;
+  margin-bottom: 20px;
+}
+
+.banner-confirmed,
+.banner-pending,
+.banner-requested {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.banner-confirmed {
+  background: #DCFCE7;
+  border: 1px solid #86EFAC;
+  color: #166534;
+}
+
+.banner-pending {
+  background: #FEF3C7;
+  border: 1px solid #FDE68A;
+  color: #92400E;
+}
+
+.banner-requested {
+  background: #DBEAFE;
+  border: 1px solid #93C5FD;
+  color: #1E40AF;
+}
+
+.banner-confirmed svg,
+.banner-pending svg,
+.banner-requested svg {
+  flex-shrink: 0;
+}
+
+.btn-request-timeline {
+  margin-top: 12px;
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-accent, #059669);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btn-request-timeline:hover {
+  opacity: 0.9;
+}
+
+.btn-request-timeline:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* Crop Info Bar */
 .crop-info-bar {
   display: grid;
