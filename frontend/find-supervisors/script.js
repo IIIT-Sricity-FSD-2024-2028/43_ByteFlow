@@ -48,11 +48,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Next Button → new subscription selection page
     nextBtn?.addEventListener('click', () => {
-        // Navigate with selected supervisor id; if none selected, page auto-picks first available
-        const url = selectedSupervisorId != null
-            ? `../select-subscription/index.html?supervisorId=${selectedSupervisorId}`
-            : '../select-subscription/index.html';
-        window.location.href = url;
+        if (!selectedSupervisorId) {
+            showToast('Please select a supervisor first.', 'error');
+            return;
+        }
+        const sup = cachedSupervisors.find(s => Number(s.id) === Number(selectedSupervisorId));
+        if (sup && sup.isFullyBooked) {
+            showToast('This supervisor has reached maximum capacity across all plans.', 'error');
+            return;
+        }
+        window.location.href = `../select-subscription/index.html?supervisorId=${selectedSupervisorId}`;
     });
 
     function updateSelectionBar() {
@@ -60,14 +65,31 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (selectedSupervisorId == null) {
             selectedSupervisorName.textContent = 'No supervisor selected';
             selectedSupervisorHint.textContent = 'Tap a supervisor card to select it';
+            nextBtn.disabled = true;
+            nextBtn.style.opacity = '0.5';
         } else {
             const sup = cachedSupervisors.find(s => Number(s.id) === Number(selectedSupervisorId));
-            selectedSupervisorName.textContent = sup ? `Selected: ${sup.name}` : 'Supervisor selected';
-            selectedSupervisorHint.textContent = 'Continue to choose a subscription plan';
+            if (sup && sup.isFullyBooked) {
+                selectedSupervisorName.textContent = `Selected: ${sup.name} (Fully Booked)`;
+                selectedSupervisorHint.textContent = 'This supervisor has no open slots. Please choose another.';
+                nextBtn.disabled = true;
+                nextBtn.style.opacity = '0.5';
+            } else {
+                selectedSupervisorName.textContent = sup ? `Selected: ${sup.name}` : 'Supervisor selected';
+                selectedSupervisorHint.textContent = 'Continue to choose from available subscription plans';
+                nextBtn.disabled = false;
+                nextBtn.style.opacity = '1';
+            }
         }
     }
 
     function selectSupervisor(id) {
+        const sup = cachedSupervisors.find(s => Number(s.id) === Number(id));
+        if (sup && sup.isFullyBooked) {
+            showToast('This supervisor is at full capacity (9/9 farmers). Please select another supervisor.', 'error');
+            return;
+        }
+
         selectedSupervisorId = Number(id);
         if (supervisorGrid) {
             supervisorGrid.querySelectorAll('.supervisor-card').forEach(card => {
@@ -118,7 +140,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const expertise = (sup.expertise || '').toLowerCase();
             const plans = sup.plans || sup.activePlans || [];
 
-            // Search query filter (matches name, qualification, expertise, area, bio, or plan services)
+            // Search query filter
             if (q !== '') {
                 const matchesName = name.includes(q);
                 const matchesQual = qual.includes(q);
@@ -146,7 +168,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (!matchesExp && !matchesBio && !matchesPlans) return false;
             }
 
-            // Experience filter (extract number from e.g. "8+ Years" or numeric)
+            // Experience filter
             if (selectedExp > 0) {
                 const years = parseInt(exp, 10) || 5;
                 if (years < selectedExp) return false;
@@ -164,7 +186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Update Results Count & Active Tags
         if (resultsCountText) {
-            resultsCountText.textContent = `Showing ${filtered.length} of ${cachedSupervisors.length} supervisors`;
+            resultsCountText.textContent = `Showing ${filtered.length} of ${cachedSupervisors.length} verified supervisors`;
         }
 
         updateActiveFilterTags(q, selectedCrop, selectedExp);
@@ -191,7 +213,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             supervisorGrid.innerHTML = `
                 <div class="no-data">
                     <p style="font-size: 16px; font-weight: 700; color: #0F172A; margin-bottom: 6px;">No supervisors found</p>
-                    <p style="font-size: 14px; color: #64748B; margin-bottom: 16px;">We couldn't find any supervisors matching your current search and filter criteria.</p>
+                    <p style="font-size: 14px; color: #64748B; margin-bottom: 16px;">We couldn't find any supervisors matching your criteria.</p>
                     <button class="reset-filters-btn" onclick="document.getElementById('resetFiltersBtn').click()">↺ Reset Filters</button>
                 </div>
             `;
@@ -201,24 +223,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         supervisorGrid.innerHTML = supervisors.map(sup => {
             const plans = sup.plans || sup.activePlans || [];
             const avatarInitial = (sup.name || 'S').charAt(0).toUpperCase();
+            const totalFarmers = sup.totalFarmersCount || 0;
+            const maxCap = sup.maxCapacity || 9;
+            const isFullyBooked = sup.isFullyBooked || totalFarmers >= maxCap;
 
-            // Format compact plan price entries for the card preview
+            // Format compact plan price entries for the card preview with individual plan capacities
             let compactPlansHtml = '';
             if (plans.length > 0) {
-                const planItems = plans.slice(0, 3).map(p => `
-                    <li class="compact-plan-item">
-                        <span class="compact-plan-name">• ${escapeHtml(p.title)}</span>
-                        <span class="compact-plan-price">₹${p.price} <span style="font-size:10px; font-weight:400; color:#64748B;">/ ${escapeHtml(p.duration || '3 mo')}</span></span>
-                    </li>
-                `).join('');
+                const planItems = plans.slice(0, 3).map(p => {
+                    const current = p.currentFarmers || 0;
+                    const cap = p.capacity || 3;
+                    const isPlanFull = p.isFull || current >= cap;
+                    const availSlots = p.availableSlots !== undefined ? p.availableSlots : Math.max(0, cap - current);
+
+                    const badgeClass = isPlanFull ? 'plan-cap-full' : 'plan-cap-avail';
+                    const badgeText = isPlanFull ? '3/3 Full' : `${availSlots}/3 slots open`;
+
+                    return `
+                        <li class="compact-plan-item ${isPlanFull ? 'plan-item-full' : ''}">
+                            <div class="compact-plan-main">
+                                <span class="compact-plan-name">• ${escapeHtml(p.title)}</span>
+                                <span class="compact-plan-price">₹${p.price} <span style="font-size:10px; font-weight:400; color:#64748B;">/ ${escapeHtml(p.duration || '3 mo')}</span></span>
+                            </div>
+                            <span class="plan-capacity-pill ${badgeClass}">${badgeText}</span>
+                        </li>
+                    `;
+                }).join('');
 
                 const minPrice = Math.min(...plans.map(p => Number(p.price) || 0));
 
                 compactPlansHtml = `
                     <div class="compact-plans-box">
                         <div class="compact-plans-title">
-                            <span>Available Schemes (${plans.length})</span>
-                            <span style="color:#00A955;">From ₹${minPrice}/mo</span>
+                            <span>Plan Categories (${plans.length})</span>
+                            <span style="color:#00A955; font-weight:600;">From ₹${minPrice}</span>
                         </div>
                         <ul class="compact-plans-list">
                             ${planItems}
@@ -237,10 +275,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             const expertiseList = (sup.expertise || 'Crop Guidance, Soil Health, Pest Control').split(',').map(s => s.trim());
 
             return `
-                <div class="supervisor-card" data-id="${sup.id}">
+                <div class="supervisor-card ${isFullyBooked ? 'card-fully-booked' : ''}" data-id="${sup.id}">
                     <div class="supervisor-card-select">
                         <span class="select-circle"></span>
-                        <span class="select-label">Select</span>
+                        <span class="select-label">${isFullyBooked ? 'Full' : 'Select'}</span>
                     </div>
                     <div>
                         <div class="supervisor-card-header">
@@ -258,6 +296,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <span class="stat-pill">⭐ ${sup.rating || 4.8} Rating</span>
                             <span class="stat-pill">💼 ${sup.experience || '5+ Years'} Exp</span>
                             <span class="stat-pill">📍 ${escapeHtml(sup.serviceArea || sup.district || 'Regional')}</span>
+                            <span class="stat-pill capacity-stat-pill ${isFullyBooked ? 'full' : ''}">👥 ${totalFarmers} / ${maxCap} Farmers</span>
                         </div>
 
                         <div class="crop-tags-row">
@@ -269,8 +308,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                         ${compactPlansHtml}
                     </div>
 
-                    <button class="view-profile-btn" data-id="${sup.id}">
-                        Select Supervisor
+                    <button class="view-profile-btn ${isFullyBooked ? 'disabled' : ''}" data-id="${sup.id}" ${isFullyBooked ? 'disabled' : ''}>
+                        ${isFullyBooked ? 'Fully Booked (9/9)' : 'Select Supervisor & View Plans →'}
                     </button>
                 </div>
             `;

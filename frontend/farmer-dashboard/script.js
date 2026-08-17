@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     loadMySupervisionStatus();
     loadInspectionRequests();
     loadOnlineUsers();
+    initFarmerOnboardingCheck();
 
     window.addEventListener('storage', function(e) {
         if (e.key === 'activeWarningsCounts') updateAlertCounts();
@@ -1026,6 +1027,63 @@ document.addEventListener('DOMContentLoaded', async function() {
                     showToast('Failed to submit request: ' + (error.message || 'Unknown error'), 'error');
                 }
             });
+        }
+    }
+
+    // ==========================================
+    // FARMER ONBOARDING REDIRECT & SUPERVISOR BANNER
+    // ==========================================
+    let currentUserProfile = null;
+
+    async function initFarmerOnboardingCheck() {
+        const userId = localStorage.getItem('userId');
+        if (!userId) return;
+
+        try {
+            currentUserProfile = await api.getUser(parseInt(userId, 10));
+            console.log('Current farmer user profile:', currentUserProfile);
+
+            if (!currentUserProfile.farmerProfileCompleted) {
+                localStorage.setItem('farmerProfileCompleted', 'false');
+                window.location.href = '../complete-farmer-profile/index.html';
+                return;
+            } else {
+                localStorage.setItem('farmerProfileCompleted', 'true');
+                checkSupervisorBanner(currentUserProfile);
+            }
+        } catch (err) {
+            console.error('Failed to check farmer onboarding status:', err);
+        }
+    }
+
+    async function checkSupervisorBanner(user) {
+        const banner = document.getElementById('chooseSupervisorBanner');
+        if (!banner) return;
+
+        if (!user || !user.farmerProfileCompleted) {
+            banner.style.display = 'none';
+            return;
+        }
+
+        // Check if supervisor is assigned
+        if (user.assignedSupervisorId) {
+            banner.style.display = 'none';
+            return;
+        }
+
+        // Check if there are active/pending supervisions
+        try {
+            const supervisions = await api.getMyFarmerSupervisions();
+            const activeOrPending = (supervisions || []).some(s => s.status === 'accepted' || s.status === 'pending');
+
+            if (activeOrPending) {
+                banner.style.display = 'none';
+            } else {
+                banner.style.display = 'flex';
+            }
+        } catch (e) {
+            console.error('Failed to check supervisions for banner:', e);
+            banner.style.display = 'flex';
         }
     }
 

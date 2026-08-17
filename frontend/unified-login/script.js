@@ -67,7 +67,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 let redirectUrl = '../global/index.html';
                 
                 if (userRole === 'Farmer') {
-                    redirectUrl = '../farmer-dashboard/index.html';
+                    if (user.farmerProfileCompleted) {
+                        localStorage.setItem('farmerProfileCompleted', 'true');
+                        redirectUrl = '../farmer-dashboard/index.html';
+                    } else {
+                        localStorage.setItem('farmerProfileCompleted', 'false');
+                        redirectUrl = '../complete-farmer-profile/index.html';
+                    }
                 } else if (userRole === 'Worker') {
                     redirectUrl = '../worker-dashboard/index.html';
                 } else if (userRole === 'Supervisor') {

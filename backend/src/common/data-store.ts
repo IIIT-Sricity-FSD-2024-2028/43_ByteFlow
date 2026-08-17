@@ -40,6 +40,8 @@ export function getSeedData() {
         role: "Farmer",
         status: "active",
         assignedSupervisorId: 13,
+        farmerProfileCompleted: false,
+        farmerProfile: null,
         createdAt: new Date(),
       },
       {
@@ -415,6 +417,13 @@ export function getNextId(
   if (inMemoryStore.idCounters[entity] === undefined) {
     inMemoryStore.idCounters[entity] = 0;
   }
+  const collection = inMemoryStore[entity];
+  if (Array.isArray(collection) && collection.length > 0) {
+    const maxId = Math.max(...collection.map((item: any) => Number(item.id) || 0));
+    if (inMemoryStore.idCounters[entity] <= maxId) {
+      inMemoryStore.idCounters[entity] = maxId;
+    }
+  }
   return ++inMemoryStore.idCounters[entity];
 }
 
@@ -450,6 +459,18 @@ export async function initStore(): Promise<void> {
       ...getSeedData().idCounters,
       ...(loadedData.idCounters || {})
     };
+
+    // Clean up any historical duplicate names in loaded users
+    for (const u of inMemoryStore.users) {
+      if (u.name) {
+        const parts = u.name.trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 2 && parts[0].toLowerCase() === parts[1].toLowerCase()) {
+          u.name = parts[0];
+          u.firstName = parts[0];
+          u.lastName = "";
+        }
+      }
+    }
     console.log("📂 Data loaded from file");
   } else {
     // Hash seed user passwords before saving

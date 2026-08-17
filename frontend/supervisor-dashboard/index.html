@@ -215,13 +215,32 @@
                 </div>
             </div>
 
+            <!-- Supervisor Capacity & Plan Quotas Row -->
+            <div class="cards-row margin-top-large">
+                <div class="card capacity-overview-card full-width">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Supervisor Capacity & Quota Management</h3>
+                            <p class="card-subtitle">Enforced limits: Maximum 3 farmers per plan • Maximum 9 farmers per supervisor</p>
+                        </div>
+                        <div class="capacity-total-badge" id="supervisorTotalCapacityBadge">
+                            <span class="cap-total-label">Total Supervised:</span>
+                            <strong class="cap-total-val" id="supervisorTotalFarmersVal">0 / 9 Farmers</strong>
+                        </div>
+                    </div>
+                    <div class="capacity-breakdown-grid" id="capacityBreakdownGrid">
+                        <div class="loading">Loading capacity quotas...</div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Supervisor Service Plans & Schemes Row -->
             <div class="cards-row margin-top-large">
                 <div class="card plans-card full-width">
                     <div class="card-header">
                         <div>
-                            <h3 class="card-title">Service Plans & Schemes</h3>
-                            <p class="card-subtitle">Manage your supervision offerings and pricing for farmers</p>
+                            <h3 class="card-title">Service Plans (3 Categories)</h3>
+                            <p class="card-subtitle">Manage your 3 supervision offerings (Standard, Premium, Advanced)</p>
                         </div>
                         <button class="primary-btn" id="createPlanBtn">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -263,6 +282,22 @@
                     </div>
                     <div class="supervised-farmers-list" id="supervisedFarmersList">
                         <div class="loading">Loading supervised farmers...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages / Chat with Assigned Farmers Row -->
+            <div class="cards-row margin-top-large">
+                <div class="card full-width supervisor-chat-card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Messages & Farmer Communications</h3>
+                            <p class="card-subtitle">Chat with all actively assigned farmers under your supervision (Max 9)</p>
+                        </div>
+                        <span class="badge badge-green" id="chatActiveFarmersCount">0 Active Conversations</span>
+                    </div>
+                    <div class="supervisor-conversations-list" id="supervisorConversationsList">
+                        <div class="loading">Loading farmer conversations...</div>
                     </div>
                 </div>
             </div>

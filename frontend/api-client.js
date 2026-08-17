@@ -3,13 +3,26 @@
  * Use this to replace all localStorage mock data with backend API calls
  */
 
-// Load socket.io-client from CDN
+// Load socket.io-client. Prefer the local copy served by the backend
+// (/socket.io/socket.io.js) so page parsing never blocks on an external CDN.
 if (typeof io === 'undefined') {
-  document.write('<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"><\/script>');
+  const script = document.createElement('script');
+  script.src = '/socket.io/socket.io.js';
+  script.async = true;
+  script.onerror = function () {
+    const cdn = document.createElement('script');
+    cdn.src = 'https://cdn.socket.io/4.7.2/socket.io.min.js';
+    cdn.async = true;
+    document.head.appendChild(cdn);
+  };
+  document.head.appendChild(script);
 }
 
-const API_BASE_URL = window.BYTEFLOW_API_BASE || 'http://localhost:3000/api';
-const WS_URL = window.BYTEFLOW_WS_URL || 'http://localhost:3000';
+const PAGE_ORIGIN = (window.location.origin && window.location.origin !== 'null')
+  ? window.location.origin
+  : 'http://localhost:8000';
+const API_BASE_URL = window.BYTEFLOW_API_BASE || PAGE_ORIGIN + '/api';
+const WS_URL = window.BYTEFLOW_WS_URL || PAGE_ORIGIN;
 
 const MAX_RETRIES = 3;
 const RETRY_DELAYS = [1000, 2000, 4000];
@@ -302,6 +315,9 @@ class ApiClient {
       if (user.status) {
         localStorage.setItem('userStatus', user.status);
       }
+      if (user.farmerProfileCompleted !== undefined) {
+        localStorage.setItem('farmerProfileCompleted', user.farmerProfileCompleted ? 'true' : 'false');
+      }
     }
     if (token) {
       localStorage.setItem('accessToken', token);
@@ -351,6 +367,7 @@ class ApiClient {
   }
   async createUser(data) { return this.request('/users', { method: 'POST', body: JSON.stringify(data) }); }
   async updateUser(id, data) { return this.request(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+  async updateFarmerProfile(id, data) { return this.request(`/users/${id}/farmer-profile`, { method: 'PUT', body: JSON.stringify(data) }); }
   async deleteUser(id) { return this.request(`/users/${id}`, { method: 'DELETE' }); }
   async getPendingApprovals() { return this.request('/users/pending-approvals'); }
   async approveUser(id) { return this.request(`/users/${id}/approve`, { method: 'PATCH' }); }
@@ -408,9 +425,9 @@ class ApiClient {
       }
 
       const name = farmer.name || 'Farmer';
-      const nameParts = String(name).split(' ').filter(Boolean);
+      const nameParts = String(name).trim().split(/\s+/).filter(Boolean);
       const firstName = nameParts[0] || 'Farmer';
-      const lastName = nameParts.slice(1).join(' ') || firstName;
+      const lastName = nameParts.slice(1).join(' ');
       const email = farmer.email || `farmer${phone || farmer.id}@byteflow.com`;
       const password = `Farmer@${phone || farmer.id}`;
 
@@ -565,6 +582,8 @@ class ApiClient {
     async markMessageAsRead(id) { return this.request(`/messages/${id}/read`, { method: 'PUT' }); }
     async markConversationAsRead(user1Id, user2Id) { return this.request(`/messages/conversation/read?user1Id=${user1Id}&user2Id=${user2Id}`, { method: 'PUT' }); }
     async deleteMessage(id) { return this.request(`/messages/${id}`, { method: 'DELETE' }); }
+    async getSupervisorConversations(supervisorId) { return this.request(`/messages/supervisor/${supervisorId}/conversations`); }
+    async getFarmerChatInfo(farmerId) { return this.request(`/messages/farmer/${farmerId}/supervisor-chat`); }
     
     // NOTIFICATIONS
     async getNotifications(userId) { return this.request(`/messages/user/${userId}`); }
@@ -612,7 +631,7 @@ class ApiClient {
 
   // Auth and route protection (must run after api is defined)
   (function() {
-    const PUBLIC_ROUTES = ['login', 'register', 'farm-details', 'my-supervision-plans', 'global', 'getting-started'];
+    const PUBLIC_ROUTES = ['login', 'register', 'farm-details', 'my-supervision-plans', 'global', 'getting-started', 'complete-farmer-profile'];
     
     const currentPath = window.location.pathname;
     const isRootIndex = currentPath === '/' || currentPath === '/index.html' || currentPath.endsWith('/43_ByteFlow/frontend/') || currentPath.endsWith('/43_ByteFlow/frontend/index.html');
@@ -639,7 +658,22 @@ class ApiClient {
       window.location.href = relativePath;
     } else {
       const userStatus = localStorage.getItem('userStatus');
+      const farmerProfileCompleted = localStorage.getItem('farmerProfileCompleted');
       
+      // Farmer profile completion enforcement:
+      // If a farmer hasn't completed their profile, prevent access to farmer dashboard & inner features
+      if (userRole === 'Farmer' && farmerProfileCompleted === 'false') {
+        const isCompleteProfilePage = currentPath.includes('complete-farmer-profile');
+        if (!isCompleteProfilePage) {
+          const pathParts = currentPath.split('/').filter(p => p && p !== '..');
+          const frontendIndex = pathParts.indexOf('frontend');
+          let levelsUp = (frontendIndex !== -1) ? (pathParts.length - frontendIndex - 2) : (pathParts.length - 1);
+          const prefix = (levelsUp > 0) ? '../'.repeat(levelsUp) : '';
+          window.location.href = prefix + 'complete-farmer-profile/index.html';
+          return;
+        }
+      }
+
       // Supervisor verification check
       if (userRole === 'Supervisor' && userStatus !== 'VERIFIED' && userStatus !== 'active') {
         const isVerificationPage = currentPath.includes('supervisor-verification');
@@ -655,6 +689,8 @@ class ApiClient {
 
       const dashboardRoles = {
         'farmer-dashboard': 'Farmer',
+        'complete-farmer-profile': 'Farmer',
+        'crop-planning': 'Farmer',
         'farmer-issue-dashboard': 'Farmer',
         'farmer-wages-management': 'Farmer',
         'report-new-issue-farmer': 'Farmer',

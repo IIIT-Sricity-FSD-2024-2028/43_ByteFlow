@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', async () => {
+    const supervisorHeaderBox = document.getElementById('supervisorHeaderBox');
     const farmSizeBanner = document.getElementById('farmSizeBanner');
     const plansSectionSubtitle = document.getElementById('plansSectionSubtitle');
     const supervisorPlansGrid = document.getElementById('supervisorPlansGrid');
@@ -9,6 +10,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const selectedPlanHint = document.getElementById('selectedPlanHint');
     const submitBtn = document.getElementById('submitBtn');
 
+    let currentSupervisor = null;
+    let supervisorPlans = [];
     let selectedPackage = null;
     let selectedCycle = 'monthly';
 
@@ -27,40 +30,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         'yearly': { label: 'Yearly', months: 12, discount: 0.10 },
         '5-years': { label: '5 Years', months: 60, discount: 0.25 },
     };
-
-    // Subscription packages — cost depends ONLY on farm size + billing cycle
-    const PACKAGES = [
-        {
-            planId: 1,
-            name: 'Basic Package',
-            price: 800,
-            description: 'Essential crop monitoring, pest identification, and soil fertilizer guidance for your farm.',
-            features: ['Weekly Farming Advice', 'Crop Health Monitoring', 'Fertilizer Recommendations', 'Pest & Disease Guidance', '1 Monthly On-Site Farm Visit'],
-            frequency: 'Weekly advice & 1 monthly farm visit',
-            crops: ['Wheat', 'Rice', 'Maize', 'Cotton'],
-            limitations: 'Max farm area 10 acres.',
-        },
-        {
-            planId: 3,
-            name: 'Standard Package',
-            price: 1500,
-            description: 'Expert agronomic advisory with soil analysis, precision irrigation, and pest management.',
-            features: ['Soil Nutrient Analysis', 'Precision Irrigation', 'Integrated Pest Management', 'Monthly Progress Reports', 'Bi-Weekly Farm Visits'],
-            frequency: 'Weekly check-ins & 2 farm visits/month',
-            crops: ['Sugarcane', 'Mustard', 'Potato', 'Vegetables'],
-            limitations: 'Standard service region only.',
-        },
-        {
-            planId: 2,
-            name: 'Premium Package',
-            price: 2500,
-            description: 'End-to-end supervision with soil health restoration, drip irrigation setup, and bi-weekly site visits.',
-            features: ['Bi-Weekly Farm Visits', 'Organic Certification Guidance', 'Custom Drip Irrigation Plan', 'Yield Maximization Strategy', 'Priority 24/7 Chat Support'],
-            frequency: 'Bi-weekly visits & daily messaging support',
-            crops: ['Vegetables', 'Fruits', 'Organic Wheat', 'Pulses'],
-            limitations: 'Covers up to 25 acres.',
-        },
-    ];
 
     // Read farm size from localStorage.farmDetails
     let farmSize = '1-2';
@@ -103,6 +72,99 @@ document.addEventListener('DOMContentLoaded', async () => {
         return round2(cycleMonthlyRate(pkg, cycle) * cycle.months);
     }
 
+    // Load supervisor and their 3 plans
+    async function loadSupervisorAndPlans() {
+        const urlParams = new URLSearchParams(window.location.search);
+        let supervisorId = urlParams.get('supervisorId');
+
+        try {
+            supervisorPlansGrid.innerHTML = `
+                <div class="loading-state" style="grid-column: 1 / -1; text-align: center; padding: 40px;">
+                    <div class="spinner" style="width:32px; height:32px; border:3px solid #E2E8F0; border-top-color:#00A955; border-radius:50%; margin:0 auto 10px auto; animation:spin 0.8s linear infinite;"></div>
+                    <p style="color:#64748B; font-size:14px;">Loading supervisor plans and slot availability...</p>
+                </div>
+            `;
+
+            if (supervisorId) {
+                currentSupervisor = await api.getSupervisorProfile(parseInt(supervisorId, 10));
+            } else {
+                // Find first verified supervisor with open slots
+                const supervisors = await api.discoverSupervisors({});
+                const availableSup = supervisors.find(s => !s.isFullyBooked) || supervisors[0];
+                if (availableSup) {
+                    currentSupervisor = availableSup;
+                    supervisorId = availableSup.id;
+                }
+            }
+
+            if (!currentSupervisor) {
+                supervisorPlansGrid.innerHTML = `
+                    <div class="no-data" style="grid-column: 1 / -1; text-align: center; padding: 40px;">
+                        <p style="color:#EF4444; font-weight:700;">No verified supervisor found.</p>
+                        <button onclick="window.location.href='../find-supervisors/index.html'" style="margin-top:10px; padding:8px 16px; background:#00A955; color:white; border:none; border-radius:8px; cursor:pointer;">
+                            Browse Supervisors
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            // Get plans (up to 3 plan categories)
+            supervisorPlans = currentSupervisor.plans || [];
+            if (supervisorPlans.length === 0) {
+                const fetchedPlans = await api.getSupervisorPlans(currentSupervisor.id);
+                supervisorPlans = fetchedPlans || [];
+            }
+
+            renderSupervisorHeader();
+            renderFarmSizeBanner();
+            renderPlansGrid();
+
+        } catch (error) {
+            console.error('Failed to load supervisor plans:', error);
+            supervisorPlansGrid.innerHTML = `
+                <div class="no-data" style="grid-column: 1 / -1; text-align: center; padding: 40px;">
+                    <p style="color:#EF4444; font-weight:700;">Failed to load plans for supervisor.</p>
+                    <p style="color:#64748B; font-size:13px; margin-top:4px;">${escapeHtml(error.message || '')}</p>
+                </div>
+            `;
+        }
+    }
+
+    function renderSupervisorHeader() {
+        if (!supervisorHeaderBox || !currentSupervisor) return;
+
+        const totalFarmers = currentSupervisor.totalFarmersCount || 0;
+        const maxCap = currentSupervisor.maxCapacity || 9;
+        const isFullyBooked = currentSupervisor.isFullyBooked || totalFarmers >= maxCap;
+
+        supervisorHeaderBox.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 18px 22px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                    <div style="width: 50px; height: 50px; border-radius: 50%; background: #00A955; color: white; font-weight: 700; font-size: 20px; display: flex; align-items: center; justify-content: center;">
+                        ${(currentSupervisor.name || 'S').charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <h2 style="font-size: 18px; font-weight: 700; color: #0F172A; margin: 0;">${escapeHtml(currentSupervisor.name)}</h2>
+                            <span style="background: #DCFCE7; color: #166534; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px;">✓ Verified Supervisor</span>
+                        </div>
+                        <p style="font-size: 13px; color: #64748B; margin: 2px 0 0 0;">${escapeHtml(currentSupervisor.qualification || 'Agricultural Specialist')} • 📍 ${escapeHtml(currentSupervisor.serviceArea || currentSupervisor.district || 'Regional')}</p>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="background: ${isFullyBooked ? '#FEF2F2' : '#EFF6FF'}; border: 1px solid ${isFullyBooked ? '#FECACA' : '#BFDBFE'}; border-radius: 8px; padding: 8px 14px; text-align: right;">
+                        <span style="font-size: 12px; color: ${isFullyBooked ? '#DC2626' : '#1E40AF'}; font-weight: 600; display: block;">Total Supervised Capacity</span>
+                        <strong style="font-size: 15px; color: ${isFullyBooked ? '#991B1B' : '#1D4ED8'};">${totalFarmers} / ${maxCap} Farmers</strong>
+                    </div>
+                    <button onclick="window.location.href='../find-supervisors/index.html'" style="padding: 8px 14px; font-size: 13px; font-weight: 600; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 8px; color: #334155; cursor: pointer;">
+                        Change Supervisor
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
     function renderFarmSizeBanner() {
         if (!farmSizeBanner) return;
         const cfg = FARM_SIZE_CONFIG[farmSize] || { label: farmSize, multiplier: 1 };
@@ -118,16 +180,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function renderPlansGrid() {
+        if (!supervisorPlansGrid) return;
+
         if (plansSectionSubtitle) {
-            plansSectionSubtitle.textContent = 'Pick a package, then choose your billing cycle. Costs are based on your farm size.';
+            plansSectionSubtitle.textContent = 'Each supervisor manages up to 3 plans (maximum 3 farmers per plan). Pick an available plan below:';
         }
 
-        supervisorPlansGrid.innerHTML = PACKAGES.map(pkg => {
-            const yourMonthly = pkgMonthlyForFarm(pkg);
+        if (!supervisorPlans || supervisorPlans.length === 0) {
+            supervisorPlansGrid.innerHTML = `
+                <div class="no-data" style="grid-column: 1 / -1; text-align: center; padding: 32px;">
+                    <p style="color:#64748B;">No supervision plans are currently active for this supervisor.</p>
+                </div>
+            `;
+            return;
+        }
+
+        supervisorPlansGrid.innerHTML = supervisorPlans.map(plan => {
+            const currentFarmers = plan.currentFarmers || 0;
+            const capacity = plan.capacity || 3;
+            const isPlanFull = plan.isFull || currentFarmers >= capacity;
+            const availableSlots = plan.availableSlots !== undefined ? plan.availableSlots : Math.max(0, capacity - currentFarmers);
+
+            const yourMonthly = pkgMonthlyForFarm(plan);
+            const services = Array.isArray(plan.services) ? plan.services : (plan.services ? [plan.services] : []);
+            const crops = Array.isArray(plan.targetCrops) ? plan.targetCrops : (plan.targetCrops ? [plan.targetCrops] : []);
 
             const cycleHtml = Object.entries(BILLING_CYCLES).map(([key, cycle]) => {
-                const total = cycleTotal(pkg, cycle);
-                const perMonth = cycleMonthlyRate(pkg, cycle);
+                const total = cycleTotal(plan, cycle);
+                const perMonth = cycleMonthlyRate(plan, cycle);
                 let priceLine;
                 if (key === 'monthly') {
                     priceLine = `₹${formatCurrency(total)}/mo`;
@@ -141,70 +221,87 @@ document.addEventListener('DOMContentLoaded', async () => {
                     : 'No discount';
 
                 return `
-                    <button type="button" class="plan-billing-option" data-cycle="${key}">
+                    <button type="button" class="plan-billing-option" data-cycle="${key}" ${isPlanFull ? 'disabled' : ''}>
                         <span class="pb-main">
                             <span class="pb-name">${cycle.label}</span>
                             <span class="pb-price">${priceLine}</span>
                         </span>
-                        <span class="pb-note">${note} • ${perMonth}/mo effective</span>
+                        <span class="pb-note">${note} • ₹${formatCurrency(perMonth)}/mo effective</span>
                     </button>
                 `;
             }).join('');
 
             return `
-                <div class="full-plan-card selectable-plan" data-plan-id="${pkg.planId}" data-cycle="monthly">
-                    <div class="plan-select-row">
-                        <span class="select-circle"></span>
-                        <span class="select-label">Select this package</span>
+                <div class="full-plan-card selectable-plan ${isPlanFull ? 'plan-card-full' : ''}" data-plan-id="${plan.id}" data-cycle="monthly">
+                    <div class="plan-select-row" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="select-circle"></span>
+                            <span class="select-label">${isPlanFull ? 'Plan Full' : 'Select this plan'}</span>
+                        </div>
+                        <span class="plan-capacity-badge ${isPlanFull ? 'full' : 'available'}">
+                            ${isPlanFull ? '❌ Full (3/3 Farmers)' : `✓ ${availableSlots} of 3 Slots Open`}
+                        </span>
                     </div>
                     <div class="plan-card-top">
-                        <h3 class="plan-title">${escapeHtml(pkg.name)}</h3>
+                        <h3 class="plan-title">${escapeHtml(plan.title)}</h3>
                         <div class="plan-price-tag">₹${formatCurrency(yourMonthly)} <span>/ month for your farm</span></div>
-                        <p class="plan-description">${escapeHtml(pkg.description)}</p>
+                        <p class="plan-description">${escapeHtml(plan.description)}</p>
                         <div class="plan-features-list">
-                            ${pkg.features.map(s => `<div class="feature-item"><span class="check">✓</span><span>${escapeHtml(s)}</span></div>`).join('')}
+                            ${services.map(s => `<div class="feature-item"><span class="check">✓</span><span>${escapeHtml(s)}</span></div>`).join('')}
                         </div>
                         <div class="plan-meta-box">
-                            <div><strong>Advice Frequency:</strong> ${escapeHtml(pkg.frequency)}</div>
-                            <div><strong>Target Crops:</strong> ${pkg.crops.map(c => escapeHtml(c)).join(', ')}</div>
-                            ${pkg.limitations ? `<div><strong>Conditions:</strong> ${escapeHtml(pkg.limitations)}</div>` : ''}
+                            <div><strong>Advice Frequency:</strong> ${escapeHtml(plan.frequency || 'Weekly Advice')}</div>
+                            <div><strong>Target Crops:</strong> ${crops.map(c => escapeHtml(c)).join(', ')}</div>
+                            ${plan.limitations ? `<div><strong>Conditions:</strong> ${escapeHtml(plan.limitations)}</div>` : ''}
                         </div>
-                        <div class="plan-billing-label">Choose billing cycle</div>
-                        <div class="plan-billing-options">
-                            ${cycleHtml}
-                        </div>
+                        ${!isPlanFull ? `
+                            <div class="plan-billing-label">Choose billing cycle</div>
+                            <div class="plan-billing-options">
+                                ${cycleHtml}
+                            </div>
+                        ` : `
+                            <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 12px; text-align: center; margin-top: 14px;">
+                                <strong style="color: #DC2626; font-size: 13px;">Plan Capacity Reached (3/3)</strong>
+                                <p style="color: #991B1B; font-size: 12px; margin: 4px 0 0 0;">This plan cannot accept new farmers until a slot opens.</p>
+                            </div>
+                        `}
                     </div>
                 </div>
             `;
         }).join('');
 
         supervisorPlansGrid.querySelectorAll('.selectable-plan').forEach(card => {
+            const planId = Number(card.dataset.planId);
+            const plan = supervisorPlans.find(p => Number(p.id) === planId) || null;
+            if (!plan || plan.isFull || (plan.currentFarmers >= 3)) {
+                return; // cannot select full plans
+            }
+
             card.addEventListener('click', (e) => {
                 const cycleBtn = e.target.closest('.plan-billing-option');
-                const planId = Number(card.dataset.planId);
-                const pkg = PACKAGES.find(p => Number(p.planId) === planId) || null;
-                if (!pkg) return;
-
                 if (cycleBtn) {
-                    selectPackage(pkg, cycleBtn.dataset.cycle, card);
+                    selectPackage(plan, cycleBtn.dataset.cycle, card);
                 } else {
-                    selectPackage(pkg, card.dataset.cycle || 'monthly', card);
+                    selectPackage(plan, card.dataset.cycle || 'monthly', card);
                 }
             });
 
             card.querySelectorAll('.plan-billing-option').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    const planId = Number(card.dataset.planId);
-                    const pkg = PACKAGES.find(p => Number(p.planId) === planId) || null;
-                    if (pkg) selectPackage(pkg, btn.dataset.cycle, card);
+                    selectPackage(plan, btn.dataset.cycle, card);
                 });
             });
         });
     }
 
-    function selectPackage(pkg, cycleKey, cardEl) {
-        selectedPackage = pkg;
+    function selectPackage(plan, cycleKey, cardEl) {
+        if (plan.isFull || (plan.currentFarmers >= 3)) {
+            showToast('This plan is full (3/3 farmers). Please choose another available plan.', 'error');
+            return;
+        }
+
+        selectedPackage = plan;
         selectedCycle = BILLING_CYCLES[cycleKey] ? cycleKey : 'monthly';
         cardEl.dataset.cycle = selectedCycle;
 
@@ -223,15 +320,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (selectedPackage) {
             const cycle = BILLING_CYCLES[selectedCycle];
             const total = cycleTotal(selectedPackage, cycle);
-            selectedPlanSummary.textContent = `Selected: ${escapeHtml(selectedPackage.name)} — ₹${formatCurrency(total)} (${cycle.label})`;
-            selectedPlanHint.textContent = 'Fill in the details below, then submit.';
+            selectedPlanSummary.textContent = `Selected: ${escapeHtml(selectedPackage.title)} — ₹${formatCurrency(total)} (${cycle.label})`;
+            selectedPlanHint.textContent = 'Review notes & requested start date below, then submit your request.';
             submitBtn.disabled = false;
             if (requestBox) requestBox.style.display = 'block';
             requestBox?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             updatePriceSummary();
         } else {
             selectedPlanSummary.textContent = 'No package selected';
-            selectedPlanHint.textContent = 'Choose a package and billing cycle above to continue';
+            selectedPlanHint.textContent = 'Choose an available plan and billing cycle above to continue';
             submitBtn.disabled = true;
             if (requestBox) requestBox.style.display = 'none';
         }
@@ -272,6 +369,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function submitRequest() {
         if (!selectedPackage) return;
 
+        if (selectedPackage.isFull || (selectedPackage.currentFarmers >= 3)) {
+            showToast('This plan is full (3/3 farmers). Please select another plan.', 'error');
+            return;
+        }
+
         const requestedStartDate = requestedStartDateInput?.value;
         const notes = requestNotesInput?.value.trim() || '';
 
@@ -284,8 +386,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const farmCfg = FARM_SIZE_CONFIG[farmSize] || { label: farmSize };
 
         const subscriptionDetails = {
-            packageName: selectedPackage.name,
-            planId: selectedPackage.planId,
+            packageName: selectedPackage.title,
+            planId: selectedPackage.id,
             billingCycle: selectedCycle,
             cycleLabel: cycle.label,
             farmSize: farmCfg.label,
@@ -300,16 +402,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         try {
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Submitting...';
+            submitBtn.textContent = 'Submitting Request...';
 
-            // Ensure we authenticate as a real Farmer user account before requesting.
             const identity = await api.ensureFarmerUser();
             if (!identity || !identity.userId) {
                 throw new Error('Could not resolve your farmer account. Please register first.');
             }
 
             await api.requestSupervision({
-                planId: selectedPackage.planId,
+                planId: selectedPackage.id,
                 requestedStartDate,
                 notes,
                 billingCycle: selectedCycle,
@@ -319,26 +420,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 totalPrice: cycleTotal(selectedPackage, cycle),
             });
 
-            // Save subscription with the farmer & farm details (localStorage + backend farmer record)
             localStorage.setItem('subscriptionDetails', JSON.stringify(subscriptionDetails));
 
-            const farmerId = localStorage.getItem('farmerId');
-            if (farmerId) {
-                try {
-                    await api.updateFarmer(farmerId, { subscription: subscriptionDetails });
-                    console.log('Subscription saved to farmer record:', farmerId);
-                } catch (err) {
-                    console.error('Failed to save subscription to farmer record:', err);
-                }
-            }
-
-            showToast('Subscription details saved! Redirecting to login...');
+            showToast('Supervision request sent successfully! Awaiting supervisor acceptance.', 'success');
             setTimeout(() => {
-                window.location.href = '../unified-login/index.html';
+                window.location.href = '../farmer-dashboard/index.html';
             }, 1200);
         } catch (error) {
             console.error('Failed to submit supervision request:', error);
-            showToast('Failed to submit request: ' + (error.message || 'Unknown error'), 'error');
+            showToast(error.message || 'Failed to submit request.', 'error');
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit Request';
         }
@@ -363,6 +453,5 @@ document.addEventListener('DOMContentLoaded', async () => {
         setTimeout(() => toast.classList.remove('show'), 3500);
     }
 
-    renderFarmSizeBanner();
-    renderPlansGrid();
+    await loadSupervisorAndPlans();
 });

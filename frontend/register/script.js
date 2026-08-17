@@ -65,13 +65,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 'Worker': 'Worker',
             };
 
-            const nameParts = name.split(' ');
-            const firstName = nameParts[0];
-            const lastName = nameParts.slice(1).join(' ') || firstName;
+            const nameParts = name.split(/\s+/).filter(Boolean);
+            const firstName = nameParts[0] || name;
+            const lastName = nameParts.slice(1).join(' ');
+            const computedFullName = lastName ? `${firstName} ${lastName}`.trim() : firstName;
             
             const userData = {
                 firstName,
                 lastName,
+                name: computedFullName,
                 email,
                 phone,
                 password,
@@ -83,7 +85,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const submitBtn = registerForm.querySelector('button[type="submit"]');
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'Next...';
+                submitBtn.textContent = 'Creating account...';
             }
 
             try {
@@ -96,21 +98,30 @@ document.addEventListener('DOMContentLoaded', function() {
                     const isSupervisor = roleMap[userType] === 'Supervisor';
                     const isFarmer = roleMap[userType] === 'Farmer';
                     const user = result.user || result;
+                    const token = result.accessToken || (result.data && result.data.accessToken);
+
                     if (user && user.id) {
-                        localStorage.setItem('userId', user.id);
-                        localStorage.setItem('userRole', user.role);
+                        localStorage.setItem('userId', String(user.id));
+                        localStorage.setItem('userRole', user.role || (isFarmer ? 'Farmer' : 'Worker'));
                         localStorage.setItem('userEmail', user.email || '');
-                        localStorage.setItem('userName', user.name || '');
-                        localStorage.setItem('userStatus', user.status || '');
+                        localStorage.setItem('userName', user.name || computedFullName);
+                        localStorage.setItem('userStatus', user.status || 'active');
+                        if (isFarmer) {
+                            localStorage.setItem('farmerProfileCompleted', 'false');
+                        }
                     }
+                    if (token) {
+                        localStorage.setItem('accessToken', token);
+                    }
+
                     if (isSupervisor) {
                         window.location.href = '../supervisor-verification/index.html';
                     } else if (isFarmer) {
-                        window.location.href = '../farm-details/index.html';
+                        window.location.href = '../complete-farmer-profile/index.html';
                     } else {
                         window.location.href = '../unified-login/index.html';
                     }
-                }, 1500);
+                }, 1000);
             } catch (error) {
                 console.error('Registration failed:', error);
                 showToast(error.message || 'Registration failed. Please try again.', 'error');

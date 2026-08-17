@@ -35,6 +35,38 @@ import { Message } from "./entities/message.entity";
 export class MessagesController {
   constructor(private readonly messagesService: MessagesService) {}
 
+  @Get("supervisor/:supervisorId/conversations")
+  @ApiOperation({ summary: "Get conversation summaries with all assigned farmers for a supervisor" })
+  @ApiResponse({ status: 200, description: "Returns list of active farmer conversations" })
+  getSupervisorConversations(
+    @Param("supervisorId") supervisorIdStr: string
+  ) {
+    const supervisorId = parseInt(supervisorIdStr, 10);
+    if (isNaN(supervisorId)) {
+      throw new BadRequestException("Invalid supervisor ID");
+    }
+    return {
+      success: true,
+      data: this.messagesService.getSupervisorConversations(supervisorId),
+    };
+  }
+
+  @Get("farmer/:farmerId/supervisor-chat")
+  @ApiOperation({ summary: "Get supervisor chat info for a farmer" })
+  @ApiResponse({ status: 200, description: "Returns supervisor chat details if active" })
+  getFarmerSupervisorChat(
+    @Param("farmerId") farmerIdStr: string
+  ) {
+    const farmerId = parseInt(farmerIdStr, 10);
+    if (isNaN(farmerId)) {
+      throw new BadRequestException("Invalid farmer ID");
+    }
+    return {
+      success: true,
+      data: this.messagesService.getFarmerSupervisorChat(farmerId),
+    };
+  }
+
   @Get("conversation")
   @ApiOperation({ summary: "Get conversation between two users" })
   @ApiResponse({ status: 200, description: "Returns list of messages" })

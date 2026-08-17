@@ -14,16 +14,17 @@ import { CropsService } from "../crops/crops.service";
 import { TasksService } from "../tasks/tasks.service";
 import { IssuesService } from "../issues/issues.service";
 import { InspectionsService } from "../inspections/inspections.service";
+import { inMemoryStore } from "../common/data-store";
 
 function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
   const normalized = { ...user };
 
   if (user.name && !user.firstName && !user.lastName) {
-    const parts = user.name.split(" ");
-    normalized.firstName = parts[0];
-    normalized.lastName = parts.slice(1).join(" ") || parts[0];
-  } else if (user.firstName && user.lastName && !user.name) {
-    normalized.name = `${user.firstName} ${user.lastName}`;
+    const parts = user.name.trim().split(/\s+/).filter(Boolean);
+    normalized.firstName = parts[0] || "";
+    normalized.lastName = parts.slice(1).join(" ");
+  } else if (user.firstName && !user.name) {
+    normalized.name = user.lastName ? `${user.firstName} ${user.lastName}`.trim() : user.firstName.trim();
   }
 
   if (user.phoneNumber && !user.phone) {
@@ -284,6 +285,135 @@ export class UsersService {
       createdBy: farmerId,
     } as any);
     this.broadcastGateway.broadcastUserChange("updated", updated);
+    return updated;
+  }
+
+  async updateFarmerProfile(
+    userId: number,
+    profileData: any,
+  ): Promise<User> {
+    const user = await this.usersRepository.findById(userId);
+    if (!user) throw new NotFoundException(`User #${userId} not found`);
+
+    const updatePayload: any = {
+      farmerProfileCompleted: true,
+      farmerProfile: profileData,
+    };
+
+    if (profileData && profileData.fullName) {
+      const fullName = profileData.fullName.trim();
+      updatePayload.name = fullName;
+      const parts = fullName.split(/\s+/).filter(Boolean);
+      updatePayload.firstName = parts[0] || "";
+      updatePayload.lastName = parts.slice(1).join(" ");
+    }
+    if (profileData && profileData.phone) {
+      updatePayload.phone = profileData.phone.trim();
+    }
+    if (profileData && profileData.email) {
+      updatePayload.email = profileData.email.trim();
+    }
+
+    const updated = await this.usersRepository.update(userId, updatePayload);
+    this.broadcastGateway.broadcastUserChange("updated", updated);
+
+    // Calculate total farm area from crops if available
+    if (Array.isArray(profileData?.crops) && profileData.crops.length > 0) {
+      const totalCropsArea = profileData.crops.reduce(
+        (acc: number, c: any) => acc + (parseFloat(c.area) || 0),
+        0,
+      );
+      if (totalCropsArea > 0) {
+        profileData.farmArea = totalCropsArea;
+      }
+    }
+
+    // Synchronize Crops to CropsService & Crops Repository
+    if (Array.isArray(profileData?.crops) && profileData.crops.length > 0) {
+      try {
+        const existingCrops = await this.cropsService.getAllCrops(userId, UserRole.FARMER);
+        for (const cropItem of profileData.crops) {
+          const cropName = (cropItem.cropName || cropItem.name || "").trim();
+          const area = parseFloat(cropItem.area) || 0;
+          if (!cropName || area <= 0) continue;
+
+          const cropSoil = cropItem.soilType || profileData.soilType || "Alluvial Soil";
+          const cropIrrigation = cropItem.irrigationSource || cropItem.irrigationType || profileData.irrigationSource || "Borewell";
+
+          const matchingExisting = existingCrops.find(
+            (c) =>
+              (c.name && c.name.toLowerCase() === cropName.toLowerCase()) ||
+              ((c as any).cropName && (c as any).cropName.toLowerCase() === cropName.toLowerCase())
+          );
+
+          if (matchingExisting) {
+            await this.cropsService.updateCrop(
+              matchingExisting.id,
+              {
+                area: area,
+                variety: cropItem.variety || matchingExisting.variety || "",
+                season: cropItem.season || matchingExisting.season || ("Kharif" as any),
+                field: profileData.farmName || matchingExisting.field || "Main Farm",
+                soilType: cropSoil,
+                irrigationType: cropIrrigation,
+              } as any,
+              userId,
+              UserRole.FARMER,
+            );
+          } else {
+            await this.cropsService.createCrop(
+              {
+                name: cropName,
+                cropName: cropName,
+                area: area,
+                variety: cropItem.variety || "",
+                season: cropItem.season || ("Kharif" as any),
+                status: (cropItem.status as any) || ("growing" as any),
+                field: profileData.farmName || "Main Farm",
+                soilType: cropSoil,
+                irrigationType: cropIrrigation,
+                health: 100,
+              },
+              String(userId),
+            );
+          }
+        }
+      } catch (cropErr) {
+        console.error("Failed to sync crops during farmer profile update:", cropErr);
+      }
+    }
+
+    // Synchronize Farm details in data store
+    try {
+      if (inMemoryStore.farmers) {
+        const existingFarmer = (inMemoryStore.farmers as any[]).find(
+          (f) => f.phone === user.phone || f.name === user.name || f.userId === userId
+        );
+        const farmLoc = profileData.location
+          ? [
+              profileData.location.villageTown,
+              profileData.location.district,
+              profileData.location.state,
+            ]
+              .filter(Boolean)
+              .join(", ")
+          : "";
+        if (existingFarmer) {
+          existingFarmer.name = updated.name;
+          if (farmLoc) existingFarmer.location = farmLoc;
+          if (profileData.farmArea) existingFarmer.land_area = String(profileData.farmArea);
+          if (profileData.ownership) existingFarmer.land_ownership = profileData.ownership;
+          const firstCropSoil = profileData.crops?.[0]?.soilType || profileData.soilType;
+          if (firstCropSoil) existingFarmer.soil_type = firstCropSoil;
+          const firstCropIrrigation = profileData.crops?.[0]?.irrigationSource || profileData.irrigationSource;
+          if (firstCropIrrigation) existingFarmer.water_source = firstCropIrrigation;
+          if (profileData.primaryCrop) existingFarmer.past_crop = profileData.primaryCrop;
+        }
+      }
+    } catch (farmErr) {
+      console.error("Failed to sync farmer details during profile update:", farmErr);
+    }
+
     return updated;
   }
 }
