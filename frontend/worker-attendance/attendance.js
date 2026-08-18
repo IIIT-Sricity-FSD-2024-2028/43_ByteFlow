@@ -1,107 +1,219 @@
 /**
- * Worker Attendance - Personal Attendance History
- * Loads attendance data from backend API
+ * Worker Attendance - Calendar View
+ * Shows calendar with present/absent status, stats summary
  */
 
 let attendanceData = [];
+let leaveData = [];
 let workerId = null;
 let isLoading = false;
 
 document.addEventListener('DOMContentLoaded', async function() {
     workerId = parseInt(localStorage.getItem('userId'));
     
-    await loadAttendance();
+    await loadData();
     attachEventHandlers();
 
-    async function loadAttendance() {
+    async function loadData() {
         if (isLoading) return;
         isLoading = true;
         
         try {
             if (workerId) {
-                attendanceData = await api.getAttendance(workerId);
-                if (!attendanceData) {
-                    attendanceData = [];
-                }
+                attendanceData = await api.getAttendance(workerId) || [];
+                leaveData = await api.getLeaves(workerId) || [];
             }
-            
-            renderRecords();
-            updateSummary();
+            renderCalendar();
+            updateStats();
         } catch (error) {
-            console.error('Failed to load attendance:', error);
+            console.error('Failed to load data:', error);
             attendanceData = [];
-            renderRecords();
+            leaveData = [];
+            renderCalendar();
+            updateStats();
         } finally {
             isLoading = false;
         }
     }
 
-    function renderRecords(filter = 'all') {
-        const recordsList = document.getElementById('recordsList');
-        if (!recordsList) return;
+    function renderCalendar() {
+        const grid = document.getElementById('calendarGrid');
+        const titleEl = document.getElementById('calendarTitle');
+        if (!grid) return;
 
-        const records = Array.isArray(attendanceData) ? attendanceData : [];
-        const filtered = filter === 'all' 
-            ? records 
-            : records.filter(r => (r.checkIn ? 'present' : 'absent') === filter);
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth(); // 0-indexed
+        const monthName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        
+        titleEl.textContent = monthName;
 
-        if (filtered.length === 0) {
-            recordsList.innerHTML = '<div class="no-records">No attendance records found</div>';
-            return;
+        // Get first day of month (0 = Sunday)
+        const firstDay = new Date(year, month, 1).getDay();
+        // Get days in month
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        // Get today's date for comparison
+        const today = now.getDate();
+
+        // Build leave dates set for quick lookup
+        const leaveDates = new Set();
+        leaveData.forEach(leave => {
+            if (leave.status === 'approved') {
+                const start = new Date(leave.startDate);
+                const end = new Date(leave.endDate);
+                for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                    if (d.getMonth() === month && d.getFullYear() === year) {
+                        leaveDates.add(d.getDate());
+                    }
+                }
+            }
+        });
+
+        // Build attendance map for quick lookup
+        const attendanceMap = {};
+        attendanceData.forEach(record => {
+            const date = new Date(record.createdAt);
+            if (date.getMonth() === month && date.getFullYear() === year) {
+                attendanceMap[date.getDate()] = !!record.checkIn;
+            }
+        });
+
+        // Clear grid
+        grid.innerHTML = '';
+
+        // Day headers (Sun-Sat)
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        dayNames.forEach((name, i) => {
+            const header = document.createElement('div');
+            header.className = 'day-header' + (i === 0 ? ' sunday' : '');
+            header.textContent = name;
+            grid.appendChild(header);
+        });
+
+        // Empty cells before first day
+        for (let i = 0; i < firstDay; i++) {
+            const empty = document.createElement('div');
+            empty.className = 'day-cell empty';
+            grid.appendChild(empty);
         }
 
-        recordsList.innerHTML = filtered.map(record => {
-            const isPresent = !!record.checkIn;
-            return `
-                <div class="record-item ${isPresent ? 'present' : 'absent'}">
-                    <div class="record-icon">
-                        ${isPresent 
-                          ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
-                          : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
-                        }
-                    </div>
-                    <div class="record-details">
-                        <span class="record-date">${formatDate(record.createdAt)}</span>
-                        <span class="record-info">${record.checkIn || '--:--'} - ${record.checkOut || '--:--'}</span>
-                    </div>
-                    <span class="record-badge ${isPresent ? 'present' : 'absent'}">${isPresent ? 'Present' : 'Absent'}</span>
-                </div>
-            `;
-        }).join('');
+        // Days of month
+        for (let day = 1; day <= daysInMonth; day++) {
+            const cell = document.createElement('div');
+            cell.className = 'day-cell';
+            cell.textContent = day;
+
+            const isSunday = ((firstDay + day - 1) % 7) === 0;
+            const isFuture = day > today;
+            const isToday = day === today;
+            const isOnLeave = leaveDates.has(day);
+            const isPresent = attendanceMap[day] === true;
+            const isAbsent = attendanceMap[day] === false;
+
+            if (isSunday) {
+                // Sunday is always red (holiday)
+                cell.classList.add('sunday');
+            } else if (isFuture) {
+                // Future dates - white box with border
+                cell.classList.add('future');
+            } else if (isOnLeave) {
+                // Leave days counted as absent
+                cell.classList.add('absent');
+            } else if (isPresent) {
+                // Present - green
+                cell.classList.add('present');
+            } else if (isAbsent) {
+                // Explicitly marked absent
+                cell.classList.add('absent');
+            } else {
+                // No record yet for past/present day - treat as absent
+                cell.classList.add('absent');
+            }
+
+            if (isToday) {
+                cell.classList.add('today');
+            }
+
+            grid.appendChild(cell);
+        }
     }
 
-    function formatDate(date) {
-        if (!date) return 'Today';
-        return new Date(date).toLocaleDateString('en-US', { 
-            month: 'short', 
-            day: 'numeric', 
-            year: 'numeric' 
+    function updateStats() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        const today = now.getDate();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        // Build leave dates set
+        const leaveDates = new Set();
+        leaveData.forEach(leave => {
+            if (leave.status === 'approved') {
+                const start = new Date(leave.startDate);
+                const end = new Date(leave.endDate);
+                for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                    if (d.getMonth() === month && d.getFullYear() === year) {
+                        leaveDates.add(d.getDate());
+                    }
+                }
+            }
         });
-    }
 
-    function updateSummary() {
-        const records = Array.isArray(attendanceData) ? attendanceData : [];
-        const present = records.filter(r => !!r.checkIn).length;
-        const absent = records.length - present;
-        
-        const presentEl = document.getElementById('presentCount');
-        const absentEl = document.getElementById('absentCount');
-        const totalEl = document.getElementById('totalHours');
+        // Build attendance map
+        const attendanceMap = {};
+        attendanceData.forEach(record => {
+            const date = new Date(record.createdAt);
+            if (date.getMonth() === month && date.getFullYear() === year) {
+                attendanceMap[date.getDate()] = !!record.checkIn;
+            }
+        });
 
-        if (presentEl) presentEl.textContent = present;
-        if (absentEl) absentEl.textContent = absent;
-        if (totalEl) totalEl.textContent = records.length;
+        let presentCount = 0;
+        let absentCount = 0;
+        let workingDays = 0;
+        let sundayCount = 0;
+        let futureCount = 0;
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dayOfWeek = new Date(year, month, day).getDay(); // 0 = Sunday
+            const isFuture = day > today;
+            const isOnLeave = leaveDates.has(day);
+            const isPresent = attendanceMap[day] === true;
+            const isAbsent = attendanceMap[day] === false;
+
+            if (dayOfWeek === 0) {
+                // Sunday - holiday, not a working day
+                sundayCount++;
+            } else if (isFuture) {
+                futureCount++;
+            } else {
+                // Working day (Mon-Sat, past or today)
+                workingDays++;
+                if (isOnLeave || isPresent) {
+                    presentCount++;
+                } else {
+                    // No record or explicit absent = absent
+                    absentCount++;
+                }
+            }
+        }
+
+        // Update stat boxes
+        const presentStat = document.getElementById('presentStat');
+        const absentStat = document.getElementById('absentStat');
+        const totalWorkingDaysEl = document.getElementById('totalWorkingDays');
+        const totalSundaysEl = document.getElementById('totalSundays');
+        const totalFutureEl = document.getElementById('totalFuture');
+
+        if (presentStat) presentStat.textContent = `${presentCount} / ${workingDays}`;
+        if (absentStat) absentStat.textContent = `${absentCount} / ${workingDays}`;
+        if (totalWorkingDaysEl) totalWorkingDaysEl.textContent = workingDays;
+        if (totalSundaysEl) totalSundaysEl.textContent = sundayCount;
+        if (totalFutureEl) totalFutureEl.textContent = futureCount;
     }
 
     function attachEventHandlers() {
-        document.querySelectorAll('.filter-tab').forEach(tab => {
-            tab.addEventListener('click', function() {
-                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
-                tab.classList.add('active');
-                renderRecords(tab.dataset.filter);
-            });
-        });
-
+        // Modal handlers
         const applyLeaveBtn = document.querySelector('.apply-leave-btn');
         const modal = document.getElementById('leaveModal');
         
@@ -144,11 +256,19 @@ document.addEventListener('DOMContentLoaded', async function() {
                 });
                 showToast('Leave request submitted!');
                 modal?.classList.remove('active');
+                await loadData(); // Refresh calendar
             } catch (error) {
                 console.error('Failed to submit leave:', error);
                 showToast('Failed to submit leave request', 'error');
             }
         });
+
+        // Real-time updates
+        api.registerSocket('Worker', workerId);
+        api.on('attendance:change', () => loadData());
+        api.on('leave:change', () => loadData());
+        
+        setInterval(loadData, 15000);
     }
 
     function showToast(message, type = 'success') {
@@ -162,9 +282,4 @@ document.addEventListener('DOMContentLoaded', async function() {
             setTimeout(() => toast.remove(), 300);
         }, 3000);
     }
-
-    api.registerSocket('Worker', workerId);
-    api.on('attendance:change', () => loadAttendance());
-    
-    setInterval(loadAttendance, 15000);
 });

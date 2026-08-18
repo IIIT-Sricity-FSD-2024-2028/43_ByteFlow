@@ -625,6 +625,17 @@ document.addEventListener('DOMContentLoaded', async function() {
         updateStats();
     });
 
+    // Listen for leave approval
+    api.on('leave:approved', (data) => {
+        showToast(`Your ${data.leaveType || 'leave'} request has been approved!`, 'success');
+        loadNotifications();
+    });
+
+    api.on('leave:rejected', (data) => {
+        showToast(`Your ${data.leaveType || 'leave'} request has been rejected`, 'error');
+        loadNotifications();
+    });
+
     setInterval(async () => {
         // Only poll tasks, attendance is handled via Socket.io
         await loadTasks();

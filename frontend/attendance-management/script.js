@@ -19,43 +19,52 @@ document.addEventListener('DOMContentLoaded', async function() {
         try {
             leaveRequests = await api.getPendingLeaves() || [];
             renderLeaveRequests();
+            updateLeaveStats();
         } catch (error) {
             console.error('Failed to load leave requests:', error);
         }
     }
     
+    function updateLeaveStats() {
+        const leaveCountEl = document.getElementById('leaveCount');
+        if (leaveCountEl) {
+            leaveCountEl.textContent = leaveRequests.length;
+        }
+    }
+    
     function renderLeaveRequests() {
-        const tableBody = document.querySelector('.attendance-table tbody');
-        if (!tableBody) return;
+        const leaveListEl = document.getElementById('leaveRequestsList');
+        if (!leaveListEl) return;
         
-        // Remove existing leave request rows
-        tableBody.querySelectorAll('.leave-row').forEach(row => row.remove());
+        if (leaveRequests.length === 0) {
+            leaveListEl.innerHTML = '<div class="no-leave-requests">No leave requests pending</div>';
+            return;
+        }
         
-        // Add leave requests at the top
-        leaveRequests.forEach(leave => {
-            const tr = document.createElement('tr');
-            tr.className = 'leave-row';
-            tr.innerHTML = `
-                <td class="worker-info">
-                    <div class="worker-avatar">${getInitials(leave.userName || '?')}</div>
-                    <div class="worker-details">
-                        <span class="worker-name">${leave.userName || 'Unknown'}</span>
-                        <span class="worker-id">Leave Request</span>
+        leaveListEl.innerHTML = leaveRequests.map(leave => `
+            <div class="leave-request-card" data-leave-id="${leave.id}">
+                <div class="leave-request-info">
+                    <div class="leave-request-header">
+                        <span class="leave-worker-name">${leave.userName || 'Unknown Worker'}</span>
+                        <span class="leave-badge">${leave.leaveType || 'Leave'}</span>
                     </div>
-                </td>
-                <td class="status-cell">
-                    <span class="status-badge pending">Leave Pending</span>
-                </td>
-                <td class="check-in-time">${leave.startDate || '--'}</td>
-                <td class="check-out-time">${leave.endDate || '--'}</td>
-                <td class="date">${leave.leaveType || 'N/A'}</td>
-                <td class="actions">
-                    <button class="btn btn-primary btn-sm" onclick="approveLeave(${leave.id})">Approve</button>
-                    <button class="btn btn-secondary btn-sm" onclick="rejectLeave(${leave.id})">Reject</button>
-                </td>
-            `;
-            tableBody.insertBefore(tr, tableBody.firstChild);
-        });
+                    <div class="leave-details">
+                        <span class="leave-detail">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/></svg>
+                            ${formatDate(leave.startDate)} - ${formatDate(leave.endDate)}
+                        </span>
+                        <span class="leave-detail">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            ${leave.reason || 'No reason provided'}
+                        </span>
+                    </div>
+                </div>
+                <div class="leave-actions">
+                    <button class="btn-sm btn-primary" onclick="approveLeave(${leave.id})">Approve</button>
+                    <button class="btn-sm btn-danger" onclick="rejectLeave(${leave.id})">Reject</button>
+                </div>
+            </div>
+        `).join('');
     }
 
     async function loadAttendance() {
@@ -229,9 +238,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     window.approveLeave = async function(leaveId) {
         if (!confirm('Approve this leave request?')) return;
         try {
+            const leave = leaveRequests.find(l => l.id === leaveId);
             await api.approveLeave(leaveId);
             showToast('Leave request approved!');
+            api.emit('leave:approved', { leaveId, leaveType: leave?.leaveType });
             await loadLeaveRequests();
+            await loadAttendance();
         } catch (error) {
             console.error('Failed to approve leave:', error);
             alert('Failed to approve leave request');
@@ -241,9 +253,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     window.rejectLeave = async function(leaveId) {
         if (!confirm('Reject this leave request?')) return;
         try {
+            const leave = leaveRequests.find(l => l.id === leaveId);
             await api.rejectLeave(leaveId);
             showToast('Leave request rejected!');
+            api.emit('leave:rejected', { leaveId, leaveType: leave?.leaveType });
             await loadLeaveRequests();
+            await loadAttendance();
         } catch (error) {
             console.error('Failed to reject leave:', error);
             alert('Failed to reject leave request');
