@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Supervisor Verification - ByteFlow</title>
+  <title>Supervisor Verification - FarmOps</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,9 +138,25 @@
               </div>
             </div>
 
-            <div class="form-group margin-top">
-              <label for="certifications">Relevant Certifications (Optional)</label>
-              <input type="text" id="certifications" class="form-input" placeholder="e.g. Certified Crop Advisor, Organic Farming Inspector">
+            <!-- Relevant Certifications Area -->
+            <div class="certifications-section-wrap margin-top">
+              <div class="cert-section-header">
+                <div>
+                  <h4 class="cert-subheading">Relevant Certifications</h4>
+                  <p class="cert-subdesc">Add professional certifications, agricultural licenses, or specialized credentials. Describe what each certificate represents and attach its supporting document.</p>
+                </div>
+              </div>
+
+              <div id="certificationsContainer" class="certifications-cards-stack">
+                <!-- Dynamically populated certification cards -->
+              </div>
+
+              <div class="add-cert-action-bar">
+                <button type="button" id="btnAddCertCard" class="btn-add-cert">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>+ Add Another Certification</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -233,7 +249,15 @@
           </div>
 
           <div class="summary-block margin-top">
-            <h4>Uploaded Documents</h4>
+            <h4>Relevant Certifications & Accreditations</h4>
+            <div id="sumCertsCardsContainer" class="sum-certs-cards-grid">
+              <!-- Dynamically populated cards for each certification -->
+              <p class="no-docs-text">No certifications submitted.</p>
+            </div>
+          </div>
+
+          <div class="summary-block margin-top">
+            <h4>General Verification Documents</h4>
             <div id="sumDocsList" class="sum-docs-list">
               <!-- Dynamically populated -->
             </div>

@@ -65,6 +65,12 @@ export class User {
   @Column("simple-array", { nullable: true })
   skills?: string[];
 
+  @Column({ default: false })
+  farmerProfileCompleted: boolean;
+
+  @Column({ type: "json", nullable: true })
+  farmerProfile?: any;
+
   @CreateDateColumn()
   createdAt: Date;
 

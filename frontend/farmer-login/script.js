@@ -48,10 +48,20 @@ document.addEventListener('DOMContentLoaded', function() {
                     localStorage.clear();
                     throw new Error(`Access denied. You are registered as a ${user.role}, not a Farmer.`);
                 }
+
+                if (user.farmerProfileCompleted) {
+                    localStorage.setItem('farmerProfileCompleted', 'true');
+                } else {
+                    localStorage.setItem('farmerProfileCompleted', 'false');
+                }
                 
                 showToast('Login successful! Redirecting...', 'success');
                 setTimeout(() => {
-                    window.location.href = '../farmer-dashboard/index.html';
+                    if (user.farmerProfileCompleted) {
+                        window.location.href = '../farmer-dashboard/index.html';
+                    } else {
+                        window.location.href = '../complete-farmer-profile/index.html';
+                    }
                 }, 1000);
             } catch (error) {
                 console.error('Login failed:', error);

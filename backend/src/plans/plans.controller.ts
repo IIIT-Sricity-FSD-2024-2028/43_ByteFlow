@@ -48,9 +48,9 @@ export class PlansController {
     @Headers("x-user-id") userIdStr: string,
     @Body() body: CreatePlanDto,
   ) {
-    const supervisorId = parseInt(userIdStr, 10);
+    const supervisorId = parseInt(userIdStr, 10) || (body as any).supervisorId;
     if (!supervisorId) {
-      throw new BadRequestException("User ID is required in header x-user-id");
+      throw new BadRequestException("Supervisor ID is required");
     }
     return this.plansService.createPlan(supervisorId, body);
   }

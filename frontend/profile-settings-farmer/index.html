@@ -25,163 +25,153 @@
 
         <main class="main-content">
             <div class="settings-cards">
-                <div class="settings-card">
-                    <div class="profile-header">
-                        <div class="profile-avatar" id="avatar">RM</div>
-                        <div class="profile-info">
-                            <h2 class="profile-name">Profile Information</h2>
-                        </div>
-                    </div>
-                    <div class="settings-form">
-                        <div class="detail-row">
-                            <span class="detail-label">Full Name</span>
-                            <span class="detail-value" id="fullName">Raman Patel</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Email Address</span>
-                            <span class="detail-value" id="email">ramanPatel@farm.com</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Phone Number</span>
-                            <span class="detail-value" id="phone">+91 98765 43210</span>
-                        </div>
-                    </div>
-                </div>
-
+                <!-- Personal Information Card -->
                 <div class="settings-card">
                     <div class="farm-card-header">
-                        <h3 class="card-title">Farm Details</h3>
-                        <button class="edit-btn" id="editFarmDetailsBtn">
+                        <div class="profile-header" style="margin: 0;">
+                            <div class="profile-avatar" id="avatar">FP</div>
+                            <div class="profile-info">
+                                <h2 class="profile-name" id="fullNameDisplay">Farmer Profile</h2>
+                                <span class="profile-role-badge" style="font-size: 12px; color: #059669; font-weight: 600;">Verified Farmer</span>
+                            </div>
+                        </div>
+                        <button class="edit-btn" id="editFullProfileBtn">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                             </svg>
-                            Edit
+                            Edit Profile
                         </button>
                     </div>
-                    <div class="farm-details">
+                    <div class="settings-form">
                         <div class="detail-row">
-                            <span class="detail-label">Location</span>
-                            <span class="detail-value" id="farmLocation">&mdash;</span>
+                            <span class="detail-label">Full Name</span>
+                            <span class="detail-value" id="fullName">&mdash;</span>
                         </div>
                         <div class="detail-row">
-                            <span class="detail-label">Land Size</span>
-                            <span class="detail-value" id="farmLandSize">&mdash;</span>
+                            <span class="detail-label">Email Address</span>
+                            <span class="detail-value" id="email">&mdash;</span>
                         </div>
                         <div class="detail-row">
-                            <span class="detail-label">Soil Type</span>
-                            <span class="detail-value" id="farmSoilType">&mdash;</span>
+                            <span class="detail-label">Phone Number</span>
+                            <span class="detail-value" id="phone">&mdash;</span>
                         </div>
                         <div class="detail-row">
-                            <span class="detail-label">General Crop Grown in Past</span>
-                            <span class="detail-value" id="farmPastCrop">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Spending in Farming</span>
-                            <span class="detail-value" id="farmFinancialCondition">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Water Supply</span>
-                            <span class="detail-value" id="farmWaterSupply">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Land Ownership</span>
-                            <span class="detail-value" id="farmOwnership">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Soil Colour</span>
-                            <span class="detail-value" id="farmSoilColour">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Problem with Land</span>
-                            <span class="detail-value" id="farmLandProblem">&mdash;</span>
+                            <span class="detail-label">Preferred Language</span>
+                            <span class="detail-value" id="prefLanguage">&mdash;</span>
                         </div>
                     </div>
                 </div>
 
+                <!-- Farm Information Card -->
                 <div class="settings-card">
                     <div class="farm-card-header">
-                        <h3 class="card-title">Subscription Details</h3>
+                        <h3 class="card-title">🌾 Farm Information</h3>
+                    </div>
+                    <div class="farm-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Farm Name</span>
+                            <span class="detail-value" id="farmNameVal">&mdash;</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Location</span>
+                            <span class="detail-value" id="farmLocationVal">&mdash;</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Farm Area</span>
+                            <span class="detail-value" id="farmAreaVal">&mdash;</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Land Ownership</span>
+                            <span class="detail-value" id="ownershipVal">&mdash;</span>
+                        </div>
+                        <div class="detail-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+                            <span class="detail-label">Crops & Land Allocation</span>
+                            <div id="cropsDisplayContainer" style="width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+                                <span class="detail-value">&mdash;</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Operational & Farming Details Card -->
+                <div class="settings-card">
+                    <div class="farm-card-header">
+                        <h3 class="card-title">🚜 Farming Operations</h3>
+                    </div>
+                    <div class="farm-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Farming Experience</span>
+                            <span class="detail-value" id="experienceVal">&mdash;</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Farming Method</span>
+                            <span class="detail-value" id="methodVal">&mdash;</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Irrigation Source</span>
+                            <span class="detail-value" id="irrigationVal">&mdash;</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Current Season</span>
+                            <span class="detail-value" id="seasonVal">&mdash;</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Workers Required</span>
+                            <span class="detail-value" id="workersVal">&mdash;</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Operational Support Requirements Card -->
+                <div class="settings-card">
+                    <div class="farm-card-header">
+                        <h3 class="card-title">📋 Support & Advisory Requirements</h3>
+                    </div>
+                    <div class="farm-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Needed Support</span>
+                            <span class="detail-value" id="requirementsVal">&mdash;</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subscription & Supervisor Card -->
+                <div class="settings-card">
+                    <div class="farm-card-header">
+                        <h3 class="card-title">👨‍🌾 Supervisor & Plan Details</h3>
                         <button class="edit-btn" id="renewSubscriptionBtn">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M23 4v6h-6M1 20v-6h6"/>
                                 <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
                             </svg>
-                            Renew Subscription
+                            Explore Plans
                         </button>
                     </div>
-                    <div class="farm-details" id="subscriptionDetailsBox">
+                    <div class="farm-details" id="supervisorDetailsBox">
                         <div class="detail-row">
-                            <span class="detail-label">Package</span>
+                            <span class="detail-label">Assigned Supervisor</span>
+                            <span class="detail-value" id="supName">&mdash;</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Supervisor Email</span>
+                            <span class="detail-value" id="supEmail">&mdash;</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Supervisor Phone</span>
+                            <span class="detail-value" id="supPhone">&mdash;</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Active Plan</span>
                             <span class="detail-value" id="subPackage">&mdash;</span>
                         </div>
                         <div class="detail-row">
-                            <span class="detail-label">Plan Description</span>
-                            <span class="detail-value" id="subDescription">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Plan Duration</span>
-                            <span class="detail-value" id="subDuration">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Plan Features</span>
-                            <span class="detail-value" id="subFeatures">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Billing Cycle</span>
-                            <span class="detail-value" id="subCycle">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Farm Size</span>
-                            <span class="detail-value" id="subFarmSize">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Total Price</span>
+                            <span class="detail-label">Plan Price</span>
                             <span class="detail-value" id="subTotalPrice">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Requested Start Date</span>
-                            <span class="detail-value" id="subStartDate">&mdash;</span>
                         </div>
                         <div class="detail-row">
                             <span class="detail-label">Status</span>
                             <span class="detail-value" id="subStatus">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Notes</span>
-                            <span class="detail-value" id="subNotes">&mdash;</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="settings-card">
-                    <div class="farm-card-header">
-                        <h3 class="card-title">Supervisor Details</h3>
-                    </div>
-                    <div class="farm-details" id="supervisorDetailsBox">
-                        <div class="detail-row">
-                            <span class="detail-label">Supervisor Name</span>
-                            <span class="detail-value" id="supName">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Email</span>
-                            <span class="detail-value" id="supEmail">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Phone</span>
-                            <span class="detail-value" id="supPhone">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Qualification</span>
-                            <span class="detail-value" id="supQualification">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Experience</span>
-                            <span class="detail-value" id="supExperience">&mdash;</span>
-                        </div>
-                        <div class="detail-row">
-                            <span class="detail-label">Service Area</span>
-                            <span class="detail-value" id="supServiceArea">&mdash;</span>
                         </div>
                     </div>
                 </div>

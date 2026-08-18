@@ -59,7 +59,16 @@ export class AuthService {
     password: string,
   ): Promise<{
     accessToken: string;
-    user: { id: number; name: string; email: string; role: string; status?: string };
+    user: {
+      id: number;
+      name: string;
+      email: string;
+      role: string;
+      status?: string;
+      farmerProfileCompleted?: boolean;
+      farmerProfile?: any;
+      assignedSupervisorId?: number | null;
+    };
   }> {
     const user = await this.validateUser(emailOrPhone, password);
 
@@ -85,17 +94,24 @@ export class AuthService {
         email: user.email,
         role: user.role,
         status: user.status,
+        farmerProfileCompleted: user.farmerProfileCompleted === true,
+        farmerProfile: user.farmerProfile || null,
+        assignedSupervisorId: user.assignedSupervisorId || null,
       },
     };
   }
 
   async register(data: {
-    firstName: string;
+    name?: string;
+    firstName?: string;
     lastName?: string;
     email: string;
     password: string;
     phone?: string;
+    phoneNumber?: string;
     role?: string;
+    userType?: string;
+    confirmPassword?: string;
   }): Promise<{ user: any; accessToken: string; message: string }> {
     const existingUsers = await this.usersService.getAllUsers();
     const existing = existingUsers.find(
@@ -117,14 +133,30 @@ export class AuthService {
 
     const initialStatus = requestedRole === UserRole.SUPERVISOR ? "PENDING_VERIFICATION" : "active";
 
+    const rawName = (data.name || "").trim();
+    let fName = (data.firstName || "").trim();
+    let lName = (data.lastName || "").trim();
+
+    if (!fName && rawName) {
+      const parts = rawName.split(/\s+/).filter(Boolean);
+      fName = parts[0] || rawName;
+      lName = parts.slice(1).join(" ");
+    }
+
+    const fullName = rawName
+      ? rawName
+      : lName
+        ? `${fName} ${lName}`.trim()
+        : fName;
+
     const user = await this.usersService.createUser({
-      firstName: data.firstName,
-      lastName: data.lastName,
-      name: buildDisplayName(data.firstName, data.lastName),
+      firstName: fName,
+      lastName: lName,
+      name: buildDisplayName(fName, lName, rawName) || fullName,
       email: data.email,
       password: data.password,
-      phone: data.phone || "",
-      role: (data.role as any) || UserRole.WORKER,
+      phone: data.phone || data.phoneNumber || "",
+      role: (data.role as any) || (data.userType as any) || UserRole.WORKER,
       status: initialStatus,
     } as any);
 
@@ -141,6 +173,7 @@ export class AuthService {
         email: user.email,
         role: user.role,
         status: user.status,
+        farmerProfileCompleted: user.farmerProfileCompleted === true,
       },
       accessToken: token,
       message: "Registration successful!",

@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     });
   }
 
-  // File Upload State
+  // General Verification Files State
   let uploadedDocuments = [];
 
   const addDocBtn = document.getElementById('addDocBtn');
@@ -105,7 +105,171 @@ document.addEventListener('DOMContentLoaded', async function() {
     renderUploadedFiles();
   };
 
+  // =========================================================================
+  // Relevant Certifications Management (Dynamic Multi-Card with Upload & Notes)
+  // =========================================================================
+  let certificationsData = [
+    {
+      name: 'Certified Crop Advisor (CCA)',
+      description: 'Accredited certification covering nutrient management, soil & water management, integrated pest management, and crop production.',
+      documentName: '',
+      documentUrl: ''
+    }
+  ];
+
+  const certsContainer = document.getElementById('certificationsContainer');
+  const btnAddCertCard = document.getElementById('btnAddCertCard');
+
+  function saveCertificationsFromDOM() {
+    if (!certsContainer) return;
+    const cards = certsContainer.querySelectorAll('.cert-card-item');
+    certificationsData = Array.from(cards).map(card => {
+      const idx = parseInt(card.dataset.index, 10);
+      const existing = certificationsData[idx] || {};
+      return {
+        name: card.querySelector('.cert-name-input')?.value.trim() || '',
+        description: card.querySelector('.cert-desc-textarea')?.value.trim() || '',
+        documentName: card.dataset.docName || existing.documentName || '',
+        documentUrl: card.dataset.docUrl || existing.documentUrl || ''
+      };
+    });
+  }
+
+  function renderCertCards() {
+    if (!certsContainer) return;
+
+    if (certificationsData.length === 0) {
+      certsContainer.innerHTML = `
+        <div style="background: #FFFFFF; border: 1.5px dashed var(--color-border); border-radius: var(--radius-md); padding: 18px; text-align: center; color: var(--color-text-muted); font-size: 13.5px;">
+          No certifications added yet. Click <strong>"+ Add Another Certification"</strong> below to attach your certificates.
+        </div>
+      `;
+      return;
+    }
+
+    certsContainer.innerHTML = certificationsData.map((cert, idx) => `
+      <div class="cert-card-item" data-index="${idx}" data-doc-name="${escapeHtml(cert.documentName || '')}" data-doc-url="${escapeHtml(cert.documentUrl || '')}">
+        <div class="cert-card-top">
+          <div class="cert-tag-group">
+            <span class="cert-badge-pill">📜 Certificate #${idx + 1}</span>
+            <span class="cert-card-title-preview">${escapeHtml(cert.name || 'New Certification')}</span>
+          </div>
+          <button type="button" class="btn-remove-cert" onclick="removeCertification(${idx})" title="Remove this certificate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <span>Remove</span>
+          </button>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="info-label" style="font-weight: 600; color: #1E293B; margin-bottom: 4px; display: block;">
+            Certification Name / Type <span class="required" style="color: #DC2626;">*</span>
+          </label>
+          <input type="text" class="form-input cert-name-input" placeholder="e.g. Certified Crop Advisor, Organic Agriculture Specialist" value="${escapeHtml(cert.name || '')}">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="info-label" style="font-weight: 600; color: #1E293B; margin-bottom: 4px; display: block;">
+            Explain the Certificate / What it represents <span class="required" style="color: #DC2626;">*</span>
+          </label>
+          <textarea class="cert-field-textarea cert-desc-textarea" rows="2" placeholder="Explain what this certification represents, issuing authority, skills verified, or specialization details...">${escapeHtml(cert.description || '')}</textarea>
+        </div>
+
+        <div class="cert-upload-box">
+          <div class="cert-file-header">
+            <span class="cert-file-label">Upload Certificate Document / PDF:</span>
+            ${cert.documentUrl ? `
+              <a href="${cert.documentUrl}" target="_blank" class="sum-cert-doc-link" style="padding: 2px 8px; font-size: 11.5px;">
+                📄 View Attached Document
+              </a>
+            ` : ''}
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <input type="file" class="file-input cert-file-input" data-index="${idx}" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" style="flex: 1; min-width: 200px;">
+            ${cert.documentName ? `
+              <div class="cert-file-attached">
+                <span>📎 <strong>${escapeHtml(cert.documentName)}</strong></span>
+                <button type="button" class="btn-remove-file" onclick="removeCertDocument(${idx})" title="Remove attached document" style="margin-left: 8px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            ` : '<span style="font-size: 12px; color: var(--color-text-muted);">No document attached yet</span>'}
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    // Attach listeners for live preview & file upload
+    certsContainer.querySelectorAll('.cert-name-input').forEach(input => {
+      input.addEventListener('input', (e) => {
+        const preview = e.target.closest('.cert-card-item')?.querySelector('.cert-card-title-preview');
+        if (preview) preview.textContent = e.target.value.trim() || 'New Certification';
+      });
+    });
+
+    certsContainer.querySelectorAll('.cert-file-input').forEach(input => {
+      input.addEventListener('change', function(e) {
+        const file = this.files[0];
+        if (!file) return;
+        const idx = parseInt(this.dataset.index, 10);
+
+        const MAX_FILE_SIZE = 15 * 1024 * 1024;
+        if (file.size > MAX_FILE_SIZE) {
+          alert(`The selected file "${file.name}" is too large. Please choose a file under 15MB.`);
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          saveCertificationsFromDOM();
+          if (certificationsData[idx]) {
+            certificationsData[idx].documentName = file.name;
+            certificationsData[idx].documentUrl = evt.target.result;
+          }
+          renderCertCards();
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+  }
+
+  window.removeCertification = function(index) {
+    saveCertificationsFromDOM();
+    certificationsData.splice(index, 1);
+    renderCertCards();
+  };
+
+  window.removeCertDocument = function(index) {
+    saveCertificationsFromDOM();
+    if (certificationsData[index]) {
+      certificationsData[index].documentName = '';
+      certificationsData[index].documentUrl = '';
+    }
+    renderCertCards();
+  };
+
+  if (btnAddCertCard) {
+    btnAddCertCard.addEventListener('click', () => {
+      saveCertificationsFromDOM();
+      certificationsData.push({
+        name: '',
+        description: '',
+        documentName: '',
+        documentUrl: ''
+      });
+      renderCertCards();
+      const newInputs = certsContainer.querySelectorAll('.cert-name-input');
+      const lastInput = newInputs[newInputs.length - 1];
+      if (lastInput) lastInput.focus();
+    });
+  }
+
+  // Initial render of certifications
+  renderCertCards();
+
+  // =========================================================================
   // Form Submit Handler
+  // =========================================================================
   const verificationForm = document.getElementById('verificationForm');
   if (verificationForm) {
     verificationForm.addEventListener('submit', async function(e) {
@@ -116,12 +280,17 @@ document.addEventListener('DOMContentLoaded', async function() {
         return;
       }
 
+      saveCertificationsFromDOM();
+
+      const certNamesList = certificationsData.map(c => c.name).filter(Boolean).join(', ');
+
       const education = {
         highestQualification: document.getElementById('highestQualification').value.trim(),
         institution: document.getElementById('institution').value.trim(),
         fieldOfStudy: document.getElementById('fieldOfStudy').value.trim(),
         graduationYear: document.getElementById('graduationYear').value.trim(),
-        certifications: document.getElementById('certifications').value.trim()
+        certifications: certNamesList,
+        certificationsList: certificationsData
       };
 
       const experience = {
@@ -132,6 +301,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
       const payload = {
         documents: uploadedDocuments,
+        certifications: certificationsData,
         education,
         experience
       };
@@ -153,6 +323,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         showStatusView({
           status: 'PENDING_VERIFICATION',
           documents: uploadedDocuments,
+          certifications: certificationsData,
           education,
           experience
         });
@@ -244,12 +415,18 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (document.getElementById('institution')) document.getElementById('institution').value = record.education.institution || '';
         if (document.getElementById('fieldOfStudy')) document.getElementById('fieldOfStudy').value = record.education.fieldOfStudy || '';
         if (document.getElementById('graduationYear')) document.getElementById('graduationYear').value = record.education.graduationYear || '';
-        if (document.getElementById('certifications')) document.getElementById('certifications').value = record.education.certifications || '';
       }
       if (record.experience) {
         if (document.getElementById('previousEmployers')) document.getElementById('previousEmployers').value = record.experience.previousEmployers || '';
         if (document.getElementById('yearsOfExperience')) document.getElementById('yearsOfExperience').value = record.experience.yearsOfExperience || '';
         if (document.getElementById('skills')) document.getElementById('skills').value = record.experience.skills || '';
+      }
+      if (record.certifications && Array.isArray(record.certifications) && record.certifications.length > 0) {
+        certificationsData = JSON.parse(JSON.stringify(record.certifications));
+        renderCertCards();
+      } else if (record.education?.certificationsList) {
+        certificationsData = JSON.parse(JSON.stringify(record.education.certificationsList));
+        renderCertCards();
       }
       if (record.documents && Array.isArray(record.documents)) {
         uploadedDocuments = [...record.documents];
@@ -282,15 +459,45 @@ document.addEventListener('DOMContentLoaded', async function() {
       document.getElementById('sumSkills').textContent = record.experience.skills || '—';
     }
 
+    // Render Submitted Certifications Cards
+    const sumCertsCardsContainer = document.getElementById('sumCertsCardsContainer');
+    const certsList = record.certifications || record.education?.certificationsList || [];
+    if (sumCertsCardsContainer) {
+      if (certsList.length === 0) {
+        sumCertsCardsContainer.innerHTML = '<p class="no-docs-text">No certifications submitted.</p>';
+      } else {
+        sumCertsCardsContainer.innerHTML = certsList.map((cert, idx) => `
+          <div class="sum-cert-card">
+            <div class="sum-cert-header">
+              <span class="sum-cert-title">📜 ${escapeHtml(cert.name || `Certificate #${idx + 1}`)}</span>
+              ${cert.documentUrl ? `
+                <a href="${cert.documentUrl}" target="_blank" class="sum-cert-doc-link" download="${escapeHtml(cert.documentName || 'certificate')}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <span>View / Download Document</span>
+                </a>
+              ` : '<span style="font-size: 11.5px; color: var(--color-text-muted);">No document file</span>'}
+            </div>
+            ${cert.description ? `<p class="sum-cert-desc">"${escapeHtml(cert.description)}"</p>` : '<p class="sum-cert-desc" style="font-style:italic;color:#94a3b8">No description provided</p>'}
+          </div>
+        `).join('');
+      }
+    }
+
+    // Render Uploaded General Documents
     const sumDocsList = document.getElementById('sumDocsList');
     if (sumDocsList && record.documents) {
-      sumDocsList.innerHTML = record.documents.map(doc => `
-        <div class="sum-doc-chip">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          <span>${escapeHtml(doc.name)}</span>
-          <span style="font-size:11px;opacity:0.7">(${escapeHtml(doc.typeLabel || doc.type)})</span>
-        </div>
-      `).join('');
+      if (record.documents.length === 0) {
+        sumDocsList.innerHTML = '<p class="no-docs-text">No documents uploaded.</p>';
+      } else {
+        sumDocsList.innerHTML = record.documents.map(doc => `
+          <div class="sum-doc-chip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>${escapeHtml(doc.name)}</span>
+            <span style="font-size:11px;opacity:0.7">(${escapeHtml(doc.typeLabel || doc.type)})</span>
+            ${doc.url ? `<a href="${doc.url}" target="_blank" style="margin-left:6px; color:#7C3AED; font-weight:600; text-decoration:underline;">View</a>` : ''}
+          </div>
+        `).join('');
+      }
     }
   }
 
@@ -300,6 +507,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
   }
 });

@@ -367,7 +367,24 @@ window.openReviewModal = async function(id) {
           <p style="margin: 4px 0;"><strong>Institution:</strong> ${record.education?.institution || '—'}</p>
           <p style="margin: 4px 0;"><strong>Field of Study:</strong> ${record.education?.fieldOfStudy || '—'}</p>
           <p style="margin: 4px 0;"><strong>Graduation Year:</strong> ${record.education?.graduationYear || '—'}</p>
-          <p style="margin: 4px 0;"><strong>Certifications:</strong> ${record.education?.certifications || 'None'}</p>
+        </div>
+
+        <!-- Relevant Certifications -->
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">Relevant Certifications & Accreditations</h4>
+          ${(record.certifications && record.certifications.length > 0) || (record.education?.certificationsList && record.education.certificationsList.length > 0) ? `
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              ${((record.certifications && record.certifications.length > 0) ? record.certifications : record.education.certificationsList).map((cert, cIdx) => `
+                <div style="background: #0f172a; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--color-border); border-left: 3px solid #10b981;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <strong style="color: #f8fafc; font-size: 13.5px;">📜 ${cert.name || `Certificate #${cIdx + 1}`}</strong>
+                    ${cert.documentUrl ? `<a href="${cert.documentUrl}" target="_blank" style="color: #10b981; text-decoration: underline; font-weight: 500; font-size: 12px;">📄 View Certificate</a>` : '<span style="color:#64748b; font-size: 12px;">No document attached</span>'}
+                  </div>
+                  ${cert.description ? `<p style="margin: 6px 0 0 0; font-size: 12.5px; color: #94a3b8; line-height: 1.4;">"${cert.description}"</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          ` : `<p style="margin: 4px 0; color: var(--color-text-secondary);">${record.education?.certifications || 'None submitted'}</p>`}
         </div>
 
         <div style="margin-bottom: 16px;">
@@ -378,7 +395,7 @@ window.openReviewModal = async function(id) {
         </div>
 
         <div>
-          <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">Submitted Documents (${record.documents?.length || 0})</h4>
+          <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">General Verification Documents (${record.documents?.length || 0})</h4>
           <div style="display: flex; flex-direction: column; gap: 8px;">
             ${(record.documents || []).map(doc => `
               <div style="display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--color-border);">

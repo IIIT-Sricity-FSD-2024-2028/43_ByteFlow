@@ -195,4 +195,15 @@ export class UsersController {
       body.identifier,
     );
   }
+
+  @Put(":id/farmer-profile")
+  @Roles(UserRole.FARMER, UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Update farmer profile onboarding details" })
+  @ApiResponse({ status: 200, description: "Farmer profile updated successfully" })
+  async updateFarmerProfile(
+    @Param("id") id: string,
+    @Body() profileData: any,
+  ) {
+    return this.usersService.updateFarmerProfile(+id, profileData);
+  }
 }

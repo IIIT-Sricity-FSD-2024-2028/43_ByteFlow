@@ -362,3 +362,46 @@
         width: 100%;
     }
 }
+
+/* Plan Capacity Badges & States */
+.plan-capacity-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+
+.plan-capacity-badge.available {
+    background: #DCFCE7;
+    color: #15803D;
+    border: 1px solid #86EFAC;
+}
+
+.plan-capacity-badge.full {
+    background: #FEF2F2;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+}
+
+.plan-card-full {
+    opacity: 0.75;
+    background: #F8FAFC !important;
+    border-color: #E2E8F0 !important;
+    cursor: not-allowed !important;
+}
+
+.plan-card-full:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    border-color: #E2E8F0 !important;
+}
+
+.plan-card-full .select-circle {
+    background: #E2E8F0 !important;
+    border-color: #CBD5E1 !important;
+}
+
+.plan-card-full .select-label {
+    color: #94A3B8 !important;
+}

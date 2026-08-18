@@ -44,35 +44,55 @@ class LoginDto {
 }
 
 class RegisterDto {
-  @ApiProperty()
+  @ApiPropertyOptional({ example: "Ramesh Patel" })
   @IsString()
-  @IsNotEmpty()
-  firstName: string;
+  @IsOptional()
+  name?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ example: "Ramesh" })
+  @IsString()
+  @IsOptional()
+  firstName?: string;
+
+  @ApiPropertyOptional({ example: "Patel" })
   @IsString()
   @IsOptional()
   lastName?: string;
 
-  @ApiProperty()
+  @ApiProperty({ example: "ramesh@example.com" })
   @IsString()
   @IsNotEmpty()
   email: string;
 
-  @ApiProperty()
+  @ApiProperty({ example: "password123" })
   @IsString()
   @IsNotEmpty()
   password: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ example: "9876543210" })
   @IsString()
   @IsOptional()
   phone?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ example: "9876543210" })
+  @IsString()
+  @IsOptional()
+  phoneNumber?: string;
+
+  @ApiPropertyOptional({ example: "Farmer" })
   @IsString()
   @IsOptional()
   role?: string;
+
+  @ApiPropertyOptional({ example: "farmer" })
+  @IsString()
+  @IsOptional()
+  userType?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  confirmPassword?: string;
 }
 
 @ApiTags("Authentication")

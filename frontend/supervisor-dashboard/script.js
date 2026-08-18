@@ -128,17 +128,17 @@ document.addEventListener('DOMContentLoaded', async function() {
                     </div>
                     <div class="farm-details">
                         <div class="farm-info-row">
-                            <span class="farm-name">${request.farmName || request.farmerName}'s Farm</span>
+                            <span class="farm-name">${escapeHtml(request.farmName || request.farmerName)}'s Farm</span>
                             <span class="status-badge pending">Request Pending</span>
                         </div>
-                        <span class="farm-owner">Farmer: ${request.farmerName}</span>
+                        <span class="farm-owner">Farmer: ${escapeHtml(request.farmerName || 'Farmer')}</span>
                         <div class="farm-meta">
                             <span class="meta-item">${isInspection ? 'Inspection Request' : 'Overview Request'}</span>
-                            <span class="meta-item urgent-date">${request.preferredDate || 'No preferred date'}</span>
+                            <span class="meta-item urgent-date">${escapeHtml(request.preferredDate || 'No preferred date')}</span>
                         </div>
-                        ${request.message ? `<p class="request-message">"${request.message}"</p>` : ''}
+                        ${request.message ? `<p class="request-message">"${escapeHtml(request.message)}"</p>` : ''}
                     </div>
-                    <div class="request-actions">
+                    <div class="request-actions" style="display: flex; gap: 8px; align-items: center;">
                         <button class="inspect-btn accept-btn" onclick="handleRequestResponse(${request.id}, 'accepted')">Accept</button>
                         <button class="inspect-btn urgent reject-btn" onclick="handleRequestResponse(${request.id}, 'rejected')">Reject</button>
                     </div>
@@ -146,8 +146,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 farmsList.insertBefore(requestItem, farmsList.firstChild);
             });
         }
-    }
-
     window.openInspectModal = async function(taskId) {
         const modal = document.getElementById('inspectTaskModal');
         if (modal) {
@@ -219,13 +217,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             const requestType = request.requestType === 'inspection' ? 'Inspection' : 'Overview';
             todoItem.innerHTML = `
                 <div class="todo-content">
-                    <h4>${requestType} Request - ${request.farmName || request.farmerName}'s Farm</h4>
-                    <span class="todo-time">Preferred: ${request.preferredDate || 'No date'}</span>
+                    <h4>${escapeHtml(requestType)} Request - ${escapeHtml(request.farmName || request.farmerName)}'s Farm</h4>
+                    <span class="todo-time">Preferred: ${escapeHtml(request.preferredDate || 'No date')}</span>
                 </div>
-                <span class="todo-tag">${requestType} Request</span>
-                <div class="request-actions" style="display:flex; gap:4px;">
-                    <button class="todo-action-btn accept-btn" onclick="handleRequestResponse(${request.id}, 'accepted')" style="padding:4px 8px; border-radius:4px; border:none; background:#10B981; color:white; cursor:pointer;">Accept</button>
-                    <button class="todo-action-btn reject-btn" onclick="handleRequestResponse(${request.id}, 'rejected')" style="padding:4px 8px; border-radius:4px; border:none; background:#EF4444; color:white; cursor:pointer;">Reject</button>
+                <span class="todo-tag">${escapeHtml(requestType)} Request</span>
+                <div class="request-actions" style="display:flex; gap:4px; align-items:center;">
+                    <button class="todo-action-btn accept-btn" onclick="handleRequestResponse(${request.id}, 'accepted')" style="padding:4px 10px; border-radius:4px; border:none; background:#10B981; color:white; cursor:pointer; font-weight:600;">Accept</button>
+                    <button class="todo-action-btn reject-btn" onclick="handleRequestResponse(${request.id}, 'rejected')" style="padding:4px 10px; border-radius:4px; border:none; background:#EF4444; color:white; cursor:pointer; font-weight:600;">Reject</button>
                 </div>
             `;
             todoList.appendChild(todoItem);
@@ -238,10 +236,10 @@ document.addEventListener('DOMContentLoaded', async function() {
             todoItem.dataset.taskId = task.id;
             todoItem.innerHTML = `
                 <div class="todo-content">
-                    <h4>${task.title}</h4>
-                    <span class="todo-time">${formatTaskTime(task)}</span>
+                    <h4>${escapeHtml(task.title || 'Task')}</h4>
+                    <span class="todo-time">${escapeHtml(formatTaskTime(task))}</span>
                 </div>
-                <span class="todo-tag">${task.description || 'Task'}</span>
+                <span class="todo-tag">${escapeHtml(task.description || 'Task')}</span>
                 <div class="todo-actions" style="display: flex; gap: 8px;">
                     <button class="inspect-btn-todo" title="Inspect & Suggest" onclick="openInspectModal(${task.id})">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -261,14 +259,40 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     window.handleRequestResponse = async function(requestId, status) {
+        // Immediate UI feedback on all instances of this request
+        const requestItems = document.querySelectorAll(`[data-request-id="${requestId}"]`);
+        requestItems.forEach(item => {
+            const actions = item.querySelector('.request-actions');
+            const badge = item.querySelector('.status-badge') || item.querySelector('.badge');
+            if (status === 'accepted') {
+                if (badge) {
+                    badge.className = 'status-badge approved';
+                    badge.textContent = 'Approved';
+                }
+                if (actions) {
+                    actions.innerHTML = `<span class="badge badge-green" style="padding:4px 10px; font-size:12px; font-weight:600;">✓ Verification Approved</span>`;
+                }
+            } else {
+                if (badge) {
+                    badge.className = 'status-badge rejected';
+                    badge.textContent = 'Declined';
+                }
+                if (actions) {
+                    actions.innerHTML = `<span class="badge badge-red" style="padding:4px 10px; font-size:12px; font-weight:600;">Declined</span>`;
+                }
+            }
+        });
+
         try {
             await api.respondToInspectionRequest(requestId, { status, responseNote: `Request ${status}` });
-            showToast(`Request ${status} successfully`);
+            showToast(status === 'accepted' ? 'Request approved successfully!' : 'Request declined.', 'success');
             await loadInspectionRequests();
             await loadOverview();
         } catch (error) {
             console.error('Failed to respond to request:', error);
-            showToast('Failed to respond to request', 'error');
+            showToast('Failed to respond to request: ' + (error.message || 'Unknown error'), 'error');
+            await loadInspectionRequests();
+            await loadOverview();
         }
     };
 
@@ -354,19 +378,18 @@ if (farmsList && overviewData.farmers) {
                     </div>
                     <div class="farm-details">
                         <div class="farm-info-row">
-                            <span class="farm-name">${farm.name || 'Unknown Farm'}</span>
+                            <span class="farm-name">${escapeHtml(farm.name || 'Unknown Farm')}</span>
                             <span class="status-badge ${statusClass}">${statusText}</span>
                         </div>
-                        <span class="farm-owner">Farmer: ${farm.ownerName || 'Unknown'}</span>
+                        <span class="farm-owner">Farmer: ${escapeHtml(farm.ownerName || 'Unknown')}</span>
                         <div class="farm-meta">
                             <span class="meta-item">${farm.fieldSize || 0} Acres</span>
-                            <span class="meta-item ${needsInspection ? 'urgent-date' : ''}">Last Insp: ${farm.lastInspection || 'N/A'}</span>
+                            <span class="meta-item ${needsInspection ? 'urgent-date' : ''}">Last Insp: ${escapeHtml(farm.lastInspection || 'N/A')}</span>
                         </div>
-                    </div>
                     </div>
                     <div class="farm-actions" style="display:flex; gap:8px; margin-top:12px;">
                         <button class="inspect-btn ${needsInspection ? 'urgent' : ''}" data-farm-id="${farm.id}" style="flex:1;">${needsInspection ? 'Schedule Inspection' : 'Inspect'}</button>
-                        <button class="chat-btn" data-farmer-id="${farm.id}" data-farmer-name="${farm.ownerName}" style="flex:1; padding:8px 16px; border:none; border-radius:8px; background:#F1F5F9; color:#475569; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                        <button class="chat-btn" data-farmer-id="${farm.id}" data-farmer-name="${escapeHtml(farm.ownerName || '')}" style="flex:1; padding:8px 16px; border:none; border-radius:8px; background:#F1F5F9; color:#475569; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                             </svg>
@@ -607,8 +630,12 @@ if (farmsList && overviewData.farmers) {
 
         container.innerHTML = cachedPlans.map(plan => {
             const isActive = plan.isActive !== false;
-            const services = Array.isArray(plan.services) ? plan.services : [plan.services];
-            const crops = Array.isArray(plan.targetCrops) ? plan.targetCrops : [plan.targetCrops];
+            const services = Array.isArray(plan.services) ? plan.services : (plan.services ? [plan.services] : []);
+            const crops = Array.isArray(plan.targetCrops) ? plan.targetCrops : (plan.targetCrops ? [plan.targetCrops] : []);
+            const currentFarmers = plan.currentFarmers || 0;
+            const capacity = plan.capacity || 3;
+            const isFull = plan.isFull || currentFarmers >= capacity;
+            const availSlots = plan.availableSlots !== undefined ? plan.availableSlots : Math.max(0, capacity - currentFarmers);
 
             return `
                 <div class="plan-card ${isActive ? '' : 'inactive'}" data-plan-id="${plan.id}">
@@ -616,7 +643,12 @@ if (farmsList && overviewData.farmers) {
                         <div class="plan-card-header">
                             <div>
                                 <h4 class="plan-card-title">${escapeHtml(plan.title)}</h4>
-                                <span class="badge ${isActive ? 'badge-green' : 'badge-gray'}">${isActive ? 'Active' : 'Disabled'}</span>
+                                <div style="display:flex; gap:6px; margin-top:4px;">
+                                    <span class="badge ${isActive ? 'badge-green' : 'badge-gray'}">${isActive ? 'Active' : 'Disabled'}</span>
+                                    <span class="badge ${isFull ? 'badge-red' : 'badge-purple'}" style="font-size:11px;">
+                                        👥 ${currentFarmers} / ${capacity} Farmers (${isFull ? 'Full' : `${availSlots} Open`})
+                                    </span>
+                                </div>
                             </div>
                             <div class="plan-card-price">
                                 ₹${plan.price} <span>/ ${plan.duration || '3 Months'}</span>
@@ -660,6 +692,7 @@ if (farmsList && overviewData.farmers) {
                     await api.togglePlanStatus(pId);
                     showToast('Plan status updated!');
                     await loadPlans();
+                    await loadSupervisions();
                 } catch (err) {
                     console.error('Failed to toggle plan status:', err);
                     showToast('Failed to update plan status', 'error');
@@ -675,9 +708,10 @@ if (farmsList && overviewData.farmers) {
                         await api.deletePlan(pId);
                         showToast('Plan deleted successfully');
                         await loadPlans();
+                        await loadSupervisions();
                     } catch (err) {
                         console.error('Failed to delete plan:', err);
-                        showToast('Failed to delete plan', 'error');
+                        showToast('Failed to delete plan: ' + (err.message || 'Error'), 'error');
                     }
                 }
             });
@@ -689,14 +723,71 @@ if (farmsList && overviewData.farmers) {
         const activeContainer = document.getElementById('supervisedFarmersList');
         const pendingBadge = document.getElementById('pendingRequestsCount');
         const activeBadge = document.getElementById('activeFarmersCount');
+        const capacityGrid = document.getElementById('capacityBreakdownGrid');
+        const totalCapVal = document.getElementById('supervisorTotalFarmersVal');
 
         try {
-            cachedSupervisions = await api.getMySupervisorSupervisions();
+            const res = await api.getMySupervisorSupervisions();
+            const rawSupervisions = Array.isArray(res) ? res : (res?.supervisions || []);
+            const capacityStats = res?.capacityStats || null;
+
+            cachedSupervisions = rawSupervisions;
             const pendingList = cachedSupervisions.filter(s => s.status === 'pending');
             const activeList = cachedSupervisions.filter(s => s.status === 'accepted');
 
             if (pendingBadge) pendingBadge.textContent = `${pendingList.length} Pending`;
             if (activeBadge) activeBadge.textContent = `${activeList.length} Active`;
+
+            // Render Capacity Overview
+            if (totalCapVal) {
+                const totalCount = capacityStats?.currentFarmers !== undefined ? capacityStats.currentFarmers : activeList.length;
+                const maxCap = capacityStats?.maxCapacity || 9;
+                totalCapVal.textContent = `${totalCount} / ${maxCap} Farmers`;
+                const badgeBox = document.getElementById('supervisorTotalCapacityBadge');
+                if (badgeBox) {
+                    badgeBox.style.background = totalCount >= maxCap ? '#FEF2F2' : '#EFF6FF';
+                    badgeBox.style.borderColor = totalCount >= maxCap ? '#FECACA' : '#BFDBFE';
+                }
+            }
+
+            if (capacityGrid) {
+                const breakdowns = capacityStats?.planBreakdowns || (cachedPlans || []).map(p => {
+                    const current = activeList.filter(s => Number(s.planId) === Number(p.id)).length;
+                    return {
+                        planId: p.id,
+                        title: p.title,
+                        currentFarmers: current,
+                        capacity: 3,
+                        availableSlots: Math.max(0, 3 - current),
+                        isFull: current >= 3,
+                    };
+                });
+
+                if (breakdowns.length === 0) {
+                    capacityGrid.innerHTML = '<div class="no-data">No active plans configured.</div>';
+                } else {
+                    capacityGrid.innerHTML = breakdowns.map(item => {
+                        const pct = Math.min(100, Math.round((item.currentFarmers / (item.capacity || 3)) * 100));
+                        const isFull = item.isFull || item.currentFarmers >= 3;
+
+                        return `
+                            <div class="capacity-plan-item ${isFull ? 'full' : ''}">
+                                <div class="cap-plan-top">
+                                    <span class="cap-plan-name">${escapeHtml(item.title)}</span>
+                                    <span class="cap-plan-count">${item.currentFarmers} / ${item.capacity || 3}</span>
+                                </div>
+                                <div class="cap-progress-bar">
+                                    <div class="cap-progress-fill" style="width: ${pct}%;"></div>
+                                </div>
+                                <div class="cap-plan-footer">
+                                    <span>${isFull ? '🔴 Capacity Full' : `🟢 ${item.availableSlots} of 3 Slots Open`}</span>
+                                    <span>${pct}% filled</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
 
             // Render Pending Requests
             if (incomingContainer) {
@@ -705,7 +796,7 @@ if (farmsList && overviewData.farmers) {
                 } else {
                     incomingContainer.innerHTML = pendingList.map(req => {
                         const snap = req.planSnapshot || {};
-                        const services = Array.isArray(snap.services) ? snap.services : [snap.services];
+                        const services = Array.isArray(snap.services) ? snap.services : (snap.services ? [snap.services] : ['General Supervision & Advisory']);
                         const reqDate = req.createdAt ? new Date(req.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently';
                         const avatarInitial = (req.farmerName || 'F').charAt(0).toUpperCase();
 
@@ -732,6 +823,7 @@ if (farmsList && overviewData.farmers) {
                                     <div><strong>Requested Start Date:</strong> ${req.requestedStartDate || 'Immediate'} • <strong>Submitted On:</strong> ${reqDate}</div>
                                     <div><strong>Included Services:</strong> ${services.map(s => escapeHtml(s)).join(', ')}</div>
                                     ${req.farmerLocation ? `<div><strong>Farm Location:</strong> ${escapeHtml(req.farmerLocation)}</div>` : ''}
+                                    ${req.farmSize ? `<div><strong>Farm Size:</strong> ${escapeHtml(req.farmSize)}</div>` : ''}
                                     ${req.notes ? `<div style="font-style: italic; color: #475569; margin-top: 2px;">"Farmer Notes: ${escapeHtml(req.notes)}"</div>` : ''}
                                 </div>
 
@@ -774,20 +866,26 @@ if (farmsList && overviewData.farmers) {
                                             <span style="font-size: 12px; color: #64748B;">📧 ${escapeHtml(item.farmerEmail || 'N/A')} • 📞 ${escapeHtml(item.farmerPhone || 'N/A')}</span>
                                         </div>
                                     </div>
-                                    <span class="badge badge-green" style="font-size: 11px;">Active Supervision</span>
+                                    <span class="badge badge-green" style="font-size: 11px;">Active Plan</span>
                                 </div>
                                 <div class="request-plan-name" style="font-size: 13.5px; font-weight: 700; color: #059669; margin-bottom: 6px;">
                                     Plan: ${escapeHtml(snap.title || 'Plan')} (₹${snap.price || 0} / ${snap.duration || '3 Months'})
                                 </div>
-                                <div class="request-details-box" style="background: #F0FDF4; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #166534; display: flex; flex-direction: column; gap: 4px;">
+                                <div class="request-details-box" style="background: #F0FDF4; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #166534; display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px;">
                                     <div><strong>Period:</strong> ${item.startDate || 'Active'} to ${item.endDate || 'Ongoing'}</div>
                                     <div><strong>Frequency:</strong> ${escapeHtml(snap.frequency || 'Weekly')}</div>
+                                    ${item.farmerLocation ? `<div><strong>Location:</strong> ${escapeHtml(item.farmerLocation)}</div>` : ''}
                                 </div>
+                                <button onclick="openChatWithFarmer(${item.farmerId}, '${escapeHtml(item.farmerName)}', '${escapeHtml(snap.title || 'Supervision Plan')}')" style="width: 100%; padding: 8px; font-size: 13px; font-weight: 600; background: #00A955; color: white; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                    💬 Open Chat with Farmer
+                                </button>
                             </div>
                         `;
                     }).join('');
                 }
             }
+
+            await loadConversations();
 
         } catch (error) {
             console.error('Failed to load supervisions:', error);
@@ -795,6 +893,71 @@ if (farmsList && overviewData.farmers) {
             if (activeContainer) activeContainer.innerHTML = '<div class="no-data">Failed to load active farmers.</div>';
         }
     }
+
+    async function loadConversations() {
+        const chatContainer = document.getElementById('supervisorConversationsList');
+        const chatBadge = document.getElementById('chatActiveFarmersCount');
+        if (!chatContainer) return;
+
+        try {
+            const conversations = await api.getSupervisorConversations(supervisorId);
+            const count = conversations ? conversations.length : 0;
+            if (chatBadge) chatBadge.textContent = `${count} Active Conversations`;
+
+            if (!conversations || conversations.length === 0) {
+                chatContainer.innerHTML = `
+                    <div class="no-data" style="padding: 24px; text-align: center;">
+                        <p style="font-weight: 600; color: #334155; margin-bottom: 4px;">No Assigned Farmers for Chat</p>
+                        <p style="font-size: 13px; color: #64748B;">Accept pending supervision requests to assign farmers to your plans and enable direct messaging.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            chatContainer.innerHTML = conversations.map(c => {
+                const avatarInitial = (c.farmerName || 'F').charAt(0).toUpperCase();
+                const lastMsgText = c.lastMessage
+                    ? `${c.lastMessage.isYou ? 'You: ' : ''}${c.lastMessage.content}`
+                    : 'No messages yet. Tap to start conversation.';
+                const timeText = c.lastMessage
+                    ? new Date(c.lastMessage.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : '';
+
+                return `
+                    <div class="conversation-card-item">
+                        <div class="conv-user-details">
+                            <div class="conv-avatar">${avatarInitial}</div>
+                            <div>
+                                <div class="conv-name-row">
+                                    <span class="conv-farmer-name">${escapeHtml(c.farmerName)}</span>
+                                    <span class="conv-plan-tag">${escapeHtml(c.planTitle)}</span>
+                                    ${c.unreadCount > 0 ? `<span class="badge badge-purple" style="font-size:10px;">${c.unreadCount} new</span>` : ''}
+                                </div>
+                                <p class="conv-last-msg">${escapeHtml(lastMsgText)}</p>
+                            </div>
+                        </div>
+                        <div class="conv-actions">
+                            ${timeText ? `<span class="conv-time">${timeText}</span>` : ''}
+                            <button class="conv-chat-btn" onclick="openChatWithFarmer(${c.farmerId}, '${escapeHtml(c.farmerName)}', '${escapeHtml(c.planTitle)}')">
+                                💬 Chat
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+        } catch (error) {
+            console.error('Failed to load conversations:', error);
+            if (chatContainer) chatContainer.innerHTML = '<div class="no-data">Failed to load conversations.</div>';
+        }
+    }
+
+    window.openChatWithFarmer = function(farmerId, farmerName, planTitle) {
+        localStorage.setItem('chatWithUserId', farmerId.toString());
+        localStorage.setItem('chatWithUserName', farmerName);
+        if (planTitle) localStorage.setItem('chatWithPlanTitle', planTitle);
+        window.location.href = '../chat-with-farmer/index.html';
+    };
 
     function openPlanModal(planToEdit = null) {
         const modal = document.getElementById('planModal');
@@ -849,6 +1012,7 @@ if (farmsList && overviewData.farmers) {
                 <strong>Farmer:</strong> ${escapeHtml(req.farmerName)}<br>
                 <strong>Requested Plan:</strong> ${escapeHtml(snap.title)} (₹${snap.price})<br>
                 <strong>Requested Start Date:</strong> ${req.requestedStartDate || 'Immediate'}<br>
+                ${req.farmerLocation ? `<strong>Location:</strong> ${escapeHtml(req.farmerLocation)}<br>` : ''}
                 ${req.notes ? `<strong>Notes:</strong> "${escapeHtml(req.notes)}"` : ''}
             `;
         }
@@ -908,6 +1072,7 @@ if (farmsList && overviewData.farmers) {
                     }
                     closePModal();
                     await loadPlans();
+                    await loadSupervisions();
                 } catch (error) {
                     console.error('Failed to save plan:', error);
                     showToast('Failed to save plan: ' + (error.message || 'Unknown error'), 'error');
@@ -944,13 +1109,14 @@ if (farmsList && overviewData.farmers) {
                         status: action,
                         rejectionReason: action === 'rejected' ? rejectionReason : undefined,
                     });
-                    showToast(`Supervision request ${action}!`);
+                    showToast(`Supervision request ${action === 'accepted' ? 'approved and assigned' : 'declined'} successfully!`, 'success');
                     closeRModal();
                     await loadSupervisions();
+                    await loadPlans();
                     await loadOverview();
                 } catch (error) {
                     console.error('Failed to respond to supervision request:', error);
-                    showToast('Failed to submit response', 'error');
+                    showToast(error.message || 'Failed to submit response', 'error');
                 }
             });
         }

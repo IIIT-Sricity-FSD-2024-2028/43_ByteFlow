@@ -46,6 +46,7 @@ export class VerificationsController {
     @Body()
     body: {
       documents: any[];
+      certifications?: any[];
       education: any;
       experience?: any;
     },

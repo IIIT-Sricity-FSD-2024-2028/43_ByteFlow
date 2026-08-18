@@ -15,12 +15,23 @@ export interface VerificationDocument {
   url: string;
 }
 
+export interface SupervisorCertification {
+  id?: string | number;
+  name: string;
+  description: string;
+  documentName?: string;
+  documentUrl?: string; // Base64 data or downloadable URL
+  issueDate?: string;
+  issuer?: string;
+}
+
 export interface EducationalQualification {
   highestQualification: string;
   institution: string;
   fieldOfStudy: string;
   graduationYear: string;
   certifications?: string;
+  certificationsList?: SupervisorCertification[];
 }
 
 export interface ProfessionalExperience {
@@ -34,6 +45,7 @@ export interface SupervisorVerificationRecord {
   userId: number;
   status: "PENDING_VERIFICATION" | "VERIFIED" | "REJECTED";
   documents: VerificationDocument[];
+  certifications?: SupervisorCertification[];
   education: EducationalQualification;
   experience?: ProfessionalExperience;
   rejectionReason?: string;
@@ -54,6 +66,7 @@ export class VerificationsService {
     userId: number,
     data: {
       documents: VerificationDocument[];
+      certifications?: SupervisorCertification[];
       education: EducationalQualification;
       experience?: ProfessionalExperience;
     },
@@ -68,10 +81,15 @@ export class VerificationsService {
     );
 
     const now = new Date();
+    const certifications = data.certifications || data.education?.certificationsList || [];
 
     if (record) {
       record.documents = data.documents || record.documents;
+      record.certifications = certifications;
       record.education = data.education || record.education;
+      if (record.education) {
+        record.education.certificationsList = certifications;
+      }
       record.experience = data.experience || record.experience;
       record.status = "PENDING_VERIFICATION";
       record.rejectionReason = undefined;
@@ -82,7 +100,11 @@ export class VerificationsService {
         userId,
         status: "PENDING_VERIFICATION",
         documents: data.documents || [],
-        education: data.education,
+        certifications: certifications,
+        education: {
+          ...data.education,
+          certificationsList: certifications,
+        },
         experience: data.experience,
         createdAt: now,
         updatedAt: now,
@@ -90,8 +112,12 @@ export class VerificationsService {
       inMemoryStore.supervisorVerifications.push(record);
     }
 
-    // Update User status to PENDING_VERIFICATION
-    await this.usersService.updateUser(userId, { status: "PENDING_VERIFICATION" } as any);
+    // Update User status to PENDING_VERIFICATION and persist certifications
+    await this.usersService.updateUser(userId, {
+      status: "PENDING_VERIFICATION",
+      certifications: certifications,
+      verificationDocuments: data.documents || [],
+    } as any);
 
     await saveStore();
     this.broadcastGateway.broadcastUserChange("updated", { id: userId, status: "PENDING_VERIFICATION" });
