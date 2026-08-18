@@ -1,5 +1,5 @@
 /* ============================================
-   Worker Attendance - Modern UI Design
+   Worker Attendance - Calendar View
    ============================================ */
 
 :root {
@@ -16,6 +16,8 @@
   --success-bg: #d1fae5;
   --danger-color: #ef4444;
   --danger-bg: #fee2e2;
+  --warning-color: #f59e0b;
+  --warning-bg: #fef3c7;
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
   --radius-sm: 8px;
@@ -42,7 +44,7 @@ body {
 /* Page Container */
 .page-container {
   width: 100%;
-  max-width: 100%;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 20px;
 }
@@ -118,222 +120,254 @@ body {
 }
 
 /* ============================================
-   Attendance Summary Card
+   Main Grid - 60/40 split
    ============================================ */
-.summary-card {
-  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+.main-grid {
+  display: grid;
+  grid-template-columns: 60% 40%;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================
+   Calendar Section (60%)
+   ============================================ */
+.calendar-section {
+  background: var(--card-bg);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   padding: 24px;
+}
+
+.calendar-header {
   margin-bottom: 20px;
-  box-shadow: var(--shadow-md);
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
 }
 
-.summary-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.85);
-  margin-bottom: 20px;
-  letter-spacing: 0.3px;
-}
-
-.summary-grid {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-}
-
-.summary-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.summary-value {
-  font-size: 36px;
-  font-weight: 700;
-  color: white;
-  line-height: 1;
-}
-
-.summary-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.75);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.summary-divider {
-  width: 1px;
-  height: 50px;
-  background: rgba(255, 255, 255, 0.2);
-}
-
-/* ============================================
-   Filter Tabs
-   ============================================ */
-.filter-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding: 4px;
-  background: var(--card-bg);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-sm);
-}
-
-.filter-tab {
-  flex: 1;
-  padding: 10px 16px;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 500;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.filter-tab:hover {
-  color: var(--text-primary);
-  background: var(--bg-color);
-}
-
-.filter-tab.active {
-  background: var(--primary-color);
-  color: white;
-}
-
-/* ============================================
-   Attendance Records Section
-   ============================================ */
-.records-section {
-  margin-bottom: 20px;
-}
-
-.section-title {
-  font-size: 16px;
+.calendar-title {
+  font-size: 18px;
   font-weight: 600;
   color: var(--text-primary);
-  margin-bottom: 12px;
 }
 
-.records-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+/* Calendar Grid */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 20px;
 }
 
-.record-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
-  background: var(--card-bg);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  transition: all 0.2s ease;
-  cursor: pointer;
-}
-
-.record-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.record-icon {
-  width: 44px;
-  height: 44px;
+.day-header {
   display: flex;
   align-items: center;
   justify-content: center;
+  height: 28px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.day-header.sunday {
+  color: var(--danger-color);
+}
+
+.day-cell {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: default;
+  position: relative;
+  transition: all 0.2s ease;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+}
+
+.day-cell:not(.empty):not(.future) {
+  cursor: default;
+}
+
+.day-cell.present {
+  background: var(--success-color);
+  color: white;
+}
+
+.day-cell.absent {
+  background: var(--danger-color);
+  color: white;
+}
+
+.day-cell.sunday {
+  background: var(--danger-color);
+  color: white;
+}
+
+.day-cell.future {
+  background: white;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.day-cell.future:hover {
+  background: var(--bg-color);
+  border-color: var(--primary-color);
+}
+
+.day-cell.today {
+  box-shadow: 0 0 0 2px var(--primary-color);
+}
+
+.day-cell .day-number {
+  z-index: 1;
+}
+
+.day-cell.empty {
+  background: transparent;
+  cursor: default;
+}
+
+/* Calendar Legend */
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.record-icon.present {
-  background: var(--primary-light);
-  color: var(--primary-color);
+.legend-dot.present { background: var(--success-color); }
+.legend-dot.absent { background: var(--danger-color); }
+.legend-dot.sunday { background: var(--danger-color); }
+.legend-dot.future { 
+  background: white; 
+  border: 1px solid var(--border-color);
 }
 
-.record-icon.absent {
-  background: var(--danger-bg);
-  color: var(--danger-color);
-}
-
-.record-icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-.record-info {
-  flex: 1;
+/* ============================================
+   Stats Section (40%)
+   ============================================ */
+.stats-section {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
 }
 
-.record-date {
-  font-size: 15px;
+.stats-card {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 24px;
+  height: fit-content;
+}
+
+.stats-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stat-box {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.stat-box.present-box {
+  background: var(--success-bg);
+  border: 1px solid var(--success-color);
+}
+
+.stat-box.absent-box {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-color);
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stat-box.present-box .stat-value { color: var(--success-color); }
+.stat-box.absent-box .stat-value { color: var(--danger-color); }
+
+.stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Stats Detail */
+.stats-detail {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  font-size: 13px;
+}
+
+.detail-row:not(:last-child) {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.detail-label {
+  color: var(--text-secondary);
+}
+
+.detail-value {
   font-weight: 600;
   color: var(--text-primary);
 }
 
-.record-details {
-  font-size: 13px;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.record-details .separator {
-  color: var(--text-muted);
-}
-
-.status-badge {
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  white-space: nowrap;
-}
-
-.status-badge.present {
-  background: var(--primary-light);
-  color: var(--primary-color);
-}
-
-.status-badge.absent {
-  background: var(--danger-bg);
-  color: var(--danger-color);
-}
-
-/* Empty State */
-.empty-state {
-  text-align: center;
-  padding: 40px 20px;
-  color: var(--text-muted);
-}
-
-.empty-state svg {
-  width: 48px;
-  height: 48px;
-  margin-bottom: 12px;
-  opacity: 0.5;
-}
-
-.empty-state p {
-  font-size: 14px;
-}
-
 /* ============================================
-   Modal Styles
+   Modal Styles (unchanged)
    ============================================ */
 .modal-overlay {
   position: fixed;
@@ -512,6 +546,16 @@ body {
 /* ============================================
    Responsive Design
    ============================================ */
+@media (max-width: 1024px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .calendar-section, .stats-section {
+    width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .page-container {
     padding: 12px;
@@ -537,30 +581,26 @@ body {
     justify-content: center;
   }
 
-  .summary-card {
-    padding: 20px;
+  .calendar-section {
+    padding: 16px;
   }
 
-  .summary-value {
-    font-size: 28px;
+  .day-header {
+    height: 24px;
+    font-size: 9px;
+  }
+
+  .day-cell {
+    font-size: 11px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
   }
 
   .form-row {
     grid-template-columns: 1fr;
-  }
-
-  .record-card {
-    flex-wrap: wrap;
-  }
-
-  .record-info {
-    order: 2;
-    width: 100%;
-    margin-top: 8px;
-  }
-
-  .status-badge {
-    order: 3;
-    margin-left: auto;
   }
 }

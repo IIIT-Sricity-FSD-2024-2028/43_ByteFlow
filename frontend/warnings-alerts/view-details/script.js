@@ -36,12 +36,15 @@ async function loadIssueDetails() {
 
 function updateIssueDisplay(issue) {
     const priorityMap = {
+        'high': { text: 'HIGH PRIORITY', class: 'high' },
+        'medium': { text: 'MEDIUM PRIORITY', class: 'medium' },
+        'low': { text: 'LOW PRIORITY', class: 'low' },
         'High': { text: 'HIGH PRIORITY', class: 'high' },
         'Medium': { text: 'MEDIUM PRIORITY', class: 'medium' },
         'Low': { text: 'LOW PRIORITY', class: 'low' }
     };
 
-    const priority = priorityMap[issue.priority] || priorityMap['Medium'];
+    const priority = priorityMap[issue.priority] || priorityMap['medium'];
 
     const priorityEl = document.getElementById('detailPriority');
     if (priorityEl) {
@@ -56,23 +59,39 @@ function updateIssueDisplay(issue) {
     if (titleEl) titleEl.textContent = issue.title || 'Untitled Issue';
 
     const descEl = document.getElementById('detailDescription');
-    if (descEl) descEl.textContent = issue.description || '';
+    if (descEl) descEl.textContent = issue.description || 'No description provided.';
 
     const locationEl = document.getElementById('detailLocation');
     if (locationEl) locationEl.textContent = issue.location || 'Not specified';
 
-    const durationEl = document.getElementById('detailDuration');
-    if (durationEl) durationEl.textContent = issue.createdAt
-        ? `Created: ${new Date(issue.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
-        : 'Not set';
+    const statusEl = document.getElementById('detailStatus');
+    if (statusEl) statusEl.textContent = formatStatus(issue.status);
 
-    const severityEl = document.getElementById('detailSeverity');
-    if (severityEl) severityEl.textContent = `Status: ${formatStatus(issue.status)}`;
+    const createdAtEl = document.getElementById('detailCreatedAt');
+    if (createdAtEl) {
+        createdAtEl.textContent = issue.createdAt
+            ? new Date(issue.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+            : 'Unknown';
+    }
 
-    const issuedEl = document.getElementById('detailIssued');
-    if (issuedEl) issuedEl.textContent = issue.createdAt
-        ? new Date(issue.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-        : 'Unknown';
+    const updatedAtEl = document.getElementById('detailUpdatedAt');
+    if (updatedAtEl) {
+        updatedAtEl.textContent = issue.updatedAt
+            ? new Date(issue.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+            : 'Unknown';
+    }
+
+    const historySection = document.getElementById('historySection');
+    const historyList = document.getElementById('detailHistory');
+    if (historySection && historyList && issue.history && issue.history.length) {
+        historySection.style.display = '';
+        historyList.innerHTML = issue.history.map(h => `
+            <div class="history-entry">
+                <span class="history-action">${h.action || ''}</span>
+                <span class="history-meta">${h.user ? 'by ' + h.user : ''} ${h.date ? 'on ' + new Date(h.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>
+            </div>
+        `).join('');
+    }
 
     document.title = (issue.title || 'Issue') + ' - FarmOps';
 }
