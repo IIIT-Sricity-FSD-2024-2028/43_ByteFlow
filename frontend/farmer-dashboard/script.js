@@ -7,6 +7,7 @@ let dashboardData = { crops: [], tasks: [], users: [], issues: [] };
 let isLoading = false;
 let onlineUsers = new Map();
 let farmerWorkers = [];
+let supervisorSelected = false;
 
 document.addEventListener('DOMContentLoaded', async function() {
     const headerButtons = document.querySelectorAll('.action-btn');
@@ -16,6 +17,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     const remindersList = document.getElementById('reminders-list');
     const warningsList = document.getElementById('warnings-list');
 
+    await initSupervisorLock();
+    
     attachEventHandlers();
     attachSupervisionDiscoveryHandlers();
     setupChatButton();
@@ -37,6 +40,10 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (!chatBtn) return;
 
         chatBtn.addEventListener('click', async () => {
+            if (!supervisorSelected) {
+                showToast('First connect a supervisor to unlock', 'error');
+                return;
+            }
             try {
                 const currentUserId = localStorage.getItem('userId');
                 if (!currentUserId) return;
@@ -165,6 +172,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     if (requestBtn) {
         requestBtn.addEventListener('click', function() {
+            if (!supervisorSelected) {
+                showToast('First connect a supervisor to unlock', 'error');
+                return;
+            }
             if (requestModal) {
                 requestModal.classList.add('active');
                 document.body.style.overflow = 'hidden';
@@ -486,8 +497,16 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         actionButtons.forEach(btn => {
             btn.addEventListener('click', function(e) {
-                e.preventDefault();
                 const btnText = this.textContent.trim();
+                const supervisorRequired = ['View Timeline', 'View Finances', 'View Reports'].includes(btnText);
+                
+                if (supervisorRequired && !supervisorSelected) {
+                    e.preventDefault();
+                    showToast('First connect a supervisor to unlock', 'error');
+                    return;
+                }
+                
+                e.preventDefault();
                 if (btnText === 'Manage Crops') {
                     window.location.href = '../crop-planning/index.html';
                 } else if (btnText === 'Manage Workers') {
@@ -602,9 +621,13 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
-    api.on('supervisions:change', () => loadMySupervisionStatus());
+    api.on('supervisions:change', () => {
+        loadMySupervisionStatus();
+        initSupervisorLock();
+    });
     api.on('plans:change', () => {
         loadMySupervisionStatus();
+        initSupervisorLock();
     });
 
     // ==========================================
@@ -783,6 +806,73 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
         }
     };
+
+    async function checkSupervisorStatus() {
+        const userId = localStorage.getItem('userId');
+        if (!userId) return false;
+
+        try {
+            const user = await api.getUser(parseInt(userId, 10));
+            if (user.assignedSupervisorId) {
+                return true;
+            }
+            const supervisions = await api.getMyFarmerSupervisions();
+            const activeOrPending = (supervisions || []).some(s => s.status === 'accepted' || s.status === 'pending');
+            return activeOrPending;
+        } catch (e) {
+            console.error('Failed to check supervisor status:', e);
+            return false;
+        }
+    }
+
+    function applySupervisorLocks(hasSupervisor) {
+        supervisorSelected = hasSupervisor;
+        
+        const lockTargets = [
+            { id: 'chatWithSupervisorBtn', label: 'Chat with Supervisor' },
+            { selector: '.action-cards-row:first-child .action-card:nth-child(3)', label: 'Activity Timeline' },
+            { selector: '.action-cards-row:nth-child(2) .action-card:nth-child(2)', label: 'Financial Management' },
+            { selector: '.action-cards-row:nth-child(2) .action-card:nth-child(3)', label: 'Reports & Analytics' },
+            { id: 'requestInspectionBtn', label: 'Request Inspection' }
+        ];
+
+        lockTargets.forEach(target => {
+            const el = target.id ? document.getElementById(target.id) : document.querySelector(target.selector);
+            if (!el) return;
+            
+            if (hasSupervisor) {
+                el.classList.remove('lock-overlay');
+                el.style.pointerEvents = '';
+                const btn = el.querySelector('.action-button, .icon-btn, .quick-action-btn') || el;
+                btn.onclick = null;
+                btn.style.pointerEvents = '';
+            } else {
+                el.classList.add('lock-overlay');
+                el.style.pointerEvents = 'none';
+                
+                if (!el.querySelector('.lock-tooltip')) {
+                    const tooltip = document.createElement('span');
+                    tooltip.className = 'lock-tooltip';
+                    tooltip.textContent = 'First connect a supervisor to unlock';
+                    el.appendChild(tooltip);
+                }
+                
+                const btn = el.querySelector('.action-button, .icon-btn, .quick-action-btn') || el;
+                btn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    showToast('Please select a supervisor first', 'error');
+                    return false;
+                };
+                btn.style.pointerEvents = 'none';
+            }
+        });
+    }
+
+    async function initSupervisorLock() {
+        const hasSupervisor = await checkSupervisorStatus();
+        applySupervisorLocks(hasSupervisor);
+    }
 
     async function loadDiscoveredSupervisors() {
         const container = document.getElementById('supervisorsDiscoveryList');
