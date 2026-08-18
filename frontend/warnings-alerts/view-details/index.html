@@ -29,20 +29,20 @@
             <div class="details-card" id="detailsCard">
                 <div class="details-meta">
                     <div class="details-labels">
-                        <span class="priority-label" id="detailPriority">HIGH PRIORITY</span>
+                        <span class="priority-label" id="detailPriority">-</span>
                         <span class="dot-sep"></span>
-                        <span class="category-label" id="detailCategory">Weather Alert</span>
+                        <span class="category-label" id="detailCategory">-</span>
                     </div>
-                    <h2 class="details-title" id="detailTitle">Heavy Rain Expected</h2>
+                    <h2 class="details-title" id="detailTitle">-</h2>
                 </div>
 
                 <div class="details-section">
-                    <h3>Overview</h3>
-                    <p class="details-description" id="detailDescription">Heavy rainfall is expected in your region over the next few days. Take necessary precautions to protect your crops and farm infrastructure.</p>
+                    <h3>Description</h3>
+                    <p class="details-description" id="detailDescription">-</p>
                 </div>
 
                 <div class="details-section">
-                    <h3>Key Information</h3>
+                    <h3>Issue Information</h3>
                     <div class="info-grid">
                         <div class="info-item">
                             <div class="info-icon">
@@ -52,29 +52,7 @@
                             </div>
                             <div class="info-content">
                                 <span class="info-label">Location</span>
-                                <span class="info-value" id="detailLocation">Your Farm Region</span>
-                            </div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-icon">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-                                </svg>
-                            </div>
-                            <div class="info-content">
-                                <span class="info-label">Duration</span>
-                                <span class="info-value" id="detailDuration">March 5 - March 7</span>
-                            </div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-icon">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-                                </svg>
-                            </div>
-                            <div class="info-content">
-                                <span class="info-label">Severity</span>
-                                <span class="info-value" id="detailSeverity">45mm expected rainfall</span>
+                                <span class="info-value" id="detailLocation">-</span>
                             </div>
                         </div>
                         <div class="info-item">
@@ -84,21 +62,38 @@
                                 </svg>
                             </div>
                             <div class="info-content">
-                                <span class="info-label">Issued</span>
-                                <span class="info-value" id="detailIssued">March 4, 2026</span>
+                                <span class="info-label">Status</span>
+                                <span class="info-value" id="detailStatus">-</span>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                            </div>
+                            <div class="info-content">
+                                <span class="info-label">Reported On</span>
+                                <span class="info-value" id="detailCreatedAt">-</span>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                                </svg>
+                            </div>
+                            <div class="info-content">
+                                <span class="info-label">Last Updated</span>
+                                <span class="info-value" id="detailUpdatedAt">-</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="details-section">
-                    <h3>Recommended Actions</h3>
-                    <ul class="recommendations" id="detailRecommendations">
-                        <li>Secure loose farm equipment and materials</li>
-                        <li>Ensure drainage systems are clear and functional</li>
-                        <li>Delay any planned fertilizer application</li>
-                        <li>Check crop cover and protective structures</li>
-                    </ul>
+                <div class="details-section" id="historySection" style="display:none;">
+                    <h3>Activity History</h3>
+                    <div class="history-list" id="detailHistory"></div>
                 </div>
 
                 <div class="details-actions">

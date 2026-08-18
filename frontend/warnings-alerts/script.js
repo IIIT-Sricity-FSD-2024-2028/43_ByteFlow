@@ -73,6 +73,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const html = issues.map(issue => {
             const priority = ['high', 'medium', 'low'].includes(issue.priority) ? issue.priority : 'medium';
             return cardHtml({
+                id: issue.id,
                 title: issue.title || 'Alert',
                 desc: issue.description || issue.type || 'Alert',
                 priority,
@@ -260,6 +261,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     function cardHtml(w, marker, dismissExpr) {
         const onDismiss = dismissExpr || 'dismissWarning(this)';
+        const viewFn = marker === 'issue' ? `viewIssueDetails(${w.id || 0})` : '';
         return `
             <div class="warning-card" data-priority="${w.priority}" data-${marker}="1">
                 <div class="warning-card-body">
@@ -280,10 +282,12 @@ document.addEventListener('DOMContentLoaded', async function() {
                         </div>
                     </div>
                     <div class="warning-actions">
-                        <button class="btn-dismiss" title="Dismiss this alert" onclick="${onDismiss}">
+                        ${viewFn ? `<button class="btn-view-details" title="View details of the warning" onclick="${viewFn}">View Details</button>` : ''}
+                        <button class="btn-complete" title="Mark as completed" onclick="${onDismiss}">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="20 6 9 17 4 12"/>
                             </svg>
+                            Completed
                         </button>
                     </div>
                 </div>

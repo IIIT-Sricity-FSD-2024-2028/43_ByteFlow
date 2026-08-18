@@ -28,10 +28,9 @@
                 <div class="current-month-card">
                     <div class="month-header">
                         <div>
-                            <h2 id="current-month-title">Loading...</h2>
-                            <p class="month-subtitle">Current Month Overview</p>
+                            <h2 id="current-month-title">Current Month Overview</h2>
+                            <p class="month-subtitle">Attendance & Earnings</p>
                         </div>
-                        <span class="status-badge" id="month-status-badge">Pending</span>
                     </div>
                     <div class="month-stats">
                         <div class="stat-item">
@@ -43,12 +42,8 @@
                             <span class="stat-value" id="total-hours">-</span>
                         </div>
                         <div class="stat-item">
-                            <span class="stat-label">Daily Rate</span>
-                            <span class="stat-value" id="daily-rate">-</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">Pending Amount</span>
-                            <span class="stat-value highlight" id="pending-amount">-</span>
+                            <span class="stat-label">Attendance This Month</span>
+                            <span class="stat-value" id="attendance-percent">-</span>
                         </div>
                     </div>
                 </div>
@@ -131,43 +126,8 @@
                             <div class="section-header">
                                 <h3>Performance Tracking</h3>
                             </div>
-                            <div class="performance-list">
-                                <div class="performance-item">
-                                    <div class="perf-header">
-                                        <span class="perf-label">Attendance</span>
-                                        <span class="perf-value">95%</span>
-                                    </div>
-                                    <div class="perf-bar">
-                                        <div class="perf-fill" style="width: 95%"></div>
-                                    </div>
-                                </div>
-                                <div class="performance-item">
-                                    <div class="perf-header">
-                                        <span class="perf-label">Task Completion</span>
-                                        <span class="perf-value">88%</span>
-                                    </div>
-                                    <div class="perf-bar">
-                                        <div class="perf-fill" style="width: 88%"></div>
-                                    </div>
-                                </div>
-                                <div class="performance-item">
-                                    <div class="perf-header">
-                                        <span class="perf-label">Quality</span>
-                                        <span class="perf-value">92%</span>
-                                    </div>
-                                    <div class="perf-bar">
-                                        <div class="perf-fill" style="width: 92%"></div>
-                                    </div>
-                                </div>
-                                <div class="performance-item">
-                                    <div class="perf-header">
-                                        <span class="perf-label">Punctuality</span>
-                                        <span class="perf-value">90%</span>
-                                    </div>
-                                    <div class="perf-bar">
-                                        <div class="perf-fill" style="width: 90%"></div>
-                                    </div>
-                                </div>
+                            <div class="performance-grid" id="performance-grid">
+                                <!-- Attendance and Punctuality boxes will be rendered here -->
                             </div>
                         </div>
                     </div>
