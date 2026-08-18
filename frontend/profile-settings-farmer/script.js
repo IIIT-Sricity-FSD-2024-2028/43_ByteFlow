@@ -161,7 +161,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         return n.trim();
     };
 
-    loadFarmerFullProfile();
+    const backBtn = document.getElementById('backBtn');
+    if (backBtn) {
+        backBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (window.history.length > 1 && document.referrer && !document.referrer.includes('login') && !document.referrer.includes('register')) {
+                window.history.back();
+            } else {
+                window.location.href = '../farmer-dashboard/index.html';
+            }
+        });
+    }
 
     const editBtn = document.getElementById('editFullProfileBtn');
     if (editBtn) {
@@ -169,4 +179,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             window.location.href = '../complete-farmer-profile/index.html?edit=true';
         });
     }
+
+    loadFarmerFullProfile();
 });

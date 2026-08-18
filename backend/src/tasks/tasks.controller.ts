@@ -22,13 +22,14 @@ import { UserRole } from "../common/enums/role.enum";
 import { TaskStatus, TaskPriority } from "../common/enums/task-status.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { TasksService } from "./tasks.service";
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
 
 @ApiTags("Tasks")
 @Controller("tasks")
-@UseGuards(RolesGuard)
+@UseGuards(RolesGuard, FarmerOnboardingGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",

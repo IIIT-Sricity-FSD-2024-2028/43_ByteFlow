@@ -21,13 +21,14 @@ import { UserRole } from "../common/enums/role.enum";
 import { IssueStatus, IssueCategory } from "../common/enums/issue-status.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { IssuesService } from "./issues.service";
 import { CreateIssueDto } from "./dto/create-issue.dto";
 import { UpdateIssueDto } from "./dto/update-issue.dto";
 
 @ApiTags("Issues")
 @Controller("issues")
-@UseGuards(RolesGuard)
+@UseGuards(RolesGuard, FarmerOnboardingGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",

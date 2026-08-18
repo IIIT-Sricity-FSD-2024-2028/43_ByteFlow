@@ -18,12 +18,13 @@ import {
 import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { WagesService } from "./wages.service";
 import { CreateWageDto } from "./dto/create-wage.dto";
 
 @ApiTags("Wages")
 @Controller("wages")
-@UseGuards(RolesGuard)
+@UseGuards(RolesGuard, FarmerOnboardingGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",

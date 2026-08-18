@@ -23,6 +23,7 @@ import { CreateFinanceDto, UpdateFinanceDto } from "./dto/finance.dto";
 import { UserRole } from "../common/enums/role.enum";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
+import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 
 @ApiTags("Finance")
 @ApiBearerAuth("x-role")
@@ -37,7 +38,7 @@ import { Roles } from "../common/decorators/roles.decorator";
   required: true,
 })
 @Controller("finance")
-@UseGuards(RolesGuard)
+@UseGuards(RolesGuard, FarmerOnboardingGuard)
 export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 

@@ -103,24 +103,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function loadSupervisors() {
         try {
             supervisorGrid.innerHTML = `
-                <div class="loading-state">
+                <div class="loading-state" style="grid-column: 1 / -1; text-align: center; padding: 40px 20px;">
                     <div class="spinner"></div>
-                    <p>Searching verified agricultural supervisors...</p>
+                    <p style="margin-top: 12px; color: #475569; font-weight: 500;">Searching verified agricultural supervisors...</p>
                 </div>
             `;
 
-            cachedSupervisors = await api.discoverSupervisors({});
+            const fetchPromise = api.discoverSupervisors({});
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('Request timed out while contacting server')), 6000)
+            );
+            cachedSupervisors = await Promise.race([fetchPromise, timeoutPromise]);
             applyFiltersAndRender();
         } catch (error) {
             console.error('Failed to discover supervisors:', error);
             supervisorGrid.innerHTML = `
-                <div class="no-data">
-                    <p style="color: #EF4444; font-weight: 600;">Failed to load supervisors.</p>
-                    <p style="margin-top: 4px; font-size: 13px;">Please check backend connectivity and try again.</p>
+                <div class="no-data" style="grid-column: 1 / -1; text-align: center; padding: 40px 20px;">
+                    <p style="color: #EF4444; font-size: 16px; font-weight: 700; margin-bottom: 6px;">Failed to load supervisors</p>
+                    <p style="margin-bottom: 16px; font-size: 13px; color: #64748B;">${escapeHtml(error.message || 'Please check backend connectivity and try again.')}</p>
+                    <button class="reset-filters-btn" id="retrySupervisorsBtn" style="padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer;">↺ Retry</button>
                 </div>
             `;
+            const retryBtn = document.getElementById('retrySupervisorsBtn');
+            if (retryBtn) {
+                retryBtn.addEventListener('click', () => loadSupervisors());
+            }
         }
     }
+    window.loadSupervisors = loadSupervisors;
 
     // Client-side Filtering and Rendering
     function applyFiltersAndRender() {
@@ -272,7 +282,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             // Extract tags for crop expertise
-            const expertiseList = (sup.expertise || 'Crop Guidance, Soil Health, Pest Control').split(',').map(s => s.trim());
+            const expertiseList = (sup.expertise || '')
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
 
             return `
                 <div class="supervisor-card ${isFullyBooked ? 'card-fully-booked' : ''}" data-id="${sup.id}">
@@ -288,22 +301,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     <h3 class="supervisor-name">${escapeHtml(sup.name)}</h3>
                                     <span class="verified-badge">✓ Verified</span>
                                 </div>
-                                <div class="supervisor-qual">${escapeHtml(sup.qualification || 'Agricultural Specialist')}</div>
+                                <div class="supervisor-qual">${escapeHtml(sup.qualification || 'Qualification not provided')}</div>
                             </div>
                         </div>
 
                         <div class="supervisor-stats-pills">
-                            <span class="stat-pill">⭐ ${sup.rating || 4.8} Rating</span>
-                            <span class="stat-pill">💼 ${sup.experience || '5+ Years'} Exp</span>
-                            <span class="stat-pill">📍 ${escapeHtml(sup.serviceArea || sup.district || 'Regional')}</span>
+                            <span class="stat-pill">⭐ ${sup.rating ? sup.rating + ' Rating' : 'New'}</span>
+                            <span class="stat-pill">💼 ${sup.experience ? sup.experience + ' Exp' : 'Experience n/a'}</span>
+                            <span class="stat-pill">📍 ${escapeHtml(sup.serviceArea || sup.district || 'Location n/a')}</span>
                             <span class="stat-pill capacity-stat-pill ${isFullyBooked ? 'full' : ''}">👥 ${totalFarmers} / ${maxCap} Farmers</span>
                         </div>
 
                         <div class="crop-tags-row">
-                            ${expertiseList.slice(0, 3).map(e => `<span class="crop-tag">🌱 ${escapeHtml(e)}</span>`).join('')}
+                            ${expertiseList.length > 0
+                                ? expertiseList.slice(0, 3).map(e => `<span class="crop-tag">🌱 ${escapeHtml(e)}</span>`).join('')
+                                : '<span class="crop-tag" style="opacity:0.6;">No specializations listed</span>'}
                         </div>
 
-                        <p class="supervisor-bio-short">${escapeHtml(sup.bio || 'Provides expert agricultural guidance, periodic crop inspection, soil health monitoring, and yield optimization.')}</p>
+                        <p class="supervisor-bio-short">${escapeHtml(sup.bio || 'No biography provided yet.')}</p>
 
                         ${compactPlansHtml}
                     </div>

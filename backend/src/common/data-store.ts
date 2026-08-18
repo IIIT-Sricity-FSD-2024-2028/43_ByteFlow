@@ -1,5 +1,10 @@
 import { loadData, saveData } from "./data-file";
 import * as bcrypt from "bcryptjs";
+import {
+  buildSupervisorPlanId,
+  getSystemPlanByCode,
+  normalizePlanCode,
+} from "../plans/system-plans";
 
 export function getSeedData() {
   return {
@@ -18,18 +23,6 @@ export function getSeedData() {
         createdAt: new Date(),
       },
       {
-        id: 2,
-        firstName: "Supervisor",
-        lastName: "Raj",
-        name: "Supervisor Raj",
-        email: "supervisor@farmops.com",
-        phone: "9876543211",
-        password: "super123",
-        role: "Supervisor",
-        status: "active",
-        createdAt: new Date(),
-      },
-      {
         id: 3,
         firstName: "Farmer",
         lastName: "John",
@@ -39,7 +32,6 @@ export function getSeedData() {
         password: "farmer123",
         role: "Farmer",
         status: "active",
-        assignedSupervisorId: 13,
         farmerProfileCompleted: false,
         farmerProfile: null,
         createdAt: new Date(),
@@ -63,30 +55,6 @@ export function getSeedData() {
         phone: "9876543214",
         password: "worker123",
         role: "Worker",
-        status: "active",
-        createdAt: new Date(),
-      },
-      {
-        id: 13,
-        firstName: "fafasdf",
-        lastName: "fafasdf",
-        name: "fafasdf fafasdf",
-        email: "priya@gmail.com",
-        phone: "9876543215",
-        password: "super123",
-        role: "Supervisor",
-        status: "active",
-        createdAt: new Date(),
-      },
-      {
-        id: 32,
-        firstName: "Aarav",
-        lastName: "Patel",
-        name: "Aarav Patel",
-        email: "aarav.supervisor@gmail.com",
-        phone: "9876501234",
-        password: "Aarav@2026",
-        role: "Supervisor",
         status: "active",
         createdAt: new Date(),
       },
@@ -348,58 +316,19 @@ export function getSeedData() {
 
     supervisorVerifications: [],
 
-    plans: [
-      {
-        id: 1,
-        supervisorId: 28,
-        title: "Basic Crop Supervision",
-        description: "Essential monthly crop monitoring, pest identification, and soil fertilizer guidance for small-to-medium farms.",
-        services: ["Weekly Farming Advice", "Crop Health Monitoring", "Fertilizer Recommendations", "Pest & Disease Guidance", "1 Monthly On-Site Farm Visit"],
-        targetCrops: ["Wheat", "Rice", "Maize", "Cotton"],
-        duration: "3 Months",
-        price: 2500,
-        frequency: "Weekly advice & 1 monthly farm visit",
-        limitations: "Max farm area 10 acres. Additional visits charged separately.",
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-      {
-        id: 2,
-        supervisorId: 28,
-        title: "Premium Full-Season Organic Package",
-        description: "Comprehensive end-to-end supervision for organic farming including soil health restoration, drip irrigation setup, and bi-weekly site visits.",
-        services: ["Bi-Weekly Farm Visits", "Organic Certification Guidance", "Custom Drip Irrigation Plan", "Yield Maximization Strategy", "Priority 24/7 Chat Support"],
-        targetCrops: ["Vegetables", "Fruits", "Organic Wheat", "Pulses"],
-        duration: "6 Months",
-        price: 5500,
-        frequency: "Bi-weekly visits & daily messaging support",
-        limitations: "Covers up to 25 acres.",
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-      {
-        id: 3,
-        supervisorId: 28,
-        title: "Advanced Agronomy Oversight",
-        description: "Expert agronomic advisory service focusing on soil analysis, precision farming, and sustainable crop rotation.",
-        services: ["Soil Nutrient Analysis", "Precision Irrigation", "Integrated Pest Management", "Monthly Progress Reports"],
-        targetCrops: ["Sugarcane", "Mustard", "Potato"],
-        duration: "4 Months",
-        price: 4000,
-        frequency: "Weekly check-ins & 2 farm visits/month",
-        limitations: "Standard service region only.",
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }
-    ],
+    // NOTE: Supervision plans are NOT stored per-supervisor.
+    // The three FarmOps plans are a fixed system configuration defined in
+    // `src/plans/system-plans.ts` and are composed on demand for every
+    // approved supervisor. There is intentionally no `plans` collection.
 
     supervisions: [],
 
+    // Dummy demonstration payment records (no real money / gateway).
+    // Stores the farmer's simulated payment against an accepted allocation.
+    payments: [],
+
      idCounters: {
-       users: 32,
+       users: 5,
        farmers: 0,
        crops: 2,
        tasks: 3,
@@ -412,10 +341,10 @@ export function getSeedData() {
        inspectionRequests: 0,
         suggestions: 0,
         messages: 0,
-        supervisorVerifications: 0,
-        plans: 3,
-        supervisions: 0,
-      },
+         supervisorVerifications: 0,
+         supervisions: 0,
+         payments: 0,
+       },
    };
 }
 
@@ -440,11 +369,127 @@ export function getNextId(
 }
 
 export function getStoreForSave(): any {
-  return JSON.parse(JSON.stringify(inMemoryStore));
+  const snapshot = JSON.parse(JSON.stringify(inMemoryStore));
+  // Supervisor-authored plans no longer exist; never persist them again.
+  delete snapshot.plans;
+  delete snapshot.legacyPlans;
+  if (snapshot.idCounters) delete snapshot.idCounters.plans;
+  return snapshot;
 }
 
 export async function saveStore(): Promise<void> {
   await saveData(getStoreForSave());
+}
+
+/**
+ * One-time migration from supervisor-authored plans to the three fixed
+ * FarmOps system plans.
+ *
+ * Historical `supervisions` rows referenced a row in the old `plans`
+ * collection. Each of those rows is remapped onto the closest system plan
+ * (by code/title) and its `planId` is re-encoded as
+ * `supervisorId * 10 + planNumber` so capacity counting keeps working.
+ */
+function migrateLegacyPlans(loadedData: any): boolean {
+  const legacyPlans: any[] = Array.isArray(loadedData?.plans)
+    ? loadedData.plans
+    : [];
+  let changed = false;
+
+  const legacyPlanById = new Map<number, any>();
+  for (const plan of legacyPlans) {
+    legacyPlanById.set(Number(plan.id), plan);
+  }
+
+  for (const supervision of inMemoryStore.supervisions as any[]) {
+    if (!supervision) continue;
+
+    const legacyPlan = legacyPlanById.get(Number(supervision.planId));
+    const supervisorId =
+      Number(supervision.supervisorId) || Number(legacyPlan?.supervisorId) || 0;
+
+    const code =
+      normalizePlanCode(supervision.planCode) ??
+      normalizePlanCode(supervision.planSnapshot?.code) ??
+      normalizePlanCode(legacyPlan?.title) ??
+      normalizePlanCode(supervision.planSnapshot?.title) ??
+      "standard";
+
+    const template = getSystemPlanByCode(code);
+    if (!template || !supervisorId) continue;
+
+    const expectedPlanId = buildSupervisorPlanId(supervisorId, template.planNumber);
+
+    if (
+      supervision.planCode !== template.code ||
+      Number(supervision.planId) !== expectedPlanId ||
+      Number(supervision.planNumber) !== template.planNumber ||
+      Number(supervision.supervisorId) !== supervisorId
+    ) {
+      changed = true;
+    }
+
+    supervision.supervisorId = supervisorId;
+    supervision.planCode = template.code;
+    supervision.planNumber = template.planNumber;
+    supervision.planId = expectedPlanId;
+    supervision.planSnapshot = {
+      id: expectedPlanId,
+      code: template.code,
+      planNumber: template.planNumber,
+      title: template.title,
+      description: template.description,
+      services: [...template.services],
+      targetCrops: [...template.targetCrops],
+      duration: template.duration,
+      price: template.price,
+      frequency: template.frequency,
+      limitations: template.limitations,
+    };
+  }
+
+  // Re-point active plan references stored on farmer records.
+  for (const user of inMemoryStore.users as any[]) {
+    if (!user?.activePlanId) continue;
+
+    const active = (inMemoryStore.supervisions as any[]).find(
+      (s) => Number(s.farmerId) === Number(user.id) && s.status === "accepted",
+    );
+    if (active) {
+      if (
+        user.activePlanId !== active.planId ||
+        user.activePlanCode !== active.planCode
+      ) {
+        changed = true;
+      }
+      user.activePlanId = active.planId;
+      user.activePlanCode = active.planCode;
+      user.activePlanTitle = active.planSnapshot?.title || null;
+    } else {
+      delete user.activePlanId;
+      delete user.activePlanCode;
+      delete user.activePlanTitle;
+      changed = true;
+    }
+  }
+
+  // Drop stale assignments that point at a supervisor who no longer exists.
+  for (const user of inMemoryStore.users as any[]) {
+    if (!user?.assignedSupervisorId) continue;
+    const exists = (inMemoryStore.users as any[]).some(
+      (u) =>
+        Number(u.id) === Number(user.assignedSupervisorId) &&
+        u.role === "Supervisor",
+    );
+    if (!exists) {
+      delete user.assignedSupervisorId;
+      changed = true;
+    }
+  }
+
+  if (legacyPlans.length > 0) changed = true;
+
+  return changed;
 }
 
 export async function initStore(): Promise<void> {
@@ -465,12 +510,16 @@ export async function initStore(): Promise<void> {
      inMemoryStore.messages = loadedData.messages || [];
      inMemoryStore.finance = loadedData.finance || [];
      inMemoryStore.supervisorVerifications = loadedData.supervisorVerifications || [];
-     inMemoryStore.plans = (loadedData.plans && loadedData.plans.length) ? loadedData.plans : getSeedData().plans;
-     inMemoryStore.supervisions = loadedData.supervisions || [];
-     inMemoryStore.idCounters = {
+      inMemoryStore.supervisions = loadedData.supervisions || [];
+      inMemoryStore.payments = loadedData.payments || [];
+      inMemoryStore.idCounters = {
       ...getSeedData().idCounters,
       ...(loadedData.idCounters || {})
     };
+
+    // Supervisor-authored plans are obsolete - the catalog is system-owned.
+    delete inMemoryStore.plans;
+    delete inMemoryStore.idCounters.plans;
 
     // Clean up any historical duplicate names in loaded users
     for (const u of inMemoryStore.users) {
@@ -483,7 +532,15 @@ export async function initStore(): Promise<void> {
         }
       }
     }
+
+    const migrated = migrateLegacyPlans(loadedData);
     console.log("📂 Data loaded from file");
+    if (migrated) {
+      await saveStore();
+      console.log(
+        "🔄 Migrated supervision records to the three predefined FarmOps system plans",
+      );
+    }
   } else {
     // Hash seed user passwords before saving
     for (const user of inMemoryStore.users) {

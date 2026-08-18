@@ -7,10 +7,12 @@ import { TasksModule } from "../tasks/tasks.module";
 import { IssuesModule } from "../issues/issues.module";
 import { InspectionsModule } from "../inspections/inspections.module";
 import { CommonModule } from "../common/common.module";
+import { OnboardingModule } from "../onboarding/onboarding.module";
 
  @Module({
    imports: [
      forwardRef(() => CommonModule),
+     OnboardingModule,
      forwardRef(() => CropsModule),
      forwardRef(() => TasksModule),
      forwardRef(() => IssuesModule),

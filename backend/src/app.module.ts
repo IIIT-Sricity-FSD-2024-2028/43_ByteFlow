@@ -22,6 +22,9 @@ import { SupervisionsModule } from "./supervisions/supervisions.module";
 import { RateLimitModule } from "./common/modules/rate-limit.module";
 import { PresenceModule } from "./presence/presence.module";
 import { AgribazaarModule } from "./agribazaar/agribazaar.module";
+import { AnalyticsModule } from "./analytics/analytics.module";
+import { OnboardingModule } from "./onboarding/onboarding.module";
+import { PaymentsModule } from "./payments/payments.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
 import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
@@ -52,6 +55,9 @@ import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
     RateLimitModule,
     PresenceModule,
     AgribazaarModule,
+    AnalyticsModule,
+    OnboardingModule,
+    PaymentsModule,
   ],
   providers: [
     BroadcastGateway,

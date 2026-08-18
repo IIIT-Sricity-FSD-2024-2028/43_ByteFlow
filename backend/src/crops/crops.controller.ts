@@ -21,6 +21,7 @@ import { UserRole } from "../common/enums/role.enum";
 import { CropSeason, CropStatus } from "../common/enums/crop-status.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { CropsService } from "./crops.service";
 import { CreateCropDto } from "./dto/create-crop.dto";
 import { UpdateCropDto } from "./dto/update-crop.dto";
@@ -28,7 +29,7 @@ import { UpdateCropTimelineDto } from "./dto/update-crop-timeline.dto";
 
 @ApiTags("Crops")
 @Controller("crops")
-@UseGuards(RolesGuard)
+@UseGuards(RolesGuard, FarmerOnboardingGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",

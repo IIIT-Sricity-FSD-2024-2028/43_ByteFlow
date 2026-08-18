@@ -63,8 +63,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (!cachedSupervisions || cachedSupervisions.length === 0) {
                 container.innerHTML = `
                     <div class="supervision-state">
-                        <p class="supervision-state-title">No Active Supervision or Pending Requests</p>
-                        <p class="supervision-state-hint">Browse verified supervisors and select a plan tailored for your farm.</p>
+                        <p class="supervision-state-title">No Supervisor Allocation Requests Yet</p>
+                        <p class="supervision-state-hint">Browse verified supervisors and select one of the three FarmOps plans to send your allocation request.</p>
                         <button class="discover-inline-btn" id="discoverInlineBtn">
                             🔍 Discover Supervisors & Choose Plan
                         </button>
@@ -83,7 +83,43 @@ document.addEventListener('DOMContentLoaded', async function() {
             const pendingList = cachedSupervisions.filter(s => s.status === 'pending');
             const otherList = cachedSupervisions.filter(s => s.status === 'rejected' || s.status === 'cancelled');
 
+            // Database-derived payment state for the accepted allocation.
+            let paymentInfo = null;
+            try {
+                paymentInfo = await api.getPaymentStatus();
+            } catch (e) { /* ignore - payment screen handles errors */ }
+
             let html = '<div class="supervision-list">';
+
+            // Payment Required card: accepted allocation but payment not yet completed.
+            if (activeList.length > 0 && paymentInfo && paymentInfo.paymentStatus !== 'paid') {
+                html += `
+                    <div class="payment-required-box">
+                        <div class="supervision-box-left">
+                            <div class="supervision-avatar blue">₹</div>
+                            <div>
+                                <div class="supervision-name-row">
+                                    <span class="supervision-name">Payment Required</span>
+                                    <span class="badge badge-pending">Pending Payment</span>
+                                </div>
+                                <div class="supervision-plan-line blue">
+                                    Plan: ${escapeHtml(paymentInfo.planTitle || 'Supervision Plan')} — ₹${Number(paymentInfo.amount || 0).toLocaleString('en-IN')}
+                                </div>
+                                <div class="supervision-sub blue">
+                                    Your supervisor allocation is approved. Complete the dummy payment to unlock full farm access.
+                                </div>
+                            </div>
+                        </div>
+                        <button class="action-btn" onclick="window.location.href='../farmer-payment/index.html'">💳 Complete Payment</button>
+                    </div>
+                `;
+            } else if (activeList.length > 0 && paymentInfo && paymentInfo.paymentStatus === 'paid') {
+                html += `
+                    <div class="payment-done-box">
+                        <span class="supervision-name">✅ Payment Completed — Full Farm Access Unlocked</span>
+                    </div>
+                `;
+            }
 
             if (activeList.length > 0) {
                 activeList.forEach(item => {
@@ -98,7 +134,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                                 <div>
                                     <div class="supervision-name-row">
                                         <span class="supervision-name">Supervisor: ${escapeHtml(item.supervisorName)}</span>
-                                        <span class="badge badge-active">Active Supervision</span>
+                                        <span class="badge badge-active">Allocation Accepted</span>
                                     </div>
                                     <div class="supervision-plan-line">
                                         Plan: ${escapeHtml(snap.title || 'Supervision Plan')} — ₹${snap.price || 0} <span class="supervision-muted">/ ${escapeHtml(snap.duration || '3 Months')}</span>${billingInfo(item)}
@@ -133,7 +169,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                                 <div>
                                     <div class="supervision-name-row">
                                         <span class="supervision-name">Supervisor: ${escapeHtml(item.supervisorName)}</span>
-                                        <span class="badge badge-pending">⏳ Request Pending</span>
+                                        <span class="badge badge-pending">⏳ Allocation Request Pending</span>
                                     </div>
                                     <div class="supervision-plan-line amber">
                                         Plan: ${escapeHtml(snap.title || 'Supervision Plan')} — ₹${snap.price || 0} <span class="supervision-muted">/ ${escapeHtml(snap.duration || '3 Months')}</span>${billingInfo(item)}
@@ -144,7 +180,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                                     ${item.notes ? `<div class="supervision-sub amber italic">"Notes: ${escapeHtml(item.notes)}"</div>` : ''}
                                 </div>
                             </div>
-                            <button class="action-btn" onclick="cancelMySupervision(${item.id})">Cancel Request</button>
+                                <button class="action-btn" onclick="cancelMySupervision(${item.id})">Cancel Allocation Request</button>
                         </div>
                     `;
                 });
@@ -173,15 +209,15 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         } catch (error) {
             console.error('Failed to load my supervision status:', error);
-            container.innerHTML = `
-                <div class="supervision-state">
-                    <p class="supervision-state-title">No Active Supervision or Pending Requests</p>
-                    <p class="supervision-state-hint">Browse verified supervisors and select a plan tailored for your farm.</p>
-                    <button class="discover-inline-btn" id="discoverInlineBtn">
-                        🔍 Discover Supervisors & Choose Plan
-                    </button>
-                </div>
-            `;
+                container.innerHTML = `
+                    <div class="supervision-state">
+                        <p class="supervision-state-title">No Supervisor Allocation Requests Yet</p>
+                        <p class="supervision-state-hint">Browse verified supervisors and select one of the three FarmOps plans to send your allocation request.</p>
+                        <button class="discover-inline-btn" id="discoverInlineBtn">
+                            🔍 Discover Supervisors & Choose Plan
+                        </button>
+                    </div>
+                `;
             const inlineBtn = document.getElementById('discoverInlineBtn');
             if (inlineBtn) {
                 inlineBtn.addEventListener('click', function() {

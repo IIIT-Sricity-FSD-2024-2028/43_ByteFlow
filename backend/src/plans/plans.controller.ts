@@ -1,29 +1,25 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Put,
-  Patch,
-  Delete,
-  Body,
-  Param,
-  Headers,
-  Query,
-  UseGuards,
-  BadRequestException,
-} from "@nestjs/common";
+import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
   ApiBearerAuth,
   ApiHeader,
 } from "@nestjs/swagger";
-import { UserRole } from "../common/enums/role.enum";
-import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
-import { PlansService, CreatePlanDto, UpdatePlanDto } from "./plans.service";
+import { PlansService } from "./plans.service";
+import {
+  MAX_FARMERS_PER_PLAN,
+  MAX_TOTAL_FARMERS_PER_SUPERVISOR,
+  TOTAL_SYSTEM_PLANS,
+} from "./system-plans";
 
+/**
+ * Plans are a read-only, system-owned resource.
+ *
+ * FarmOps defines exactly three plans and every approved supervisor offers
+ * the same three. There are intentionally NO create / update / delete /
+ * toggle endpoints: supervisors cannot manage plans.
+ */
 @ApiTags("Plans")
 @Controller("plans")
 @UseGuards(RolesGuard)
@@ -41,75 +37,58 @@ import { PlansService, CreatePlanDto, UpdatePlanDto } from "./plans.service";
 export class PlansController {
   constructor(private readonly plansService: PlansService) {}
 
-  @Post()
-  @Roles(UserRole.SUPERVISOR, UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Create a new supervision service plan" })
-  async createPlan(
-    @Headers("x-user-id") userIdStr: string,
-    @Body() body: CreatePlanDto,
-  ) {
-    const supervisorId = parseInt(userIdStr, 10) || (body as any).supervisorId;
-    if (!supervisorId) {
-      throw new BadRequestException("Supervisor ID is required");
-    }
-    return this.plansService.createPlan(supervisorId, body);
+  @Get("system")
+  @ApiOperation({
+    summary:
+      "Get the three predefined FarmOps supervision plans (system configuration)",
+  })
+  getSystemPlans() {
+    return {
+      totalPlans: TOTAL_SYSTEM_PLANS,
+      maxFarmersPerPlan: MAX_FARMERS_PER_PLAN,
+      maxFarmersPerSupervisor: MAX_TOTAL_FARMERS_PER_SUPERVISOR,
+      managedBy: "FarmOps System",
+      editableBySupervisors: false,
+      plans: this.plansService.getSystemPlans(),
+    };
   }
 
   @Get("supervisor/:supervisorId")
-  @ApiOperation({ summary: "Get plans offered by a specific supervisor" })
-  async getSupervisorPlans(
-    @Param("supervisorId") supervisorIdStr: string,
-    @Query("includeInactive") includeInactive?: string,
-  ) {
-    const supervisorId = parseInt(supervisorIdStr, 10);
-    const incInactive = includeInactive === "true";
-    return this.plansService.getPlansBySupervisor(supervisorId, incInactive);
+  @ApiOperation({
+    summary:
+      "Get the three predefined plans for a supervisor, including live slot availability",
+  })
+  getSupervisorPlans(@Param("supervisorId") supervisorIdStr: string) {
+    return this.plansService.getPlansForSupervisor(
+      parseInt(supervisorIdStr, 10),
+    );
   }
 
-  @Get("all")
-  @ApiOperation({ summary: "Get all active supervision plans across all supervisors" })
-  async getAllActivePlans() {
-    return this.plansService.getAllActivePlans();
+  @Get("supervisor/:supervisorId/capacity")
+  @ApiOperation({
+    summary: "Get per-plan and overall capacity usage for a supervisor",
+  })
+  getSupervisorCapacity(@Param("supervisorId") supervisorIdStr: string) {
+    return this.plansService.getSupervisorCapacity(
+      parseInt(supervisorIdStr, 10),
+    );
+  }
+
+  @Get("resolve")
+  @ApiOperation({
+    summary: "Resolve a plan from a supervisorId plus a plan code",
+  })
+  resolvePlan(
+    @Query("supervisorId") supervisorId?: string,
+    @Query("planCode") planCode?: string,
+    @Query("planId") planId?: string,
+  ) {
+    return this.plansService.resolvePlan({ supervisorId, planCode, planId });
   }
 
   @Get(":id")
-  @ApiOperation({ summary: "Get plan details by ID" })
-  async getPlanById(@Param("id") idStr: string) {
+  @ApiOperation({ summary: "Get a supervisor plan by its encoded plan id" })
+  getPlanById(@Param("id") idStr: string) {
     return this.plansService.getPlanById(parseInt(idStr, 10));
-  }
-
-  @Put(":id")
-  @Roles(UserRole.SUPERVISOR, UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Update an existing supervision plan" })
-  async updatePlan(
-    @Param("id") idStr: string,
-    @Headers("x-user-id") userIdStr: string,
-    @Body() body: UpdatePlanDto,
-  ) {
-    const supervisorId = parseInt(userIdStr, 10);
-    return this.plansService.updatePlan(parseInt(idStr, 10), supervisorId, body);
-  }
-
-  @Patch(":id/status")
-  @Roles(UserRole.SUPERVISOR, UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Enable or disable a supervision plan" })
-  async togglePlanStatus(
-    @Param("id") idStr: string,
-    @Headers("x-user-id") userIdStr: string,
-    @Body() body: { isActive?: boolean },
-  ) {
-    const supervisorId = parseInt(userIdStr, 10);
-    return this.plansService.togglePlanStatus(parseInt(idStr, 10), supervisorId, body?.isActive);
-  }
-
-  @Delete(":id")
-  @Roles(UserRole.SUPERVISOR, UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Delete a supervision plan" })
-  async deletePlan(
-    @Param("id") idStr: string,
-    @Headers("x-user-id") userIdStr: string,
-  ) {
-    const supervisorId = parseInt(userIdStr, 10);
-    return this.plansService.deletePlan(parseInt(idStr, 10), supervisorId);
   }
 }

@@ -277,9 +277,14 @@ function updateApprovalBadge() {
   }
 }
 
-// --- Supervisor Verification Management ---
+// --- Supervisor Approval Management ---
+// Workflow: supervisor registers -> saved to DB (PENDING_VERIFICATION)
+// -> admin reviews here -> admin approves -> supervisor becomes visible to farmers.
+// Supervisors who registered but have not uploaded documents are also listed,
+// so no supervisor can slip through without an explicit admin decision.
 
-let currentVerificationRecord = null;
+let currentSupervisorRecord = null;
+let pendingSupervisorsCache = [];
 
 async function loadSupervisorVerifications() {
   const section = document.getElementById('supervisorVerificationsSection');
@@ -290,77 +295,111 @@ async function loadSupervisorVerifications() {
   if (!section || !tbody) return;
 
   try {
-    const pendingVerifications = await api.request('/verifications/pending');
+    const pending = await api.getPendingSupervisors();
+    pendingSupervisorsCache = Array.isArray(pending) ? pending : [];
 
-    if (pendingVerifications && pendingVerifications.length > 0) {
-      section.style.display = 'block';
-      badge.textContent = `${pendingVerifications.length} pending`;
+    section.style.display = 'block';
+    badge.textContent = `${pendingSupervisorsCache.length} pending`;
 
-      tbody.innerHTML = pendingVerifications.map(item => `
-        <tr data-verification-id="${item.id}">
-          <td>
-            <div class="user-cell">
-              <div class="user-avatar">${getInitials(item.user?.name)}</div>
-              <div class="user-info">
-                <span class="user-name">${item.user?.name || 'Supervisor'}</span>
-                <span class="user-email">${item.user?.email || item.user?.phone || '—'}</span>
-              </div>
-            </div>
-          </td>
-          <td>
-            <div style="font-size:13px; font-weight:500;">${item.education?.highestQualification || '—'}</div>
-            <div style="font-size:12px; color:var(--color-text-secondary);">${item.education?.institution || '—'}</div>
-          </td>
-          <td><span class="timestamp">${formatDate(item.createdAt)}</span></td>
-          <td><span class="badge badge-pending">PENDING</span></td>
-          <td>
-            <button class="modal-btn confirm" style="padding: 6px 14px; font-size: 13px;" onclick="openReviewModal(${item.id})">
-              Review Application
-            </button>
-          </td>
-        </tr>
-      `).join('');
-
-      tbody.closest('.table-container').style.display = 'block';
-      emptyState.style.display = 'none';
-    } else {
-      section.style.display = 'block';
-      badge.textContent = '0 pending';
+    if (pendingSupervisorsCache.length === 0) {
       tbody.closest('.table-container').style.display = 'none';
       emptyState.style.display = 'block';
-    }
-  } catch (error) {
-    console.error('Failed to load supervisor verifications:', error);
-    section.style.display = 'none';
-  }
-}
-
-let pendingVerificationsCache = [];
-
-window.openReviewModal = async function(id) {
-  try {
-    const pendingVerifications = await api.request('/verifications/pending');
-    pendingVerificationsCache = pendingVerifications;
-    const record = pendingVerifications.find(v => v.id === id);
-
-    if (!record) {
-      showToast('Verification record not found', 'error');
       return;
     }
 
-    currentVerificationRecord = record;
+    tbody.innerHTML = pendingSupervisorsCache.map(item => `
+      <tr data-user-id="${item.userId}">
+        <td>
+          <div class="user-cell">
+            <div class="user-avatar">${getInitials(item.user?.name)}</div>
+            <div class="user-info">
+              <span class="user-name">${item.user?.name || 'Supervisor'}</span>
+              <span class="user-email">${item.user?.email || item.user?.phone || '—'}</span>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div style="font-size:13px; font-weight:500;">${item.education?.highestQualification || '—'}</div>
+          <div style="font-size:12px; color:var(--color-text-secondary);">${item.education?.institution || '—'}</div>
+        </td>
+        <td><span class="timestamp">${formatDate(item.registeredAt)}</span></td>
+        <td>
+          <span class="badge badge-pending">PENDING</span>
+          ${item.documentsSubmitted
+            ? ''
+            : '<div style="font-size:11px; color:#f59e0b; margin-top:4px;">No documents submitted</div>'}
+        </td>
+        <td>
+          <button class="modal-btn confirm" style="padding: 6px 14px; font-size: 13px;" onclick="openReviewModal(${item.userId})">
+            Review Application
+          </button>
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.closest('.table-container').style.display = 'block';
+    emptyState.style.display = 'none';
+  } catch (error) {
+    console.error('Failed to load pending supervisors:', error);
+    section.style.display = 'block';
+    badge.textContent = '0 pending';
+    tbody.closest('.table-container').style.display = 'none';
+    if (emptyState) {
+      emptyState.style.display = 'block';
+      const desc = emptyState.querySelector('.approvals-empty-desc');
+      if (desc) desc.textContent = 'Unable to load pending supervisors. Please try again later.';
+    }
+  }
+}
+
+window.openReviewModal = async function(userId) {
+  try {
+    if (!pendingSupervisorsCache.length) {
+      pendingSupervisorsCache = await api.getPendingSupervisors();
+    }
+    const record = pendingSupervisorsCache.find(v => Number(v.userId) === Number(userId));
+
+    if (!record) {
+      showToast('Supervisor application not found', 'error');
+      return;
+    }
+
+    currentSupervisorRecord = record;
     const reviewModal = document.getElementById('reviewModal');
     const applicantName = document.getElementById('reviewApplicantName');
     const reviewBody = document.getElementById('reviewDetailsBody');
     const rejectionContainer = document.getElementById('rejectionReasonContainer');
     const rejectionInput = document.getElementById('rejectionReasonInput');
 
-    if (applicantName) applicantName.textContent = `Applicant: ${record.user?.name || 'Supervisor'} (${record.user?.email || ''})`;
+    if (applicantName) {
+      applicantName.textContent = `Applicant: ${record.user?.name || 'Supervisor'} (${record.user?.email || ''})`;
+    }
     if (rejectionContainer) rejectionContainer.style.display = 'none';
     if (rejectionInput) rejectionInput.value = '';
 
     if (reviewBody) {
+      const certs = (record.certifications && record.certifications.length > 0)
+        ? record.certifications
+        : (record.education?.certificationsList || []);
+
       reviewBody.innerHTML = `
+        ${record.documentsSubmitted ? '' : `
+          <div style="margin-bottom:16px; padding:12px 14px; border-radius:6px; background:#3f2d0a; border:1px solid #b45309;">
+            <strong style="color:#fbbf24; font-size:13px;">⚠️ No verification documents submitted</strong>
+            <p style="margin:6px 0 0 0; font-size:12.5px; color:#fcd34d; line-height:1.4;">
+              This supervisor registered but has not uploaded qualifications yet. You can still approve or reject the account.
+            </p>
+          </div>
+        `}
+
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">Account Details</h4>
+          <p style="margin: 4px 0;"><strong>Name:</strong> ${record.user?.name || '—'}</p>
+          <p style="margin: 4px 0;"><strong>Email:</strong> ${record.user?.email || '—'}</p>
+          <p style="margin: 4px 0;"><strong>Phone:</strong> ${record.user?.phone || '—'}</p>
+          <p style="margin: 4px 0;"><strong>Registered:</strong> ${formatDate(record.registeredAt)}</p>
+        </div>
+
         <div style="margin-bottom: 16px;">
           <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">Educational Qualifications</h4>
           <p style="margin: 4px 0;"><strong>Highest Qualification:</strong> ${record.education?.highestQualification || '—'}</p>
@@ -369,12 +408,11 @@ window.openReviewModal = async function(id) {
           <p style="margin: 4px 0;"><strong>Graduation Year:</strong> ${record.education?.graduationYear || '—'}</p>
         </div>
 
-        <!-- Relevant Certifications -->
         <div style="margin-bottom: 16px;">
           <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">Relevant Certifications & Accreditations</h4>
-          ${(record.certifications && record.certifications.length > 0) || (record.education?.certificationsList && record.education.certificationsList.length > 0) ? `
+          ${certs.length > 0 ? `
             <div style="display: flex; flex-direction: column; gap: 8px;">
-              ${((record.certifications && record.certifications.length > 0) ? record.certifications : record.education.certificationsList).map((cert, cIdx) => `
+              ${certs.map((cert, cIdx) => `
                 <div style="background: #0f172a; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--color-border); border-left: 3px solid #10b981;">
                   <div style="display: flex; justify-content: space-between; align-items: center;">
                     <strong style="color: #f8fafc; font-size: 13.5px;">📜 ${cert.name || `Certificate #${cIdx + 1}`}</strong>
@@ -389,23 +427,25 @@ window.openReviewModal = async function(id) {
 
         <div style="margin-bottom: 16px;">
           <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">Professional Experience</h4>
-          <p style="margin: 4px 0;"><strong>Previous Employers:</strong> ${record.experience?.previousEmployers || 'None'}</p>
-          <p style="margin: 4px 0;"><strong>Years of Experience:</strong> ${record.experience?.yearsOfExperience || 'None'}</p>
-          <p style="margin: 4px 0;"><strong>Skills / Specialization:</strong> ${record.experience?.skills || 'None'}</p>
+          <p style="margin: 4px 0;"><strong>Previous Employers:</strong> ${record.experience?.previousEmployers || '—'}</p>
+          <p style="margin: 4px 0;"><strong>Years of Experience:</strong> ${record.experience?.yearsOfExperience || '—'}</p>
+          <p style="margin: 4px 0;"><strong>Skills / Specialization:</strong> ${record.experience?.skills || '—'}</p>
         </div>
 
         <div>
           <h4 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px;">General Verification Documents (${record.documents?.length || 0})</h4>
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            ${(record.documents || []).map(doc => `
-              <div style="display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--color-border);">
-                <div>
-                  <strong>${doc.name}</strong> <span style="font-size: 12px; color: var(--color-text-secondary);">(${doc.typeLabel || doc.type})</span>
+          ${(record.documents && record.documents.length) ? `
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              ${record.documents.map(doc => `
+                <div style="display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--color-border);">
+                  <div>
+                    <strong>${doc.name}</strong> <span style="font-size: 12px; color: var(--color-text-secondary);">(${doc.typeLabel || doc.type})</span>
+                  </div>
+                  ${doc.url ? `<a href="${doc.url}" target="_blank" style="color: #10b981; text-decoration: underline; font-weight: 500;">View File</a>` : '<span style="color:#94a3b8">No URL</span>'}
                 </div>
-                ${doc.url ? `<a href="${doc.url}" target="_blank" style="color: #10b981; text-decoration: underline; font-weight: 500;">View File</a>` : '<span style="color:#94a3b8">No URL</span>'}
-              </div>
-            `).join('')}
-          </div>
+              `).join('')}
+            </div>
+          ` : '<p style="margin: 4px 0; color: var(--color-text-secondary);">None submitted</p>'}
         </div>
       `;
     }
@@ -413,6 +453,7 @@ window.openReviewModal = async function(id) {
     if (reviewModal) reviewModal.classList.add('active');
   } catch (err) {
     console.error('Failed to open review modal:', err);
+    showToast(err.message || 'Failed to open application', 'error');
   }
 };
 
@@ -432,14 +473,12 @@ function initReviewModal() {
 
   if (approveBtn) {
     approveBtn.addEventListener('click', async () => {
-      if (!currentVerificationRecord) return;
+      if (!currentSupervisorRecord) return;
       approveBtn.disabled = true;
       approveBtn.textContent = 'Approving...';
       try {
-        await api.request(`/verifications/${currentVerificationRecord.id}/approve`, {
-          method: 'PATCH',
-        });
-        showToast('Supervisor verification approved successfully!', 'success');
+        await api.approveSupervisor(currentSupervisorRecord.userId);
+        showToast('Supervisor approved. They are now visible to farmers.', 'success');
         if (reviewModal) reviewModal.classList.remove('active');
         await loadSupervisorVerifications();
       } catch (err) {
@@ -454,7 +493,7 @@ function initReviewModal() {
 
   if (rejectBtn) {
     rejectBtn.addEventListener('click', async () => {
-      if (!currentVerificationRecord) return;
+      if (!currentSupervisorRecord) return;
 
       if (rejectionContainer.style.display === 'none') {
         rejectionContainer.style.display = 'block';
@@ -472,11 +511,8 @@ function initReviewModal() {
       rejectBtn.disabled = true;
       rejectBtn.textContent = 'Rejecting...';
       try {
-        await api.request(`/verifications/${currentVerificationRecord.id}/reject`, {
-          method: 'PATCH',
-          body: JSON.stringify({ rejectionReason }),
-        });
-        showToast('Supervisor verification request rejected.', 'success');
+        await api.rejectSupervisor(currentSupervisorRecord.userId, rejectionReason);
+        showToast('Supervisor application rejected.', 'success');
         if (reviewModal) reviewModal.classList.remove('active');
         await loadSupervisorVerifications();
       } catch (err) {

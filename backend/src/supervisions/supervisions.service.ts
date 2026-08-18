@@ -1,9 +1,27 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException, Inject, forwardRef } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from "@nestjs/common";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
-import { PlansService, MAX_FARMERS_PER_PLAN, MAX_PLANS_PER_SUPERVISOR, MAX_TOTAL_FARMERS_PER_SUPERVISOR } from "../plans/plans.service";
+import {
+  PlansService,
+  MAX_FARMERS_PER_PLAN,
+  MAX_TOTAL_FARMERS_PER_SUPERVISOR,
+} from "../plans/plans.service";
+import {
+  getApprovedSupervisors,
+  isSupervisorVisibleToFarmers,
+} from "../common/supervisors/supervisor-approval";
+import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 
 export interface RequestSupervisionDto {
-  planId: number;
+  /** Encoded plan id (`supervisorId * 10 + planNumber`). */
+  planId?: number;
+  /** Alternative to planId: explicit supervisor + system plan code. */
+  supervisorId?: number;
+  planCode?: string;
   notes?: string;
   requestedStartDate?: string;
   billingCycle?: string;
@@ -19,423 +37,589 @@ export interface RespondSupervisionDto {
   responseNotes?: string;
 }
 
+export interface DiscoverFilters {
+  search?: string;
+  crop?: string;
+  experience?: string;
+  qualification?: string;
+  location?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
 @Injectable()
 export class SupervisionsService {
   constructor(
-    @Inject(forwardRef(() => PlansService))
-    private readonly plansService: PlansService
+    private readonly plansService: PlansService,
+    private readonly broadcastGateway: BroadcastGateway,
   ) {}
 
   private ensureStore() {
-    if (!inMemoryStore.supervisions) {
-      inMemoryStore.supervisions = [];
-    }
-    if (!inMemoryStore.plans) {
-      inMemoryStore.plans = [];
-    }
-    if (!inMemoryStore.users) {
-      inMemoryStore.users = [];
-    }
+    if (!inMemoryStore.supervisions) inMemoryStore.supervisions = [];
+    if (!inMemoryStore.users) inMemoryStore.users = [];
     if (!inMemoryStore.supervisorVerifications) {
       inMemoryStore.supervisorVerifications = [];
     }
-    if (!inMemoryStore.idCounters) {
-      inMemoryStore.idCounters = {};
-    }
+    if (!inMemoryStore.idCounters) inMemoryStore.idCounters = {};
     if (!inMemoryStore.idCounters.supervisions) {
       inMemoryStore.idCounters.supervisions = 0;
     }
   }
 
-  public getPlanCapacity(planId: number, supervisorId: number) {
-    const activeSupervisions = (inMemoryStore.supervisions || []).filter(
-      (s: any) => Number(s.planId) === Number(planId) && s.status === "accepted"
-    );
-    const currentFarmers = activeSupervisions.length;
-    const capacity = MAX_FARMERS_PER_PLAN;
-    const availableSlots = Math.max(0, capacity - currentFarmers);
-    const isFull = currentFarmers >= capacity;
-    const availability = isFull ? "Full" : "Available";
-
-    return {
-      capacity,
-      currentFarmers,
-      availableSlots,
-      isFull,
-      availability,
-    };
-  }
-
   public getSupervisorCapacity(supervisorId: number) {
-    const activeSupervisions = (inMemoryStore.supervisions || []).filter(
-      (s: any) => Number(s.supervisorId) === Number(supervisorId) && s.status === "accepted"
-    );
-    const currentFarmers = activeSupervisions.length;
-    const maxCapacity = MAX_TOTAL_FARMERS_PER_SUPERVISOR;
-    const availableSlots = Math.max(0, maxCapacity - currentFarmers);
-    const isFull = currentFarmers >= maxCapacity;
+    return this.plansService.getSupervisorCapacity(supervisorId);
+  }
 
-    const plans = inMemoryStore.plans.filter(
-      (p: any) => Number(p.supervisorId) === Number(supervisorId) && p.isActive !== false
+  /**
+   * Build the farmer-facing view of a supervisor purely from stored data.
+   * No placeholder ratings, bios, locations or farmer counts are invented -
+   * missing fields are returned as null so the UI can show an empty state.
+   */
+  private buildSupervisorView(user: any) {
+    const verification = (inMemoryStore.supervisorVerifications || []).find(
+      (v: any) => Number(v.userId) === Number(user.id),
     );
-    const planBreakdowns = plans.map((p: any) => ({
-      planId: p.id,
-      title: p.title,
-      ...this.getPlanCapacity(p.id, supervisorId),
-    }));
+
+    const plans = this.plansService.getPlansForSupervisor(Number(user.id));
+    const capacity = this.plansService.getSupervisorCapacity(Number(user.id));
+    const availablePlans = plans.filter((p) => !p.isFull);
+
+    const profileName =
+      user.name ||
+      `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+      null;
 
     return {
-      currentFarmers,
-      maxCapacity,
-      availableSlots,
-      isFull,
-      planBreakdowns,
+      id: user.id,
+      name: profileName,
+      email: user.email || null,
+      phone: user.phone || null,
+      status: user.status || null,
+      isVerified: true,
+      isApproved: true,
+
+      qualification:
+        verification?.education?.highestQualification || user.qualification || null,
+      fieldOfStudy: verification?.education?.fieldOfStudy || null,
+      institution: verification?.education?.institution || null,
+      experience:
+        verification?.experience?.yearsOfExperience || user.experience || null,
+      expertise: verification?.experience?.skills || user.expertise || null,
+      previousEmployers: verification?.experience?.previousEmployers || null,
+      certifications: verification?.certifications || user.certifications || [],
+      serviceArea: user.serviceArea || user.location || user.district || null,
+      bio: user.bio || null,
+
+      // Only real, stored review data is exposed - never fabricated.
+      rating: user.rating ?? null,
+      reviewCount: user.reviewCount ?? null,
+
+      totalFarmersCount: capacity.currentFarmers,
+      maxCapacity: MAX_TOTAL_FARMERS_PER_SUPERVISOR,
+      availableSlots: capacity.availableSlots,
+      isFullyBooked: capacity.isFull,
+      plansCount: plans.length,
+      availablePlansCount: availablePlans.length,
+      plans,
+      minPrice: plans.length ? Math.min(...plans.map((p) => p.price)) : null,
+      approvedAt: verification?.updatedAt || null,
     };
   }
 
-  async discoverSupervisors(filters: {
-    search?: string;
-    crop?: string;
-    experience?: string;
-    qualification?: string;
-    location?: string;
-    minPrice?: number;
-    maxPrice?: number;
-  }) {
+  /**
+   * Farmer-facing supervisor discovery.
+   * Only supervisors that exist in the database, have been approved by an
+   * admin, and are still active are returned.
+   */
+  async discoverSupervisors(filters: DiscoverFilters = {}) {
     this.ensureStore();
-    const supervisors = inMemoryStore.users.filter((u: any) => u.role === "Supervisor");
-    const verifications = inMemoryStore.supervisorVerifications || [];
 
-    // Filter to only verified supervisors
-    const verifiedSupervisors = supervisors.filter((sup: any) => {
-      const verif = verifications.find((v: any) => Number(v.userId) === Number(sup.id)) || {};
-      return verif.status === "VERIFIED" || sup.status === "VERIFIED" || sup.isVerified === true;
-    });
+    const result = getApprovedSupervisors().map((sup: any) =>
+      this.buildSupervisorView(sup),
+    );
 
-    const result = verifiedSupervisors.map((sup: any) => {
-      const verif = verifications.find((v: any) => Number(v.userId) === Number(sup.id)) || {};
-      this.plansService.ensureSupervisorDefaultPlans(Number(sup.id));
-
-      const rawPlans = (inMemoryStore.plans || []).filter(
-        (p: any) => Number(p.supervisorId) === Number(sup.id) && p.isActive !== false
-      );
-
-      const plans = rawPlans.map((p: any) => {
-        const cap = this.getPlanCapacity(p.id, sup.id);
-        return {
-          ...p,
-          ...cap,
-        };
-      });
-
-      const supCapacity = this.getSupervisorCapacity(sup.id);
-      const availablePlans = plans.filter((p: any) => !p.isFull);
-      const minPrice = plans.length > 0 ? Math.min(...plans.map((p: any) => Number(p.price) || 0)) : 0;
-
-      const qualification = verif.education?.highestQualification || sup.qualification || "B.Sc Agriculture";
-      const experience = verif.experience?.yearsOfExperience || sup.experience || "5+ Years";
-      const expertise = verif.experience?.skills || sup.expertise || "Crop Health, Soil Management, Pest Guidance";
-      const serviceArea = sup.location || sup.serviceArea || "Regional Farm District";
-      const bio = sup.bio || `Certified supervisor with over ${experience} in organic & sustainable farming.`;
-
-      return {
-        id: sup.id,
-        name: sup.name || `${sup.firstName || ''} ${sup.lastName || ''}`.trim() || 'Supervisor',
-        email: sup.email,
-        phone: sup.phone,
-        status: sup.status || "active",
-        isVerified: true,
-        qualification,
-        experience,
-        expertise,
-        serviceArea,
-        bio,
-        rating: sup.rating || 4.8,
-        reviewCount: sup.reviewCount || 14,
-        totalFarmersCount: supCapacity.currentFarmers,
-        maxCapacity: MAX_TOTAL_FARMERS_PER_SUPERVISOR,
-        availableSlots: supCapacity.availableSlots,
-        isFullyBooked: supCapacity.isFull || availablePlans.length === 0,
-        plansCount: plans.length,
-        availablePlansCount: availablePlans.length,
-        plans,
-        minPrice,
-      };
-    });
-
-    // Apply filtering
-    return result.filter((sup: any) => {
+    return result.filter((sup) => {
       if (filters.search) {
         const q = filters.search.toLowerCase();
-        const matchesName = sup.name.toLowerCase().includes(q);
-        const matchesExpertise = sup.expertise.toLowerCase().includes(q);
-        const matchesQual = sup.qualification.toLowerCase().includes(q);
-        const matchesLoc = sup.serviceArea.toLowerCase().includes(q);
-        if (!matchesName && !matchesExpertise && !matchesQual && !matchesLoc) return false;
+        const haystack = [
+          sup.name,
+          sup.expertise,
+          sup.qualification,
+          sup.serviceArea,
+          sup.bio,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        const matchesPlan = sup.plans.some(
+          (p) =>
+            p.title.toLowerCase().includes(q) ||
+            p.services.some((s) => s.toLowerCase().includes(q)),
+        );
+        if (!haystack.includes(q) && !matchesPlan) return false;
       }
+
       if (filters.crop) {
         const cropQ = filters.crop.toLowerCase();
-        const matchesInExp = sup.expertise.toLowerCase().includes(cropQ);
-        const matchesInPlans = sup.plans.some((p: any) =>
-          p.targetCrops && p.targetCrops.some((tc: string) => tc.toLowerCase().includes(cropQ))
+        const inExpertise = (sup.expertise || "").toLowerCase().includes(cropQ);
+        const inPlans = sup.plans.some((p) =>
+          p.targetCrops.some((tc) => tc.toLowerCase().includes(cropQ)),
         );
-        if (!matchesInExp && !matchesInPlans) return false;
+        if (!inExpertise && !inPlans) return false;
       }
-      if (filters.location && !sup.serviceArea.toLowerCase().includes(filters.location.toLowerCase())) {
+
+      if (
+        filters.location &&
+        !(sup.serviceArea || "").toLowerCase().includes(filters.location.toLowerCase())
+      ) {
         return false;
       }
-      if (filters.minPrice !== undefined && sup.minPrice < Number(filters.minPrice)) {
-        return false;
+
+      if (filters.qualification) {
+        const qual = (sup.qualification || "").toLowerCase();
+        if (!qual.includes(filters.qualification.toLowerCase())) return false;
       }
-      if (filters.maxPrice !== undefined && sup.minPrice > Number(filters.maxPrice)) {
-        return false;
+
+      if (filters.experience) {
+        const years = parseInt(String(sup.experience ?? ""), 10);
+        const required = parseInt(String(filters.experience), 10);
+        if (Number.isFinite(required)) {
+          if (!Number.isFinite(years) || years < required) return false;
+        }
       }
+
+      if (filters.minPrice !== undefined && sup.minPrice !== null) {
+        if (sup.minPrice < Number(filters.minPrice)) return false;
+      }
+      if (filters.maxPrice !== undefined && sup.minPrice !== null) {
+        if (sup.minPrice > Number(filters.maxPrice)) return false;
+      }
+
       return true;
     });
   }
 
+  /**
+   * Detailed profile for one supervisor. Unapproved supervisors are hidden
+   * from farmers exactly like they are in discovery.
+   */
   async getSupervisorProfile(supervisorId: number) {
     this.ensureStore();
-    this.plansService.ensureSupervisorDefaultPlans(Number(supervisorId));
-    const supervisors = await this.discoverSupervisors({});
-    let supervisor = supervisors.find((s: any) => Number(s.id) === Number(supervisorId));
 
-    if (!supervisor) {
-      // If not in verified list yet, load base user if supervisor
-      const user = inMemoryStore.users.find((u: any) => Number(u.id) === Number(supervisorId) && u.role === "Supervisor");
-      if (!user) {
-        throw new NotFoundException(`Supervisor with ID ${supervisorId} not found.`);
-      }
-      const rawPlans = inMemoryStore.plans.filter((p: any) => Number(p.supervisorId) === Number(user.id));
-      const plans = rawPlans.map((p: any) => ({
-        ...p,
-        ...this.getPlanCapacity(p.id, user.id),
-      }));
-      const supCapacity = this.getSupervisorCapacity(user.id);
-      supervisor = {
-        id: user.id,
-        name: user.name || 'Supervisor',
-        email: user.email,
-        phone: user.phone,
-        status: user.status || 'active',
-        isVerified: true,
-        qualification: user.qualification || 'Agricultural Specialist',
-        experience: user.experience || '5+ Years',
-        expertise: user.expertise || 'Agronomy & Crop Management',
-        serviceArea: user.location || 'Regional Farm District',
-        bio: user.bio || 'Experienced agricultural supervisor.',
-        rating: user.rating || 4.8,
-        reviewCount: user.reviewCount || 12,
-        totalFarmersCount: supCapacity.currentFarmers,
-        maxCapacity: MAX_TOTAL_FARMERS_PER_SUPERVISOR,
-        availableSlots: supCapacity.availableSlots,
-        isFullyBooked: supCapacity.isFull,
-        plansCount: plans.length,
-        availablePlansCount: plans.filter((p: any) => !p.isFull).length,
-        plans,
-        minPrice: plans.length > 0 ? Math.min(...plans.map((p: any) => Number(p.price) || 0)) : 0,
-      };
+    const user = inMemoryStore.users.find(
+      (u: any) => Number(u.id) === Number(supervisorId) && u.role === "Supervisor",
+    );
+    if (!user) {
+      throw new NotFoundException(
+        `Supervisor with ID ${supervisorId} not found.`,
+      );
     }
-    return supervisor;
+    if (!isSupervisorVisibleToFarmers(user)) {
+      throw new ForbiddenException(
+        "This supervisor is not yet approved by the FarmOps admin and is not available.",
+      );
+    }
+
+    return this.buildSupervisorView(user);
   }
 
   async requestSupervision(farmerId: number, dto: RequestSupervisionDto) {
     this.ensureStore();
-    const farmer = inMemoryStore.users.find((u: any) => Number(u.id) === Number(farmerId));
+
+    const farmer = inMemoryStore.users.find(
+      (u: any) => Number(u.id) === Number(farmerId),
+    );
     if (!farmer) {
       throw new NotFoundException("Farmer user not found.");
     }
 
-    const plan = inMemoryStore.plans.find((p: any) => Number(p.id) === Number(dto.planId));
-    if (!plan) {
-      throw new NotFoundException("Supervision plan not found.");
-    }
-    if (plan.isActive === false) {
-      throw new BadRequestException("This supervision plan is currently inactive and cannot be requested.");
-    }
+    // Resolve the selected system plan (by encoded planId, or supervisor + code).
+    const plan = this.plansService.resolvePlan({
+      planId: dto.planId,
+      supervisorId: dto.supervisorId,
+      planCode: dto.planCode,
+    });
 
-    // Capacity Check 1: Check if the plan is full (Max 3 farmers per plan)
-    const planCapacity = this.getPlanCapacity(plan.id, plan.supervisorId);
-    if (planCapacity.isFull) {
-      throw new BadRequestException(`This plan (${plan.title}) is full (3/3 farmers). Please choose another available plan.`);
-    }
-
-    // Capacity Check 2: Check if supervisor has reached total capacity (Max 9 farmers)
-    const supCapacity = this.getSupervisorCapacity(plan.supervisorId);
-    if (supCapacity.isFull) {
-      throw new BadRequestException("This supervisor has reached maximum capacity (9/9 farmers).");
-    }
-
-    const supervisor = inMemoryStore.users.find((u: any) => Number(u.id) === Number(plan.supervisorId));
+    const supervisor = inMemoryStore.users.find(
+      (u: any) => Number(u.id) === Number(plan.supervisorId),
+    );
     if (!supervisor) {
-      throw new NotFoundException("Supervisor associated with this plan not found.");
+      throw new NotFoundException(
+        "The supervisor associated with this plan was not found.",
+      );
+    }
+    if (!isSupervisorVisibleToFarmers(supervisor)) {
+      throw new BadRequestException(
+        "This supervisor is not approved by the FarmOps admin and cannot accept requests.",
+      );
     }
 
-    // Check for existing pending or active request for the EXACT SAME plan & farmer
-    const existingSamePlan = inMemoryStore.supervisions.find(
+    // Capacity gate 1: this specific plan must have fewer than 3 farmers.
+    if (plan.isFull) {
+      throw new BadRequestException(
+        `The ${plan.title} is full (${MAX_FARMERS_PER_PLAN}/${MAX_FARMERS_PER_PLAN} farmers). Please choose another available plan.`,
+      );
+    }
+
+    // Capacity gate 2: overall supervisor cap of 9 farmers.
+    const capacity = this.plansService.getSupervisorCapacity(plan.supervisorId);
+    if (capacity.currentFarmers >= MAX_TOTAL_FARMERS_PER_SUPERVISOR) {
+      throw new BadRequestException(
+        `This supervisor has reached maximum capacity (${MAX_TOTAL_FARMERS_PER_SUPERVISOR}/${MAX_TOTAL_FARMERS_PER_SUPERVISOR} farmers).`,
+      );
+    }
+
+    const duplicate = inMemoryStore.supervisions.find(
       (s: any) =>
         Number(s.farmerId) === Number(farmerId) &&
-        Number(s.planId) === Number(plan.id) &&
-        (s.status === "pending" || s.status === "accepted")
+        Number(s.supervisorId) === Number(plan.supervisorId) &&
+        (s.planCode ? s.planCode === plan.code : Number(s.planId) === plan.id) &&
+        (s.status === "pending" || s.status === "accepted"),
     );
-
-    if (existingSamePlan) {
-      if (existingSamePlan.status === "accepted") {
-        throw new BadRequestException("You already have an active supervision agreement for this plan.");
-      }
-      throw new BadRequestException("You already have a pending supervision request for this exact plan.");
+    if (duplicate) {
+      throw new BadRequestException(
+        duplicate.status === "accepted"
+          ? "You already have an active supervision agreement for this plan."
+          : "You already have a pending supervision request for this plan.",
+      );
     }
 
-    const startDate = dto.requestedStartDate || new Date().toISOString().split("T")[0];
+    const startDate =
+      dto.requestedStartDate || new Date().toISOString().split("T")[0];
+    const now = new Date().toISOString();
 
     const newRequest = {
       id: getNextId("supervisions" as any),
+
       farmerId: Number(farmer.id),
-      farmerName: farmer.name || `${farmer.firstName || ''} ${farmer.lastName || ''}`.trim() || `Farmer #${farmerId}`,
-      farmerEmail: farmer.email || 'farmer@farmops.com',
-      farmerPhone: farmer.phone || '+91 98765 43210',
-      farmerLocation: farmer.district ? `${farmer.village ? farmer.village + ', ' : ''}${farmer.district}, ${farmer.state || ''}` : (farmer.location || 'Regional Farm District'),
+      farmerName:
+        farmer.name ||
+        `${farmer.firstName || ""} ${farmer.lastName || ""}`.trim() ||
+        null,
+      farmerEmail: farmer.email || null,
+      farmerPhone: farmer.phone || null,
+      farmerLocation:
+        farmer.farmerProfile?.location
+          ? [
+              farmer.farmerProfile.location.villageTown,
+              farmer.farmerProfile.location.district,
+              farmer.farmerProfile.location.state,
+            ]
+              .filter(Boolean)
+              .join(", ")
+          : farmer.location || null,
+
       supervisorId: Number(plan.supervisorId),
-      supervisorName: supervisor.name || `${supervisor.firstName || ''} ${supervisor.lastName || ''}`.trim() || `Supervisor #${plan.supervisorId}`,
-      supervisorEmail: supervisor.email,
-      supervisorPhone: supervisor.phone,
-      planId: Number(plan.id),
+      supervisorName:
+        supervisor.name ||
+        `${supervisor.firstName || ""} ${supervisor.lastName || ""}`.trim() ||
+        null,
+      supervisorEmail: supervisor.email || null,
+      supervisorPhone: supervisor.phone || null,
+
+      // Durable identity of the chosen system plan.
+      planId: plan.id,
+      planCode: plan.code,
+      planNumber: plan.planNumber,
       planSnapshot: {
-        id: Number(plan.id),
+        id: plan.id,
+        code: plan.code,
+        planNumber: plan.planNumber,
         title: plan.title,
         description: plan.description,
-        services: Array.isArray(plan.services) ? plan.services : [plan.services],
-        targetCrops: Array.isArray(plan.targetCrops) ? plan.targetCrops : [plan.targetCrops],
-        duration: plan.duration || '3 Months',
-        price: Number(plan.price) || 0,
-        frequency: plan.frequency || 'Weekly check-ins',
-        limitations: plan.limitations || '',
+        services: [...plan.services],
+        targetCrops: [...plan.targetCrops],
+        duration: plan.duration,
+        price: plan.price,
+        frequency: plan.frequency,
+        limitations: plan.limitations,
       },
+
       notes: dto.notes || "",
       requestedStartDate: startDate,
       startDate: null,
       endDate: null,
       billingCycle: dto.billingCycle || "monthly",
-      farmSize: dto.farmSize || (farmer.crops ? `${farmer.crops.reduce((acc: number, c: any) => acc + (Number(c.area) || 0), 0)} acres` : "Not specified"),
+      farmSize: dto.farmSize || null,
       farmSizeMultiplier: Number(dto.farmSizeMultiplier) || 1,
-      calculatedPrice: Number(dto.calculatedPrice) || Number(plan.price) || 0,
-      totalPrice: Number(dto.totalPrice) || Number(plan.price) || 0,
+      calculatedPrice: Number(dto.calculatedPrice) || plan.price,
+      totalPrice: Number(dto.totalPrice) || plan.price,
+
       status: "pending",
       rejectionReason: null,
       responseNotes: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     };
 
     inMemoryStore.supervisions.push(newRequest);
     await saveStore();
+    this.broadcastGateway.broadcastSupervisionChange("created", newRequest);
     return newRequest;
   }
 
   async getFarmerSupervisions(farmerId: number) {
     this.ensureStore();
-    return inMemoryStore.supervisions.filter((s: any) => Number(s.farmerId) === Number(farmerId));
+    return inMemoryStore.supervisions.filter(
+      (s: any) => Number(s.farmerId) === Number(farmerId),
+    );
+  }
+
+  /**
+   * Lightweight, farmer-scoped summary for the dashboard's "My Supervisor"
+   * card. Returns only the fields the card needs so the dashboard makes a single,
+   * cheap request without pulling the heavy discovery payload.
+   */
+  async getMySupervisionSummary(farmerId: number) {
+    this.ensureStore();
+    const list = inMemoryStore.supervisions.filter(
+      (s: any) => Number(s.farmerId) === Number(farmerId),
+    );
+    return list.map((s: any) => ({
+      id: s.id,
+      supervisorId: s.supervisorId,
+      supervisorName: s.supervisorName,
+      planTitle: s.planSnapshot?.title || "Supervision Plan",
+      planCode: s.planCode,
+      price: Number(s.totalPrice || s.planSnapshot?.price || 0),
+      duration: s.planSnapshot?.duration || "3 Months",
+      frequency: s.planSnapshot?.frequency || "Weekly",
+      services: s.planSnapshot?.services || [],
+      notes: s.notes || "",
+      requestedStartDate: s.requestedStartDate || null,
+      startDate: s.startDate || null,
+      endDate: s.endDate || null,
+      status: s.status,
+      rejectionReason: s.rejectionReason || null,
+      createdAt: s.createdAt,
+    }));
+  }
+
+  /**
+   * Single, fast query that powers the farmer dashboard's supervisor section.
+   * Includes the farmer's state, lock info, and payment status so the frontend
+   * can render immediately with zero redundant roundtrips.
+   */
+  async getMySupervisionStatus(farmerId: number) {
+    this.ensureStore();
+    const requests = await this.getMySupervisionSummary(farmerId);
+    const accepted = requests.find((r: any) => r.status === "accepted") || null;
+    const pending = requests.filter((r: any) => r.status === "pending");
+    const farmer = inMemoryStore.users.find(
+      (u: any) => Number(u.id) === Number(farmerId),
+    );
+    const profileCompleted = !!farmer?.farmerProfileCompleted;
+    const paymentStatus: "paid" | "unpaid" =
+      farmer?.paymentStatus === "paid" ? "paid" : "unpaid";
+    const locked = !(accepted && paymentStatus === "paid");
+
+    let state: "profile_incomplete" | "no_supervisor" | "request_pending" | "payment_pending" | "unlocked" = "unlocked";
+    let message = "";
+
+    if (!profileCompleted) {
+      state = "profile_incomplete";
+      message = "Please complete your farmer profile first.";
+    } else if (requests.length === 0 || (!accepted && pending.length === 0)) {
+      state = "no_supervisor";
+      message = "Please choose a supervisor first to access this feature.";
+    } else if (!accepted) {
+      state = "request_pending";
+      message = "Your supervisor request is pending approval.";
+    } else if (paymentStatus !== "paid") {
+      state = "payment_pending";
+      message = "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.";
+    } else {
+      state = "unlocked";
+      message = "";
+    }
+
+    let assignedSupervisor = null;
+    if (accepted && accepted.supervisorId) {
+      const supUser = inMemoryStore.users.find(
+        (u: any) => Number(u.id) === Number(accepted.supervisorId),
+      );
+      if (supUser) {
+        assignedSupervisor = {
+          id: supUser.id,
+          name: supUser.name || accepted.supervisorName,
+          email: supUser.email || null,
+          phone: supUser.phone || null,
+          qualification: supUser.qualification || "Agricultural Specialist",
+          experience: supUser.experience || "5+ Years",
+          serviceArea: supUser.serviceArea || supUser.district || "Regional",
+        };
+      }
+    }
+
+    return {
+      hasRequest: requests.length > 0,
+      assigned: accepted,
+      assignedSupervisor,
+      pendingCount: pending.length,
+      paymentStatus,
+      locked,
+      state,
+      message,
+      profileCompleted,
+      showChooseBanner: profileCompleted && !accepted && pending.length === 0,
+      requests,
+    };
   }
 
   async getSupervisorSupervisions(supervisorId: number) {
     this.ensureStore();
-    const supervisions = inMemoryStore.supervisions.filter((s: any) => Number(s.supervisorId) === Number(supervisorId));
-    const capacityStats = this.getSupervisorCapacity(supervisorId);
-
+    const supervisions = inMemoryStore.supervisions.filter(
+      (s: any) => Number(s.supervisorId) === Number(supervisorId),
+    );
     return {
       supervisions,
-      capacityStats,
+      capacityStats: this.plansService.getSupervisorCapacity(supervisorId),
     };
   }
 
-  async respondSupervisionRequest(id: number, supervisorId: number, dto: RespondSupervisionDto) {
+  async respondSupervisionRequest(
+    id: number,
+    supervisorId: number,
+    dto: RespondSupervisionDto,
+  ) {
     this.ensureStore();
-    const request = inMemoryStore.supervisions.find((s: any) => Number(s.id) === Number(id));
+
+    const request = inMemoryStore.supervisions.find(
+      (s: any) => Number(s.id) === Number(id),
+    );
     if (!request) {
-      throw new NotFoundException(`Supervision request with ID ${id} not found.`);
+      throw new NotFoundException(
+        `Supervision request with ID ${id} not found.`,
+      );
     }
-
     if (Number(request.supervisorId) !== Number(supervisorId)) {
-      throw new ForbiddenException("You can only respond to supervision requests sent to you.");
+      throw new ForbiddenException(
+        "You can only respond to supervision requests sent to you.",
+      );
     }
-
     if (dto.status !== "accepted" && dto.status !== "rejected") {
       throw new BadRequestException("Status must be 'accepted' or 'rejected'.");
     }
 
+    const now = new Date().toISOString();
+
+    const farmer = inMemoryStore.users.find(
+      (u: any) => Number(u.id) === Number(request.farmerId),
+    );
+
     if (dto.status === "accepted") {
-      // STRICT CAPACITY RECHECK DURING APPROVAL
-      // 1. Re-check plan capacity (Max 3 farmers)
-      const planCap = this.getPlanCapacity(request.planId, supervisorId);
-      if (planCap.currentFarmers >= MAX_FARMERS_PER_PLAN) {
+      const plan = this.plansService.resolvePlan({
+        planId: request.planId,
+        supervisorId: request.supervisorId,
+        planCode: request.planCode,
+      });
+
+      // Re-check the per-plan limit at acceptance time.
+      if (plan.currentFarmers >= MAX_FARMERS_PER_PLAN) {
         throw new BadRequestException(
-          `Cannot accept request: This plan (${request.planSnapshot?.title || 'Selected Plan'}) has reached its maximum capacity of ${MAX_FARMERS_PER_PLAN} farmers.`
+          `Cannot accept: ${plan.title} has reached its maximum capacity of ${MAX_FARMERS_PER_PLAN} farmers.`,
         );
       }
 
-      // 2. Re-check supervisor total capacity (Max 9 farmers)
-      const supCap = this.getSupervisorCapacity(supervisorId);
-      if (supCap.currentFarmers >= MAX_TOTAL_FARMERS_PER_SUPERVISOR) {
+      const capacity = this.plansService.getSupervisorCapacity(
+        request.supervisorId,
+      );
+      if (capacity.currentFarmers >= MAX_TOTAL_FARMERS_PER_SUPERVISOR) {
         throw new BadRequestException(
-          `Cannot accept request: You have reached your maximum overall capacity of ${MAX_TOTAL_FARMERS_PER_SUPERVISOR} farmers.`
+          `Cannot accept: you have reached your maximum overall capacity of ${MAX_TOTAL_FARMERS_PER_SUPERVISOR} farmers.`,
         );
       }
 
       request.status = "accepted";
-      request.respondedAt = new Date().toISOString();
-      request.updatedAt = new Date().toISOString();
-      request.startDate = request.requestedStartDate || new Date().toISOString().split("T")[0];
+      request.respondedAt = now;
+      request.updatedAt = now;
+      request.responseNotes = dto.responseNotes || null;
+      request.startDate =
+        request.requestedStartDate || new Date().toISOString().split("T")[0];
+      request.endDate = this.calculateEndDate(
+        request.startDate,
+        request.billingCycle,
+        plan.duration,
+      );
 
-      // Calculate end date based on billing cycle, else plan duration
-      const cycle = (request.billingCycle || "").toLowerCase();
-      const start = new Date(request.startDate);
-      if (cycle.includes("5 year") || cycle.includes("five") || cycle.includes("60")) {
-        start.setFullYear(start.getFullYear() + 5);
-      } else if (cycle.includes("year")) {
-        start.setFullYear(start.getFullYear() + 1);
-      } else if (cycle.includes("month")) {
-        start.setMonth(start.getMonth() + 1);
-      } else {
-        const durationStr = request.planSnapshot?.duration || "3 Months";
-        if (durationStr.toLowerCase().includes("month")) {
-          const months = parseInt(durationStr, 10) || 3;
-          start.setMonth(start.getMonth() + months);
-        } else if (durationStr.toLowerCase().includes("year")) {
-          const years = parseInt(durationStr, 10) || 1;
-          start.setFullYear(start.getFullYear() + years);
-        } else {
-          start.setMonth(start.getMonth() + 3);
-        }
-      }
-      request.endDate = start.toISOString().split("T")[0];
+      const supervisor = inMemoryStore.users.find(
+        (u: any) => Number(u.id) === Number(supervisorId),
+      );
 
-      // Update farmer entity in data store with assignment info
-      const farmer = inMemoryStore.users.find((u: any) => Number(u.id) === Number(request.farmerId));
       if (farmer) {
         farmer.assignedSupervisorId = Number(supervisorId);
-        farmer.activePlanId = Number(request.planId);
-        farmer.activePlanTitle = request.planSnapshot?.title || "Supervision Plan";
+        farmer.assignedSupervisorName = supervisor?.name || request.supervisorName;
+        farmer.activePlanId = plan.id;
+        farmer.activePlanCode = plan.code;
+        farmer.activePlanTitle = plan.title;
+        if (farmer.paymentStatus !== "paid") {
+          farmer.paymentStatus = "unpaid";
+        }
       }
     } else {
-      // Rejected
       request.status = "rejected";
-      request.rejectionReason = dto.rejectionReason || "Request declined by supervisor.";
-      request.respondedAt = new Date().toISOString();
-      request.updatedAt = new Date().toISOString();
+      request.rejectionReason =
+        dto.rejectionReason || "Request declined by supervisor.";
+      request.respondedAt = now;
+      request.updatedAt = now;
     }
 
     await saveStore();
+    this.broadcastGateway.broadcastSupervisionChange("updated", request);
+    if (farmer) {
+      this.broadcastGateway.broadcastUserChange("updated", farmer);
+    }
     return request;
   }
 
-  async cancelSupervision(id: number, userId: number, userRole: string, reason?: string) {
-    this.ensureStore();
-    const request = inMemoryStore.supervisions.find((s: any) => Number(s.id) === Number(id));
-    if (!request) {
-      throw new NotFoundException(`Supervision request with ID ${id} not found.`);
+  private calculateEndDate(
+    startDateStr: string,
+    billingCycle?: string,
+    planDuration?: string,
+  ): string {
+    const start = new Date(startDateStr);
+    const cycle = (billingCycle || "").toLowerCase();
+
+    if (cycle.includes("5 year") || cycle.includes("five") || cycle.includes("60")) {
+      start.setFullYear(start.getFullYear() + 5);
+    } else if (cycle.includes("year")) {
+      start.setFullYear(start.getFullYear() + 1);
+    } else if (cycle.includes("month")) {
+      start.setMonth(start.getMonth() + 1);
+    } else {
+      const duration = (planDuration || "3 Months").toLowerCase();
+      if (duration.includes("year")) {
+        start.setFullYear(start.getFullYear() + (parseInt(duration, 10) || 1));
+      } else {
+        start.setMonth(start.getMonth() + (parseInt(duration, 10) || 3));
+      }
     }
 
-    if (Number(request.farmerId) !== Number(userId) && Number(request.supervisorId) !== Number(userId) && userRole !== "Superuser") {
+    return start.toISOString().split("T")[0];
+  }
+
+  async cancelSupervision(
+    id: number,
+    userId: number,
+    userRole: string,
+    reason?: string,
+  ) {
+    this.ensureStore();
+
+    const request = inMemoryStore.supervisions.find(
+      (s: any) => Number(s.id) === Number(id),
+    );
+    if (!request) {
+      throw new NotFoundException(
+        `Supervision request with ID ${id} not found.`,
+      );
+    }
+
+    if (
+      Number(request.farmerId) !== Number(userId) &&
+      Number(request.supervisorId) !== Number(userId) &&
+      userRole !== "Superuser"
+    ) {
       throw new ForbiddenException("Not authorized to cancel this supervision.");
     }
 
@@ -443,22 +627,30 @@ export class SupervisionsService {
     request.rejectionReason = reason || "Cancelled by user";
     request.updatedAt = new Date().toISOString();
 
-    // If active supervisor assignment, unassign if no other active exists
-    if (request.farmerId) {
-      const farmer = inMemoryStore.users.find((u: any) => Number(u.id) === Number(request.farmerId));
-      if (farmer && Number(farmer.assignedSupervisorId) === Number(request.supervisorId)) {
-        const hasOtherActive = inMemoryStore.supervisions.some(
-          (s: any) => Number(s.id) !== Number(id) && Number(s.farmerId) === Number(request.farmerId) && s.status === "accepted"
-        );
-        if (!hasOtherActive) {
-          delete farmer.assignedSupervisorId;
-          delete farmer.activePlanId;
-          delete farmer.activePlanTitle;
-        }
+    const farmer = inMemoryStore.users.find(
+      (u: any) => Number(u.id) === Number(request.farmerId),
+    );
+    if (farmer && Number(farmer.assignedSupervisorId) === Number(request.supervisorId)) {
+      const hasOtherActive = inMemoryStore.supervisions.some(
+        (s: any) =>
+          Number(s.id) !== Number(id) &&
+          Number(s.farmerId) === Number(request.farmerId) &&
+          s.status === "accepted",
+      );
+      if (!hasOtherActive) {
+        delete farmer.assignedSupervisorId;
+        delete farmer.assignedSupervisorName;
+        delete farmer.activePlanId;
+        delete farmer.activePlanCode;
+        delete farmer.activePlanTitle;
       }
     }
 
     await saveStore();
+    this.broadcastGateway.broadcastSupervisionChange("updated", request);
+    if (farmer) {
+      this.broadcastGateway.broadcastUserChange("updated", farmer);
+    }
     return request;
   }
 }

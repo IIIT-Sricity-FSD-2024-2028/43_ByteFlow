@@ -191,6 +191,46 @@ export class BroadcastGateway
     this.server.to(`role:${role}`).emit(event, data);
   }
 
+  broadcastSupervisionChange(action: "created" | "updated" | "deleted", supervision: any) {
+    if (supervision?.farmerId) {
+      this.notifyUser(supervision.farmerId, "supervisions:change", {
+        action,
+        data: supervision,
+      });
+    }
+    if (supervision?.supervisorId) {
+      this.notifyUser(supervision.supervisorId, "supervisions:change", {
+        action,
+        data: supervision,
+      });
+    }
+    this.server.to("role:Supervisor").emit("supervisions:change", { action, data: supervision });
+    this.server.to("role:Farmer").emit("supervisions:change", { action, data: supervision });
+    this.server.to("role:Superuser").emit("supervisions:change", { action, data: supervision });
+  }
+
+  broadcastPaymentChange(action: "created" | "updated" | "confirmed", payment: any) {
+    if (payment?.farmerId) {
+      this.notifyUser(payment.farmerId, "payments:change", {
+        action,
+        data: payment,
+      });
+      this.notifyUser(payment.farmerId, "supervisions:change", {
+        action: "updated",
+        data: payment,
+      });
+    }
+    if (payment?.supervisorId) {
+      this.notifyUser(payment.supervisorId, "payments:change", {
+        action,
+        data: payment,
+      });
+    }
+    this.server.to("role:Farmer").emit("payments:change", { action, data: payment });
+    this.server.to("role:Supervisor").emit("payments:change", { action, data: payment });
+    this.server.to("role:Superuser").emit("payments:change", { action, data: payment });
+  }
+
   broadcastMessage(action: "created" | "updated" | "deleted", message: any) {
     if (message?.receiverId) {
       this.notifyUser(message.receiverId, "messages:change", {

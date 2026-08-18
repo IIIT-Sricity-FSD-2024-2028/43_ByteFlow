@@ -22,6 +22,7 @@ import {
 import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { UsersService } from "./users.service";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
@@ -107,6 +108,7 @@ export class UsersController {
 
   @Post()
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Create new user" })
   @ApiResponse({ status: 201, description: "User created successfully" })
   @ApiResponse({ status: 400, description: "Invalid input data" })
@@ -123,6 +125,7 @@ export class UsersController {
 
   @Put(":id")
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Update user" })
   @ApiResponse({ status: 200, description: "User updated successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -140,6 +143,7 @@ export class UsersController {
 
   @Delete(":id")
   @Roles(UserRole.SUPERUSER, UserRole.FARMER)
+  @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Delete user" })
   @ApiResponse({ status: 200, description: "User deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -183,6 +187,7 @@ export class UsersController {
 
   @Post("link-worker")
   @Roles(UserRole.FARMER)
+  @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Link an independently registered worker to farmer by email or phone" })
   @ApiResponse({ status: 200, description: "Worker linked successfully" })
   @ApiResponse({ status: 404, description: "Worker not found" })

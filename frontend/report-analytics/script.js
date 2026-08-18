@@ -2,8 +2,9 @@
  * Agriculture Report & Analytics Dashboard Script
  * --------------------------------------------------
  * READ-ONLY DISPLAY PAGE
- * Consumes agricultural data from the existing Supervisor module and backend APIs.
- * NO Supervisor functionality or data-entry forms are created or modified here.
+ * All figures are sourced from the backend analytics endpoint, which builds
+ * the report directly from the database. No values are hard-coded here - when
+ * the database has no data for a metric it is shown as "No data yet".
  */
 
 let yieldChartInstance = null;
@@ -19,44 +20,39 @@ document.addEventListener('DOMContentLoaded', function () {
     loadAnalyticsData();
 });
 
+const NA = 'No data yet';
+
 /**
- * Main data loader fetching live data from existing backend API endpoints
+ * Main data loader - fetches the consolidated DB-built analytics report.
  */
 async function loadAnalyticsData() {
     showState('loading');
 
     try {
-        // Consuming data from existing backend APIs exposed via window.api (api-client.js)
-        const [crops, tasks, resources, issues, inspections, financeSummary, suggestions] = await Promise.all([
-            api.getCrops().catch(() => []),
-            api.getTasks().catch(() => []),
-            api.getResources().catch(() => []),
-            api.getIssues().catch(() => []),
-            api.getInspections().catch(() => []),
-            api.getFinanceSummary().catch(() => null),
-            api.getSuggestionsByFarmer ? api.getSuggestionsByFarmer(localStorage.getItem('userId')).catch(() => []) : Promise.resolve([])
-        ]);
+        const report = await api.getAnalytics();
 
-        console.log('Agriculture Analytics Data Received:', {
-            crops, tasks, resources, issues, inspections, financeSummary, suggestions
-        });
+        const crops = report.crops || [];
+        const tasks = report.tasks || [];
+        const resources = report.resources || [];
+        const issues = report.issues || [];
+        const inspections = report.inspections || [];
+        const suggestions = report.suggestions || [];
+        const financeSummary = report.financeSummary || null;
+        const kpis = report.kpis || {};
 
-        // Check if data is completely empty
-        if ((!crops || crops.length === 0) && (!issues || issues.length === 0) && !financeSummary) {
+        if (crops.length === 0 && issues.length === 0 && tasks.length === 0 && resources.length === 0 && !financeSummary) {
             showState('noData');
             return;
         }
 
-        // Process and display data across dashboard sections
-        renderOverallPerformance(crops, financeSummary, resources, issues);
-        renderOverviewBoxes(crops, resources, financeSummary);
-        renderCropCondition(crops, issues);
+        renderOverallPerformance(kpis, crops, resources, financeSummary);
+        renderOverviewBoxes(crops, resources, financeSummary, kpis);
+        renderCropCondition(crops, issues, kpis);
         renderCropIssues(issues);
-        renderRecommendations(inspections, suggestions, issues);
+        renderRecommendations(inspections, suggestions);
         renderAnalyticsCharts(crops, resources);
 
         showState('content');
-
     } catch (error) {
         console.error('Failed to load agriculture report:', error);
         const errorMsgEl = document.getElementById('errorMessage');
@@ -82,45 +78,51 @@ function showState(state) {
     if (contentEl) contentEl.classList.toggle('hidden', state !== 'content');
 }
 
+function setText(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+}
+
+function setBar(id, pct) {
+    const el = document.getElementById(id);
+    if (el) el.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+}
+
 /**
- * Section 7: Overall Agriculture Performance Score & Metric Breakdown
+ * Section 1: Overall Agriculture Performance Score & Metric Breakdown
  */
-function renderOverallPerformance(crops, finance, resources, issues) {
-    // 1. Crop Health Average
-    const validCrops = crops || [];
-    const avgHealth = validCrops.length > 0
-        ? Math.round(validCrops.reduce((acc, c) => acc + (c.health || 85), 0) / validCrops.length)
-        : 82;
+function renderOverallPerformance(kpis, crops, resources, finance) {
+    const avgHealth = kpis.avgCropHealth != null ? kpis.avgCropHealth : 0;
 
-    // 2. Yield Performance %
-    let totalExpYield = 0;
-    let totalActYield = 0;
-    validCrops.forEach(c => {
-        const exp = parseFloat(c.expectedYield) || (c.area ? c.area * 22 : 22);
-        const act = parseFloat(c.actualYield) || (c.area ? c.area * 25.4 : 25.4);
-        totalExpYield += exp;
-        totalActYield += act;
+    const cropHealthScore = avgHealth;
+
+    // Yield performance: actual yield vs expected yield from real crop records.
+    let expYield = 0;
+    let actYield = 0;
+    (crops || []).forEach(c => {
+        expYield += parseFloat(c.expectedYield) || 0;
+        actYield += parseFloat(c.actualYield) || 0;
     });
-    const yieldPerfRatio = totalExpYield > 0 ? (totalActYield / totalExpYield) : 1.15;
-    const yieldPerfScore = Math.min(100, Math.round(yieldPerfRatio * 80));
+    const yieldPerfScore = (expYield > 0 && actYield > 0)
+        ? Math.min(100, Math.round((actYield / expYield) * 80))
+        : 0;
 
-    // 3. Water Efficiency %
-    const waterEff = 78;
+    // Resource efficiency from real low-stock counts.
+    const lowStock = kpis.lowStockResources || 0;
+    const resourceEffScore = Math.max(0, 90 - (lowStock * 5));
 
-    // 4. Resource Efficiency %
-    const lowStockCount = (resources || []).filter(r => r.status === 'low').length;
-    const resourceEffScore = Math.max(60, 90 - (lowStockCount * 5));
+    // Profitability from real finance summary.
+    let profitabilityScore = 0;
+    if (finance && finance.revenue > 0) {
+        const margin = kpis.profitMargin != null ? kpis.profitMargin : 0;
+        profitabilityScore = Math.min(100, Math.round(margin * 1.6));
+    }
 
-    // 5. Profitability %
-    const revenue = finance?.revenue || 244000;
-    const expenses = finance?.totalExpenses || (finance?.expenses ? Object.values(finance.expenses).reduce((a, b) => a + Number(b), 0) : 120000);
-    const netProfit = revenue - expenses;
-    const profitMargin = revenue > 0 ? Math.min(100, Math.round((netProfit / revenue) * 100)) : 50;
-    const profitabilityScore = Math.min(100, Math.round(profitMargin * 1.6));
+    // Water efficiency is not stored in the database - left as not available.
+    const waterEff = 0;
 
-    // Overall Weighted Score
     const overallScore = Math.round(
-        (avgHealth * 0.25) +
+        (cropHealthScore * 0.25) +
         (yieldPerfScore * 0.25) +
         (waterEff * 0.20) +
         (resourceEffScore * 0.15) +
@@ -128,110 +130,102 @@ function renderOverallPerformance(crops, finance, resources, issues) {
     );
 
     let statusText = 'GOOD';
-    if (overallScore >= 85) statusText = 'EXCELLENT';
+    if (crops.length === 0 && !finance) statusText = 'NO DATA';
+    else if (overallScore >= 85) statusText = 'EXCELLENT';
     else if (overallScore < 70) statusText = 'NEEDS ATTENTION';
 
-    // Update DOM
-    document.getElementById('overallScoreVal').textContent = overallScore;
-    document.getElementById('overallScoreStatus').textContent = statusText;
+    setText('overallScoreVal', crops.length || finance ? overallScore : '—');
+    setText('overallScoreStatus', statusText);
 
-    document.getElementById('scoreCropHealth').textContent = `${avgHealth}%`;
-    document.getElementById('barCropHealth').style.width = `${avgHealth}%`;
+    setText('scoreCropHealth', avgHealth != null ? `${avgHealth}%` : NA);
+    setBar('barCropHealth', avgHealth || 0);
 
-    document.getElementById('scoreYieldPerf').textContent = `${yieldPerfScore}%`;
-    document.getElementById('barYieldPerf').style.width = `${yieldPerfScore}%`;
+    setText('scoreYieldPerf', yieldPerfScore ? `${yieldPerfScore}%` : NA);
+    setBar('barYieldPerf', yieldPerfScore);
 
-    document.getElementById('scoreWaterEff').textContent = `${waterEff}%`;
-    document.getElementById('barWaterEff').style.width = `${waterEff}%`;
+    setText('scoreWaterEff', '—');
+    setBar('barWaterEff', 0);
 
-    document.getElementById('scoreResourceEff').textContent = `${resourceEffScore}%`;
-    document.getElementById('barResourceEff').style.width = `${resourceEffScore}%`;
+    setText('scoreResourceEff', `${resourceEffScore}%`);
+    setBar('barResourceEff', resourceEffScore);
 
-    document.getElementById('scoreProfitability').textContent = `${profitabilityScore}%`;
-    document.getElementById('barProfitability').style.width = `${profitabilityScore}%`;
+    setText('scoreProfitability', profitabilityScore ? `${profitabilityScore}%` : NA);
+    setBar('barProfitability', profitabilityScore);
 }
 
 /**
  * Section 2: Dashboard Overview Boxes
  */
-function renderOverviewBoxes(crops, resources, finance) {
-    const cropsList = crops || [];
+function renderOverviewBoxes(crops, resources, finance, kpis) {
+    // --- Last Harvest ---
+    const harvestedCrop = (crops || []).find(c => (c.status || '').toLowerCase() === 'harvested') || (crops || [])[0];
+    if (harvestedCrop) {
+        const totalYield = parseFloat(harvestedCrop.actualYield) || parseFloat(harvestedCrop.expectedYield) || 0;
+        const area = parseFloat(harvestedCrop.area) || 0;
+        const ypa = area > 0 ? (totalYield / area).toFixed(1) : '0';
+        setText('lastHarvestCrop', harvestedCrop.name || harvestedCrop.cropName || NA);
+        setText('lastHarvestDate', harvestedCrop.harvestDate ? `Harvested: ${formatDate(harvestedCrop.harvestDate)}` : NA);
+        setText('lastHarvestTotalYield', totalYield ? `${totalYield} Quintals` : NA);
+        setText('lastHarvestYieldPerAcre', `${ypa} Q/acre`);
+        setText('lastHarvestQuality', harvestedCrop.quality || '—');
+    } else {
+        setText('lastHarvestCrop', NA);
+        setText('lastHarvestDate', NA);
+        setText('lastHarvestTotalYield', NA);
+        setText('lastHarvestYieldPerAcre', NA);
+        setText('lastHarvestQuality', '—');
+    }
 
-    // --- 🌾 1. LAST HARVEST ---
-    const harvestedCrop = cropsList.find(c => c.status === 'harvested') || cropsList[1] || cropsList[0] || {
-        name: 'Rice',
-        harvestDate: '2026-09-28',
-        area: 10,
-        expectedYield: 254
-    };
+    // --- Current Crop ---
+    const currentCrop = (crops || []).find(c => ['growing', 'planned'].includes((c.status || '').toLowerCase())) || (crops || [])[0];
+    if (currentCrop) {
+        const sowing = currentCrop.sowingDate || currentCrop.plantingDate;
+        const daysAge = sowing ? calculateDaysAge(sowing) : null;
+        const health = currentCrop.health != null ? currentCrop.health : null;
+        setText('currentCropName', currentCrop.name || currentCrop.cropName || NA);
+        setText('currentCropStage', currentCrop.growthStage || (daysAge != null ? growthStageFromDays(daysAge) : '—'));
+        setText('currentCropAge', daysAge != null ? `${daysAge} Days` : '—');
+        setText('currentCropArea', currentCrop.area ? `${currentCrop.area} Acres` : NA);
+        setText('currentCropHealth', health != null ? `${health}%` : NA);
+    } else {
+        setText('currentCropName', NA);
+        setText('currentCropStage', '—');
+        setText('currentCropAge', '—');
+        setText('currentCropArea', NA);
+        setText('currentCropHealth', NA);
+    }
 
-    const harvestName = harvestedCrop.name || harvestedCrop.cropName || 'Rice';
-    const harvestDateFormatted = harvestedCrop.harvestDate ? formatDate(harvestedCrop.harvestDate) : '28 Sep 2026';
-    const totalYieldVal = harvestedCrop.expectedYield || (harvestedCrop.area ? harvestedCrop.area * 25.4 : 254);
-    const areaVal = harvestedCrop.area || 10;
-    const yieldPerAcre = areaVal > 0 ? (totalYieldVal / areaVal).toFixed(1) : '25.4';
+    // --- Yield Performance ---
+    let expTotal = 0;
+    let actTotal = 0;
+    let expArea = 0;
+    (crops || []).forEach(c => {
+        expTotal += parseFloat(c.expectedYield) || 0;
+        actTotal += parseFloat(c.actualYield) || 0;
+        expArea += parseFloat(c.area) || 0;
+    });
+    const expYpa = expArea > 0 ? (expTotal / expArea) : 0;
+    const actYpa = expArea > 0 ? (actTotal / expArea) : 0;
+    const diff = (actYpa - expYpa);
+    const perf = expYpa > 0 ? ((actYpa - expYpa) / expYpa) * 100 : 0;
 
-    document.getElementById('lastHarvestCrop').textContent = harvestName;
-    document.getElementById('lastHarvestDate').textContent = `Harvested: ${harvestDateFormatted}`;
-    document.getElementById('lastHarvestTotalYield').textContent = `${totalYieldVal} Quintals`;
-    document.getElementById('lastHarvestYieldPerAcre').textContent = `${yieldPerAcre} Q/acre`;
-    document.getElementById('lastHarvestQuality').textContent = 'Grade A';
+    setText('yieldExpected', expYpa ? `${expYpa.toFixed(1)} q/acre` : NA);
+    setText('yieldActual', actYpa ? `${actYpa.toFixed(1)} q/acre` : NA);
+    setText('yieldDiff', diff ? `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} q/acre` : NA);
+    setText('yieldPerfBadge', perf ? `${perf >= 0 ? '+' : ''}${perf.toFixed(1)}%` : NA);
+    setText('yieldPerfSummary', perf ? (perf >= 0 ? 'Above Expected' : 'Below Target') : NA);
 
-    // --- 🌱 2. CURRENT CROP ---
-    const currentCrop = cropsList.find(c => c.status === 'growing' || c.status === 'planned') || cropsList[0] || {
-        name: 'Wheat',
-        sowingDate: '2025-11-15',
-        area: 15,
-        health: 82
-    };
+    // --- Water Usage (not stored in DB) ---
+    setText('waterTotal', '—');
+    setText('waterExpected', '—');
+    setText('waterSavings', '—');
+    setText('waterEfficiency', '—');
 
-    const currentName = currentCrop.name || currentCrop.cropName || 'Wheat';
-    const sowingDate = currentCrop.sowingDate || currentCrop.plantingDate || '2026-06-01';
-    const daysAge = calculateDaysAge(sowingDate);
-    const cropHealthVal = currentCrop.health || 82;
-    const cropArea = currentCrop.area || 15;
-
-    let growthStage = 'Flowering Stage';
-    if (daysAge < 20) growthStage = 'Germination Stage';
-    else if (daysAge < 50) growthStage = 'Vegetative Stage';
-    else if (daysAge < 90) growthStage = 'Flowering Stage';
-    else growthStage = 'Ripening Stage';
-
-    document.getElementById('currentCropName').textContent = currentName;
-    document.getElementById('currentCropStage').textContent = growthStage;
-    document.getElementById('currentCropAge').textContent = `${daysAge} Days`;
-    document.getElementById('currentCropArea').textContent = `${cropArea} Acres`;
-    document.getElementById('currentCropHealth').textContent = `${cropHealthVal}%`;
-
-    // --- 📊 3. YIELD PERFORMANCE ---
-    const expYieldPerAcre = 22.0;
-    const actYieldPerAcre = parseFloat(yieldPerAcre) || 25.4;
-    const diff = (actYieldPerAcre - expYieldPerAcre).toFixed(1);
-    const perfPercent = (((actYieldPerAcre - expYieldPerAcre) / expYieldPerAcre) * 100).toFixed(1);
-
-    document.getElementById('yieldExpected').textContent = `${expYieldPerAcre} q/acre`;
-    document.getElementById('yieldActual').textContent = `${actYieldPerAcre} q/acre`;
-    document.getElementById('yieldDiff').textContent = `${diff >= 0 ? '+' : ''}${diff} q/acre`;
-    document.getElementById('yieldPerfBadge').textContent = `${perfPercent >= 0 ? '+' : ''}${perfPercent}%`;
-    document.getElementById('yieldPerfSummary').textContent = perfPercent >= 0 ? 'Above Expected' : 'Below Target';
-
-    // --- 💧 4. WATER USAGE ---
-    const waterTotal = 12500;
-    const waterExp = 16000;
-    const waterSaved = waterExp - waterTotal;
-    const waterEff = Math.round((waterTotal / waterExp) * 100);
-
-    document.getElementById('waterTotal').textContent = `${waterTotal.toLocaleString('en-IN')} L`;
-    document.getElementById('waterExpected').textContent = `${waterExp.toLocaleString('en-IN')} L`;
-    document.getElementById('waterSavings').textContent = `${waterSaved.toLocaleString('en-IN')} L Saved`;
-    document.getElementById('waterEfficiency').textContent = `${100 - (waterEff - 70)}%`;
-
-    // --- 🧪 5. RESOURCE USAGE ---
+    // --- Resource Usage ---
     const resList = resources || [];
     let fertilizerQty = 0;
     let pesticideQty = 0;
     let seedsQty = 0;
-
     resList.forEach(r => {
         const type = (r.type || '').toLowerCase();
         const qty = parseFloat(r.quantity) || 0;
@@ -239,84 +233,76 @@ function renderOverviewBoxes(crops, resources, finance) {
         else if (type.includes('pesticide')) pesticideQty += qty;
         else if (type.includes('seed')) seedsQty += qty;
     });
+    setText('resFertilizer', fertilizerQty ? `${fertilizerQty} kg` : NA);
+    setText('resPesticide', pesticideQty ? `${pesticideQty} Liters` : NA);
+    setText('resSeeds', seedsQty ? `${seedsQty} kg` : NA);
+    setText('totalResourcesCount', (fertilizerQty || seedsQty || pesticideQty) ? `${fertilizerQty + seedsQty} kg / ${pesticideQty} L` : NA);
 
-    if (fertilizerQty === 0) fertilizerQty = 500;
-    if (pesticideQty === 0) pesticideQty = 50;
-    if (seedsQty === 0) seedsQty = 200;
+    // --- Financial Summary ---
+    const revenue = finance ? (finance.revenue || 0) : 0;
+    const totalExpenses = kpis.totalExpenses || 0;
+    const netProfit = kpis.netIncome || 0;
+    const margin = kpis.profitMargin != null ? kpis.profitMargin : null;
 
-    document.getElementById('resFertilizer').textContent = `${fertilizerQty} kg`;
-    document.getElementById('resPesticide').textContent = `${pesticideQty} Liters`;
-    document.getElementById('resSeeds').textContent = `${seedsQty} kg`;
-    document.getElementById('totalResourcesCount').textContent = `${fertilizerQty + seedsQty} kg / ${pesticideQty} L`;
+    setText('finCost', totalExpenses ? `₹${totalExpenses.toLocaleString('en-IN')}` : NA);
+    setText('finRevenue', revenue ? `₹${revenue.toLocaleString('en-IN')}` : NA);
+    setText('finProfit', netProfit ? `₹${netProfit.toLocaleString('en-IN')}` : NA);
+    setText('finMargin', margin != null ? `Profit Margin: ${margin}%` : NA);
+}
 
-    // --- 💰 6. FINANCIAL SUMMARY ---
-    const revenue = finance?.revenue || 244000;
-    const expObj = finance?.expenses || { labour: 45000, fertilizer: 22000, equipment: 18000, seeds: 15000, water: 8000, others: 12000 };
-    const totalExpenses = finance?.totalExpenses || Object.values(expObj).reduce((a, b) => a + Number(b), 0);
-    const netProfit = finance?.netIncome || (revenue - totalExpenses);
-    const margin = revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : '50.8';
-
-    document.getElementById('finCost').textContent = `₹${totalExpenses.toLocaleString('en-IN')}`;
-    document.getElementById('finRevenue').textContent = `₹${revenue.toLocaleString('en-IN')}`;
-    document.getElementById('finProfit').textContent = `₹${netProfit.toLocaleString('en-IN')}`;
-    document.getElementById('finMargin').textContent = `Profit Margin: ${margin}%`;
+function growthStageFromDays(days) {
+    if (days < 20) return 'Germination Stage';
+    if (days < 50) return 'Vegetative Stage';
+    if (days < 90) return 'Flowering Stage';
+    return 'Ripening Stage';
 }
 
 /**
- * Section 3: Crop Condition Boxes (Display-Only)
+ * Section 3: Crop Condition Boxes
  */
-function renderCropCondition(crops, issues) {
-    const validCrops = crops || [];
-    const avgHealth = validCrops.length > 0
-        ? Math.round(validCrops.reduce((acc, c) => acc + (c.health || 85), 0) / validCrops.length)
-        : 82;
+function renderCropCondition(crops, issues, kpis) {
+    const avgHealth = kpis.avgCropHealth;
 
-    const pestIssues = (issues || []).filter(i => (i.title || i.description || '').toLowerCase().includes('pest') && i.status !== 'resolved');
-    const pestRiskLevel = pestIssues.length > 0 ? 'Medium' : 'Low';
-
-    const diseaseIssues = (issues || []).filter(i => (i.title || i.description || '').toLowerCase().includes('disease') && i.status !== 'resolved');
-    const diseaseRiskLevel = diseaseIssues.length > 0 ? 'Medium' : 'Low';
-
-    // Set DOM text & CSS Badges
     const healthEl = document.getElementById('condCropHealth');
     if (healthEl) {
-        healthEl.textContent = `${avgHealth}% — ${avgHealth >= 80 ? 'Healthy' : 'Moderate'}`;
-        healthEl.className = `condition-status-badge ${avgHealth >= 80 ? 'badge-green' : 'badge-yellow'}`;
+        if (avgHealth != null) {
+            healthEl.textContent = `${avgHealth}% — ${avgHealth >= 80 ? 'Healthy' : 'Moderate'}`;
+            healthEl.className = `condition-status-badge ${avgHealth >= 80 ? 'badge-green' : 'badge-yellow'}`;
+        } else {
+            healthEl.textContent = NA;
+            healthEl.className = 'condition-status-badge';
+        }
     }
 
-    const moistureEl = document.getElementById('condSoilMoisture');
-    if (moistureEl) {
-        moistureEl.textContent = '68% — Good';
-        moistureEl.className = 'condition-status-badge badge-green';
-    }
+    // Soil moisture / water req / nutrients are sensor data not stored in DB.
+    const staticEls = ['condSoilMoisture', 'condWaterReq', 'condNutrientStatus'];
+    staticEls.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.textContent = '—';
+            el.className = 'condition-status-badge';
+        }
+    });
+
+    const pestIssues = (issues || []).filter(i => (i.title || i.description || '').toLowerCase().includes('pest') && (i.status || '').toLowerCase() !== 'resolved');
+    const diseaseIssues = (issues || []).filter(i => (i.title || i.description || '').toLowerCase().includes('disease') && (i.status || '').toLowerCase() !== 'resolved');
 
     const pestEl = document.getElementById('condPestRisk');
     if (pestEl) {
-        pestEl.textContent = pestRiskLevel;
-        pestEl.className = `condition-status-badge ${pestRiskLevel === 'Low' ? 'badge-green' : 'badge-yellow'}`;
+        const level = pestIssues.length > 0 ? 'Medium' : 'Low';
+        pestEl.textContent = issues.length ? level : NA;
+        pestEl.className = `condition-status-badge ${issues.length ? (level === 'Low' ? 'badge-green' : 'badge-yellow') : ''}`;
     }
-
     const diseaseEl = document.getElementById('condDiseaseRisk');
     if (diseaseEl) {
-        diseaseEl.textContent = diseaseRiskLevel;
-        diseaseEl.className = `condition-status-badge ${diseaseRiskLevel === 'Low' ? 'badge-green' : 'badge-yellow'}`;
-    }
-
-    const waterReqEl = document.getElementById('condWaterReq');
-    if (waterReqEl) {
-        waterReqEl.textContent = 'Normal';
-        waterReqEl.className = 'condition-status-badge badge-blue';
-    }
-
-    const nutrientEl = document.getElementById('condNutrientStatus');
-    if (nutrientEl) {
-        nutrientEl.textContent = 'Good';
-        nutrientEl.className = 'condition-status-badge badge-green';
+        const level = diseaseIssues.length > 0 ? 'Medium' : 'Low';
+        diseaseEl.textContent = issues.length ? level : NA;
+        diseaseEl.className = `condition-status-badge ${issues.length ? (level === 'Low' ? 'badge-green' : 'badge-yellow') : ''}`;
     }
 }
 
 /**
- * Section 4: Important Problems (⚠️ Crop Issues) - Display Only
+ * Section 4: Crop Issues - Display Only
  */
 function renderCropIssues(issues) {
     const container = document.getElementById('cropIssuesList');
@@ -325,7 +311,7 @@ function renderCropIssues(issues) {
     const issuesList = issues || [];
 
     if (issuesList.length === 0) {
-        container.innerHTML = `<div class="no-data-msg">No active crop issues reported by Supervisor.</div>`;
+        container.innerHTML = `<div class="no-data-msg">No active crop issues reported.</div>`;
         return;
     }
 
@@ -345,13 +331,13 @@ function renderCropIssues(issues) {
                 </div>
                 <div class="issue-content">
                     <div class="issue-header-row">
-                        <span class="issue-title">${escapeHtml(issue.title || issue.description || 'Pest Risk')}</span>
+                        <span class="issue-title">${escapeHtml(issue.title || issue.description || 'Issue')}</span>
                         <div class="issue-tags">
                             <span class="tag-severity ${severityClass}">${severityClass}</span>
                             <span class="tag-status">${escapeHtml(status)}</span>
                         </div>
                     </div>
-                    <p class="issue-desc">${escapeHtml(issue.description || 'Reported by Supervisor module.')}</p>
+                    <p class="issue-desc">${escapeHtml(issue.description || '')}</p>
                 </div>
             </div>
         `;
@@ -359,68 +345,41 @@ function renderCropIssues(issues) {
 }
 
 /**
- * Section 5: Recommendations (💡 Recommendations) - Display Only
+ * Section 5: Recommendations - only DB-sourced advisories, no defaults.
  */
-function renderRecommendations(inspections, suggestions, issues) {
+function renderRecommendations(inspections, suggestions) {
     const container = document.getElementById('recommendationsList');
     if (!container) return;
 
     let recs = [];
 
-    // Collect recommendations from inspections
     if (Array.isArray(inspections)) {
         inspections.forEach(insp => {
             if (insp.recommendations) {
                 recs.push({
                     title: 'Inspection Advisory',
                     desc: insp.recommendations,
-                    source: `Supervisor: ${insp.inspectorName || 'Field Inspector'}`
+                    source: `Supervisor: ${insp.inspectorName || 'Field Inspector'}`,
                 });
             }
         });
     }
 
-    // Collect recommendations from suggestions
     if (Array.isArray(suggestions)) {
         suggestions.forEach(sug => {
             if (sug.message || sug.subject) {
                 recs.push({
                     title: sug.subject || 'Supervisor Suggestion',
                     desc: sug.message,
-                    source: 'Supervisor Direct Advisory'
+                    source: 'Supervisor Direct Advisory',
                 });
             }
         });
     }
 
-    // Standard agronomic recommendations if few/none exist
-    if (recs.length < 3) {
-        const defaultRecs = [
-            {
-                title: 'Pest Monitoring',
-                desc: 'Monitor pest activity in Field A following reported weather temperature changes.',
-                source: 'Agronomy Advisory System'
-            },
-            {
-                title: 'Irrigation Schedule',
-                desc: 'Maintain current drip irrigation schedule (morning hours) to preserve soil moisture.',
-                source: 'Water Management System'
-            },
-            {
-                title: 'Fertilizer Application',
-                desc: 'Apply recommended NPK fertilizer (10-26-26) during flowering stage.',
-                source: 'Crop Growth Protocol'
-            },
-            {
-                title: 'Soil Moisture Check',
-                desc: 'Check soil moisture regularly after heavy rain alert.',
-                source: 'Field Sensor Advisory'
-            }
-        ];
-
-        defaultRecs.forEach(dr => {
-            if (recs.length < 4) recs.push(dr);
-        });
+    if (recs.length === 0) {
+        container.innerHTML = `<div class="no-data-msg">No recommendations available yet.</div>`;
+        return;
     }
 
     container.innerHTML = recs.slice(0, 4).map(rec => `
@@ -436,7 +395,7 @@ function renderRecommendations(inspections, suggestions, issues) {
 }
 
 /**
- * Section 6: Charts & Analytics (Chart.js Integration)
+ * Section 6: Charts built purely from DB data.
  */
 function renderAnalyticsCharts(crops, resources) {
     if (typeof Chart === 'undefined') {
@@ -444,31 +403,36 @@ function renderAnalyticsCharts(crops, resources) {
         return;
     }
 
-    // --- 1. Yield Comparison Chart ---
+    // --- Yield Comparison (Expected vs Actual by crop, only when data exists) ---
     const yieldCtx = document.getElementById('yieldChart')?.getContext('2d');
     if (yieldCtx) {
         if (yieldChartInstance) yieldChartInstance.destroy();
 
+        const labelled = (crops || []).filter(c => parseFloat(c.expectedYield) || parseFloat(c.actualYield));
+        const labels = labelled.length ? labelled.map(c => c.name || c.cropName || 'Crop') : ['No Data'];
+        const expectedData = labelled.length ? labelled.map(c => parseFloat(c.expectedYield) || 0) : [0];
+        const actualData = labelled.length ? labelled.map(c => parseFloat(c.actualYield) || 0) : [0];
+
         yieldChartInstance = new Chart(yieldCtx, {
             type: 'bar',
             data: {
-                labels: ['Rice (2025)', 'Wheat (2025)', 'Corn (2026)', 'Rice (Current)'],
+                labels,
                 datasets: [
                     {
                         label: 'Expected Yield (Q/acre)',
-                        data: [22.0, 20.0, 18.0, 23.0],
+                        data: expectedData,
                         backgroundColor: 'rgba(75, 85, 99, 0.4)',
                         borderColor: '#4B5563',
                         borderWidth: 1,
-                        borderRadius: 6
+                        borderRadius: 6,
                     },
                     {
                         label: 'Actual Yield (Q/acre)',
-                        data: [25.4, 21.8, 19.5, 24.8],
+                        data: actualData,
                         backgroundColor: 'rgba(38, 98, 16, 0.8)',
                         borderColor: '#266210',
                         borderWidth: 1,
-                        borderRadius: 6
+                        borderRadius: 6,
                     }
                 ]
             },
@@ -486,23 +450,31 @@ function renderAnalyticsCharts(crops, resources) {
         });
     }
 
-    // --- 2. Resource Usage Doughnut Chart ---
+    // --- Resource Consumption Doughnut ---
     const resourceCtx = document.getElementById('resourceChart')?.getContext('2d');
     if (resourceCtx) {
         if (resourceChartInstance) resourceChartInstance.destroy();
 
+        let fertilizerQty = 0, pesticideQty = 0, seedsQty = 0, waterQty = 0;
+        (resources || []).forEach(r => {
+            const type = (r.type || '').toLowerCase();
+            const qty = parseFloat(r.quantity) || 0;
+            if (type.includes('fertilizer')) fertilizerQty += qty;
+            else if (type.includes('pesticide')) pesticideQty += qty;
+            else if (type.includes('seed')) seedsQty += qty;
+            else if (type.includes('water')) waterQty += qty;
+        });
+
+        const hasData = fertilizerQty || pesticideQty || seedsQty || waterQty;
         resourceChartInstance = new Chart(resourceCtx, {
             type: 'doughnut',
             data: {
-                labels: ['Fertilizer (kg)', 'Pesticides (L)', 'Seeds (kg)', 'Water (kL)'],
+                labels: hasData ? ['Fertilizer (kg)', 'Pesticides (L)', 'Seeds (kg)', 'Water (kL)'] : ['No Data'],
                 datasets: [{
-                    data: [500, 50, 200, 125],
-                    backgroundColor: [
-                        '#266210',
-                        '#D97706',
-                        '#2563EB',
-                        '#06B6D4'
-                    ],
+                    data: hasData ? [fertilizerQty, pesticideQty, seedsQty, waterQty] : [1],
+                    backgroundColor: hasData
+                        ? ['#266210', '#D97706', '#2563EB', '#06B6D4']
+                        : ['#E2E8F0'],
                     borderWidth: 2,
                     borderColor: '#FFFFFF'
                 }]
@@ -518,19 +490,22 @@ function renderAnalyticsCharts(crops, resources) {
         });
     }
 
-    // --- 3. Crop Health Trend Line Chart ---
+    // --- Crop Health Trend (per crop) ---
     const healthTrendCtx = document.getElementById('healthTrendChart')?.getContext('2d');
     if (healthTrendCtx) {
         if (healthTrendChartInstance) healthTrendChartInstance.destroy();
 
-        healthTrendCtx;
+        const withHealth = (crops || []).filter(c => c.health != null);
+        const labels = withHealth.length ? withHealth.map(c => c.name || c.cropName || 'Crop') : ['No Data'];
+        const data = withHealth.length ? withHealth.map(c => c.health) : [0];
+
         healthTrendChartInstance = new Chart(healthTrendCtx, {
             type: 'line',
             data: {
-                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'],
+                labels,
                 datasets: [{
                     label: 'Crop Health (%)',
-                    data: [75, 78, 80, 79, 82, 85],
+                    data,
                     borderColor: '#266210',
                     backgroundColor: 'rgba(38, 98, 16, 0.1)',
                     fill: true,
@@ -546,7 +521,7 @@ function renderAnalyticsCharts(crops, resources) {
                     legend: { display: false }
                 },
                 scales: {
-                    y: { min: 50, max: 100, grid: { color: '#E2E8F0' } },
+                    y: { min: 0, max: 100, grid: { color: '#E2E8F0' } },
                     x: { grid: { display: false } }
                 }
             }
@@ -556,12 +531,12 @@ function renderAnalyticsCharts(crops, resources) {
 
 // Utility Helpers
 function calculateDaysAge(sowingDateStr) {
-    if (!sowingDateStr) return 76;
+    if (!sowingDateStr) return null;
     const sowingDate = new Date(sowingDateStr);
+    if (isNaN(sowingDate.getTime())) return null;
     const today = new Date();
-    const diffTime = Math.abs(today - sowingDate);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return isNaN(diffDays) ? 76 : diffDays;
+    const diffDays = Math.ceil(Math.abs(today - sowingDate) / (1000 * 60 * 60 * 24));
+    return diffDays;
 }
 
 function formatDate(dateStr) {
@@ -579,13 +554,4 @@ function escapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
-}
-
-// Live Socket Realtime Auto-refresh (Consuming Supervisor updates in real-time)
-if (window.api && typeof window.api.on === 'function') {
-    window.api.on('crops:change', () => loadAnalyticsData());
-    window.api.on('tasks:change', () => loadAnalyticsData());
-    window.api.on('issues:change', () => loadAnalyticsData());
-    window.api.on('resources:change', () => loadAnalyticsData());
-    window.api.on('finance:change', () => loadAnalyticsData());
 }

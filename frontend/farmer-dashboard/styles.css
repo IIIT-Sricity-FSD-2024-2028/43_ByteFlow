@@ -1335,92 +1335,8 @@ body {
 }
 
 
-/* Lock Overlay for Supervisor-Required Features */
-.lock-overlay {
-    position: relative;
-}
+/* Clean feature styling without lock overlays */
 
-.lock-overlay::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(2px);
-    border-radius: inherit;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-}
-
-.lock-overlay::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 48px;
-    height: 48px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23266210' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='11' width='18' height='11' rx='2' ry='2'%3E%3C/rect%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'%3E%3C/path%3E%3C/svg%3E") center/28px no-repeat;
-    background-color: rgba(255, 255, 255, 0.95);
-    border-radius: 50%;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    border: 2px solid #E2E8F0;
-    z-index: 11;
-    pointer-events: none;
-}
-
-.lock-overlay .lock-tooltip {
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    margin-bottom: 8px;
-    padding: 6px 12px;
-    background: #1E293B;
-    color: white;
-    font-size: 12px;
-    font-weight: 500;
-    border-radius: 6px;
-    white-space: nowrap;
-    opacity: 0;
-    visibility: hidden;
-    transition: all 0.2s;
-    z-index: 12;
-    pointer-events: none;
-}
-
-.lock-overlay .lock-tooltip::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    border: 5px solid transparent;
-    border-top-color: #1E293B;
-}
-
-.lock-overlay:hover .lock-tooltip {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(-50%) translateY(-4px);
-}
-
-.lock-overlay .action-button,
-.lock-overlay .icon-btn,
-.lock-overlay .quick-action-btn,
-.lock-overlay.action-button,
-.lock-overlay.icon-btn,
-.lock-overlay.quick-action-btn {
-    pointer-events: none;
-    opacity: 0.6;
-}
-
-.lock-overlay .action-header,
-.lock-overlay .action-title-group {
-    opacity: 0.6;
-}
 
 /* Toast Notifications */
 .toast {
@@ -1774,5 +1690,247 @@ body {
         flex-direction: column;
         align-items: flex-start;
     }
+}
+
+
+/* Onboarding progress / feature access state */
+.onboarding-progress-card {
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.onboarding-progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+.onboarding-progress-header h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+.onboarding-status-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 12px;
+    border: 1px solid #E2E8F0;
+}
+.onboarding-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.onboarding-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #475569;
+}
+.onboarding-step.done {
+    color: #166534;
+    font-weight: 600;
+}
+.onboarding-step-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    background: #E2E8F0;
+    color: #64748B;
+    flex-shrink: 0;
+}
+.onboarding-step.done .onboarding-step-icon {
+    background: #16A34A;
+    color: #fff;
+}
+.my-supervision-container {
+    margin-bottom: 20px;
+}
+
+/* Find Supervisor Header Button */
+.find-supervisor-btn {
+    background: #00A955;
+    color: #FFFFFF;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(0, 169, 85, 0.25);
+}
+.find-supervisor-btn:hover {
+    background: #059669;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 169, 85, 0.35);
+}
+
+/* My Supervisor Card */
+.my-supervisor-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s ease;
+}
+.my-supervisor-loading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+    flex-wrap: wrap;
+}
+.my-supervisor-loading-content {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.my-supervisor-loading .spinner {
+    width: 24px;
+    height: 24px;
+    border: 3px solid #E2E8F0;
+    border-top-color: #00A955;
+    border-radius: 50%;
+    animation: supervisorCardSpin 0.8s linear infinite;
+    flex-shrink: 0;
+}
+@keyframes supervisorCardSpin {
+    to { transform: rotate(360deg); }
+}
+.my-supervisor-loading span {
+    font-size: 14px;
+    font-weight: 600;
+    color: #475569;
+}
+.my-supervisor-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.my-supervisor-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #00A955;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.my-supervisor-avatar.neutral {
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px dashed #CBD5E1;
+}
+.my-supervisor-avatar.amber {
+    background: #FEF3C7;
+    color: #D97706;
+}
+.my-supervisor-info {
+    flex: 1;
+    min-width: 220px;
+}
+.my-supervisor-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+.my-supervisor-sub {
+    font-size: 13.5px;
+    color: #64748B;
+    line-height: 1.4;
+}
+.my-supervisor-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: #00A955;
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: 10px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(0, 169, 85, 0.2);
+}
+.my-supervisor-action:hover {
+    background: #059669;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 169, 85, 0.3);
+}
+.my-supervisor-action-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: #F8FAFC;
+    color: #00A955;
+    font-weight: 600;
+    font-size: 13px;
+    border-radius: 8px;
+    border: 1px solid #CBD5E1;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+.my-supervisor-action-secondary:hover {
+    background: #F0FDF4;
+    border-color: #86EFAC;
+}
+.my-supervisor-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: #FEF2F2;
+    border: 1px solid #FCA5A5;
+    border-radius: 12px;
+    padding: 14px 18px;
+}
+.badge {
+    padding: 3px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border-radius: 12px;
+}
+.badge-pending {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+}
+.badge-active {
+    background: #DCFCE7;
+    color: #166534;
+    border: 1px solid #86EFAC;
 }
 

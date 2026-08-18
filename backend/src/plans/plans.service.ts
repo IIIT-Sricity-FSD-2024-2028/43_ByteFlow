@@ -1,239 +1,188 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from "@nestjs/common";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
+import { Injectable, NotFoundException, BadRequestException } from "@nestjs/common";
+import { inMemoryStore } from "../common/data-store";
+import {
+  MAX_FARMERS_PER_PLAN,
+  MAX_TOTAL_FARMERS_PER_SUPERVISOR,
+  SYSTEM_PLANS,
+  SystemPlanCode,
+  SystemPlanTemplate,
+  TOTAL_SYSTEM_PLANS,
+  buildSupervisorPlanId,
+  decodeSupervisorPlanId,
+  getSystemPlanByCode,
+  getSystemPlanByNumber,
+  getSystemPlanTemplates,
+  normalizePlanCode,
+} from "./system-plans";
 
-export const MAX_PLANS_PER_SUPERVISOR = 3;
-export const MAX_FARMERS_PER_PLAN = 3;
-export const MAX_TOTAL_FARMERS_PER_SUPERVISOR = 9;
+export {
+  MAX_FARMERS_PER_PLAN,
+  MAX_TOTAL_FARMERS_PER_SUPERVISOR,
+  TOTAL_SYSTEM_PLANS,
+};
 
-export interface CreatePlanDto {
-  title: string;
-  description: string;
-  services: string[];
-  targetCrops: string[];
-  duration: string;
-  price: number;
-  frequency: string;
-  limitations?: string;
-  isActive?: boolean;
-}
-
-export interface UpdatePlanDto {
-  title?: string;
-  description?: string;
-  services?: string[];
-  targetCrops?: string[];
-  duration?: string;
-  price?: number;
-  frequency?: string;
-  limitations?: string;
-  isActive?: boolean;
+export interface SupervisorPlan extends SystemPlanTemplate {
+  id: number;
+  supervisorId: number;
+  /** System plans are always active; supervisors cannot disable them. */
+  isActive: true;
+  isSystemPlan: true;
+  capacity: number;
+  currentFarmers: number;
+  availableSlots: number;
+  isFull: boolean;
+  availability: "Available" | "Full";
 }
 
 @Injectable()
 export class PlansService {
-  private ensureStore() {
-    if (!inMemoryStore.plans) {
-      inMemoryStore.plans = [];
-    }
-    if (!inMemoryStore.idCounters) {
-      inMemoryStore.idCounters = {};
-    }
-    if (!inMemoryStore.idCounters.plans) {
-      inMemoryStore.idCounters.plans = 0;
-    }
-    if (!inMemoryStore.supervisions) {
-      inMemoryStore.supervisions = [];
-    }
-  }
-
-  public ensureSupervisorDefaultPlans(supervisorId: number) {
-    this.ensureStore();
-    const existing = inMemoryStore.plans.filter((p: any) => Number(p.supervisorId) === Number(supervisorId));
-    if (existing.length === 0) {
-      const defaultTemplates = [
-        {
-          title: "Standard Plan",
-          description: "Essential monthly crop monitoring, pest identification, and soil fertilizer guidance for your farm.",
-          services: ["Weekly Farming Advice", "Crop Health Monitoring", "Fertilizer Recommendations", "Pest & Disease Guidance", "1 Monthly On-Site Farm Visit"],
-          targetCrops: ["Wheat", "Rice", "Maize", "Cotton"],
-          duration: "3 Months",
-          price: 2500,
-          frequency: "Weekly advice & 1 monthly farm visit",
-          limitations: "Max farm area 10 acres.",
-          isActive: true,
-        },
-        {
-          title: "Premium Plan",
-          description: "Comprehensive end-to-end supervision for organic farming including soil health restoration, drip irrigation setup, and bi-weekly site visits.",
-          services: ["Bi-Weekly Farm Visits", "Organic Certification Guidance", "Custom Drip Irrigation Plan", "Yield Maximization Strategy", "Priority 24/7 Chat Support"],
-          targetCrops: ["Vegetables", "Fruits", "Organic Wheat", "Pulses"],
-          duration: "6 Months",
-          price: 5500,
-          frequency: "Bi-weekly visits & daily messaging support",
-          limitations: "Covers up to 25 acres.",
-          isActive: true,
-        },
-        {
-          title: "Advanced Plan",
-          description: "Expert agronomic advisory service focusing on soil analysis, precision farming, and sustainable crop rotation.",
-          services: ["Soil Nutrient Analysis", "Precision Irrigation", "Integrated Pest Management", "Monthly Progress Reports", "Bi-Weekly Farm Visits"],
-          targetCrops: ["Sugarcane", "Mustard", "Potato", "Vegetables"],
-          duration: "4 Months",
-          price: 4000,
-          frequency: "Weekly check-ins & 2 farm visits/month",
-          limitations: "Standard service region only.",
-          isActive: true,
-        }
-      ];
-
-      for (const tpl of defaultTemplates) {
-        inMemoryStore.plans.push({
-          id: getNextId("plans" as any),
-          supervisorId: Number(supervisorId),
-          ...tpl,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-      }
-      saveStore();
-    }
-  }
-
-  public enrichPlanWithCapacity(plan: any) {
-    const activeSupervisions = (inMemoryStore.supervisions || []).filter(
-      (s: any) => Number(s.planId) === Number(plan.id) && s.status === "accepted"
+  /** Accepted supervisions are the only ones that consume a plan slot. */
+  private getAcceptedSupervisions(): any[] {
+    return (inMemoryStore.supervisions || []).filter(
+      (s: any) => s && s.status === "accepted",
     );
-    const currentFarmers = activeSupervisions.length;
-    const capacity = MAX_FARMERS_PER_PLAN;
-    const availableSlots = Math.max(0, capacity - currentFarmers);
-    const isFull = currentFarmers >= capacity;
-    const availability = isFull ? "Full" : "Available";
+  }
+
+  /**
+   * Number of farmers currently occupying one specific plan of one supervisor.
+   * Matching is done on (supervisorId, planCode) which is the durable identity
+   * of a system plan assignment, with a fallback to the encoded planId.
+   */
+  public countFarmersOnPlan(supervisorId: number, planCode: SystemPlanCode): number {
+    const expectedPlanId = this.buildPlanIdFromCode(supervisorId, planCode);
+
+    return this.getAcceptedSupervisions().filter((s: any) => {
+      if (Number(s.supervisorId) !== Number(supervisorId)) return false;
+      if (s.planCode) return s.planCode === planCode;
+      return Number(s.planId) === expectedPlanId;
+    }).length;
+  }
+
+  private buildPlanIdFromCode(supervisorId: number, planCode: SystemPlanCode): number {
+    const template = getSystemPlanByCode(planCode);
+    if (!template) {
+      throw new BadRequestException(`Unknown system plan '${planCode}'.`);
+    }
+    return buildSupervisorPlanId(supervisorId, template.planNumber);
+  }
+
+  /** Compose one system plan template into a concrete plan for a supervisor. */
+  public buildSupervisorPlan(
+    supervisorId: number,
+    template: SystemPlanTemplate,
+  ): SupervisorPlan {
+    const currentFarmers = this.countFarmersOnPlan(supervisorId, template.code);
+    const availableSlots = Math.max(0, MAX_FARMERS_PER_PLAN - currentFarmers);
+    const isFull = currentFarmers >= MAX_FARMERS_PER_PLAN;
 
     return {
-      ...plan,
-      capacity,
+      ...template,
+      services: [...template.services],
+      targetCrops: [...template.targetCrops],
+      id: buildSupervisorPlanId(supervisorId, template.planNumber),
+      supervisorId: Number(supervisorId),
+      isActive: true,
+      isSystemPlan: true,
+      capacity: MAX_FARMERS_PER_PLAN,
       currentFarmers,
       availableSlots,
       isFull,
-      availability,
+      availability: isFull ? "Full" : "Available",
     };
   }
 
-  async createPlan(supervisorId: number, dto: CreatePlanDto) {
-    this.ensureStore();
-    if (!dto.title || !dto.description) {
-      throw new BadRequestException("Plan title and description are required.");
+  /** The three FarmOps plan definitions, without supervisor context. */
+  getSystemPlans(): SystemPlanTemplate[] {
+    return getSystemPlanTemplates();
+  }
+
+  /** The three plans of a specific supervisor, including live capacity. */
+  getPlansForSupervisor(supervisorId: number): SupervisorPlan[] {
+    if (!Number.isFinite(Number(supervisorId)) || Number(supervisorId) <= 0) {
+      throw new BadRequestException("A valid supervisor ID is required.");
+    }
+    return SYSTEM_PLANS.map((template) =>
+      this.buildSupervisorPlan(Number(supervisorId), template),
+    );
+  }
+
+  /** Resolve a plan from its encoded id. */
+  getPlanById(planId: number): SupervisorPlan {
+    const decoded = decodeSupervisorPlanId(planId);
+    if (!decoded) {
+      throw new NotFoundException(`Plan '${planId}' is not a valid FarmOps plan.`);
+    }
+    const template = getSystemPlanByNumber(decoded.planNumber);
+    if (!template) {
+      throw new NotFoundException(`Plan '${planId}' is not a valid FarmOps plan.`);
+    }
+    return this.buildSupervisorPlan(decoded.supervisorId, template);
+  }
+
+  /**
+   * Resolve a plan from any accepted client input: an encoded planId, or an
+   * explicit supervisorId together with a plan code / plan number.
+   */
+  resolvePlan(input: {
+    planId?: number | string;
+    supervisorId?: number | string;
+    planCode?: string;
+    planNumber?: number | string;
+  }): SupervisorPlan {
+    const { planId, supervisorId, planCode, planNumber } = input || {};
+
+    if (planId !== undefined && planId !== null && String(planId) !== "") {
+      const decoded = decodeSupervisorPlanId(planId);
+      if (decoded) {
+        const template = getSystemPlanByNumber(decoded.planNumber);
+        if (template) {
+          return this.buildSupervisorPlan(decoded.supervisorId, template);
+        }
+      }
     }
 
-    const currentPlans = inMemoryStore.plans.filter((p: any) => Number(p.supervisorId) === Number(supervisorId));
-    if (currentPlans.length >= MAX_PLANS_PER_SUPERVISOR) {
-      throw new BadRequestException(`A supervisor can have a maximum of ${MAX_PLANS_PER_SUPERVISOR} plan categories.`);
+    const supId = Number(supervisorId);
+    if (!Number.isFinite(supId) || supId <= 0) {
+      throw new BadRequestException(
+        "Unable to resolve the selected plan. Provide a valid planId, or a supervisorId with a planCode.",
+      );
     }
 
-    const newPlan = {
-      id: getNextId("plans" as any),
-      supervisorId: Number(supervisorId),
-      title: dto.title,
-      description: dto.description,
-      services: Array.isArray(dto.services) ? dto.services : (dto.services ? [dto.services] : []),
-      targetCrops: Array.isArray(dto.targetCrops) ? dto.targetCrops : (dto.targetCrops ? [dto.targetCrops] : []),
-      duration: dto.duration || "3 Months",
-      price: Number(dto.price) || 0,
-      frequency: dto.frequency || "Weekly check-ins",
-      limitations: dto.limitations || "",
-      isActive: dto.isActive !== undefined ? Boolean(dto.isActive) : true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+    const code =
+      normalizePlanCode(planCode) ?? normalizePlanCode(planNumber);
+    if (!code) {
+      throw new BadRequestException(
+        `Invalid plan selection. Choose one of: ${SYSTEM_PLANS.map((p) => p.code).join(", ")}.`,
+      );
+    }
+
+    const template = getSystemPlanByCode(code)!;
+    return this.buildSupervisorPlan(supId, template);
+  }
+
+  /** Aggregate capacity across all three plans of a supervisor. */
+  getSupervisorCapacity(supervisorId: number) {
+    const plans = this.getPlansForSupervisor(supervisorId);
+    const currentFarmers = plans.reduce((sum, p) => sum + p.currentFarmers, 0);
+    const maxCapacity = MAX_TOTAL_FARMERS_PER_SUPERVISOR;
+
+    return {
+      currentFarmers,
+      maxCapacity,
+      availableSlots: Math.max(0, maxCapacity - currentFarmers),
+      isFull: plans.every((p) => p.isFull),
+      plansCount: plans.length,
+      availablePlansCount: plans.filter((p) => !p.isFull).length,
+      planBreakdowns: plans.map((p) => ({
+        planId: p.id,
+        planCode: p.code,
+        title: p.title,
+        capacity: p.capacity,
+        currentFarmers: p.currentFarmers,
+        availableSlots: p.availableSlots,
+        isFull: p.isFull,
+        availability: p.availability,
+      })),
     };
-
-    inMemoryStore.plans.push(newPlan);
-    await saveStore();
-    return this.enrichPlanWithCapacity(newPlan);
-  }
-
-  async getPlansBySupervisor(supervisorId: number, includeInactive = false) {
-    this.ensureStore();
-    this.ensureSupervisorDefaultPlans(Number(supervisorId));
-
-    const plans = inMemoryStore.plans.filter((p: any) => {
-      if (Number(p.supervisorId) !== Number(supervisorId)) return false;
-      if (!includeInactive && p.isActive === false) return false;
-      return true;
-    });
-
-    return plans.map((p: any) => this.enrichPlanWithCapacity(p));
-  }
-
-  async getAllActivePlans() {
-    this.ensureStore();
-    return inMemoryStore.plans
-      .filter((p: any) => p.isActive !== false)
-      .map((p: any) => this.enrichPlanWithCapacity(p));
-  }
-
-  async getPlanById(id: number) {
-    this.ensureStore();
-    const plan = inMemoryStore.plans.find((p: any) => Number(p.id) === Number(id));
-    if (!plan) {
-      throw new NotFoundException(`Plan with ID ${id} not found.`);
-    }
-    return this.enrichPlanWithCapacity(plan);
-  }
-
-  async updatePlan(id: number, supervisorId: number, dto: UpdatePlanDto) {
-    this.ensureStore();
-    const plan = inMemoryStore.plans.find((p: any) => Number(p.id) === Number(id));
-    if (!plan) {
-      throw new NotFoundException(`Plan with ID ${id} not found.`);
-    }
-    if (Number(plan.supervisorId) !== Number(supervisorId)) {
-      throw new ForbiddenException("You can only edit your own plans.");
-    }
-
-    if (dto.title !== undefined) plan.title = dto.title;
-    if (dto.description !== undefined) plan.description = dto.description;
-    if (dto.services !== undefined) plan.services = Array.isArray(dto.services) ? dto.services : [dto.services];
-    if (dto.targetCrops !== undefined) plan.targetCrops = Array.isArray(dto.targetCrops) ? dto.targetCrops : [dto.targetCrops];
-    if (dto.duration !== undefined) plan.duration = dto.duration;
-    if (dto.price !== undefined) plan.price = Number(dto.price);
-    if (dto.frequency !== undefined) plan.frequency = dto.frequency;
-    if (dto.limitations !== undefined) plan.limitations = dto.limitations;
-    if (dto.isActive !== undefined) plan.isActive = Boolean(dto.isActive);
-    plan.updatedAt = new Date().toISOString();
-
-    await saveStore();
-    return this.enrichPlanWithCapacity(plan);
-  }
-
-  async togglePlanStatus(id: number, supervisorId: number, isActive?: boolean) {
-    this.ensureStore();
-    const plan = inMemoryStore.plans.find((p: any) => Number(p.id) === Number(id));
-    if (!plan) {
-      throw new NotFoundException(`Plan with ID ${id} not found.`);
-    }
-    if (Number(plan.supervisorId) !== Number(supervisorId)) {
-      throw new ForbiddenException("You can only toggle status of your own plans.");
-    }
-
-    plan.isActive = isActive !== undefined ? Boolean(isActive) : !plan.isActive;
-    plan.updatedAt = new Date().toISOString();
-    await saveStore();
-    return this.enrichPlanWithCapacity(plan);
-  }
-
-  async deletePlan(id: number, supervisorId: number) {
-    this.ensureStore();
-    const index = inMemoryStore.plans.findIndex((p: any) => Number(p.id) === Number(id));
-    if (index === -1) {
-      throw new NotFoundException(`Plan with ID ${id} not found.`);
-    }
-    const plan = inMemoryStore.plans[index];
-    if (Number(plan.supervisorId) !== Number(supervisorId)) {
-      throw new ForbiddenException("You can only delete your own plans.");
-    }
-
-    inMemoryStore.plans.splice(index, 1);
-    await saveStore();
-    return { success: true, message: "Plan deleted successfully." };
   }
 }

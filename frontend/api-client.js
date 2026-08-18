@@ -228,9 +228,16 @@ class ApiClient {
         if (response.status === 401) {
           throw new SessionExpiredError(data.message);
         }
-        if (!data.success && response.status === 403) {
-          throw new Error('Insufficient permissions');
+
+        // Client errors (4xx) should not be retried with exponential backoff.
+        if (response.status >= 400 && response.status < 500) {
+          const errMsg = data.message || (response.status === 403 ? 'Insufficient permissions' : `API Error (HTTP ${response.status})`);
+          const clientErr = new Error(errMsg);
+          clientErr.status = response.status;
+          clientErr.isClientError = true;
+          throw clientErr;
         }
+
         if (!data.success) {
           throw new Error(data.message || `API Error (HTTP ${response.status})`);
         }
@@ -238,9 +245,9 @@ class ApiClient {
         this.retryCount = 0;
         return data.data;
       } catch (error) {
-        if (error instanceof SessionExpiredError) {
+        if (error instanceof SessionExpiredError || error.isClientError) {
           lastError = error;
-          break;
+          break; // Stop immediately without waiting for retry delays
         }
         lastError = error;
         console.error(`API attempt ${attempt + 1} failed:`, error);
@@ -381,6 +388,20 @@ class ApiClient {
   async getPendingApprovals() { return this.request('/users/pending-approvals'); }
   async approveUser(id) { return this.request(`/users/${id}/approve`, { method: 'PATCH' }); }
   async rejectUser(id) { return this.request(`/users/${id}/reject`, { method: 'PATCH' }); }
+
+  // SUPERVISOR APPROVAL (admin only)
+  // Workflow: register -> PENDING_VERIFICATION -> admin approves -> visible to farmers
+  async getPendingSupervisors() { return this.request('/verifications/supervisors/pending'); }
+  async getAllSupervisorsForAdmin() { return this.request('/verifications/supervisors'); }
+  async approveSupervisor(userId) {
+    return this.request(`/verifications/supervisors/${userId}/approve`, { method: 'PATCH' });
+  }
+  async rejectSupervisor(userId, rejectionReason) {
+    return this.request(`/verifications/supervisors/${userId}/reject`, {
+      method: 'PATCH',
+      body: JSON.stringify({ rejectionReason }),
+    });
+  }
   async linkWorkerToFarmer(identifier) { return this.request('/users/link-worker', { method: 'POST', body: JSON.stringify({ identifier }) }); }
 
   setSessionUser(user, extra = {}) {
@@ -597,6 +618,7 @@ class ApiClient {
     // FINANCE
     async getFinance() { return this.request('/finance'); }
     async getFinanceSummary() { return this.request('/finance/summary'); }
+    async getAnalytics() { return this.request('/analytics/report'); }
     async saveFinance(data) { return this.request('/finance', { method: 'POST', body: JSON.stringify(data) }); }
     async updateFinance(data) { return this.request('/finance', { method: 'PUT', body: JSON.stringify(data) }); }
 
@@ -615,16 +637,18 @@ class ApiClient {
     // NOTIFICATIONS
     async getNotifications(userId) { return this.request(`/messages/user/${userId}`); }
 
-    // PLANS
-    async createPlan(data) { return this.request('/plans', { method: 'POST', body: JSON.stringify(data) }); }
-    async getSupervisorPlans(supervisorId, includeInactive = false) { 
-      return this.request(`/plans/supervisor/${supervisorId}?includeInactive=${includeInactive}`); 
+    // PLANS (read-only)
+    // The three FarmOps plans are a fixed system configuration. There are
+    // deliberately no create/update/delete/toggle helpers: supervisors
+    // cannot manage plans.
+    async getSystemPlans() { return this.request('/plans/system'); }
+    async getSupervisorPlans(supervisorId) {
+      return this.request(`/plans/supervisor/${supervisorId}`);
     }
-    async getAllActivePlans() { return this.request('/plans/all'); }
+    async getSupervisorPlanCapacity(supervisorId) {
+      return this.request(`/plans/supervisor/${supervisorId}/capacity`);
+    }
     async getPlan(id) { return this.request(`/plans/${id}`); }
-    async updatePlan(id, data) { return this.request(`/plans/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
-    async togglePlanStatus(id, isActive) { return this.request(`/plans/${id}/status`, { method: 'PATCH', body: JSON.stringify({ isActive }) }); }
-    async deletePlan(id) { return this.request(`/plans/${id}`, { method: 'DELETE' }); }
 
     // SUPERVISIONS
     async discoverSupervisors(filters = {}, cropArg = '') {
@@ -647,9 +671,20 @@ class ApiClient {
     async getSupervisorProfile(supervisorId) { return this.request(`/supervisions/supervisor/${supervisorId}/profile`); }
     async requestSupervision(data) { return this.request('/supervisions/request', { method: 'POST', body: JSON.stringify(data) }); }
     async getMyFarmerSupervisions() { return this.request('/supervisions/my-requests'); }
+    async getMySupervisionStatus() { return this.request('/supervisions/my-status'); }
     async getMySupervisorSupervisions() { return this.request('/supervisions/incoming'); }
     async respondSupervisionRequest(id, data) { return this.request(`/supervisions/${id}/respond`, { method: 'PATCH', body: JSON.stringify(data) }); }
     async cancelSupervision(id, reason) { return this.request(`/supervisions/${id}/cancel`, { method: 'PATCH', body: JSON.stringify({ reason }) }); }
+
+    // ONBOARDING STATUS (database-derived farm-access gate)
+    async getOnboardingStatus() { return this.request('/onboarding/status'); }
+
+    // DUMMY PAYMENT (demonstration only - no real money / gateway)
+    async getPaymentStatus() { return this.request('/payments/status'); }
+    async initiatePayment() { return this.request('/payments/initiate', { method: 'POST', body: '{}' }); }
+    async confirmPayment(paymentId) {
+      return this.request(`/payments/${paymentId}/confirm`, { method: 'POST', body: '{}' });
+    }
   }
 
   // Create and expose the api instance globally
@@ -657,7 +692,7 @@ class ApiClient {
   window.api = api;
 
   // Auth and route protection (must run after api is defined)
-  (function() {
+  (async function() {
     const PUBLIC_ROUTES = ['login', 'register', 'farm-details', 'my-supervision-plans', 'global', 'getting-started', 'complete-farmer-profile'];
     
     const currentPath = window.location.pathname;
@@ -711,6 +746,38 @@ class ApiClient {
           const prefix = (levelsUp > 0) ? '../'.repeat(levelsUp) : '';
           window.location.href = prefix + 'supervisor-verification/index.html';
           return;
+        }
+      }
+
+      // Farmer onboarding gate: a farmer whose supervisor allocation is not yet
+      // accepted AND paid cannot use farm-management features. This is the
+      // frontend counterpart to the backend FarmerOnboardingGuard - it stops
+      // direct-URL navigation to locked feature pages.
+      if (userRole === 'Farmer') {
+        const ONBOARDING_ALLOWED = [
+          'farmer-dashboard', 'complete-farmer-profile', 'profile-settings-farmer',
+          'find-supervisors', 'select-subscription', 'my-supervision-plans',
+          'farmer-payment', 'global', 'login', 'register', 'getting-started',
+        ];
+        const onAllowedPage = ONBOARDING_ALLOWED.some(keyword => currentPath.includes(keyword));
+        if (!onAllowedPage) {
+          let locked = false;
+          try {
+            const status = await api.getOnboardingStatus();
+            locked = !!(status && status.locked);
+          } catch (e) {
+            locked = true; // fail closed: restrict access until verified
+          }
+          if (locked) {
+            const pathParts = currentPath.split('/').filter(p => p && p !== '..');
+            const frontendIndex = pathParts.indexOf('frontend');
+            const levelsUp = (frontendIndex !== -1)
+              ? (pathParts.length - frontendIndex - 2)
+              : (pathParts.length - 1);
+            const prefix = (levelsUp > 0) ? '../'.repeat(levelsUp) : '';
+            window.location.href = prefix + 'farmer-dashboard/index.html?locked=1';
+            return;
+          }
         }
       }
 

@@ -3,7 +3,10 @@ import { FinanceController } from "./finance.controller";
 import { FinanceService } from "./finance.service";
 import { FinanceRepository } from "./finance.repository";
 
+import { OnboardingModule } from "../onboarding/onboarding.module";
+
 @Module({
+  imports: [OnboardingModule],
   controllers: [FinanceController],
   providers: [FinanceService, FinanceRepository],
   exports: [FinanceService, FinanceRepository],

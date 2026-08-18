@@ -40,7 +40,10 @@ export class SupervisionsController {
   constructor(private readonly supervisionsService: SupervisionsService) {}
 
   @Get("discover")
-  @ApiOperation({ summary: "Farmer discovers supervisors with qualifications, reviews, and plans" })
+  @ApiOperation({
+    summary:
+      "Farmer discovers admin-approved, active supervisors and their three predefined plans",
+  })
   async discoverSupervisors(
     @Query("search") search?: string,
     @Query("crop") crop?: string,
@@ -62,14 +65,20 @@ export class SupervisionsController {
   }
 
   @Get("supervisor/:supervisorId/profile")
-  @ApiOperation({ summary: "Get detailed profile and plans of a supervisor" })
+  @ApiOperation({
+    summary:
+      "Get an approved supervisor's profile and their three predefined plans with live capacity",
+  })
   async getSupervisorProfile(@Param("supervisorId") supervisorIdStr: string) {
     return this.supervisionsService.getSupervisorProfile(parseInt(supervisorIdStr, 10));
   }
 
   @Post("request")
   @Roles(UserRole.FARMER, UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Farmer submits a supervision request for a plan" })
+  @ApiOperation({
+    summary:
+      "Farmer requests one of the three predefined plans of an approved supervisor",
+  })
   async requestSupervision(
     @Headers("x-user-id") userIdStr: string,
     @Body() body: RequestSupervisionDto,
@@ -90,6 +99,19 @@ export class SupervisionsController {
       throw new BadRequestException("User ID is required in header x-user-id");
     }
     return this.supervisionsService.getFarmerSupervisions(farmerId);
+  }
+
+  @Get("my-status")
+  @Roles(UserRole.FARMER, UserRole.SUPERUSER)
+  @ApiOperation({
+    summary: "Lightweight supervisor summary for the farmer dashboard (no heavy discovery payload)",
+  })
+  async getMySupervisionStatus(@Headers("x-user-id") userIdStr: string) {
+    const farmerId = parseInt(userIdStr, 10);
+    if (!farmerId) {
+      throw new BadRequestException("User ID is required in header x-user-id");
+    }
+    return this.supervisionsService.getMySupervisionStatus(farmerId);
   }
 
   @Get("farmer/:farmerId")

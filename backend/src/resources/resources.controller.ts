@@ -20,13 +20,14 @@ import { UserRole } from "../common/enums/role.enum";
 import { ResourceType } from "../common/enums/resource-type.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { ResourcesService } from "./resources.service";
 import { CreateResourceDto } from "./dto/create-resource.dto";
 import { UpdateResourceDto } from "./dto/update-resource.dto";
 
 @ApiTags("Resources")
 @Controller("resources")
-@UseGuards(RolesGuard)
+@UseGuards(RolesGuard, FarmerOnboardingGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",

@@ -19,6 +19,7 @@ import {
 import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { InspectionsService } from "./inspections.service";
 import { InspectionRequestService } from "./inspection-request.service";
 import { CreateInspectionDto, UpdateInspectionDto } from "./dto/inspection.dto";
@@ -26,7 +27,7 @@ import { CreateInspectionRequestDto, UpdateInspectionRequestDto } from "./dto/in
 
 @ApiTags("Inspections")
 @Controller("inspections")
-@UseGuards(RolesGuard)
+@UseGuards(RolesGuard, FarmerOnboardingGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",

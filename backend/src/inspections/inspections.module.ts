@@ -6,9 +6,10 @@ import { InspectionRequestService } from "./inspection-request.service";
 import { InspectionRequestRepository } from "./inspection-request.repository";
 import { CommonModule } from "../common/common.module";
 import { UsersModule } from "../users/users.module";
+import { OnboardingModule } from "../onboarding/onboarding.module";
 
 @Module({
-  imports: [forwardRef(() => CommonModule), forwardRef(() => UsersModule)],
+  imports: [forwardRef(() => CommonModule), forwardRef(() => UsersModule), OnboardingModule],
   controllers: [InspectionsController],
   providers: [
     InspectionsService,

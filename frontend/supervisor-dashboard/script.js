@@ -23,8 +23,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     await loadTasks();
     await loadInspectionRequests();
     await loadCropTimelineRequests();
+    await loadPlans();
     await loadSupervisions();
     attachEventHandlers();
+    attachSupervisionHandlers();
 
     async function loadOverview() {
         if (isLoading) return;
@@ -146,6 +148,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                 farmsList.insertBefore(requestItem, farmsList.firstChild);
             });
         }
+    }
+
     window.openInspectModal = async function(taskId) {
         const modal = document.getElementById('inspectTaskModal');
         if (modal) {
@@ -598,7 +602,11 @@ if (farmsList && overviewData.farmers) {
     loadRecentActivity();
 
     // ==========================================
-    // PLANS & SUPERVISION REQUESTS LOGIC
+    // FARMOPS SYSTEM PLANS (READ-ONLY)
+    // ------------------------------------------
+    // The three plans are a fixed FarmOps system configuration.
+    // Supervisors cannot create, edit, disable or delete them - this
+    // section only displays them together with live slot availability.
     // ==========================================
 
     async function loadPlans() {
@@ -606,7 +614,7 @@ if (farmsList && overviewData.farmers) {
         if (!container) return;
 
         try {
-            cachedPlans = await api.getSupervisorPlans(supervisorId, true);
+            cachedPlans = await api.getSupervisorPlans(supervisorId);
             renderPlans();
         } catch (error) {
             console.error('Failed to load plans:', error);
@@ -619,103 +627,52 @@ if (farmsList && overviewData.farmers) {
         if (!container) return;
 
         if (!cachedPlans || cachedPlans.length === 0) {
-            container.innerHTML = `
-                <div class="no-data full-width">
-                    <p style="margin-bottom:12px;">You haven't created any service plans yet.</p>
-                    <button class="primary-btn" onclick="document.getElementById('createPlanBtn').click()">+ Create Your First Plan</button>
-                </div>
-            `;
+            container.innerHTML = '<div class="no-data full-width">No data available yet.</div>';
             return;
         }
 
         container.innerHTML = cachedPlans.map(plan => {
-            const isActive = plan.isActive !== false;
-            const services = Array.isArray(plan.services) ? plan.services : (plan.services ? [plan.services] : []);
-            const crops = Array.isArray(plan.targetCrops) ? plan.targetCrops : (plan.targetCrops ? [plan.targetCrops] : []);
-            const currentFarmers = plan.currentFarmers || 0;
-            const capacity = plan.capacity || 3;
-            const isFull = plan.isFull || currentFarmers >= capacity;
-            const availSlots = plan.availableSlots !== undefined ? plan.availableSlots : Math.max(0, capacity - currentFarmers);
+            const services = Array.isArray(plan.services) ? plan.services : [];
+            const crops = Array.isArray(plan.targetCrops) ? plan.targetCrops : [];
+            const currentFarmers = Number(plan.currentFarmers) || 0;
+            const capacity = Number(plan.capacity) || 3;
+            const isFull = Boolean(plan.isFull);
+            const availSlots = plan.availableSlots !== undefined
+                ? plan.availableSlots
+                : Math.max(0, capacity - currentFarmers);
 
             return `
-                <div class="plan-card ${isActive ? '' : 'inactive'}" data-plan-id="${plan.id}">
+                <div class="plan-card" data-plan-id="${plan.id}">
                     <div>
                         <div class="plan-card-header">
                             <div>
                                 <h4 class="plan-card-title">${escapeHtml(plan.title)}</h4>
-                                <div style="display:flex; gap:6px; margin-top:4px;">
-                                    <span class="badge ${isActive ? 'badge-green' : 'badge-gray'}">${isActive ? 'Active' : 'Disabled'}</span>
+                                <div style="display:flex; gap:6px; margin-top:4px; flex-wrap:wrap;">
+                                    <span class="badge badge-gray" style="font-size:11px;">🔒 FarmOps Plan</span>
                                     <span class="badge ${isFull ? 'badge-red' : 'badge-purple'}" style="font-size:11px;">
                                         👥 ${currentFarmers} / ${capacity} Farmers (${isFull ? 'Full' : `${availSlots} Open`})
                                     </span>
                                 </div>
                             </div>
                             <div class="plan-card-price">
-                                ₹${plan.price} <span>/ ${plan.duration || '3 Months'}</span>
+                                ₹${plan.price} <span>/ ${escapeHtml(plan.duration || '')}</span>
                             </div>
                         </div>
                         <p class="plan-card-desc">${escapeHtml(plan.description)}</p>
-                        
+
                         <div class="services-tags">
                             ${services.map(s => `<span class="service-tag">✓ ${escapeHtml(s)}</span>`).join('')}
                         </div>
 
                         <div class="plan-meta-info">
-                            <div><strong>Frequency:</strong> ${escapeHtml(plan.frequency || 'N/A')}</div>
+                            <div><strong>Frequency:</strong> ${escapeHtml(plan.frequency || '')}</div>
                             <div><strong>Suitable Crops:</strong> ${crops.map(c => escapeHtml(c)).join(', ')}</div>
                             ${plan.limitations ? `<div><strong>Limitations:</strong> ${escapeHtml(plan.limitations)}</div>` : ''}
                         </div>
                     </div>
-
-                    <div class="plan-actions-row">
-                        <button class="btn-secondary-sm edit-plan-btn" data-id="${plan.id}">Edit</button>
-                        <button class="btn-secondary-sm toggle-plan-btn" data-id="${plan.id}">${isActive ? 'Disable' : 'Enable'}</button>
-                        <button class="btn-danger-sm delete-plan-btn" data-id="${plan.id}">Delete</button>
-                    </div>
                 </div>
             `;
         }).join('');
-
-        // Attach event handlers for plan action buttons
-        container.querySelectorAll('.edit-plan-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const pId = parseInt(btn.dataset.id);
-                const plan = cachedPlans.find(p => p.id === pId);
-                if (plan) openPlanModal(plan);
-            });
-        });
-
-        container.querySelectorAll('.toggle-plan-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const pId = parseInt(btn.dataset.id);
-                try {
-                    await api.togglePlanStatus(pId);
-                    showToast('Plan status updated!');
-                    await loadPlans();
-                    await loadSupervisions();
-                } catch (err) {
-                    console.error('Failed to toggle plan status:', err);
-                    showToast('Failed to update plan status', 'error');
-                }
-            });
-        });
-
-        container.querySelectorAll('.delete-plan-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                if (confirm('Are you sure you want to delete this supervision plan?')) {
-                    const pId = parseInt(btn.dataset.id);
-                    try {
-                        await api.deletePlan(pId);
-                        showToast('Plan deleted successfully');
-                        await loadPlans();
-                        await loadSupervisions();
-                    } catch (err) {
-                        console.error('Failed to delete plan:', err);
-                        showToast('Failed to delete plan: ' + (err.message || 'Error'), 'error');
-                    }
-                }
-            });
-        });
     }
 
     async function loadSupervisions() {
@@ -959,36 +916,6 @@ if (farmsList && overviewData.farmers) {
         window.location.href = '../chat-with-farmer/index.html';
     };
 
-    function openPlanModal(planToEdit = null) {
-        const modal = document.getElementById('planModal');
-        const titleEl = document.getElementById('planModalTitle');
-        const form = document.getElementById('planForm');
-        if (!modal || !form) return;
-
-        form.reset();
-
-        if (planToEdit) {
-            titleEl.textContent = 'Edit Supervision Plan';
-            document.getElementById('planIdInput').value = planToEdit.id;
-            document.getElementById('planTitleInput').value = planToEdit.title || '';
-            document.getElementById('planDescInput').value = planToEdit.description || '';
-            document.getElementById('planPriceInput').value = planToEdit.price || 0;
-            document.getElementById('planDurationInput').value = planToEdit.duration || '3 Months';
-            document.getElementById('planFrequencyInput').value = planToEdit.frequency || '';
-            document.getElementById('planServicesInput').value = (planToEdit.services || []).join(', ');
-            document.getElementById('planCropsInput').value = (planToEdit.targetCrops || []).join(', ');
-            document.getElementById('planLimitationsInput').value = planToEdit.limitations || '';
-            document.getElementById('planIsActiveInput').checked = planToEdit.isActive !== false;
-        } else {
-            titleEl.textContent = 'Create Supervision Plan';
-            document.getElementById('planIdInput').value = '';
-            document.getElementById('planIsActiveInput').checked = true;
-        }
-
-        modal.classList.add('active');
-        document.body.style.overflow = 'hidden';
-    }
-
     function openRespondModal(requestId, defaultAction = 'accepted') {
         const modal = document.getElementById('respondRequestModal');
         const summaryBox = document.getElementById('respondRequestSummary');
@@ -1021,64 +948,12 @@ if (farmsList && overviewData.farmers) {
         document.body.style.overflow = 'hidden';
     }
 
-    function attachPlanAndSupervisionHandlers() {
-        const createPlanBtn = document.getElementById('createPlanBtn');
-        const planModal = document.getElementById('planModal');
-        const closePlanModal = document.getElementById('closePlanModal');
-        const cancelPlanBtn = document.getElementById('cancelPlanBtn');
-        const planForm = document.getElementById('planForm');
-
+    function attachSupervisionHandlers() {
         const respondModal = document.getElementById('respondRequestModal');
         const closeRespondModal = document.getElementById('closeRespondModal');
         const cancelRespondBtn = document.getElementById('cancelRespondBtn');
         const respondForm = document.getElementById('respondRequestForm');
         const respondActionSelect = document.getElementById('respondActionSelect');
-
-        if (createPlanBtn) {
-            createPlanBtn.addEventListener('click', () => openPlanModal(null));
-        }
-
-        const closePModal = () => {
-            planModal?.classList.remove('active');
-            document.body.style.overflow = '';
-        };
-
-        closePlanModal?.addEventListener('click', closePModal);
-        cancelPlanBtn?.addEventListener('click', closePModal);
-
-        if (planForm) {
-            planForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const planId = document.getElementById('planIdInput').value;
-                const dto = {
-                    title: document.getElementById('planTitleInput').value.trim(),
-                    description: document.getElementById('planDescInput').value.trim(),
-                    price: Number(document.getElementById('planPriceInput').value),
-                    duration: document.getElementById('planDurationInput').value,
-                    frequency: document.getElementById('planFrequencyInput').value.trim(),
-                    services: document.getElementById('planServicesInput').value.split(',').map(s => s.trim()).filter(Boolean),
-                    targetCrops: document.getElementById('planCropsInput').value.split(',').map(c => c.trim()).filter(Boolean),
-                    limitations: document.getElementById('planLimitationsInput').value.trim(),
-                    isActive: document.getElementById('planIsActiveInput').checked,
-                };
-
-                try {
-                    if (planId) {
-                        await api.updatePlan(parseInt(planId), dto);
-                        showToast('Plan updated successfully!');
-                    } else {
-                        await api.createPlan(dto);
-                        showToast('New plan created successfully!');
-                    }
-                    closePModal();
-                    await loadPlans();
-                    await loadSupervisions();
-                } catch (error) {
-                    console.error('Failed to save plan:', error);
-                    showToast('Failed to save plan: ' + (error.message || 'Unknown error'), 'error');
-                }
-            });
-        }
 
         const closeRModal = () => {
             respondModal?.classList.remove('active');

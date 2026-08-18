@@ -77,6 +77,49 @@ export class VerificationsController {
     return this.verificationsService.getPendingVerifications();
   }
 
+  @Get("supervisors/pending")
+  @Roles(UserRole.SUPERUSER)
+  @ApiOperation({
+    summary:
+      "Get every supervisor awaiting admin approval, including those who have not uploaded documents",
+  })
+  @ApiResponse({ status: 200, description: "Pending supervisors retrieved" })
+  async getPendingSupervisors() {
+    return this.verificationsService.getPendingSupervisors();
+  }
+
+  @Get("supervisors")
+  @Roles(UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Get all supervisors with their approval state" })
+  @ApiResponse({ status: 200, description: "Supervisors retrieved" })
+  async getAllSupervisors() {
+    return this.verificationsService.getAllSupervisors();
+  }
+
+  @Patch("supervisors/:userId/approve")
+  @Roles(UserRole.SUPERUSER)
+  @ApiOperation({
+    summary: "Approve a supervisor so they become visible to farmers",
+  })
+  @ApiResponse({ status: 200, description: "Supervisor approved" })
+  async approveSupervisor(@Param("userId") userId: string) {
+    return this.verificationsService.approveSupervisor(+userId);
+  }
+
+  @Patch("supervisors/:userId/reject")
+  @Roles(UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Reject a supervisor application" })
+  @ApiResponse({ status: 200, description: "Supervisor rejected" })
+  async rejectSupervisor(
+    @Param("userId") userId: string,
+    @Body() body: { rejectionReason?: string },
+  ) {
+    return this.verificationsService.rejectSupervisor(
+      +userId,
+      body?.rejectionReason,
+    );
+  }
+
   @Get("all")
   @Roles(UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get all supervisor verifications" })

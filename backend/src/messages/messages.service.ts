@@ -28,10 +28,11 @@ export class MessagesService {
     const isFarmer1 = user1.role === "Farmer";
     const isFarmer2 = user2.role === "Farmer";
 
-    // If conversation is between Supervisor and Farmer, verify ACTIVE ACCEPTED supervision
+    // If conversation is between Supervisor and Farmer, verify ACTIVE ACCEPTED supervision AND payment
     if ((isSup1 && isFarmer2) || (isSup2 && isFarmer1)) {
       const supervisorId = isSup1 ? user1.id : user2.id;
       const farmerId = isFarmer1 ? user1.id : user2.id;
+      const farmerUser = isFarmer1 ? user1 : user2;
 
       const activeSupervision = (inMemoryStore.supervisions || []).find(
         (s: any) =>
@@ -43,6 +44,12 @@ export class MessagesService {
       if (!activeSupervision) {
         throw new ForbiddenException(
           "Chat is only permitted between actively assigned supervisors and farmers with an accepted plan."
+        );
+      }
+
+      if (farmerUser.paymentStatus !== "paid") {
+        throw new ForbiddenException(
+          "Your supervisor has accepted your request. Please complete the payment to unlock Chat with Supervisor."
         );
       }
     }
@@ -144,7 +151,23 @@ export class MessagesService {
     if (!activeSupervision) {
       return {
         hasActiveSupervisor: false,
+        paymentRequired: false,
         message: "No active supervisor assigned.",
+      };
+    }
+
+    const farmer = (inMemoryStore.users || []).find(
+      (u: any) => Number(u.id) === Number(farmerId)
+    );
+
+    if (farmer?.paymentStatus !== "paid") {
+      return {
+        hasActiveSupervisor: false,
+        paymentRequired: true,
+        supervisorId: activeSupervision.supervisorId,
+        supervisorName: activeSupervision.supervisorName || "Supervisor",
+        planTitle: activeSupervision.planSnapshot?.title || "Supervision Plan",
+        message: "Your supervisor has accepted your request. Please complete the payment to unlock Chat with Supervisor.",
       };
     }
 
@@ -166,6 +189,7 @@ export class MessagesService {
 
     return {
       hasActiveSupervisor: true,
+      paymentRequired: false,
       supervisorId: activeSupervision.supervisorId,
       supervisorName: activeSupervision.supervisorName || supervisor.name || "Supervisor",
       supervisorEmail: activeSupervision.supervisorEmail || supervisor.email,
