@@ -22,7 +22,7 @@ function handleRestrictedFeatureClick(featureName) {
     } else if (farmerState === 'request_pending') {
         showToast('Your supervisor request is pending approval.', 'error');
     } else if (farmerState === 'payment_pending') {
-        showToast('Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.', 'error');
+        showToast('Please complete your payment to access this feature.', 'error');
         setTimeout(() => {
             window.location.href = '../farmer-payment/index.html';
         }, 1200);
@@ -881,12 +881,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (cardBody) cardBody.style.display = 'none';
 
         try {
-            // Guard with timeout to guarantee no infinite loading
-            const fetchPromise = api.getMySupervisionStatus();
-            const timeoutPromise = new Promise((_, reject) =>
-                setTimeout(() => reject(new Error('Request timed out while contacting server')), 5000)
-            );
-            const status = await Promise.race([fetchPromise, timeoutPromise]);
+            // Direct single fetch — no timeout race needed; api-client handles errors cleanly
+            const status = await api.getMySupervisionStatus();
             currentSupervisorStatus = status;
 
             // If profile is not complete, redirect to completion page
@@ -910,10 +906,9 @@ document.addEventListener('DOMContentLoaded', async function() {
             renderSupervisionList(status.requests || []);
             renderOnboardingStatus(status);
 
+            // Banner is redundant — supervisor card has the action; always hide it
             const banner = document.getElementById('chooseSupervisorBanner');
-            if (banner) {
-                banner.style.display = status.showChooseBanner ? 'flex' : 'none';
-            }
+            if (banner) banner.style.display = 'none';
 
             if (fullAccess) {
                 loadDashboardData();
@@ -1093,54 +1088,22 @@ document.addEventListener('DOMContentLoaded', async function() {
     function renderSupervisionList(requests) {
         const container = document.getElementById('mySupervisionContainer');
         if (!container) return;
-        if (!requests || requests.length === 0) {
+
+        // Only show pending/rejected items here — accepted items are already shown
+        // in the mySupervisorBody card above to avoid duplicating the Active Agreement.
+        const displayRequests = (requests || []).filter(item =>
+            item.status === 'pending' || item.status === 'rejected'
+        );
+
+        if (displayRequests.length === 0) {
             container.innerHTML = '';
             return;
         }
+
         let html = '<div style="display: flex; flex-direction: column; gap: 14px; margin-top: 8px;">';
-        requests.forEach(item => {
+        displayRequests.forEach(item => {
             const initial = escapeHtml((item.supervisorName || 'S').charAt(0).toUpperCase());
-            if (item.status === 'accepted') {
-                const isPaid = (currentSupervisorStatus && currentSupervisorStatus.paymentStatus === 'paid');
-                if (isPaid) {
-                    html += `
-                        <div class="active-supervision-box" style="background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%); border: 1px solid #BBF7D0; border-radius: 14px; padding: 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
-                            <div style="display:flex; gap:14px; align-items:flex-start;">
-                                <div style="width:44px;height:44px;border-radius:50%;background:#00A955;color:#fff;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;">${initial}</div>
-                                <div>
-                                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-                                        <span style="font-weight:700;font-size:16px;color:#0F172A;">Supervisor: ${escapeHtml(item.supervisorName)}</span>
-                                        <span class="badge" style="background:#10B981;color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:12px;">Active Agreement</span>
-                                    </div>
-                                    <div style="font-size:14px;font-weight:700;color:#059669;">Plan: ${escapeHtml(item.planTitle || 'Supervision Plan')} — ₹${item.price || 0} / ${escapeHtml(item.duration || '3 Months')}</div>
-                                </div>
-                            </div>
-                            <div style="display:flex;gap:8px;">
-                                <button class="action-btn" onclick="openChatWithSupervisor(${item.supervisorId}, '${escapeHtml(item.supervisorName)}')" style="padding:8px 14px;font-size:13px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;cursor:pointer;">&#128172; Chat with Supervisor</button>
-                                <button class="action-btn" onclick="cancelMySupervision(${item.id})" style="padding:8px 14px;font-size:13px;background:#FEF2F2;color:#DC2626;border:1px solid #FCA5A5;border-radius:8px;cursor:pointer;">Cancel</button>
-                            </div>
-                        </div>`;
-                } else {
-                    html += `
-                        <div class="active-supervision-box" style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 14px; padding: 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
-                            <div style="display:flex; gap:14px; align-items:flex-start;">
-                                <div style="width:44px;height:44px;border-radius:50%;background:#F59E0B;color:#fff;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;">${initial}</div>
-                                <div>
-                                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-                                        <span style="font-weight:700;font-size:16px;color:#0F172A;">Supervisor: ${escapeHtml(item.supervisorName)}</span>
-                                        <span class="badge" style="background:#F59E0B;color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:12px;">Payment Required</span>
-                                    </div>
-                                    <div style="font-size:14px;font-weight:700;color:#B45309;">Plan: ${escapeHtml(item.planTitle || 'Supervision Plan')} — ₹${item.price || 0} / ${escapeHtml(item.duration || '3 Months')}</div>
-                                    <div style="font-size:12.5px;color:#78350F;margin-top:2px;">Request accepted by supervisor. Complete dummy payment to unlock features.</div>
-                                </div>
-                            </div>
-                            <div style="display:flex;gap:8px;">
-                                <button class="action-btn" onclick="window.location.href='../farmer-payment/index.html'" style="padding:8px 16px;font-size:13px;background:#00A955;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600;">&#128179; Complete Payment</button>
-                                <button class="action-btn" onclick="cancelMySupervision(${item.id})" style="padding:8px 14px;font-size:13px;background:#FEF2F2;color:#DC2626;border:1px solid #FCA5A5;border-radius:8px;cursor:pointer;">Cancel</button>
-                            </div>
-                        </div>`;
-                }
-            } else if (item.status === 'pending') {
+            if (item.status === 'pending') {
                 html += `
                     <div class="pending-supervision-box" style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:14px;padding:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
                         <div style="display:flex;gap:14px;align-items:flex-start;">
@@ -1177,6 +1140,13 @@ document.addEventListener('DOMContentLoaded', async function() {
         const paymentCta = document.getElementById('onboardingPaymentCta');
         if (!card || !stepsEl) return;
 
+        // Once fully onboarded (state=unlocked, payment paid), hide the Getting Started card entirely
+        const fullyOnboarded = onboarding.state === 'unlocked' && onboarding.paymentStatus === 'paid' && !onboarding.locked;
+        if (fullyOnboarded) {
+            card.style.display = 'none';
+            return;
+        }
+
         card.style.display = 'block';
 
         if (badge) {
@@ -1193,12 +1163,17 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
         }
 
+        // "Choose a Supervisor & Plan" is done as soon as a request exists (hasRequest = true)
+        // regardless of whether the supervisor has accepted yet.
+        const supervisorChosen = !!onboarding.hasRequest;
+        // "Supervisor Approved" is done when an accepted record exists
+        const supervisorApproved = !!onboarding.assigned;
+
         const steps = onboarding.steps || [
             { key: 'profile', label: 'Complete Your Profile', completed: !!onboarding.profileCompleted },
-            { key: 'chooseSupervisor', label: 'Choose a Supervisor & Plan', completed: !!onboarding.hasRequestedSupervisor },
-            { key: 'supervisorApproval', label: 'Supervisor Approves Your Request', completed: !!onboarding.assigned },
+            { key: 'chooseSupervisor', label: 'Choose a Supervisor & Plan', completed: supervisorChosen },
+            { key: 'supervisorApproval', label: 'Supervisor Approves Your Request', completed: supervisorApproved },
             { key: 'payment', label: 'Complete Payment', completed: onboarding.paymentStatus === 'paid' },
-            { key: 'farmAccess', label: 'Full Farm Access Unlocked', completed: !onboarding.locked },
         ];
 
         stepsEl.innerHTML = steps.map(step => `
