@@ -19,9 +19,15 @@ if (typeof io === 'undefined') {
 }
 
 function resolveDefaultBase() {
-  const host = window.location.hostname;
-  const isLocalhost = host === 'localhost' || host === '127.0.0.1' || host === '';
-  return isLocalhost ? 'http://localhost:3000' : window.location.origin;
+  // The backend serves both the API (/api) and the static frontend from the
+  // same origin/port, so always use the page's own origin. This keeps API
+  // calls in sync with whatever port the backend is actually running on
+  // (8000, 3001, etc.) instead of a hardcoded localhost:3000.
+  const origin = window.location.origin;
+  if (origin && origin !== 'null' && !origin.startsWith('file:')) {
+    return origin;
+  }
+  return 'http://localhost:3000';
 }
 
 const API_BASE_URL = window.BYTEFLOW_API_BASE || resolveDefaultBase() + '/api';
