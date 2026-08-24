@@ -56,6 +56,23 @@ export class IssuesController {
     );
   }
 
+  @Get("stats/overview")
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @ApiOperation({ summary: "Get aggregated complaint and issue statistics" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns complaint metrics and breakdown",
+  })
+  getStats(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.getAdminStats(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
+  }
+
   @Get(":id")
   @ApiOperation({ summary: "Get issue by ID" })
   @ApiResponse({ status: 200, description: "Returns issue details" })
@@ -140,14 +157,36 @@ export class IssuesController {
   @ApiResponse({ status: 200, description: "Issue status updated" })
   updateStatus(
     @Param("id") id: string,
-    @Body("status") status: IssueStatus,
+    @Body()
+    body: { status: IssueStatus; resolutionNotes?: string; adminName?: string },
     @Headers("x-user-id") userId: string,
     @Headers("x-role") role: string,
   ) {
+    const status = body.status || (body as any);
     return this.service.updateStatus(
       +id,
       status,
-      userId || "Admin",
+      body.adminName || "Admin",
+      body.resolutionNotes,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
+  }
+
+  @Patch(":id/assign")
+  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @ApiOperation({ summary: "Assign issue / complaint to staff" })
+  @ApiResponse({ status: 200, description: "Issue assigned successfully" })
+  assign(
+    @Param("id") id: string,
+    @Body() body: { assigneeId: number; adminName?: string },
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.assign(
+      +id,
+      body.assigneeId,
+      body.adminName || "Admin",
       userId ? parseInt(userId, 10) : undefined,
       role as any,
     );

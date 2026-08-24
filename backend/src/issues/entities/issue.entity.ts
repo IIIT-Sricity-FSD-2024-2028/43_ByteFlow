@@ -17,6 +17,7 @@ export interface IssueHistory {
   date: string;
   action: string;
   user: string;
+  notes?: string;
 }
 
 @Entity("issues")
@@ -48,6 +49,9 @@ export class Issue {
   @Column({ nullable: true })
   assigneeId?: number;
 
+  @Column({ nullable: true })
+  resolutionNotes?: string;
+
   @Column("simple-json", { default: "[]" })
   history: IssueHistory[];
 
@@ -56,4 +60,20 @@ export class Issue {
 
   @UpdateDateColumn()
   updatedAt: Date;
+
+  reporter?: {
+    id: number;
+    name: string;
+    role: string;
+    email?: string;
+    phone?: string;
+  };
+
+  assignee?: {
+    id: number;
+    name: string;
+    role: string;
+    email?: string;
+    phone?: string;
+  };
 }

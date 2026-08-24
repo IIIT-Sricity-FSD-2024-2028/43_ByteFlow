@@ -60,20 +60,34 @@ export class IssuesService {
     return this.repository.findByCategory(category, userId, role);
   }
 
+  async getAdminStats(userId?: number, role?: UserRole) {
+    if (role && role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR) {
+      throw new ForbiddenException(
+        "Only administrators and supervisors can view complaint statistics",
+      );
+    }
+    return this.repository.getAdminStats();
+  }
+
   async update(
     id: number,
     dto: UpdateIssueDto,
     userId?: number,
     role?: UserRole,
+    userName?: string,
   ): Promise<Issue> {
     const existingIssue = await this.repository.findById(id);
     if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
 
-    if (role !== UserRole.SUPERUSER && existingIssue.reporterId !== userId) {
+    if (
+      role !== UserRole.SUPERUSER &&
+      role !== UserRole.SUPERVISOR &&
+      existingIssue.reporterId !== userId
+    ) {
       throw new ForbiddenException("You can only update your own issues");
     }
 
-    const issue = await this.repository.update(id, dto);
+    const issue = await this.repository.update(id, dto, userName || "Admin");
     this.broadcastGateway.broadcastIssueChange("updated", issue);
     return issue;
   }
@@ -82,17 +96,43 @@ export class IssuesService {
     id: number,
     status: IssueStatus,
     user: string,
+    notes?: string,
     userId?: number,
     role?: UserRole,
   ): Promise<Issue> {
     const existingIssue = await this.repository.findById(id);
     if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
 
-    if (role !== UserRole.SUPERUSER && existingIssue.reporterId !== userId) {
+    if (
+      role !== UserRole.SUPERUSER &&
+      role !== UserRole.SUPERVISOR &&
+      existingIssue.reporterId !== userId
+    ) {
       throw new ForbiddenException("You can only update your own issues");
     }
 
-    const issue = await this.repository.updateStatus(id, status, user);
+    const issue = await this.repository.updateStatus(id, status, user, notes);
+    this.broadcastGateway.broadcastIssueChange("updated", issue);
+    return issue;
+  }
+
+  async assign(
+    id: number,
+    assigneeId: number,
+    user: string,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Issue> {
+    const existingIssue = await this.repository.findById(id);
+    if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
+
+    if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR) {
+      throw new ForbiddenException(
+        "Only administrators and supervisors can assign complaints",
+      );
+    }
+
+    const issue = await this.repository.assignIssue(id, assigneeId, user);
     this.broadcastGateway.broadcastIssueChange("updated", issue);
     return issue;
   }

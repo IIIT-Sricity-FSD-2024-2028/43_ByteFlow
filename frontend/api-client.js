@@ -531,14 +531,33 @@ class ApiClient {
   async getAgriProductsByCategory(category) { return this.request(`/agribazaar/products/category/${encodeURIComponent(category)}`); }
   async getAgriProduct(id) { return this.request(`/agribazaar/products/${id}`); }
 
-    // ISSUES
+    // ISSUES / COMPLAINTS
     async getIssues() { return this.request('/issues'); }
     async getIssue(id) { return this.request(`/issues/${id}`); }
     async getIssuesByStatus(status) { return this.request(`/issues/status/${status}`); }
     async getIssuesByCategory(category) { return this.request(`/issues/category/${category}`); }
+    async getComplaintStats() { return this.request('/issues/stats/overview'); }
     async createIssue(data) { return this.request('/issues', { method: 'POST', body: JSON.stringify(data) }); }
     async updateIssue(id, data) { return this.request(`/issues/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
-    async updateIssueStatus(id, status) { return this.request(`/issues/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); }
+    async updateIssueStatus(id, status, resolutionNotes, adminName) { 
+      return this.request(`/issues/${id}/status`, { 
+        method: 'PATCH', 
+        body: JSON.stringify({ 
+          status, 
+          resolutionNotes, 
+          adminName: adminName || localStorage.getItem('userName') || 'Superuser' 
+        }) 
+      }); 
+    }
+    async assignIssue(id, assigneeId, adminName) {
+      return this.request(`/issues/${id}/assign`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          assigneeId,
+          adminName: adminName || localStorage.getItem('userName') || 'Superuser'
+        })
+      });
+    }
     async deleteIssue(id) { return this.request(`/issues/${id}`, { method: 'DELETE' }); }
 
     // INSPECTIONS

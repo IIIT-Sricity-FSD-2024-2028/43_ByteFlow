@@ -116,6 +116,23 @@
         </div>
         <div class="stat-card-footer" id="pending-footer">Loading...</div>
       </div>
+
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div class="stat-card-info">
+            <span class="stat-card-label">Open Complaints</span>
+            <span class="stat-card-value" id="open-complaints">-</span>
+          </div>
+          <div class="stat-card-icon red" style="background: rgba(239, 68, 68, 0.12);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+        </div>
+        <div class="stat-card-footer" id="complaints-footer">Loading...</div>
+      </div>
     </section>
 
     <section class="section">
@@ -124,6 +141,20 @@
         <div class="section-divider"></div>
       </div>
       <div class="management-grid">
+        <a href="#complaintsSection" class="management-card" onclick="document.getElementById('complaintsSection').scrollIntoView({behavior:'smooth'}); return false;">
+          <div class="management-card-header">
+            <div class="management-card-icon" style="background: rgba(239, 68, 68, 0.15); color: #EF4444;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </div>
+            <h3 class="management-card-title">Complaints Management</h3>
+          </div>
+          <p class="management-card-desc">Review, triage, assign, and resolve field complaints and issues filed across all farms.</p>
+        </a>
+
         <a href="../user-management/index.html" class="management-card">
           <div class="management-card-header">
             <div class="management-card-icon">
@@ -166,6 +197,113 @@
           </div>
           <p class="management-card-desc">View and export immutable system-wide activity tracking and events.</p>
         </a>
+      </div>
+    </section>
+
+    <!-- Complaints & Grievances Section -->
+    <section class="section" id="complaintsSection" style="display:block;">
+      <div class="section-header">
+        <h2>Complaints & Grievances Management</h2>
+        <span class="approvals-count-badge" id="complaintsBadge">0 active</span>
+        <div class="section-divider"></div>
+      </div>
+
+      <div class="complaints-toolbar">
+        <div class="complaints-toolbar-top">
+          <div class="complaints-search">
+            <svg class="complaints-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="complaintsSearchInput" placeholder="Search by Ticket ID, title, description, reporter, location..." oninput="filterDashboardComplaints()">
+          </div>
+
+          <div class="complaints-tabs">
+            <button class="complaint-tab-btn active" data-status="all" onclick="setComplaintStatusTab('all')">
+              All <span class="complaint-tab-badge" id="cbadge-all">0</span>
+            </button>
+            <button class="complaint-tab-btn" data-status="open" onclick="setComplaintStatusTab('open')">
+              Open <span class="complaint-tab-badge" id="cbadge-open">0</span>
+            </button>
+            <button class="complaint-tab-btn" data-status="in-progress" onclick="setComplaintStatusTab('in-progress')">
+              In Progress <span class="complaint-tab-badge" id="cbadge-progress">0</span>
+            </button>
+            <button class="complaint-tab-btn" data-status="resolved" onclick="setComplaintStatusTab('resolved')">
+              Resolved <span class="complaint-tab-badge" id="cbadge-resolved">0</span>
+            </button>
+            <button class="complaint-tab-btn" data-status="closed" onclick="setComplaintStatusTab('closed')">
+              Closed <span class="complaint-tab-badge" id="cbadge-closed">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="complaints-filters-row">
+          <div class="complaints-filter-item">
+            <span>Priority:</span>
+            <select id="complaintFilterPriority" class="complaints-filter-select" onchange="filterDashboardComplaints()">
+              <option value="all">All Priorities</option>
+              <option value="High">High / Critical</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+
+          <div class="complaints-filter-item">
+            <span>Category:</span>
+            <select id="complaintFilterCategory" class="complaints-filter-select" onchange="filterDashboardComplaints()">
+              <option value="all">All Categories</option>
+              <option value="equipment">Equipment Problem</option>
+              <option value="crop">Crop / Pest / Disease</option>
+              <option value="infrastructure">Infrastructure</option>
+              <option value="water">Water Issue</option>
+              <option value="resources">Resources</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <button class="btn-export-complaints" onclick="exportComplaintsCSV()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="approvals-container">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 70px;">Ticket</th>
+                <th>Complaint Details</th>
+                <th>Reported By</th>
+                <th>Assigned Staff</th>
+                <th style="width: 110px;">Priority</th>
+                <th style="width: 120px;">Status</th>
+                <th style="width: 130px;">Date</th>
+                <th style="width: 140px; text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="complaintsTableBody">
+              <tr>
+                <td colspan="8" style="text-align:center; padding:32px; color:var(--color-text-secondary);">Loading complaints and grievances...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="approvals-empty" id="complaintsEmpty" style="display:none;">
+          <div class="approvals-empty-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-tertiary)" stroke-width="1.5">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <p class="approvals-empty-title">No complaints found</p>
+          <p class="approvals-empty-desc">All farm operations complaints have been resolved or filtered out.</p>
+        </div>
       </div>
     </section>
 
@@ -246,6 +384,52 @@
       </div>
     </section>
   </main>
+
+  <!-- Complaint Detail & Triage Modal -->
+  <div class="modal-overlay" id="complaintDetailModal">
+    <div class="modal" style="max-width: 650px; text-align: left; padding: 24px 32px;">
+      <h3 class="modal-title" id="modalComplaintTitle" style="margin-bottom: 4px;">Complaint Details</h3>
+      <p class="modal-desc" id="modalComplaintSubtitle" style="margin-bottom: 16px; font-weight: 500; color: #a7f3d0;"></p>
+      
+      <div id="modalComplaintBody" style="max-height: 420px; overflow-y: auto; font-size: 13px; color: #e2e8f0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); padding: 16px 0; margin-bottom: 16px;">
+        <!-- Dynamically rendered -->
+      </div>
+
+      <!-- Action Form -->
+      <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div>
+            <label style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:4px;">Status:</label>
+            <select id="modalComplaintStatus" class="form-input" style="width:100%; padding:8px; background:#0f172a; border:1px solid var(--color-border); color:#fff; border-radius:6px;">
+              <option value="open">Open</option>
+              <option value="in-progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:4px;">Assign Staff:</label>
+            <select id="modalComplaintAssignee" class="form-input" style="width:100%; padding:8px; background:#0f172a; border:1px solid var(--color-border); color:#fff; border-radius:6px;">
+              <option value="">-- Unassigned --</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:4px;">Admin Resolution Remarks / Notes:</label>
+          <textarea id="modalComplaintNotes" class="form-input" style="width:100%; height:65px; padding:8px; background:#0f172a; border:1px solid var(--color-border); color:#fff; border-radius:6px;" placeholder="Add resolution details, corrective actions taken, or remarks..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="display: flex; gap: 10px; justify-content: space-between;">
+        <button class="modal-btn" id="btnDeleteComplaintModal" style="background:#ef4444; color:white;" onclick="deleteActiveComplaint()">Delete</button>
+        <div style="display:flex; gap:10px;">
+          <button class="modal-btn cancel" onclick="closeComplaintModal()">Close</button>
+          <button class="modal-btn confirm" id="btnSaveComplaintModal" style="background:#10b981; color:white;" onclick="saveActiveComplaint()">Save & Update</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Review Modal -->
   <div class="modal-overlay" id="reviewModal">

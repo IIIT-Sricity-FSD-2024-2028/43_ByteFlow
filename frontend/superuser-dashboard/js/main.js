@@ -6,7 +6,17 @@ document.addEventListener('DOMContentLoaded', function() {
   loadDashboardStats();
   loadPendingApprovals();
   loadSupervisorVerifications();
+  loadDashboardComplaints();
   initReviewModal();
+
+  if (typeof api !== 'undefined') {
+    api.on('issues:change', (event) => {
+      console.log('Real-time complaint change:', event);
+      loadDashboardComplaints(true);
+      loadDashboardStats();
+    });
+    api.registerSocket('Superuser');
+  }
 });
 
 function initHeaderUser() {
@@ -39,22 +49,53 @@ async function loadDashboardStats() {
     const tasks = await api.getTasks();
 
     const totalUsers = users.length;
-    document.getElementById('total-users').textContent = totalUsers.toLocaleString();
-    document.getElementById('users-footer').textContent = `${activeWorkers} active workers`;
+    const totalUsersEl = document.getElementById('total-users');
+    const usersFooterEl = document.getElementById('users-footer');
+    if (totalUsersEl) totalUsersEl.textContent = totalUsers.toLocaleString();
+    if (usersFooterEl) usersFooterEl.textContent = `${activeWorkers} active workers`;
 
     const activeSystems = 24;
     const totalSystems = 26;
-    document.getElementById('active-systems').textContent = `${activeSystems} / ${totalSystems}`;
-    document.getElementById('systems-footer').textContent = `${Math.round((activeSystems / totalSystems) * 100)}% System Uptime`;
+    const activeSystemsEl = document.getElementById('active-systems');
+    const systemsFooterEl = document.getElementById('systems-footer');
+    if (activeSystemsEl) activeSystemsEl.textContent = `${activeSystems} / ${totalSystems}`;
+    if (systemsFooterEl) systemsFooterEl.textContent = `${Math.round((activeSystems / totalSystems) * 100)}% System Uptime`;
 
     const pendingActions = tasks.filter(t => t.status === 'Pending').length;
-    document.getElementById('pending-actions').textContent = pendingActions;
-    document.getElementById('pending-footer').textContent = pendingActions > 0 ? 'Requires attention' : 'All caught up';
+    const pendingActionsEl = document.getElementById('pending-actions');
+    const pendingFooterEl = document.getElementById('pending-footer');
+    if (pendingActionsEl) pendingActionsEl.textContent = pendingActions;
+    if (pendingFooterEl) pendingFooterEl.textContent = pendingActions > 0 ? 'Requires attention' : 'All caught up';
+
+    // Complaints statistics
+    try {
+      const stats = await api.getComplaintStats();
+      const openComplaintsEl = document.getElementById('open-complaints');
+      const complaintsFooterEl = document.getElementById('complaints-footer');
+      if (openComplaintsEl) openComplaintsEl.textContent = (stats.open + stats.inProgress).toString();
+      if (complaintsFooterEl) {
+        if (stats.highPriority > 0) {
+          complaintsFooterEl.innerHTML = `<span style="color:#EF4444;font-weight:600;">${stats.highPriority} urgent / high</span>`;
+        } else {
+          complaintsFooterEl.textContent = `${stats.resolved} resolved total`;
+        }
+      }
+    } catch (e) {
+      console.warn('Could not load complaint stats directly, falling back to getIssues', e);
+      const issues = await api.getIssues();
+      const openCount = issues.filter(i => i.status === 'open' || i.status === 'in-progress').length;
+      const highCount = issues.filter(i => (i.priority || '').toLowerCase() === 'high').length;
+      const openComplaintsEl = document.getElementById('open-complaints');
+      const complaintsFooterEl = document.getElementById('complaints-footer');
+      if (openComplaintsEl) openComplaintsEl.textContent = openCount.toString();
+      if (complaintsFooterEl) complaintsFooterEl.textContent = highCount > 0 ? `${highCount} high priority` : 'Normal operational load';
+    }
   } catch (error) {
     console.error('Failed to load dashboard stats:', error);
-    document.getElementById('total-users').textContent = '?';
-    document.getElementById('active-systems').textContent = '?';
-    document.getElementById('pending-actions').textContent = '?';
+    if (document.getElementById('total-users')) document.getElementById('total-users').textContent = '?';
+    if (document.getElementById('active-systems')) document.getElementById('active-systems').textContent = '?';
+    if (document.getElementById('pending-actions')) document.getElementById('pending-actions').textContent = '?';
+    if (document.getElementById('open-complaints')) document.getElementById('open-complaints').textContent = '?';
   }
 }
 
@@ -524,4 +565,424 @@ function initReviewModal() {
       }
     });
   }
+}
+
+/* =========================================================================
+   COMPLAINTS & GRIEVANCES MANAGEMENT DASHBOARD
+   ========================================================================= */
+
+let dashboardComplaints = [];
+let complaintsStaffList = [];
+let activeComplaintId = null;
+let currentComplaintTab = 'all';
+
+async function loadDashboardComplaints(isSilent = false) {
+  const tbody = document.getElementById('complaintsTableBody');
+  const emptyEl = document.getElementById('complaintsEmpty');
+  if (!tbody) return;
+
+  if (!isSilent) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" style="text-align:center; padding:32px; color:var(--color-text-secondary);">
+          Loading complaints and grievances...
+        </td>
+      </tr>
+    `;
+  }
+
+  try {
+    const [issuesRes, usersRes] = await Promise.all([
+      api.getIssues(),
+      api.getUsers ? api.getUsers() : Promise.resolve([])
+    ]);
+
+    dashboardComplaints = Array.isArray(issuesRes) ? issuesRes : (issuesRes?.data || []);
+    
+    // Extract available supervisors and admins for assignment
+    const allUsers = Array.isArray(usersRes) ? usersRes : (usersRes?.data || []);
+    complaintsStaffList = allUsers.filter(u => u.role === 'Supervisor' || u.role === 'Superuser');
+
+    // Populate assignment dropdown in modal
+    populateComplaintAssigneeDropdown();
+
+    // Update counts on tabs and badge
+    updateComplaintCounts();
+
+    // Render table
+    renderDashboardComplaints();
+  } catch (err) {
+    console.error('Failed to load complaints:', err);
+    if (!isSilent) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="8" style="text-align:center; padding:32px; color:#ef4444;">
+            Failed to load complaints. ${err.message || ''}
+          </td>
+        </tr>
+      `;
+    }
+  }
+}
+
+function updateComplaintCounts() {
+  const all = dashboardComplaints.length;
+  const open = dashboardComplaints.filter(c => (c.status || '').toLowerCase() === 'open').length;
+  const progress = dashboardComplaints.filter(c => {
+    const s = (c.status || '').toLowerCase();
+    return s === 'in-progress' || s === 'in_progress';
+  }).length;
+  const resolved = dashboardComplaints.filter(c => (c.status || '').toLowerCase() === 'resolved').length;
+  const closed = dashboardComplaints.filter(c => (c.status || '').toLowerCase() === 'closed').length;
+
+  const bAll = document.getElementById('cbadge-all');
+  const bOpen = document.getElementById('cbadge-open');
+  const bProg = document.getElementById('cbadge-progress');
+  const bRes = document.getElementById('cbadge-resolved');
+  const bClose = document.getElementById('cbadge-closed');
+  const badgeMain = document.getElementById('complaintsBadge');
+
+  if (bAll) bAll.textContent = all;
+  if (bOpen) bOpen.textContent = open;
+  if (bProg) bProg.textContent = progress;
+  if (bRes) bRes.textContent = resolved;
+  if (bClose) bClose.textContent = closed;
+  if (badgeMain) badgeMain.textContent = `${open + progress} active`;
+}
+
+function setComplaintStatusTab(status) {
+  currentComplaintTab = status;
+  document.querySelectorAll('.complaint-tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-status') === status);
+  });
+  renderDashboardComplaints();
+}
+
+function filterDashboardComplaints() {
+  renderDashboardComplaints();
+}
+
+function getFilteredComplaints() {
+  const search = (document.getElementById('complaintsSearchInput')?.value || '').toLowerCase().trim();
+  const priority = document.getElementById('complaintFilterPriority')?.value || 'all';
+  const category = document.getElementById('complaintFilterCategory')?.value || 'all';
+
+  return dashboardComplaints.filter(item => {
+    const status = (item.status || '').toLowerCase();
+    const matchesTab = 
+      currentComplaintTab === 'all' ||
+      (currentComplaintTab === 'open' && status === 'open') ||
+      (currentComplaintTab === 'in-progress' && (status === 'in-progress' || status === 'in_progress')) ||
+      (currentComplaintTab === 'resolved' && status === 'resolved') ||
+      (currentComplaintTab === 'closed' && status === 'closed');
+
+    if (!matchesTab) return false;
+
+    if (priority !== 'all' && (item.priority || '').toLowerCase() !== priority.toLowerCase()) {
+      return false;
+    }
+
+    if (category !== 'all' && (item.category || '').toLowerCase() !== category.toLowerCase()) {
+      return false;
+    }
+
+    if (search) {
+      const idMatch = String(item.id).includes(search);
+      const titleMatch = (item.title || '').toLowerCase().includes(search);
+      const descMatch = (item.description || '').toLowerCase().includes(search);
+      const locMatch = (item.location || '').toLowerCase().includes(search);
+      const repMatch = (item.reporter?.name || item.reporterName || '').toLowerCase().includes(search);
+      const assignMatch = (item.assignee?.name || item.assigneeName || '').toLowerCase().includes(search);
+      if (!idMatch && !titleMatch && !descMatch && !locMatch && !repMatch && !assignMatch) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+}
+
+function renderDashboardComplaints() {
+  const tbody = document.getElementById('complaintsTableBody');
+  const emptyEl = document.getElementById('complaintsEmpty');
+  if (!tbody) return;
+
+  const items = getFilteredComplaints();
+
+  if (items.length === 0) {
+    tbody.innerHTML = '';
+    if (emptyEl) emptyEl.style.display = 'block';
+    return;
+  }
+
+  if (emptyEl) emptyEl.style.display = 'none';
+
+  tbody.innerHTML = items.map(issue => {
+    const rawStatus = (issue.status || 'open').toLowerCase();
+    const statusClass = rawStatus === 'in_progress' ? 'in-progress' : rawStatus;
+    const statusLabel = rawStatus === 'in_progress' || rawStatus === 'in-progress' 
+      ? 'In Progress' 
+      : rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
+
+    const priority = (issue.priority || 'Medium').toLowerCase();
+    const priorityClass = priority === 'high' ? 'high' : (priority === 'low' ? 'low' : 'medium');
+    const priorityLabel = priority.charAt(0).toUpperCase() + priority.slice(1);
+
+    const reporterName = issue.reporter?.name || issue.reporterName || `User #${issue.reporterId || '?'}`;
+    const reporterRole = issue.reporter?.role || issue.reporterRole || 'Farmer';
+    const reporterInitials = reporterName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+
+    const assigneeName = issue.assignee?.name || issue.assigneeName || null;
+    const assigneeHtml = assigneeName 
+      ? `<span style="display:inline-flex; align-items:center; gap:4px; font-weight:600; color:var(--color-primary);">
+           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+           ${escapeHtml(assigneeName)}
+         </span>`
+      : `<span style="color:var(--color-text-tertiary); font-style:italic;">Unassigned</span>`;
+
+    const formattedDate = issue.createdAt ? new Date(issue.createdAt).toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric'
+    }) : 'Recent';
+
+    return `
+      <tr>
+        <td style="font-weight:700; color:var(--color-primary);">#${issue.id}</td>
+        <td>
+          <div style="font-weight:600; color:var(--color-text-primary); margin-bottom:2px;">${escapeHtml(issue.title || 'Untitled Complaint')}</div>
+          <div style="font-size:12px; color:var(--color-text-secondary); max-width:280px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${escapeHtml(issue.description || 'No description provided')}
+          </div>
+          <div style="margin-top:4px; display:flex; gap:6px; align-items:center;">
+            <span class="badge-category-pill">${escapeHtml(issue.category || 'General')}</span>
+            ${issue.location ? `<span style="font-size:11px; color:var(--color-text-tertiary);">📍 ${escapeHtml(issue.location)}</span>` : ''}
+          </div>
+        </td>
+        <td>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div style="width:28px; height:28px; border-radius:50%; background:rgba(30, 41, 59, 0.8); border:1px solid var(--color-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--color-primary);">
+              ${reporterInitials}
+            </div>
+            <div>
+              <div style="font-weight:600; font-size:12px; color:var(--color-text-primary);">${escapeHtml(reporterName)}</div>
+              <div style="font-size:10px; color:var(--color-text-secondary);">${escapeHtml(reporterRole)}</div>
+            </div>
+          </div>
+        </td>
+        <td>${assigneeHtml}</td>
+        <td><span class="badge-priority ${priorityClass}">${priorityLabel}</span></td>
+        <td><span class="badge-status ${statusClass}">${statusLabel}</span></td>
+        <td style="font-size:12px; color:var(--color-text-secondary);">${formattedDate}</td>
+        <td style="text-align: right;">
+          <button class="btn-approve" style="padding:5px 12px; font-size:12px;" onclick="openComplaintModal(${issue.id})">
+            Triage
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function populateComplaintAssigneeDropdown() {
+  const select = document.getElementById('modalComplaintAssignee');
+  if (!select) return;
+
+  const currentVal = select.value;
+  select.innerHTML = `<option value="">-- Unassigned --</option>` + complaintsStaffList.map(u => {
+    const name = u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || `User #${u.id}`;
+    return `<option value="${u.id}">${escapeHtml(name)} (${u.role})</option>`;
+  }).join('');
+
+  if (currentVal) select.value = currentVal;
+}
+
+function openComplaintModal(issueId) {
+  const issue = dashboardComplaints.find(i => Number(i.id) === Number(issueId));
+  if (!issue) return;
+
+  activeComplaintId = issue.id;
+
+  const titleEl = document.getElementById('modalComplaintTitle');
+  const subtitleEl = document.getElementById('modalComplaintSubtitle');
+  const bodyEl = document.getElementById('modalComplaintBody');
+  const statusSelect = document.getElementById('modalComplaintStatus');
+  const assigneeSelect = document.getElementById('modalComplaintAssignee');
+  const notesTextarea = document.getElementById('modalComplaintNotes');
+  const modal = document.getElementById('complaintDetailModal');
+
+  if (titleEl) titleEl.textContent = `Ticket #${issue.id}: ${issue.title || 'Complaint'}`;
+  if (subtitleEl) subtitleEl.textContent = `Filed on ${issue.createdAt ? new Date(issue.createdAt).toLocaleString() : 'N/A'}`;
+
+  if (statusSelect) {
+    const s = (issue.status || 'open').toLowerCase();
+    statusSelect.value = s === 'in_progress' ? 'in-progress' : s;
+  }
+
+  if (assigneeSelect) {
+    assigneeSelect.value = issue.assigneeId || issue.assignee?.id || '';
+  }
+
+  if (notesTextarea) {
+    notesTextarea.value = issue.resolutionNotes || '';
+  }
+
+  if (bodyEl) {
+    const repName = issue.reporter?.name || issue.reporterName || `User #${issue.reporterId || '?'}`;
+    const repRole = issue.reporter?.role || issue.reporterRole || 'Farmer';
+    const repEmail = issue.reporter?.email || 'N/A';
+    const repPhone = issue.reporter?.phone || 'N/A';
+
+    const historyItems = Array.isArray(issue.history) && issue.history.length > 0
+      ? issue.history.map(h => `
+          <div class="complaint-timeline-item">
+            <div class="complaint-timeline-action">${escapeHtml(h.action || 'Updated')}</div>
+            <div class="complaint-timeline-meta">by ${escapeHtml(h.user || 'System')} • ${h.date ? new Date(h.date).toLocaleString() : ''}</div>
+            ${h.notes ? `<div class="complaint-timeline-note">Remarks: ${escapeHtml(h.notes)}</div>` : ''}
+          </div>
+        `).join('')
+      : `<div style="font-size:12px; color:var(--color-text-secondary); font-style:italic;">No previous history records.</div>`;
+
+    bodyEl.innerHTML = `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; background:rgba(15,23,42,0.6); padding:12px; border-radius:6px;">
+        <div>
+          <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700;">Reporter Information</div>
+          <div style="font-weight:600; font-size:13px; color:#fff; margin-top:2px;">${escapeHtml(repName)} <span style="font-size:11px; color:var(--color-primary);">(${escapeHtml(repRole)})</span></div>
+          <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">✉️ ${escapeHtml(repEmail)} | 📞 ${escapeHtml(repPhone)}</div>
+        </div>
+        <div>
+          <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700;">Ticket Metadata</div>
+          <div style="font-size:12px; color:#fff; margin-top:2px;">Category: <strong>${escapeHtml(issue.category || 'General')}</strong> | Priority: <strong>${escapeHtml(issue.priority || 'Medium')}</strong></div>
+          <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Location: 📍 ${escapeHtml(issue.location || 'Farm Main')}</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:4px;">Complaint Description</div>
+        <div style="background:rgba(15,23,42,0.8); border:1px solid var(--color-border); padding:10px; border-radius:6px; font-size:13px; color:#f1f5f9; line-height:1.5;">
+          ${escapeHtml(issue.description || 'No description provided.')}
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Audit Trail & History</div>
+        <div class="complaint-timeline">
+          ${historyItems}
+        </div>
+      </div>
+    `;
+  }
+
+  if (modal) modal.classList.add('active');
+}
+
+function closeComplaintModal() {
+  const modal = document.getElementById('complaintDetailModal');
+  if (modal) modal.classList.remove('active');
+  activeComplaintId = null;
+}
+
+async function saveActiveComplaint() {
+  if (!activeComplaintId) return;
+
+  const saveBtn = document.getElementById('btnSaveComplaintModal');
+  const status = document.getElementById('modalComplaintStatus')?.value;
+  const assigneeId = document.getElementById('modalComplaintAssignee')?.value;
+  const notes = document.getElementById('modalComplaintNotes')?.value?.trim();
+  const adminName = localStorage.getItem('userName') || 'Superuser Admin';
+
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
+  }
+
+  try {
+    const promises = [];
+
+    // Update status and resolution notes
+    promises.push(api.updateIssueStatus(activeComplaintId, status, notes, adminName));
+
+    // Update supervisor assignment if selected
+    if (assigneeId) {
+      promises.push(api.assignIssue(activeComplaintId, parseInt(assigneeId, 10), adminName));
+    }
+
+    await Promise.all(promises);
+
+    showToast(`Ticket #${activeComplaintId} updated successfully.`, 'success');
+    closeComplaintModal();
+    await loadDashboardComplaints(true);
+    await loadDashboardStats();
+  } catch (err) {
+    console.error('Failed to update complaint:', err);
+    showToast(err.message || 'Failed to update complaint', 'error');
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save & Update';
+    }
+  }
+}
+
+async function deleteActiveComplaint() {
+  if (!activeComplaintId) return;
+
+  if (!confirm(`Are you sure you want to permanently delete Ticket #${activeComplaintId}?`)) {
+    return;
+  }
+
+  const deleteBtn = document.getElementById('btnDeleteComplaintModal');
+  if (deleteBtn) {
+    deleteBtn.disabled = true;
+    deleteBtn.textContent = 'Deleting...';
+  }
+
+  try {
+    await api.deleteIssue(activeComplaintId);
+    showToast(`Ticket #${activeComplaintId} deleted.`, 'success');
+    closeComplaintModal();
+    await loadDashboardComplaints(true);
+    await loadDashboardStats();
+  } catch (err) {
+    console.error('Failed to delete complaint:', err);
+    showToast(err.message || 'Failed to delete complaint', 'error');
+  } finally {
+    if (deleteBtn) {
+      deleteBtn.disabled = false;
+      deleteBtn.textContent = 'Delete';
+    }
+  }
+}
+
+function exportComplaintsCSV() {
+  const items = getFilteredComplaints();
+  if (items.length === 0) {
+    showToast('No complaints to export.', 'warning');
+    return;
+  }
+
+  const headers = ['Ticket ID', 'Title', 'Description', 'Category', 'Priority', 'Status', 'Location', 'Reporter Name', 'Reporter Role', 'Assigned To', 'Resolution Notes', 'Created At'];
+  const rows = items.map(c => [
+    c.id,
+    `"${(c.title || '').replace(/"/g, '""')}"`,
+    `"${(c.description || '').replace(/"/g, '""')}"`,
+    c.category || '',
+    c.priority || '',
+    c.status || '',
+    `"${(c.location || '').replace(/"/g, '""')}"`,
+    `"${(c.reporter?.name || c.reporterName || '').replace(/"/g, '""')}"`,
+    c.reporter?.role || c.reporterRole || '',
+    `"${(c.assignee?.name || c.assigneeName || 'Unassigned').replace(/"/g, '""')}"`,
+    `"${(c.resolutionNotes || '').replace(/"/g, '""')}"`,
+    c.createdAt || ''
+  ]);
+
+  const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement('a');
+  link.setAttribute('href', encodedUri);
+  link.setAttribute('download', `farmops-complaints-${new Date().toISOString().split('T')[0]}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  showToast(`Exported ${items.length} complaints to CSV.`, 'success');
 }

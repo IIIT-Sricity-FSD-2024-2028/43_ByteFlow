@@ -533,9 +533,23 @@ export async function initStore(): Promise<void> {
       }
     }
 
+    // Hash any plaintext passwords found in an existing data file
+    // (e.g. from manual edits or tooling that rewrote the store).
+    let hashedAny = false;
+    for (const user of inMemoryStore.users) {
+      if (
+        user.password &&
+        !user.password.startsWith("$2a$") &&
+        !user.password.startsWith("$2b$")
+      ) {
+        user.password = bcrypt.hashSync(user.password, 10);
+        hashedAny = true;
+      }
+    }
+
     const migrated = migrateLegacyPlans(loadedData);
     console.log("📂 Data loaded from file");
-    if (migrated) {
+    if (hashedAny || migrated) {
       await saveStore();
       console.log(
         "🔄 Migrated supervision records to the three predefined FarmOps system plans",
