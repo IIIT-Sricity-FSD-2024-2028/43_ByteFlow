@@ -1,6 +1,12 @@
-import { Module } from "@nestjs/common";
+import {
+  Module,
+  NestModule,
+  MiddlewareConsumer,
+  RequestMethod,
+} from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
+import { LoggingModule } from "./common/logging/logging.module";
 import { UsersModule } from "./users/users.module";
 import { FarmersModule } from "./farmers/farmers.module";
 import { TasksModule } from "./tasks/tasks.module";
@@ -28,12 +34,18 @@ import { PaymentsModule } from "./payments/payments.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
 import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
+import { RequestLoggingMiddleware } from "./common/middleware/request-logger.middleware";
+import { UsersController } from "./users/users.controller";
+import { TasksController } from "./tasks/tasks.controller";
+import { CropsController } from "./crops/crops.controller";
+import { PresenceController } from "./presence/presence.controller";
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    LoggingModule,
     UsersModule,
     FarmersModule,
     TasksModule,
@@ -60,6 +72,7 @@ import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
     PaymentsModule,
   ],
   providers: [
+    RequestLoggingMiddleware,
     BroadcastGateway,
     {
       provide: APP_INTERCEPTOR,
@@ -71,4 +84,19 @@ import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(RequestLoggingMiddleware)
+      .exclude({
+        path: "presence/online",
+        method: RequestMethod.GET,
+      })
+      .forRoutes(
+        UsersController,
+        TasksController,
+        CropsController,
+        PresenceController,
+      );
+  }
+}

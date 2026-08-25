@@ -3,13 +3,19 @@ import { NestExpressApplication } from "@nestjs/platform-express";
 import { ValidationPipe } from "@nestjs/common";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
+import { FileLoggerService } from "./common/logging/file-logger.service";
 import { initStore } from "./common/data-store";
 import * as path from "path";
 
 import { json, urlencoded } from "express";
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
+
+  const logger = app.get(FileLoggerService);
+  app.useLogger(logger);
 
   app.use(json({ limit: "50mb" }));
   app.use(urlencoded({ extended: true, limit: "50mb" }));
@@ -82,7 +88,13 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
-  console.log(`🚀 ByteFlow API running on: http://localhost:${port}/api`);
-  console.log(`📚 Swagger docs at: http://localhost:${port}/api/docs`);
+  logger.log(
+    `ByteFlow API running on http://localhost:${port}/api`,
+    "Bootstrap",
+  );
+  logger.log(
+    `Swagger docs at http://localhost:${port}/api/docs`,
+    "Bootstrap",
+  );
 }
 bootstrap();
