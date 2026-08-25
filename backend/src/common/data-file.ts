@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { FileLoggerService } from "./logging/file-logger.service";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "byteflow-data.json");
@@ -18,6 +19,13 @@ export async function loadData(): Promise<any | null> {
     }
   } catch (error) {
     console.error("Error loading data file:", error);
+    FileLoggerService.writeToErrorLog({
+      name: "PersistenceError",
+      message: `loadData failed: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      stack: error instanceof Error ? error.stack : undefined,
+    });
   }
   return null;
 }
@@ -28,5 +36,12 @@ export async function saveData(data: any): Promise<void> {
     fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
   } catch (error) {
     console.error("Error saving data file:", error);
+    FileLoggerService.writeToErrorLog({
+      name: "PersistenceError",
+      message: `saveData failed: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      stack: error instanceof Error ? error.stack : undefined,
+    });
   }
 }

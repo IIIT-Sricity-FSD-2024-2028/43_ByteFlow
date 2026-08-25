@@ -7,11 +7,13 @@ export const LOG_DIR_TOKEN = "FILE_LOGGER_LOG_DIR";
 
 @Injectable()
 export class FileLoggerService implements LoggerService {
+  private static instance: FileLoggerService | null = null;
   private readonly logDir: string;
 
   constructor(@Optional() @Inject(LOG_DIR_TOKEN) logDir?: string) {
     logDir = logDir || LOG_DIR;
     this.logDir = logDir;
+    FileLoggerService.instance = this;
     try {
       fs.mkdirSync(this.logDir, { recursive: true });
       this.sweepOldLogs();
@@ -72,6 +74,21 @@ export class FileLoggerService implements LoggerService {
     if (entry.name) parts.push(`${entry.name}:`);
     parts.push(entry.message);
     this.writeLine("ERROR", parts.join(" "), "Error", entry.stack);
+  }
+
+  static writeToErrorLog(entry: {
+    method?: string;
+    url?: string;
+    status?: number;
+    name?: string;
+    message: string;
+    stack?: string;
+  }): void {
+    try {
+      FileLoggerService.instance?.logError(entry);
+    } catch {
+      // never throw
+    }
   }
 
   public sweepOldLogs(maxAgeDays = 7): void {

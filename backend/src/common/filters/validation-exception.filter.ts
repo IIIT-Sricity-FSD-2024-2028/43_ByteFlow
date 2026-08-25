@@ -5,31 +5,76 @@ import {
   HttpException,
   HttpStatus,
 } from "@nestjs/common";
-import { Response } from "express";
+import { Request, Response } from "express";
 import { ValidationError } from "class-validator";
+import { FileLoggerService } from "../logging/file-logger.service";
+
+function truncateMessage(message: string, max = 500): string {
+  if (message.length <= max) return message;
+  return message.slice(0, max);
+}
+
+function truncateStack(stack: string | undefined, max = 2000): string | undefined {
+  if (!stack) return undefined;
+  if (stack.length <= max) return stack;
+  return stack.slice(0, max);
+}
+
+function isValidationErrorArray(exception: unknown): exception is ValidationError[] {
+  return (
+    Array.isArray(exception) &&
+    exception.every((e) => e instanceof ValidationError)
+  );
+}
+
+function extractHttpExceptionMessage(exception: HttpException): string {
+  const exceptionResponse = exception.getResponse();
+  if (typeof exceptionResponse === "string") {
+    return exceptionResponse;
+  }
+  if (typeof exceptionResponse === "object" && exceptionResponse !== null) {
+    const msg = (exceptionResponse as { message?: string | string[] }).message;
+    if (Array.isArray(msg)) {
+      return msg.join(", ");
+    }
+    return msg || exception.message;
+  }
+  return exception.message;
+}
 
 @Catch()
 export class ValidationExceptionFilter implements ExceptionFilter {
-  catch(exception: unknown, host: ArgumentsHost) {
-    const ctx = host.switchToHttp();
-    const response = ctx.getResponse<Response>();
+  constructor(private readonly fileLogger: FileLoggerService) {}
 
-    const status =
-      exception instanceof HttpException
-        ? exception.getStatus()
-        : HttpStatus.INTERNAL_SERVER_ERROR;
+  catch(exception: unknown, host: ArgumentsHost) {
+    const http = host.switchToHttp();
+    const res = http.getResponse<Response>();
+    const req = http.getRequest<Request>();
+
+    let status: number;
     let message = "Validation failed";
     let errors: { field: string; message: string }[] = [];
 
-    if (
-      exception instanceof Array &&
-      exception.every((e) => e instanceof ValidationError)
-    ) {
-      errors = (exception as ValidationError[]).map((e) => ({
+    if (isValidationErrorArray(exception)) {
+      status = HttpStatus.BAD_REQUEST;
+      errors = exception.map((e) => ({
         field: e.property,
         message: Object.values(e.constraints || {}).join(", "),
       }));
+
+      const compactValidationMessage = truncateMessage(
+        errors.map((e) => `${e.field}: ${e.message}`).join(" | "),
+      );
+
+      this.safeLogError({
+        method: req?.method,
+        url: req?.originalUrl ?? req?.url,
+        status,
+        name: "ValidationError",
+        message: compactValidationMessage,
+      });
     } else if (exception instanceof HttpException) {
+      status = exception.getStatus();
       const exceptionResponse = exception.getResponse();
       if (typeof exceptionResponse === "string") {
         message = exceptionResponse;
@@ -41,19 +86,72 @@ export class ValidationExceptionFilter implements ExceptionFilter {
           (exceptionResponse as { message?: string }).message ||
           exception.message;
       }
-    } else if (
-      exception &&
-      typeof exception === "object" &&
-      "message" in exception
-    ) {
-      message = (exception as { message: string }).message;
+
+      this.safeLogError({
+        method: req?.method,
+        url: req?.originalUrl ?? req?.url,
+        status,
+        name: exception.constructor?.name ?? "HttpException",
+        message: truncateMessage(extractHttpExceptionMessage(exception)),
+      });
+    } else {
+      status = HttpStatus.INTERNAL_SERVER_ERROR;
+      message = "Internal server error";
+
+      const name =
+        exception &&
+        typeof exception === "object" &&
+        "name" in exception &&
+        typeof (exception as { name: unknown }).name === "string"
+          ? (exception as { name: string }).name
+          : "UnknownError";
+
+      const rawMessage =
+        exception instanceof Error
+          ? exception.message
+          : exception !== undefined && exception !== null
+            ? String(exception)
+            : "Unknown error";
+
+      const stack =
+        exception instanceof Error ? exception.stack : undefined;
+
+      this.safeLogError({
+        method: req?.method,
+        url: req?.originalUrl ?? req?.url,
+        status,
+        name,
+        message: truncateMessage(rawMessage),
+        stack: truncateStack(stack),
+      });
     }
 
-    response.status(status).json({
+    res.status(status).json({
       success: false,
       data: null,
       message,
       errors: errors.length > 0 ? errors : undefined,
     });
+  }
+
+  private safeLogError(entry: {
+    method?: string;
+    url?: string;
+    status?: number;
+    name?: string;
+    message: string;
+    stack?: string;
+  }): void {
+    try {
+      this.fileLogger.logError(entry);
+    } catch (loggingError) {
+      try {
+        process.stderr.write(
+          `[ValidationExceptionFilter] Failed to log error: ${String(loggingError)}\n`,
+        );
+      } catch {
+        // swallow
+      }
+    }
   }
 }
