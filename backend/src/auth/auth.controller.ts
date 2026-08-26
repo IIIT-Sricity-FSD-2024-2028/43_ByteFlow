@@ -13,6 +13,8 @@ import {
   IsOptional,
   IsEmail,
   Matches,
+  MinLength,
+  IsIn,
 } from "class-validator";
 import {
   ApiTags,
@@ -60,12 +62,13 @@ class RegisterDto {
   lastName?: string;
 
   @ApiProperty({ example: "ramesh@example.com" })
-  @IsString()
+  @IsEmail({}, { message: "Please provide a valid email address" })
   @IsNotEmpty()
   email: string;
 
   @ApiProperty({ example: "password123" })
   @IsString()
+  @MinLength(6, { message: "Password must be at least 6 characters" })
   @IsNotEmpty()
   password: string;
 
@@ -82,6 +85,9 @@ class RegisterDto {
   @ApiPropertyOptional({ example: "Farmer" })
   @IsString()
   @IsOptional()
+  @IsIn(["Farmer", "Worker", "Supervisor"], {
+    message: "Role must be Farmer, Worker or Supervisor",
+  })
   role?: string;
 
   @ApiPropertyOptional({ example: "farmer" })
