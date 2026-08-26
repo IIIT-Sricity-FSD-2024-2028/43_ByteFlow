@@ -153,7 +153,9 @@ export function getSystemPlanByNumber(
 export function getSystemPlanByCode(
   code: string,
 ): SystemPlanTemplate | undefined {
-  const normalized = String(code || "").trim().toLowerCase();
+  const normalized = String(code || "")
+    .trim()
+    .toLowerCase();
   return SYSTEM_PLANS.find((p) => p.code === normalized);
 }
 

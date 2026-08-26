@@ -23,7 +23,10 @@ import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { InspectionsService } from "./inspections.service";
 import { InspectionRequestService } from "./inspection-request.service";
 import { CreateInspectionDto, UpdateInspectionDto } from "./dto/inspection.dto";
-import { CreateInspectionRequestDto, UpdateInspectionRequestDto } from "./dto/inspection-request.dto";
+import {
+  CreateInspectionRequestDto,
+  UpdateInspectionRequestDto,
+} from "./dto/inspection-request.dto";
 
 @ApiTags("Inspections")
 @Controller("inspections")
@@ -44,7 +47,10 @@ export class InspectionsController {
   @Roles(UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get all inspection requests" })
   @ApiResponse({ status: 200, description: "Return all inspection requests" })
-  getAllRequests(@Headers("x-user-id") userId: string, @Headers("x-role") role: string) {
+  getAllRequests(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
     const id = userId ? parseInt(userId, 10) : undefined;
     if (role === UserRole.FARMER) {
       return this.requestService.getByFarmer(id);
@@ -96,10 +102,7 @@ export class InspectionsController {
   @Roles(UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Delete inspection request" })
   @ApiResponse({ status: 200, description: "Request deleted successfully" })
-  deleteRequest(
-    @Param("id") id: string,
-    @Headers("x-user-id") userId: string,
-  ) {
+  deleteRequest(@Param("id") id: string, @Headers("x-user-id") userId: string) {
     return this.requestService.delete(+id, parseInt(userId, 10));
   }
 

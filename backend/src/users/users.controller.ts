@@ -188,7 +188,10 @@ export class UsersController {
   @Post("link-worker")
   @Roles(UserRole.FARMER)
   @UseGuards(FarmerOnboardingGuard)
-  @ApiOperation({ summary: "Link an independently registered worker to farmer by email or phone" })
+  @ApiOperation({
+    summary:
+      "Link an independently registered worker to farmer by email or phone",
+  })
   @ApiResponse({ status: 200, description: "Worker linked successfully" })
   @ApiResponse({ status: 404, description: "Worker not found" })
   async linkWorker(
@@ -204,11 +207,11 @@ export class UsersController {
   @Put(":id/farmer-profile")
   @Roles(UserRole.FARMER, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Update farmer profile onboarding details" })
-  @ApiResponse({ status: 200, description: "Farmer profile updated successfully" })
-  async updateFarmerProfile(
-    @Param("id") id: string,
-    @Body() profileData: any,
-  ) {
+  @ApiResponse({
+    status: 200,
+    description: "Farmer profile updated successfully",
+  })
+  async updateFarmerProfile(@Param("id") id: string, @Body() profileData: any) {
     return this.usersService.updateFarmerProfile(+id, profileData);
   }
 }

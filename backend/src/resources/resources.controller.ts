@@ -72,14 +72,20 @@ export class ResourcesController {
 
   @Get("low-stock/all")
   @ApiOperation({ summary: "Get resources with low stock" })
-  @ApiResponse({ status: 200, description: "Returns list of low stock resources" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns list of low stock resources",
+  })
   findLowStock() {
     return this.service.getLowStock();
   }
 
   @Get("type/:type")
   @ApiOperation({ summary: "Get resources by type" })
-  @ApiResponse({ status: 200, description: "Returns filtered list of resources" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns filtered list of resources",
+  })
   findByType(@Param("type") type: ResourceType) {
     return this.service.getByType(type);
   }

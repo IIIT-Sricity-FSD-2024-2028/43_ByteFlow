@@ -1,7 +1,14 @@
-import { Injectable, NotFoundException, ForbiddenException } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from "@nestjs/common";
 import { SuggestionsRepository } from "./suggestions.repository";
 import { Suggestion, SuggestionStatus } from "./entities/suggestion.entity";
-import { CreateSuggestionDto, UpdateSuggestionDto } from "./dto/create-suggestion.dto";
+import {
+  CreateSuggestionDto,
+  UpdateSuggestionDto,
+} from "./dto/create-suggestion.dto";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { UsersService } from "../users/users.service";
 
@@ -19,8 +26,7 @@ export class SuggestionsService {
 
   async getById(id: number): Promise<Suggestion> {
     const suggestion = await this.repository.findById(id);
-    if (!suggestion)
-      throw new NotFoundException(`Suggestion #${id} not found`);
+    if (!suggestion) throw new NotFoundException(`Suggestion #${id} not found`);
     return suggestion;
   }
 
@@ -36,7 +42,10 @@ export class SuggestionsService {
     return this.repository.findPendingByFarmer(farmerId);
   }
 
-  async create(dto: CreateSuggestionDto, supervisorId: number): Promise<Suggestion> {
+  async create(
+    dto: CreateSuggestionDto,
+    supervisorId: number,
+  ): Promise<Suggestion> {
     const farmer = await this.usersService.getUserById(dto.farmerId);
     const suggestion = await this.repository.create(
       dto,
@@ -65,10 +74,14 @@ export class SuggestionsService {
 
     const suggestion = await this.repository.update(id, dto);
 
-    this.broadcastGateway.notifyUser(suggestion.farmerId, "suggestions:change", {
-      action: "updated",
-      data: suggestion,
-    });
+    this.broadcastGateway.notifyUser(
+      suggestion.farmerId,
+      "suggestions:change",
+      {
+        action: "updated",
+        data: suggestion,
+      },
+    );
 
     if (suggestion.supervisorId) {
       this.broadcastGateway.notifyUser(
@@ -91,9 +104,7 @@ export class SuggestionsService {
     }
 
     if (existing.supervisorId !== userId) {
-      throw new ForbiddenException(
-        "You can only delete your own suggestions",
-      );
+      throw new ForbiddenException("You can only delete your own suggestions");
     }
 
     const result = await this.repository.delete(id);

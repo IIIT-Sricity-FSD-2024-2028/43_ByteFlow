@@ -39,8 +39,13 @@ export class VerificationsController {
   constructor(private readonly verificationsService: VerificationsService) {}
 
   @Post("submit")
-  @ApiOperation({ summary: "Submit supervisor verification documents & qualifications" })
-  @ApiResponse({ status: 201, description: "Verification submitted successfully" })
+  @ApiOperation({
+    summary: "Submit supervisor verification documents & qualifications",
+  })
+  @ApiResponse({
+    status: 201,
+    description: "Verification submitted successfully",
+  })
   async submitVerification(
     @Headers("x-user-id") userIdStr: string,
     @Body()
@@ -131,7 +136,10 @@ export class VerificationsController {
   @Patch(":id/approve")
   @Roles(UserRole.SUPERUSER)
   @ApiOperation({ summary: "Approve supervisor verification request" })
-  @ApiResponse({ status: 200, description: "Verification approved successfully" })
+  @ApiResponse({
+    status: 200,
+    description: "Verification approved successfully",
+  })
   async approveVerification(@Param("id") id: string) {
     return this.verificationsService.approveVerification(+id);
   }
@@ -139,11 +147,17 @@ export class VerificationsController {
   @Patch(":id/reject")
   @Roles(UserRole.SUPERUSER)
   @ApiOperation({ summary: "Reject supervisor verification request" })
-  @ApiResponse({ status: 200, description: "Verification rejected successfully" })
+  @ApiResponse({
+    status: 200,
+    description: "Verification rejected successfully",
+  })
   async rejectVerification(
     @Param("id") id: string,
     @Body() body: { rejectionReason?: string },
   ) {
-    return this.verificationsService.rejectVerification(+id, body?.rejectionReason);
+    return this.verificationsService.rejectVerification(
+      +id,
+      body?.rejectionReason,
+    );
   }
 }

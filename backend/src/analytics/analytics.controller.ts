@@ -23,7 +23,8 @@ export class AnalyticsController {
   @Get("report")
   @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({
-    summary: "Get a consolidated agriculture analytics report built from the database",
+    summary:
+      "Get a consolidated agriculture analytics report built from the database",
   })
   async getReport(
     @Headers("x-role") role: string,
@@ -34,7 +35,9 @@ export class AnalyticsController {
       role !== UserRole.SUPERVISOR &&
       role !== UserRole.FARMER
     ) {
-      throw new ForbiddenException("You do not have permission to view analytics");
+      throw new ForbiddenException(
+        "You do not have permission to view analytics",
+      );
     }
     return this.analyticsService.getReport();
   }

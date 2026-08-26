@@ -127,7 +127,11 @@ export class NormalizeUserFieldsInterceptor implements NestInterceptor {
       normalized.name = `${user.firstName} ${user.lastName}`.trim();
     }
 
-    if (normalized.firstName && normalized.lastName && normalized.lastName.toLowerCase() === normalized.firstName.toLowerCase()) {
+    if (
+      normalized.firstName &&
+      normalized.lastName &&
+      normalized.lastName.toLowerCase() === normalized.firstName.toLowerCase()
+    ) {
       normalized.lastName = "";
       normalized.name = `${normalized.firstName}`.trim();
     }

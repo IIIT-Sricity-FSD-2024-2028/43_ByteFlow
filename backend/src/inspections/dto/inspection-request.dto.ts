@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsEnum, IsOptional, IsString, IsNumber } from "class-validator";
-import { RequestType, RequestStatus } from "../entities/inspection-request.entity";
+import {
+  RequestType,
+  RequestStatus,
+} from "../entities/inspection-request.entity";
 
 export class CreateInspectionRequestDto {
   @ApiProperty({ enum: RequestType })

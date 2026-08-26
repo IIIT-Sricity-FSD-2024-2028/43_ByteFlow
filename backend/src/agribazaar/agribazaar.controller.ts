@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  Query,
-  UseGuards,
-} from "@nestjs/common";
+import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
 import {
   ApiTags,
   ApiOperation,
@@ -29,7 +23,9 @@ export class AgribazaarController {
   constructor(private readonly agribazaarService: AgribazaarService) {}
 
   @Get("config")
-  @ApiOperation({ summary: "Get AgriBazaar integration config (demo mode, marketplace URL)" })
+  @ApiOperation({
+    summary: "Get AgriBazaar integration config (demo mode, marketplace URL)",
+  })
   getConfig() {
     return {
       demoMode: this.agribazaarService.isDemoMode(),
@@ -40,8 +36,16 @@ export class AgribazaarController {
   @Get("products")
   @ApiOperation({ summary: "Get all agricultural marketplace products" })
   @ApiQuery({ name: "q", required: false, description: "Search query" })
-  @ApiQuery({ name: "category", required: false, description: "Category filter" })
-  @ApiQuery({ name: "sort", required: false, description: "price-asc | price-desc" })
+  @ApiQuery({
+    name: "category",
+    required: false,
+    description: "Category filter",
+  })
+  @ApiQuery({
+    name: "sort",
+    required: false,
+    description: "price-asc | price-desc",
+  })
   @ApiResponse({ status: 200, description: "Products retrieved successfully" })
   async getProducts(
     @Query("q") query?: string,

@@ -87,7 +87,8 @@ export class VerificationsService {
     );
 
     const now = new Date();
-    const certifications = data.certifications || data.education?.certificationsList || [];
+    const certifications =
+      data.certifications || data.education?.certificationsList || [];
 
     if (record) {
       record.documents = data.documents || record.documents;
@@ -138,7 +139,9 @@ export class VerificationsService {
     return record;
   }
 
-  async getMyVerification(userId: number): Promise<SupervisorVerificationRecord | null> {
+  async getMyVerification(
+    userId: number,
+  ): Promise<SupervisorVerificationRecord | null> {
     const record = inMemoryStore.supervisorVerifications.find(
       (v: SupervisorVerificationRecord) => v.userId === userId,
     );
@@ -152,7 +155,9 @@ export class VerificationsService {
 
     const result = [];
     for (const record of pendingRecords) {
-      const user = await this.usersService.getUserById(record.userId).catch(() => null);
+      const user = await this.usersService
+        .getUserById(record.userId)
+        .catch(() => null);
       if (user) {
         result.push({
           ...record,
@@ -173,7 +178,9 @@ export class VerificationsService {
     const records = inMemoryStore.supervisorVerifications;
     const result = [];
     for (const record of records) {
-      const user = await this.usersService.getUserById(record.userId).catch(() => null);
+      const user = await this.usersService
+        .getUserById(record.userId)
+        .catch(() => null);
       if (user) {
         result.push({
           ...record,
@@ -200,10 +207,7 @@ export class VerificationsService {
     return this.approveSupervisor(record.userId);
   }
 
-  async rejectVerification(
-    id: number,
-    rejectionReason?: string,
-  ): Promise<any> {
+  async rejectVerification(id: number, rejectionReason?: string): Promise<any> {
     const record = inMemoryStore.supervisorVerifications.find(
       (v: SupervisorVerificationRecord) => v.id === id,
     );
@@ -325,12 +329,17 @@ export class VerificationsService {
     });
 
     return this.toAdminSupervisorView(
-      (inMemoryStore.users || []).find((u: any) => Number(u.id) === Number(userId)),
+      (inMemoryStore.users || []).find(
+        (u: any) => Number(u.id) === Number(userId),
+      ),
     );
   }
 
   /** Reject a supervisor. Rejected supervisors are never shown to farmers. */
-  async rejectSupervisor(userId: number, rejectionReason?: string): Promise<any> {
+  async rejectSupervisor(
+    userId: number,
+    rejectionReason?: string,
+  ): Promise<any> {
     const user = await this.findSupervisorOrFail(userId);
     const now = new Date();
     const reason =
@@ -371,7 +380,9 @@ export class VerificationsService {
     });
 
     return this.toAdminSupervisorView(
-      (inMemoryStore.users || []).find((u: any) => Number(u.id) === Number(userId)),
+      (inMemoryStore.users || []).find(
+        (u: any) => Number(u.id) === Number(userId),
+      ),
     );
   }
 }

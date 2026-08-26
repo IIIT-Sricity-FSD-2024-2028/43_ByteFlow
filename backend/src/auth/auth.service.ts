@@ -9,6 +9,7 @@ import { UserRole } from "../common/enums/role.enum";
 import { buildDisplayName } from "../users/name.utils";
 import * as bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
+import { jwtSecret } from "./jwt.config";
 
 export interface JwtPayload {
   sub: number;
@@ -78,13 +79,9 @@ export class AuthService {
       role: user.role,
     };
 
-    const accessToken = jwt.sign(
-      payload,
-      process.env.JWT_SECRET || "byteflow-secret-key-change-in-production",
-      {
-        expiresIn: "24h",
-      },
-    );
+    const accessToken = jwt.sign(payload, jwtSecret(), {
+      expiresIn: "24h",
+    });
 
     return {
       accessToken,
@@ -131,7 +128,8 @@ export class AuthService {
       );
     }
 
-    const initialStatus = requestedRole === UserRole.SUPERVISOR ? "PENDING_VERIFICATION" : "active";
+    const initialStatus =
+      requestedRole === UserRole.SUPERVISOR ? "PENDING_VERIFICATION" : "active";
 
     const rawName = (data.name || "").trim();
     let fName = (data.firstName || "").trim();
@@ -162,7 +160,7 @@ export class AuthService {
 
     const token = jwt.sign(
       { sub: user.id, email: user.email, role: user.role },
-      process.env.JWT_SECRET || "byteflow-secret-key-change-in-production",
+      jwtSecret(),
       { expiresIn: "24h" },
     );
 
@@ -182,10 +180,7 @@ export class AuthService {
 
   async verifyToken(token: string): Promise<JwtPayload> {
     try {
-      return jwt.verify(
-        token,
-        process.env.JWT_SECRET || "byteflow-secret-key-change-in-production",
-      ) as unknown as JwtPayload;
+      return jwt.verify(token, jwtSecret()) as unknown as JwtPayload;
     } catch {
       throw new UnauthorizedException("Invalid token");
     }

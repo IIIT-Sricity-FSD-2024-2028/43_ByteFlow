@@ -270,25 +270,25 @@ export function getSeedData() {
       },
     ],
 
-     inspections: [
-       {
-         id: 1,
-         cropId: 1,
-         inspectorId: 2,
-         date: "2026-04-15",
-         status: "completed",
-         findings: "Crop health is good, no major issues",
-         createdAt: new Date(),
-       },
-     ],
+    inspections: [
+      {
+        id: 1,
+        cropId: 1,
+        inspectorId: 2,
+        date: "2026-04-15",
+        status: "completed",
+        findings: "Crop health is good, no major issues",
+        createdAt: new Date(),
+      },
+    ],
 
-     suggestions: [],
+    suggestions: [],
 
-     inspectionRequests: [],
+    inspectionRequests: [],
 
-     messages: [],
+    messages: [],
 
-     finance: [
+    finance: [
       {
         id: 1,
         revenue: 244000,
@@ -327,25 +327,25 @@ export function getSeedData() {
     // Stores the farmer's simulated payment against an accepted allocation.
     payments: [],
 
-     idCounters: {
-       users: 5,
-       farmers: 0,
-       crops: 2,
-       tasks: 3,
-       resources: 5,
-       issues: 2,
-       attendance: 2,
-       wages: 2,
-       leaves: 1,
-       inspections: 1,
-       inspectionRequests: 0,
-        suggestions: 0,
-        messages: 0,
-         supervisorVerifications: 0,
-         supervisions: 0,
-         payments: 0,
-       },
-   };
+    idCounters: {
+      users: 5,
+      farmers: 0,
+      crops: 2,
+      tasks: 3,
+      resources: 5,
+      issues: 2,
+      attendance: 2,
+      wages: 2,
+      leaves: 1,
+      inspections: 1,
+      inspectionRequests: 0,
+      suggestions: 0,
+      messages: 0,
+      supervisorVerifications: 0,
+      supervisions: 0,
+      payments: 0,
+    },
+  };
 }
 
 const seedData = getSeedData();
@@ -360,7 +360,9 @@ export function getNextId(
   }
   const collection = inMemoryStore[entity];
   if (Array.isArray(collection) && collection.length > 0) {
-    const maxId = Math.max(...collection.map((item: any) => Number(item.id) || 0));
+    const maxId = Math.max(
+      ...collection.map((item: any) => Number(item.id) || 0),
+    );
     if (inMemoryStore.idCounters[entity] <= maxId) {
       inMemoryStore.idCounters[entity] = maxId;
     }
@@ -418,7 +420,10 @@ function migrateLegacyPlans(loadedData: any): boolean {
     const template = getSystemPlanByCode(code);
     if (!template || !supervisorId) continue;
 
-    const expectedPlanId = buildSupervisorPlanId(supervisorId, template.planNumber);
+    const expectedPlanId = buildSupervisorPlanId(
+      supervisorId,
+      template.planNumber,
+    );
 
     if (
       supervision.planCode !== template.code ||
@@ -506,15 +511,16 @@ export async function initStore(): Promise<void> {
     inMemoryStore.leaves = loadedData.leaves || [];
     inMemoryStore.inspections = loadedData.inspections || [];
     inMemoryStore.inspectionRequests = loadedData.inspectionRequests || [];
-     inMemoryStore.suggestions = loadedData.suggestions || [];
-     inMemoryStore.messages = loadedData.messages || [];
-     inMemoryStore.finance = loadedData.finance || [];
-     inMemoryStore.supervisorVerifications = loadedData.supervisorVerifications || [];
-      inMemoryStore.supervisions = loadedData.supervisions || [];
-      inMemoryStore.payments = loadedData.payments || [];
-      inMemoryStore.idCounters = {
+    inMemoryStore.suggestions = loadedData.suggestions || [];
+    inMemoryStore.messages = loadedData.messages || [];
+    inMemoryStore.finance = loadedData.finance || [];
+    inMemoryStore.supervisorVerifications =
+      loadedData.supervisorVerifications || [];
+    inMemoryStore.supervisions = loadedData.supervisions || [];
+    inMemoryStore.payments = loadedData.payments || [];
+    inMemoryStore.idCounters = {
       ...getSeedData().idCounters,
-      ...(loadedData.idCounters || {})
+      ...(loadedData.idCounters || {}),
     };
 
     // Supervisor-authored plans are obsolete - the catalog is system-owned.
@@ -525,7 +531,10 @@ export async function initStore(): Promise<void> {
     for (const u of inMemoryStore.users) {
       if (u.name) {
         const parts = u.name.trim().split(/\s+/).filter(Boolean);
-        if (parts.length === 2 && parts[0].toLowerCase() === parts[1].toLowerCase()) {
+        if (
+          parts.length === 2 &&
+          parts[0].toLowerCase() === parts[1].toLowerCase()
+        ) {
           u.name = parts[0];
           u.firstName = parts[0];
           u.lastName = "";

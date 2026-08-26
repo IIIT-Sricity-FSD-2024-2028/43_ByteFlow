@@ -1,4 +1,9 @@
-import { BadRequestException, Inject, Injectable, Optional } from "@nestjs/common";
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Optional,
+} from "@nestjs/common";
 import * as fs from "fs";
 import * as path from "path";
 import { FileLoggerService } from "../common/logging/file-logger.service";
@@ -73,12 +78,20 @@ export class UploadService {
     }
 
     if (extension === ".png") {
-      return header.length >= 4 && header.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+      return (
+        header.length >= 4 &&
+        header.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+      );
     }
     if (extension === ".jpg" || extension === ".jpeg") {
-      return header.length >= 2 && header.subarray(0, 2).equals(Buffer.from([0xff, 0xd8]));
+      return (
+        header.length >= 2 &&
+        header.subarray(0, 2).equals(Buffer.from([0xff, 0xd8]))
+      );
     }
-    return header.length >= 4 && header.subarray(0, 4).equals(Buffer.from("%PDF"));
+    return (
+      header.length >= 4 && header.subarray(0, 4).equals(Buffer.from("%PDF"))
+    );
   }
 
   private removeFile(filePath: string): void {

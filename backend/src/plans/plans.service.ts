@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from "@nestjs/common";
 import { inMemoryStore } from "../common/data-store";
 import {
   MAX_FARMERS_PER_PLAN,
@@ -48,7 +52,10 @@ export class PlansService {
    * Matching is done on (supervisorId, planCode) which is the durable identity
    * of a system plan assignment, with a fallback to the encoded planId.
    */
-  public countFarmersOnPlan(supervisorId: number, planCode: SystemPlanCode): number {
+  public countFarmersOnPlan(
+    supervisorId: number,
+    planCode: SystemPlanCode,
+  ): number {
     const expectedPlanId = this.buildPlanIdFromCode(supervisorId, planCode);
 
     return this.getAcceptedSupervisions().filter((s: any) => {
@@ -58,7 +65,10 @@ export class PlansService {
     }).length;
   }
 
-  private buildPlanIdFromCode(supervisorId: number, planCode: SystemPlanCode): number {
+  private buildPlanIdFromCode(
+    supervisorId: number,
+    planCode: SystemPlanCode,
+  ): number {
     const template = getSystemPlanByCode(planCode);
     if (!template) {
       throw new BadRequestException(`Unknown system plan '${planCode}'.`);
@@ -110,11 +120,15 @@ export class PlansService {
   getPlanById(planId: number): SupervisorPlan {
     const decoded = decodeSupervisorPlanId(planId);
     if (!decoded) {
-      throw new NotFoundException(`Plan '${planId}' is not a valid FarmOps plan.`);
+      throw new NotFoundException(
+        `Plan '${planId}' is not a valid FarmOps plan.`,
+      );
     }
     const template = getSystemPlanByNumber(decoded.planNumber);
     if (!template) {
-      throw new NotFoundException(`Plan '${planId}' is not a valid FarmOps plan.`);
+      throw new NotFoundException(
+        `Plan '${planId}' is not a valid FarmOps plan.`,
+      );
     }
     return this.buildSupervisorPlan(decoded.supervisorId, template);
   }
@@ -148,8 +162,7 @@ export class PlansService {
       );
     }
 
-    const code =
-      normalizePlanCode(planCode) ?? normalizePlanCode(planNumber);
+    const code = normalizePlanCode(planCode) ?? normalizePlanCode(planNumber);
     if (!code) {
       throw new BadRequestException(
         `Invalid plan selection. Choose one of: ${SYSTEM_PLANS.map((p) => p.code).join(", ")}.`,

@@ -36,11 +36,15 @@ export class MessagesController {
   constructor(private readonly messagesService: MessagesService) {}
 
   @Get("supervisor/:supervisorId/conversations")
-  @ApiOperation({ summary: "Get conversation summaries with all assigned farmers for a supervisor" })
-  @ApiResponse({ status: 200, description: "Returns list of active farmer conversations" })
-  getSupervisorConversations(
-    @Param("supervisorId") supervisorIdStr: string
-  ) {
+  @ApiOperation({
+    summary:
+      "Get conversation summaries with all assigned farmers for a supervisor",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Returns list of active farmer conversations",
+  })
+  getSupervisorConversations(@Param("supervisorId") supervisorIdStr: string) {
     const supervisorId = parseInt(supervisorIdStr, 10);
     if (isNaN(supervisorId)) {
       throw new BadRequestException("Invalid supervisor ID");
@@ -53,10 +57,11 @@ export class MessagesController {
 
   @Get("farmer/:farmerId/supervisor-chat")
   @ApiOperation({ summary: "Get supervisor chat info for a farmer" })
-  @ApiResponse({ status: 200, description: "Returns supervisor chat details if active" })
-  getFarmerSupervisorChat(
-    @Param("farmerId") farmerIdStr: string
-  ) {
+  @ApiResponse({
+    status: 200,
+    description: "Returns supervisor chat details if active",
+  })
+  getFarmerSupervisorChat(@Param("farmerId") farmerIdStr: string) {
     const farmerId = parseInt(farmerIdStr, 10);
     if (isNaN(farmerId)) {
       throw new BadRequestException("Invalid farmer ID");
@@ -72,7 +77,7 @@ export class MessagesController {
   @ApiResponse({ status: 200, description: "Returns list of messages" })
   getConversation(
     @Query("user1Id") user1Id: string,
-    @Query("user2Id") user2Id: string
+    @Query("user2Id") user2Id: string,
   ): { success: boolean; data: Message[] } {
     const u1Id = parseInt(user1Id);
     const u2Id = parseInt(user2Id);
@@ -90,9 +95,10 @@ export class MessagesController {
   @Get("user/:userId")
   @ApiOperation({ summary: "Get messages for a specific user" })
   @ApiResponse({ status: 200, description: "Returns list of messages" })
-  getByUser(
-    @Param("userId") userId: string
-  ): { success: boolean; data: Message[] } {
+  getByUser(@Param("userId") userId: string): {
+    success: boolean;
+    data: Message[];
+  } {
     const uid = parseInt(userId);
     if (isNaN(uid)) {
       throw new BadRequestException("Invalid user ID");
@@ -108,9 +114,7 @@ export class MessagesController {
   @ApiOperation({ summary: "Get message by ID" })
   @ApiResponse({ status: 200, description: "Returns message details" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  findById(
-    @Param("id") id: string
-  ): { success: boolean; data: Message } {
+  findById(@Param("id") id: string): { success: boolean; data: Message } {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
@@ -131,9 +135,10 @@ export class MessagesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({ summary: "Send a new message" })
   @ApiResponse({ status: 201, description: "Message sent successfully" })
-  create(
-    @Body() createMessageDto: CreateMessageDto
-  ): { success: boolean; data: Message } {
+  create(@Body() createMessageDto: CreateMessageDto): {
+    success: boolean;
+    data: Message;
+  } {
     const message = this.messagesService.create(createMessageDto);
     return {
       success: true,
@@ -148,7 +153,7 @@ export class MessagesController {
   @ApiResponse({ status: 404, description: "Message not found" })
   update(
     @Param("id") id: string,
-    @Body() updateMessageDto: UpdateMessageDto
+    @Body() updateMessageDto: UpdateMessageDto,
   ): { success: boolean; data: Message } {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
@@ -170,9 +175,7 @@ export class MessagesController {
   @ApiOperation({ summary: "Mark a message as read" })
   @ApiResponse({ status: 200, description: "Message marked as read" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  markAsRead(
-    @Param("id") id: string
-  ): { success: boolean; data: Message } {
+  markAsRead(@Param("id") id: string): { success: boolean; data: Message } {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
@@ -194,7 +197,7 @@ export class MessagesController {
   @ApiResponse({ status: 200, description: "Messages marked as read" })
   markConversationAsRead(
     @Query("user1Id") user1Id: string,
-    @Query("user2Id") user2Id: string
+    @Query("user2Id") user2Id: string,
   ): { success: boolean; message: string } {
     const u1Id = parseInt(user1Id);
     const u2Id = parseInt(user2Id);
@@ -214,9 +217,7 @@ export class MessagesController {
   @ApiOperation({ summary: "Delete a message" })
   @ApiResponse({ status: 200, description: "Message deleted successfully" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  delete(
-    @Param("id") id: string
-  ): { success: boolean; message: string } {
+  delete(@Param("id") id: string): { success: boolean; message: string } {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");

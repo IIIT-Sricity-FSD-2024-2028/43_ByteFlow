@@ -20,7 +20,11 @@ import {
 import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
-import { SupervisionsService, RequestSupervisionDto, RespondSupervisionDto } from "./supervisions.service";
+import {
+  SupervisionsService,
+  RequestSupervisionDto,
+  RespondSupervisionDto,
+} from "./supervisions.service";
 
 @ApiTags("Supervisions")
 @Controller("supervisions")
@@ -70,7 +74,9 @@ export class SupervisionsController {
       "Get an approved supervisor's profile and their three predefined plans with live capacity",
   })
   async getSupervisorProfile(@Param("supervisorId") supervisorIdStr: string) {
-    return this.supervisionsService.getSupervisorProfile(parseInt(supervisorIdStr, 10));
+    return this.supervisionsService.getSupervisorProfile(
+      parseInt(supervisorIdStr, 10),
+    );
   }
 
   @Post("request")
@@ -92,7 +98,9 @@ export class SupervisionsController {
 
   @Get("my-requests")
   @Roles(UserRole.FARMER, UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Get all supervision requests & active plans for logged-in farmer" })
+  @ApiOperation({
+    summary: "Get all supervision requests & active plans for logged-in farmer",
+  })
   async getMyFarmerSupervisions(@Headers("x-user-id") userIdStr: string) {
     const farmerId = parseInt(userIdStr, 10);
     if (!farmerId) {
@@ -104,7 +112,8 @@ export class SupervisionsController {
   @Get("my-status")
   @Roles(UserRole.FARMER, UserRole.SUPERUSER)
   @ApiOperation({
-    summary: "Lightweight supervisor summary for the farmer dashboard (no heavy discovery payload)",
+    summary:
+      "Lightweight supervisor summary for the farmer dashboard (no heavy discovery payload)",
   })
   async getMySupervisionStatus(@Headers("x-user-id") userIdStr: string) {
     const farmerId = parseInt(userIdStr, 10);
@@ -117,12 +126,17 @@ export class SupervisionsController {
   @Get("farmer/:farmerId")
   @ApiOperation({ summary: "Get supervision requests for a specific farmer" })
   async getFarmerSupervisions(@Param("farmerId") farmerIdStr: string) {
-    return this.supervisionsService.getFarmerSupervisions(parseInt(farmerIdStr, 10));
+    return this.supervisionsService.getFarmerSupervisions(
+      parseInt(farmerIdStr, 10),
+    );
   }
 
   @Get("incoming")
   @Roles(UserRole.SUPERVISOR, UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Get all supervision requests & active supervised farmers for logged-in supervisor" })
+  @ApiOperation({
+    summary:
+      "Get all supervision requests & active supervised farmers for logged-in supervisor",
+  })
   async getMySupervisorSupervisions(@Headers("x-user-id") userIdStr: string) {
     const supervisorId = parseInt(userIdStr, 10);
     if (!supervisorId) {
@@ -132,14 +146,22 @@ export class SupervisionsController {
   }
 
   @Get("supervisor/:supervisorId")
-  @ApiOperation({ summary: "Get supervision requests for a specific supervisor" })
-  async getSupervisorSupervisions(@Param("supervisorId") supervisorIdStr: string) {
-    return this.supervisionsService.getSupervisorSupervisions(parseInt(supervisorIdStr, 10));
+  @ApiOperation({
+    summary: "Get supervision requests for a specific supervisor",
+  })
+  async getSupervisorSupervisions(
+    @Param("supervisorId") supervisorIdStr: string,
+  ) {
+    return this.supervisionsService.getSupervisorSupervisions(
+      parseInt(supervisorIdStr, 10),
+    );
   }
 
   @Patch(":id/respond")
   @Roles(UserRole.SUPERVISOR, UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Supervisor accepts or rejects a supervision request" })
+  @ApiOperation({
+    summary: "Supervisor accepts or rejects a supervision request",
+  })
   async respondSupervisionRequest(
     @Param("id") idStr: string,
     @Headers("x-user-id") userIdStr: string,
@@ -149,7 +171,11 @@ export class SupervisionsController {
     if (!supervisorId) {
       throw new BadRequestException("User ID is required in header x-user-id");
     }
-    return this.supervisionsService.respondSupervisionRequest(parseInt(idStr, 10), supervisorId, body);
+    return this.supervisionsService.respondSupervisionRequest(
+      parseInt(idStr, 10),
+      supervisorId,
+      body,
+    );
   }
 
   @Patch(":id/cancel")
@@ -161,6 +187,11 @@ export class SupervisionsController {
     @Body() body: { reason?: string },
   ) {
     const userId = parseInt(userIdStr, 10);
-    return this.supervisionsService.cancelSupervision(parseInt(idStr, 10), userId, userRole, body?.reason);
+    return this.supervisionsService.cancelSupervision(
+      parseInt(idStr, 10),
+      userId,
+      userRole,
+      body?.reason,
+    );
   }
 }

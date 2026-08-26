@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException, NotFoundException } from "@nestjs/common";
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from "@nestjs/common";
 import * as QRCode from "qrcode";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
@@ -60,10 +64,11 @@ export class PaymentsService {
     const payments = (inMemoryStore.payments || []).filter(
       (p: any) => Number(p.farmerId) === Number(farmerId),
     );
-    const payment = payments.sort(
-      (a: any, b: any) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    )[0] || null;
+    const payment =
+      payments.sort(
+        (a: any, b: any) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      )[0] || null;
 
     return {
       allocationAccepted: true,
@@ -123,7 +128,10 @@ export class PaymentsService {
     }
 
     const qrPayload = this.buildUpiString(payment);
-    const qrImage = await QRCode.toDataURL(qrPayload, { width: 240, margin: 1 });
+    const qrImage = await QRCode.toDataURL(qrPayload, {
+      width: 240,
+      margin: 1,
+    });
 
     return {
       ...payment,

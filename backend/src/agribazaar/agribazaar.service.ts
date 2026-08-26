@@ -80,7 +80,9 @@ export class AgribazaarService {
   /**
    * TODO: Replace with official API category filter when available.
    */
-  async getProductsByCategory(category: string): Promise<AgriculturalProduct[]> {
+  async getProductsByCategory(
+    category: string,
+  ): Promise<AgriculturalProduct[]> {
     const products = await this.getProducts();
     if (!category || category.toLowerCase() === "all") return products;
 
@@ -93,9 +95,7 @@ export class AgribazaarService {
       tools: "Farming Tools",
     };
 
-    const target =
-      categoryMap[category.toLowerCase()] ||
-      category;
+    const target = categoryMap[category.toLowerCase()] || category;
 
     return products.filter(
       (p) => p.category.toLowerCase() === target.toLowerCase(),

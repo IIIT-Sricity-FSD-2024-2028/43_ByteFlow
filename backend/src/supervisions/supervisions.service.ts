@@ -99,7 +99,9 @@ export class SupervisionsService {
       isApproved: true,
 
       qualification:
-        verification?.education?.highestQualification || user.qualification || null,
+        verification?.education?.highestQualification ||
+        user.qualification ||
+        null,
       fieldOfStudy: verification?.education?.fieldOfStudy || null,
       institution: verification?.education?.institution || null,
       experience:
@@ -170,7 +172,9 @@ export class SupervisionsService {
 
       if (
         filters.location &&
-        !(sup.serviceArea || "").toLowerCase().includes(filters.location.toLowerCase())
+        !(sup.serviceArea || "")
+          .toLowerCase()
+          .includes(filters.location.toLowerCase())
       ) {
         return false;
       }
@@ -207,7 +211,8 @@ export class SupervisionsService {
     this.ensureStore();
 
     const user = inMemoryStore.users.find(
-      (u: any) => Number(u.id) === Number(supervisorId) && u.role === "Supervisor",
+      (u: any) =>
+        Number(u.id) === Number(supervisorId) && u.role === "Supervisor",
     );
     if (!user) {
       throw new NotFoundException(
@@ -273,7 +278,9 @@ export class SupervisionsService {
       (s: any) =>
         Number(s.farmerId) === Number(farmerId) &&
         Number(s.supervisorId) === Number(plan.supervisorId) &&
-        (s.planCode ? s.planCode === plan.code : Number(s.planId) === plan.id) &&
+        (s.planCode
+          ? s.planCode === plan.code
+          : Number(s.planId) === plan.id) &&
         (s.status === "pending" || s.status === "accepted"),
     );
     if (duplicate) {
@@ -298,16 +305,15 @@ export class SupervisionsService {
         null,
       farmerEmail: farmer.email || null,
       farmerPhone: farmer.phone || null,
-      farmerLocation:
-        farmer.farmerProfile?.location
-          ? [
-              farmer.farmerProfile.location.villageTown,
-              farmer.farmerProfile.location.district,
-              farmer.farmerProfile.location.state,
-            ]
-              .filter(Boolean)
-              .join(", ")
-          : farmer.location || null,
+      farmerLocation: farmer.farmerProfile?.location
+        ? [
+            farmer.farmerProfile.location.villageTown,
+            farmer.farmerProfile.location.district,
+            farmer.farmerProfile.location.state,
+          ]
+            .filter(Boolean)
+            .join(", ")
+        : farmer.location || null,
 
       supervisorId: Number(plan.supervisorId),
       supervisorName:
@@ -413,7 +419,12 @@ export class SupervisionsService {
       farmer?.paymentStatus === "paid" ? "paid" : "unpaid";
     const locked = !(accepted && paymentStatus === "paid");
 
-    let state: "profile_incomplete" | "no_supervisor" | "request_pending" | "payment_pending" | "unlocked" = "unlocked";
+    let state:
+      | "profile_incomplete"
+      | "no_supervisor"
+      | "request_pending"
+      | "payment_pending"
+      | "unlocked" = "unlocked";
     let message = "";
 
     if (!profileCompleted) {
@@ -427,7 +438,8 @@ export class SupervisionsService {
       message = "Your supervisor request is pending approval.";
     } else if (paymentStatus !== "paid") {
       state = "payment_pending";
-      message = "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.";
+      message =
+        "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.";
     } else {
       state = "unlocked";
       message = "";
@@ -548,7 +560,8 @@ export class SupervisionsService {
 
       if (farmer) {
         farmer.assignedSupervisorId = Number(supervisorId);
-        farmer.assignedSupervisorName = supervisor?.name || request.supervisorName;
+        farmer.assignedSupervisorName =
+          supervisor?.name || request.supervisorName;
         farmer.activePlanId = plan.id;
         farmer.activePlanCode = plan.code;
         farmer.activePlanTitle = plan.title;
@@ -580,7 +593,11 @@ export class SupervisionsService {
     const start = new Date(startDateStr);
     const cycle = (billingCycle || "").toLowerCase();
 
-    if (cycle.includes("5 year") || cycle.includes("five") || cycle.includes("60")) {
+    if (
+      cycle.includes("5 year") ||
+      cycle.includes("five") ||
+      cycle.includes("60")
+    ) {
       start.setFullYear(start.getFullYear() + 5);
     } else if (cycle.includes("year")) {
       start.setFullYear(start.getFullYear() + 1);
@@ -620,7 +637,9 @@ export class SupervisionsService {
       Number(request.supervisorId) !== Number(userId) &&
       userRole !== "Superuser"
     ) {
-      throw new ForbiddenException("Not authorized to cancel this supervision.");
+      throw new ForbiddenException(
+        "Not authorized to cancel this supervision.",
+      );
     }
 
     request.status = "cancelled";
@@ -630,7 +649,10 @@ export class SupervisionsService {
     const farmer = inMemoryStore.users.find(
       (u: any) => Number(u.id) === Number(request.farmerId),
     );
-    if (farmer && Number(farmer.assignedSupervisorId) === Number(request.supervisorId)) {
+    if (
+      farmer &&
+      Number(farmer.assignedSupervisorId) === Number(request.supervisorId)
+    ) {
       const hasOtherActive = inMemoryStore.supervisions.some(
         (s: any) =>
           Number(s.id) !== Number(id) &&

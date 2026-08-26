@@ -14,7 +14,10 @@ describe("FarmerOnboardingGuard", () => {
     guard = new FarmerOnboardingGuard(onboardingService);
   });
 
-  function createMockExecutionContext(user: { id: number; role: string }): ExecutionContext {
+  function createMockExecutionContext(user: {
+    id: number;
+    role: string;
+  }): ExecutionContext {
     return {
       switchToHttp: () => ({
         getRequest: () => ({
@@ -44,7 +47,9 @@ describe("FarmerOnboardingGuard", () => {
 
     const context = createMockExecutionContext({ id: 10, role: "Farmer" });
     expect(() => guard.canActivate(context)).toThrow(
-      new ForbiddenException("Please choose a supervisor first to access this feature.")
+      new ForbiddenException(
+        "Please choose a supervisor first to access this feature.",
+      ),
     );
   });
 
@@ -58,7 +63,7 @@ describe("FarmerOnboardingGuard", () => {
 
     const context = createMockExecutionContext({ id: 10, role: "Farmer" });
     expect(() => guard.canActivate(context)).toThrow(
-      new ForbiddenException("Your supervisor request is pending approval.")
+      new ForbiddenException("Your supervisor request is pending approval."),
     );
   });
 
@@ -67,12 +72,15 @@ describe("FarmerOnboardingGuard", () => {
     (onboardingService.getFarmerLockInfo as jest.Mock).mockReturnValue({
       locked: true,
       state: "payment_pending",
-      message: "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.",
+      message:
+        "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.",
     });
 
     const context = createMockExecutionContext({ id: 10, role: "Farmer" });
     expect(() => guard.canActivate(context)).toThrow(
-      new ForbiddenException("Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.")
+      new ForbiddenException(
+        "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.",
+      ),
     );
   });
 

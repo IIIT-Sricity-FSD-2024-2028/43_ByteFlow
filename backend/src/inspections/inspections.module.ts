@@ -9,7 +9,11 @@ import { UsersModule } from "../users/users.module";
 import { OnboardingModule } from "../onboarding/onboarding.module";
 
 @Module({
-  imports: [forwardRef(() => CommonModule), forwardRef(() => UsersModule), OnboardingModule],
+  imports: [
+    forwardRef(() => CommonModule),
+    forwardRef(() => UsersModule),
+    OnboardingModule,
+  ],
   controllers: [InspectionsController],
   providers: [
     InspectionsService,
@@ -17,6 +21,10 @@ import { OnboardingModule } from "../onboarding/onboarding.module";
     InspectionRequestService,
     InspectionRequestRepository,
   ],
-  exports: [InspectionsService, InspectionsRepository, InspectionRequestService],
+  exports: [
+    InspectionsService,
+    InspectionsRepository,
+    InspectionRequestService,
+  ],
 })
 export class InspectionsModule {}

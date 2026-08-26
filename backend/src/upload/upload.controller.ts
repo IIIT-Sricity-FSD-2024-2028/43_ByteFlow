@@ -21,7 +21,11 @@ import { RolesGuard } from "../common/guards/roles.guard";
 import { FileLoggerService } from "../common/logging/file-logger.service";
 import { UPLOADS_DIR, UploadService } from "./upload.service";
 
-const ALLOWED_MIME_TYPES = new Set(["image/png", "image/jpeg", "application/pdf"]);
+const ALLOWED_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "application/pdf",
+]);
 let uploadLogger: FileLoggerService | undefined;
 
 function logMulterRejection(reason: string): void {
@@ -39,11 +43,18 @@ export const multerOptions = {
     destination: (_req, _file, callback) => callback(null, UPLOADS_DIR),
     filename: (_req, file, callback) => {
       const extension = path.extname(file.originalname || "").toLowerCase();
-      callback(null, `${Date.now()}-${randomBytes(6).toString("hex")}${extension}`);
+      callback(
+        null,
+        `${Date.now()}-${randomBytes(6).toString("hex")}${extension}`,
+      );
     },
   }),
   limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req: Express.Request, file: Express.Multer.File, callback: (error: Error | null, acceptFile?: boolean) => void) => {
+  fileFilter: (
+    _req: Express.Request,
+    file: Express.Multer.File,
+    callback: (error: Error | null, acceptFile?: boolean) => void,
+  ) => {
     if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
       logMulterRejection("Unsupported file type");
       callback(new BadRequestException("Unsupported file type"));
@@ -73,7 +84,12 @@ export class UploadController {
       required: ["file"],
     },
   })
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
+  @Roles(
+    UserRole.SUPERUSER,
+    UserRole.SUPERVISOR,
+    UserRole.FARMER,
+    UserRole.WORKER,
+  )
   @Post()
   @UseInterceptors(FileInterceptor("file", multerOptions))
   upload(

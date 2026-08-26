@@ -40,11 +40,15 @@ export class AnalyticsService {
 
     const financeSummary = await this.financeService.getSummary();
 
-    const growingCrops = crops.filter((c: any) => (c.status || "").toLowerCase() === "growing");
+    const growingCrops = crops.filter(
+      (c: any) => (c.status || "").toLowerCase() === "growing",
+    );
     const avgCropHealth = crops.length
       ? Math.round(
-          crops.reduce((acc: number, c: any) => acc + (Number(c.health) || 0), 0) /
-            crops.length,
+          crops.reduce(
+            (acc: number, c: any) => acc + (Number(c.health) || 0),
+            0,
+          ) / crops.length,
         )
       : null;
 
@@ -59,10 +63,9 @@ export class AnalyticsService {
       (r: any) => (r.status || "").toLowerCase() === "low",
     ).length;
 
-    const totalExpenses = Object.values(financeSummary.expenses || {}).reduce<number>(
-      (sum: number, val: any) => sum + (Number(val) || 0),
-      0,
-    );
+    const totalExpenses = Object.values(
+      financeSummary.expenses || {},
+    ).reduce<number>((sum: number, val: any) => sum + (Number(val) || 0), 0);
     const profitMargin =
       financeSummary.revenue > 0
         ? Math.round((financeSummary.netIncome / financeSummary.revenue) * 100)

@@ -84,8 +84,12 @@ export class BroadcastGateway
     } else {
       this.server.emit("users:change", { action, data: user });
     }
-    this.server.to("role:Supervisor").emit("users:change", { action, data: user });
-    this.server.to("role:Superuser").emit("users:change", { action, data: user });
+    this.server
+      .to("role:Supervisor")
+      .emit("users:change", { action, data: user });
+    this.server
+      .to("role:Superuser")
+      .emit("users:change", { action, data: user });
   }
 
   broadcastTaskChange(action: "created" | "updated" | "deleted", task: any) {
@@ -156,7 +160,10 @@ export class BroadcastGateway
       .emit("issues:change", { action, data: issue });
   }
 
-  broadcastAttendanceChange(action: "checkIn" | "checkOut" | "approve", record: any) {
+  broadcastAttendanceChange(
+    action: "checkIn" | "checkOut" | "approve",
+    record: any,
+  ) {
     if (record?.userId) {
       this.notifyUser(record.userId, "attendance:change", {
         action,
@@ -169,9 +176,13 @@ export class BroadcastGateway
       // When approval happens, notify the worker with specific events
       if (action === "approve") {
         if (record.status === "present") {
-          this.server.to(`user:${record.userId}`).emit("checkin:approved", { data: record });
+          this.server
+            .to(`user:${record.userId}`)
+            .emit("checkin:approved", { data: record });
         } else if (record.status === "approved") {
-          this.server.to(`user:${record.userId}`).emit("checkout:approved", { data: record });
+          this.server
+            .to(`user:${record.userId}`)
+            .emit("checkout:approved", { data: record });
         }
       }
     }
@@ -191,7 +202,10 @@ export class BroadcastGateway
     this.server.to(`role:${role}`).emit(event, data);
   }
 
-  broadcastSupervisionChange(action: "created" | "updated" | "deleted", supervision: any) {
+  broadcastSupervisionChange(
+    action: "created" | "updated" | "deleted",
+    supervision: any,
+  ) {
     if (supervision?.farmerId) {
       this.notifyUser(supervision.farmerId, "supervisions:change", {
         action,
@@ -204,12 +218,21 @@ export class BroadcastGateway
         data: supervision,
       });
     }
-    this.server.to("role:Supervisor").emit("supervisions:change", { action, data: supervision });
-    this.server.to("role:Farmer").emit("supervisions:change", { action, data: supervision });
-    this.server.to("role:Superuser").emit("supervisions:change", { action, data: supervision });
+    this.server
+      .to("role:Supervisor")
+      .emit("supervisions:change", { action, data: supervision });
+    this.server
+      .to("role:Farmer")
+      .emit("supervisions:change", { action, data: supervision });
+    this.server
+      .to("role:Superuser")
+      .emit("supervisions:change", { action, data: supervision });
   }
 
-  broadcastPaymentChange(action: "created" | "updated" | "confirmed", payment: any) {
+  broadcastPaymentChange(
+    action: "created" | "updated" | "confirmed",
+    payment: any,
+  ) {
     if (payment?.farmerId) {
       this.notifyUser(payment.farmerId, "payments:change", {
         action,
@@ -226,9 +249,15 @@ export class BroadcastGateway
         data: payment,
       });
     }
-    this.server.to("role:Farmer").emit("payments:change", { action, data: payment });
-    this.server.to("role:Supervisor").emit("payments:change", { action, data: payment });
-    this.server.to("role:Superuser").emit("payments:change", { action, data: payment });
+    this.server
+      .to("role:Farmer")
+      .emit("payments:change", { action, data: payment });
+    this.server
+      .to("role:Supervisor")
+      .emit("payments:change", { action, data: payment });
+    this.server
+      .to("role:Superuser")
+      .emit("payments:change", { action, data: payment });
   }
 
   broadcastMessage(action: "created" | "updated" | "deleted", message: any) {

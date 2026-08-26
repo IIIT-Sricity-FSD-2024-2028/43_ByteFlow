@@ -2,9 +2,10 @@ import { NestFactory } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { ValidationPipe } from "@nestjs/common";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
+import helmet from "helmet";
 import { AppModule } from "./app.module";
-import { FileLoggerService } from "./common/logging/file-logger.service";
 import { initStore } from "./common/data-store";
+import { FileLoggerService } from "./common/logging/file-logger.service";
 import * as path from "path";
 
 import { json, urlencoded } from "express";
@@ -17,34 +18,58 @@ async function bootstrap() {
   const logger = app.get(FileLoggerService);
   app.useLogger(logger);
 
-  app.use(json({ limit: "50mb" }));
-  app.use(urlencoded({ extended: true, limit: "50mb" }));
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+    }),
+  );
+  // CSP intentionally disabled: legacy frontend contains inline scripts/styles.
+  // Future hardening should migrate to nonce/hash-based CSP.
 
-  await initStore();
+  const port = Number(process.env.PORT) || 3000;
 
-  app.useStaticAssets(path.join(__dirname, "..", "..", "frontend"));
-  app.useStaticAssets(path.join(process.cwd(), "uploads"), {
-    prefix: "/uploads/",
-  });
+  const corsOrigins = (process.env.CORS_ORIGINS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const selfOrigin = `http://localhost:${port}`;
 
   app.enableCors({
     origin: (origin, callback) => {
-      const allowed = process.env.CORS_ORIGINS?.split(",") ?? [];
-      if (
-        !origin ||
-        allowed.length === 0 ||
-        allowed.includes(origin) ||
-        allowed.includes("*")
-      ) {
-        callback(null, true);
-      } else {
-        callback(null, false);
+      if (!origin) {
+        return callback(null, true);
       }
+
+      if (
+        origin === selfOrigin ||
+        corsOrigins.includes(origin) ||
+        corsOrigins.includes("*")
+      ) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "x-role", "x-user-id"],
   });
+
+  // 10 MB is intentionally retained because legacy supervisor-document
+  // uploads use base64 JSON. A smaller limit would break that flow.
+  app.use(json({ limit: "10mb" }));
+  app.use(urlencoded({ extended: true, limit: "10mb" }));
+
+  await initStore();
+
+  if (!process.env.JWT_SECRET && process.env.NODE_ENV !== "test") {
+    throw new Error(
+      "JWT_SECRET is not set. Copy backend/.env.example to backend/.env and generate a strong secret.",
+    );
+  }
+
+  app.useStaticAssets(path.join(__dirname, "..", "..", "frontend"));
 
   app.setGlobalPrefix("api");
 
@@ -89,15 +114,8 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup("api/docs", app, document);
 
-  const port = process.env.PORT || 3000;
   await app.listen(port);
-  logger.log(
-    `ByteFlow API running on http://localhost:${port}/api`,
-    "Bootstrap",
-  );
-  logger.log(
-    `Swagger docs at http://localhost:${port}/api/docs`,
-    "Bootstrap",
-  );
+  console.log(`ByteFlow API running on: http://localhost:${port}/api`);
+  console.log(`Swagger docs at: http://localhost:${port}/api/docs`);
 }
 bootstrap();

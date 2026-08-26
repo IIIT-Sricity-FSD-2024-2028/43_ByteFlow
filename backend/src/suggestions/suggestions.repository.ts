@@ -1,6 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import { Suggestion, SuggestionStatus } from "./entities/suggestion.entity";
-import { CreateSuggestionDto, UpdateSuggestionDto } from "./dto/create-suggestion.dto";
+import {
+  CreateSuggestionDto,
+  UpdateSuggestionDto,
+} from "./dto/create-suggestion.dto";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 @Injectable()
@@ -18,7 +21,9 @@ export class SuggestionsRepository {
   }
 
   async findBySupervisor(supervisorId: number): Promise<Suggestion[]> {
-    return inMemoryStore.suggestions.filter((s) => s.supervisorId === supervisorId);
+    return inMemoryStore.suggestions.filter(
+      (s) => s.supervisorId === supervisorId,
+    );
   }
 
   async findPendingByFarmer(farmerId: number): Promise<Suggestion[]> {

@@ -1,4 +1,8 @@
-import { Injectable, ForbiddenException, NotFoundException } from "@nestjs/common";
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import { MessagesRepository } from "./messages.repository";
 import { CreateMessageDto } from "./dto/create-message.dto";
 import { UpdateMessageDto } from "./dto/update-message.dto";
@@ -10,7 +14,7 @@ import { inMemoryStore } from "../common/data-store";
 export class MessagesService {
   constructor(
     private readonly messagesRepository: MessagesRepository,
-    private readonly broadcastGateway: BroadcastGateway
+    private readonly broadcastGateway: BroadcastGateway,
   ) {}
 
   private validateChatAccess(user1Id: number, user2Id: number): void {
@@ -38,18 +42,18 @@ export class MessagesService {
         (s: any) =>
           Number(s.supervisorId) === Number(supervisorId) &&
           Number(s.farmerId) === Number(farmerId) &&
-          s.status === "accepted"
+          s.status === "accepted",
       );
 
       if (!activeSupervision) {
         throw new ForbiddenException(
-          "Chat is only permitted between actively assigned supervisors and farmers with an accepted plan."
+          "Chat is only permitted between actively assigned supervisors and farmers with an accepted plan.",
         );
       }
 
       if (farmerUser.paymentStatus !== "paid") {
         throw new ForbiddenException(
-          "Your supervisor has accepted your request. Please complete the payment to unlock Chat with Supervisor."
+          "Your supervisor has accepted your request. Please complete the payment to unlock Chat with Supervisor.",
         );
       }
     }
@@ -73,7 +77,10 @@ export class MessagesService {
   }
 
   create(createMessageDto: CreateMessageDto): Message {
-    this.validateChatAccess(createMessageDto.senderId, createMessageDto.receiverId);
+    this.validateChatAccess(
+      createMessageDto.senderId,
+      createMessageDto.receiverId,
+    );
     const message = this.messagesRepository.create(createMessageDto);
     this.broadcastGateway.broadcastMessage("created", message);
     return message;
@@ -102,22 +109,37 @@ export class MessagesService {
 
   getSupervisorConversations(supervisorId: number) {
     const supervisions = (inMemoryStore.supervisions || []).filter(
-      (s: any) => Number(s.supervisorId) === Number(supervisorId) && s.status === "accepted"
+      (s: any) =>
+        Number(s.supervisorId) === Number(supervisorId) &&
+        s.status === "accepted",
     );
 
     const allMessages = inMemoryStore.messages || [];
 
     return supervisions.map((sup: any) => {
-      const farmer = (inMemoryStore.users || []).find((u: any) => Number(u.id) === Number(sup.farmerId)) || {};
-      const conversationMsgs = allMessages.filter(
-        (m: any) =>
-          (Number(m.senderId) === Number(supervisorId) && Number(m.receiverId) === Number(sup.farmerId)) ||
-          (Number(m.senderId) === Number(sup.farmerId) && Number(m.receiverId) === Number(supervisorId))
-      ).sort((a: any, b: any) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+      const farmer =
+        (inMemoryStore.users || []).find(
+          (u: any) => Number(u.id) === Number(sup.farmerId),
+        ) || {};
+      const conversationMsgs = allMessages
+        .filter(
+          (m: any) =>
+            (Number(m.senderId) === Number(supervisorId) &&
+              Number(m.receiverId) === Number(sup.farmerId)) ||
+            (Number(m.senderId) === Number(sup.farmerId) &&
+              Number(m.receiverId) === Number(supervisorId)),
+        )
+        .sort(
+          (a: any, b: any) =>
+            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+        );
 
-      const lastMsg = conversationMsgs.length > 0 ? conversationMsgs[conversationMsgs.length - 1] : null;
+      const lastMsg =
+        conversationMsgs.length > 0
+          ? conversationMsgs[conversationMsgs.length - 1]
+          : null;
       const unreadCount = conversationMsgs.filter(
-        (m: any) => Number(m.senderId) === Number(sup.farmerId) && !m.isRead
+        (m: any) => Number(m.senderId) === Number(sup.farmerId) && !m.isRead,
       ).length;
 
       return {
@@ -125,19 +147,22 @@ export class MessagesService {
         farmerName: sup.farmerName || farmer.name || `Farmer #${sup.farmerId}`,
         farmerEmail: sup.farmerEmail || farmer.email,
         farmerPhone: sup.farmerPhone || farmer.phone,
-        farmerLocation: sup.farmerLocation || farmer.district || farmer.location,
+        farmerLocation:
+          sup.farmerLocation || farmer.district || farmer.location,
         planId: sup.planId,
         planTitle: sup.planSnapshot?.title || "Supervision Plan",
         planPrice: sup.planSnapshot?.price || 0,
         planDuration: sup.planSnapshot?.duration || "3 Months",
         assignedDate: sup.startDate || sup.createdAt,
-        lastMessage: lastMsg ? {
-          id: lastMsg.id,
-          content: lastMsg.content,
-          timestamp: lastMsg.timestamp,
-          isYou: Number(lastMsg.senderId) === Number(supervisorId),
-          isRead: lastMsg.isRead,
-        } : null,
+        lastMessage: lastMsg
+          ? {
+              id: lastMsg.id,
+              content: lastMsg.content,
+              timestamp: lastMsg.timestamp,
+              isYou: Number(lastMsg.senderId) === Number(supervisorId),
+              isRead: lastMsg.isRead,
+            }
+          : null,
         unreadCount,
       };
     });
@@ -145,7 +170,8 @@ export class MessagesService {
 
   getFarmerSupervisorChat(farmerId: number) {
     const activeSupervision = (inMemoryStore.supervisions || []).find(
-      (s: any) => Number(s.farmerId) === Number(farmerId) && s.status === "accepted"
+      (s: any) =>
+        Number(s.farmerId) === Number(farmerId) && s.status === "accepted",
     );
 
     if (!activeSupervision) {
@@ -157,7 +183,7 @@ export class MessagesService {
     }
 
     const farmer = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(farmerId)
+      (u: any) => Number(u.id) === Number(farmerId),
     );
 
     if (farmer?.paymentStatus !== "paid") {
@@ -167,43 +193,60 @@ export class MessagesService {
         supervisorId: activeSupervision.supervisorId,
         supervisorName: activeSupervision.supervisorName || "Supervisor",
         planTitle: activeSupervision.planSnapshot?.title || "Supervision Plan",
-        message: "Your supervisor has accepted your request. Please complete the payment to unlock Chat with Supervisor.",
+        message:
+          "Your supervisor has accepted your request. Please complete the payment to unlock Chat with Supervisor.",
       };
     }
 
-    const supervisor = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(activeSupervision.supervisorId)
-    ) || {};
+    const supervisor =
+      (inMemoryStore.users || []).find(
+        (u: any) => Number(u.id) === Number(activeSupervision.supervisorId),
+      ) || {};
 
     const allMessages = inMemoryStore.messages || [];
-    const conversationMsgs = allMessages.filter(
-      (m: any) =>
-        (Number(m.senderId) === Number(activeSupervision.supervisorId) && Number(m.receiverId) === Number(farmerId)) ||
-        (Number(m.senderId) === Number(farmerId) && Number(m.receiverId) === Number(activeSupervision.supervisorId))
-    ).sort((a: any, b: any) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+    const conversationMsgs = allMessages
+      .filter(
+        (m: any) =>
+          (Number(m.senderId) === Number(activeSupervision.supervisorId) &&
+            Number(m.receiverId) === Number(farmerId)) ||
+          (Number(m.senderId) === Number(farmerId) &&
+            Number(m.receiverId) === Number(activeSupervision.supervisorId)),
+      )
+      .sort(
+        (a: any, b: any) =>
+          new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+      );
 
-    const lastMsg = conversationMsgs.length > 0 ? conversationMsgs[conversationMsgs.length - 1] : null;
+    const lastMsg =
+      conversationMsgs.length > 0
+        ? conversationMsgs[conversationMsgs.length - 1]
+        : null;
     const unreadCount = conversationMsgs.filter(
-      (m: any) => Number(m.senderId) === Number(activeSupervision.supervisorId) && !m.isRead
+      (m: any) =>
+        Number(m.senderId) === Number(activeSupervision.supervisorId) &&
+        !m.isRead,
     ).length;
 
     return {
       hasActiveSupervisor: true,
       paymentRequired: false,
       supervisorId: activeSupervision.supervisorId,
-      supervisorName: activeSupervision.supervisorName || supervisor.name || "Supervisor",
+      supervisorName:
+        activeSupervision.supervisorName || supervisor.name || "Supervisor",
       supervisorEmail: activeSupervision.supervisorEmail || supervisor.email,
       supervisorPhone: activeSupervision.supervisorPhone || supervisor.phone,
       planId: activeSupervision.planId,
       planTitle: activeSupervision.planSnapshot?.title || "Supervision Plan",
       startDate: activeSupervision.startDate,
-      lastMessage: lastMsg ? {
-        id: lastMsg.id,
-        content: lastMsg.content,
-        timestamp: lastMsg.timestamp,
-        isYou: Number(lastMsg.senderId) === Number(farmerId),
-        isRead: lastMsg.isRead,
-      } : null,
+      lastMessage: lastMsg
+        ? {
+            id: lastMsg.id,
+            content: lastMsg.content,
+            timestamp: lastMsg.timestamp,
+            isYou: Number(lastMsg.senderId) === Number(farmerId),
+            isRead: lastMsg.isRead,
+          }
+        : null,
       unreadCount,
     };
   }

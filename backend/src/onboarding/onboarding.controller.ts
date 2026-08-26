@@ -1,9 +1,4 @@
-import {
-  Controller,
-  Get,
-  Headers,
-  ForbiddenException,
-} from "@nestjs/common";
+import { Controller, Get, Headers, ForbiddenException } from "@nestjs/common";
 import { ApiTags, ApiHeader } from "@nestjs/swagger";
 import { OnboardingService } from "./onboarding.service";
 

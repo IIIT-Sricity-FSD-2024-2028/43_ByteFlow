@@ -1,10 +1,17 @@
-import { Injectable, NotFoundException, ForbiddenException } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from "@nestjs/common";
 import { InspectionRequestRepository } from "./inspection-request.repository";
 import {
   InspectionRequest,
   RequestStatus,
 } from "./entities/inspection-request.entity";
-import { CreateInspectionRequestDto, UpdateInspectionRequestDto } from "./dto/inspection-request.dto";
+import {
+  CreateInspectionRequestDto,
+  UpdateInspectionRequestDto,
+} from "./dto/inspection-request.dto";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { UsersService } from "../users/users.service";
 
@@ -22,7 +29,8 @@ export class InspectionRequestService {
 
   async getById(id: number): Promise<InspectionRequest> {
     const request = await this.repository.findById(id);
-    if (!request) throw new NotFoundException(`Inspection request #${id} not found`);
+    if (!request)
+      throw new NotFoundException(`Inspection request #${id} not found`);
     return request;
   }
 
@@ -34,7 +42,9 @@ export class InspectionRequestService {
     return this.repository.findBySupervisor(supervisorId);
   }
 
-  async getPendingBySupervisor(supervisorId: number): Promise<InspectionRequest[]> {
+  async getPendingBySupervisor(
+    supervisorId: number,
+  ): Promise<InspectionRequest[]> {
     return this.repository.findPendingBySupervisor(supervisorId);
   }
 
@@ -44,18 +54,22 @@ export class InspectionRequestService {
   ): Promise<InspectionRequest> {
     const farmer = await this.usersService.getUserById(farmerId);
     const supervisorId = farmer.assignedSupervisorId || 1;
-    
+
     const request = await this.repository.create(
       dto,
       farmerId,
       farmer.name || `Farmer #${farmerId}`,
-      supervisorId
+      supervisorId,
     );
 
-    this.broadcastGateway.notifyRole("Supervisor", "inspectionRequests:change", {
-      action: "created",
-      data: request,
-    });
+    this.broadcastGateway.notifyRole(
+      "Supervisor",
+      "inspectionRequests:change",
+      {
+        action: "created",
+        data: request,
+      },
+    );
 
     return request;
   }
@@ -81,10 +95,14 @@ export class InspectionRequestService {
       respondedAt: new Date().toISOString(),
     });
 
-    this.broadcastGateway.notifyUser(request.farmerId, "inspectionRequests:change", {
-      action: "updated",
-      data: request,
-    });
+    this.broadcastGateway.notifyUser(
+      request.farmerId,
+      "inspectionRequests:change",
+      {
+        action: "updated",
+        data: request,
+      },
+    );
 
     return request;
   }
@@ -95,16 +113,23 @@ export class InspectionRequestService {
       throw new NotFoundException(`Inspection request #${id} not found`);
     }
 
-    if (existingRequest.farmerId !== userId && existingRequest.supervisorId !== userId) {
+    if (
+      existingRequest.farmerId !== userId &&
+      existingRequest.supervisorId !== userId
+    ) {
       throw new ForbiddenException("You can only delete your own requests");
     }
 
     const result = await this.repository.delete(id);
     if (result) {
-      this.broadcastGateway.notifyRole("Supervisor", "inspectionRequests:change", {
-        action: "deleted",
-        data: { id },
-      });
+      this.broadcastGateway.notifyRole(
+        "Supervisor",
+        "inspectionRequests:change",
+        {
+          action: "deleted",
+          data: { id },
+        },
+      );
     }
     return result;
   }

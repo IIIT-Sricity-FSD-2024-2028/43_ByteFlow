@@ -3,7 +3,10 @@ import {
   InspectionRequest,
   RequestStatus,
 } from "./entities/inspection-request.entity";
-import { CreateInspectionRequestDto, UpdateInspectionRequestDto } from "./dto/inspection-request.dto";
+import {
+  CreateInspectionRequestDto,
+  UpdateInspectionRequestDto,
+} from "./dto/inspection-request.dto";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 @Injectable()
@@ -17,22 +20,34 @@ export class InspectionRequestRepository {
   }
 
   async findByFarmer(farmerId: number): Promise<InspectionRequest[]> {
-    return inMemoryStore.inspectionRequests.filter((r) => r.farmerId === farmerId);
+    return inMemoryStore.inspectionRequests.filter(
+      (r) => r.farmerId === farmerId,
+    );
   }
 
   async findBySupervisor(supervisorId: number): Promise<InspectionRequest[]> {
     return inMemoryStore.inspectionRequests.filter(
-      (r) => r.status === RequestStatus.PENDING || r.supervisorId === supervisorId || r.respondedBy === supervisorId
+      (r) =>
+        r.status === RequestStatus.PENDING ||
+        r.supervisorId === supervisorId ||
+        r.respondedBy === supervisorId,
     );
   }
 
-  async findPendingBySupervisor(supervisorId: number): Promise<InspectionRequest[]> {
+  async findPendingBySupervisor(
+    supervisorId: number,
+  ): Promise<InspectionRequest[]> {
     return inMemoryStore.inspectionRequests.filter(
-      (r) => r.status === RequestStatus.PENDING
+      (r) => r.status === RequestStatus.PENDING,
     );
   }
 
-  async create(dto: CreateInspectionRequestDto, farmerId: number, farmerName: string, supervisorId: number): Promise<InspectionRequest> {
+  async create(
+    dto: CreateInspectionRequestDto,
+    farmerId: number,
+    farmerName: string,
+    supervisorId: number,
+  ): Promise<InspectionRequest> {
     const id = getNextId("inspectionRequests");
     const request: any = {
       id,
@@ -52,8 +67,13 @@ export class InspectionRequestRepository {
     return request;
   }
 
-  async update(id: number, dto: UpdateInspectionRequestDto): Promise<InspectionRequest> {
-    const index = inMemoryStore.inspectionRequests.findIndex((r) => r.id === id);
+  async update(
+    id: number,
+    dto: UpdateInspectionRequestDto,
+  ): Promise<InspectionRequest> {
+    const index = inMemoryStore.inspectionRequests.findIndex(
+      (r) => r.id === id,
+    );
     if (index === -1) throw new Error(`Inspection request #${id} not found`);
 
     inMemoryStore.inspectionRequests[index] = {
@@ -65,7 +85,9 @@ export class InspectionRequestRepository {
   }
 
   async delete(id: number): Promise<boolean> {
-    const index = inMemoryStore.inspectionRequests.findIndex((r) => r.id === id);
+    const index = inMemoryStore.inspectionRequests.findIndex(
+      (r) => r.id === id,
+    );
     if (index === -1) return false;
     inMemoryStore.inspectionRequests.splice(index, 1);
     await saveStore();

@@ -27,7 +27,7 @@ export class AttendanceRepository {
     const targetUserId = userId || dto.userId;
     const date = dto.date || new Date().toISOString().split("T")[0];
     const existing = await this.findByUserAndDate(targetUserId, date);
-    
+
     // If there is an active shift (not yet fully checked out and approved), return it
     if (existing && !(existing.status === "approved" && existing.checkOut)) {
       return existing;

@@ -2,11 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Message } from "./entities/message.entity";
 import { CreateMessageDto } from "./dto/create-message.dto";
 import { UpdateMessageDto } from "./dto/update-message.dto";
-import {
-  inMemoryStore,
-  getNextId,
-  saveStore,
-} from "../common/data-store";
+import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 @Injectable()
 export class MessagesRepository {
@@ -23,11 +19,11 @@ export class MessagesRepository {
       .filter(
         (msg) =>
           (msg.senderId === user1Id && msg.receiverId === user2Id) ||
-          (msg.senderId === user2Id && msg.receiverId === user1Id)
+          (msg.senderId === user2Id && msg.receiverId === user1Id),
       )
       .sort(
         (a, b) =>
-          new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+          new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
       );
   }
 
@@ -36,7 +32,7 @@ export class MessagesRepository {
       .filter((msg) => msg.receiverId === receiverId)
       .sort(
         (a, b) =>
-          new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+          new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
       );
   }
 
@@ -50,8 +46,7 @@ export class MessagesRepository {
       senderId: createMessageDto.senderId,
       receiverId: createMessageDto.receiverId,
       content: createMessageDto.content,
-      timestamp:
-        createMessageDto.timestamp || new Date().toISOString(),
+      timestamp: createMessageDto.timestamp || new Date().toISOString(),
       isRead: false,
     };
 
@@ -62,7 +57,7 @@ export class MessagesRepository {
 
   update(id: number, updateMessageDto: UpdateMessageDto): Message | undefined {
     const messageIndex = (inMemoryStore.messages || []).findIndex(
-      (msg) => msg.id === id
+      (msg) => msg.id === id,
     );
     if (messageIndex === -1) return undefined;
 
@@ -101,7 +96,7 @@ export class MessagesRepository {
 
     const initialLength = inMemoryStore.messages.length;
     inMemoryStore.messages = inMemoryStore.messages.filter(
-      (msg) => msg.id !== id
+      (msg) => msg.id !== id,
     );
 
     if (initialLength !== inMemoryStore.messages.length) {

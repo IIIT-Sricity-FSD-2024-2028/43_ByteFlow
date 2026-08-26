@@ -39,7 +39,10 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow", () => {
     guard = module.get<FarmerOnboardingGuard>(FarmerOnboardingGuard);
   });
 
-  function createMockContext(userId: number, role: string = "Farmer"): ExecutionContext {
+  function createMockContext(
+    userId: number,
+    role: string = "Farmer",
+  ): ExecutionContext {
     return {
       switchToHttp: () => ({
         getRequest: () => ({
@@ -61,13 +64,13 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow", () => {
     const newFarmerId = 999;
 
     inMemoryStore.users = (inMemoryStore.users || []).filter(
-      (u: any) => u.id !== newFarmerId && u.id !== supervisorId
+      (u: any) => u.id !== newFarmerId && u.id !== supervisorId,
     );
     inMemoryStore.supervisions = (inMemoryStore.supervisions || []).filter(
-      (s: any) => s.farmerId !== newFarmerId
+      (s: any) => s.farmerId !== newFarmerId,
     );
     inMemoryStore.payments = (inMemoryStore.payments || []).filter(
-      (p: any) => p.farmerId !== newFarmerId
+      (p: any) => p.farmerId !== newFarmerId,
     );
 
     // Setup an admin-approved supervisor in the system
@@ -99,37 +102,50 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow", () => {
     let status = await supervisionsService.getMySupervisionStatus(newFarmerId);
     expect(status.state).toBe("profile_incomplete");
     expect(status.locked).toBe(true);
-    expect(() => guard.canActivate(createMockContext(newFarmerId))).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(createMockContext(newFarmerId))).toThrow(
+      ForbiddenException,
+    );
 
     // 2. Complete farmer profile
     const farmer = inMemoryStore.users.find((u: any) => u.id === newFarmerId);
     farmer.farmerProfileCompleted = true;
-    farmer.farmDetails = { farmName: "Green Valley Farm", location: "Kurnool", totalAcreage: 12 };
+    farmer.farmDetails = {
+      farmName: "Green Valley Farm",
+      location: "Kurnool",
+      totalAcreage: 12,
+    };
 
     // Step 2: Profile complete, No Supervisor selected
     status = await supervisionsService.getMySupervisionStatus(newFarmerId);
     expect(status.state).toBe("no_supervisor");
     expect(status.locked).toBe(true);
     expect(status.showChooseBanner).toBe(true);
-    expect(status.message).toBe("Please choose a supervisor first to access this feature.");
+    expect(status.message).toBe(
+      "Please choose a supervisor first to access this feature.",
+    );
 
     // Verify backend guard strictly denies access to farm management
     expect(() => guard.canActivate(createMockContext(newFarmerId))).toThrow(
-      "Please choose a supervisor first to access this feature."
+      "Please choose a supervisor first to access this feature.",
     );
 
     // 3. Discover available admin-approved supervisors
     const discovered = await supervisionsService.discoverSupervisors({});
     expect(discovered.length).toBeGreaterThan(0);
-    const chosenSupervisor = discovered.find((s: any) => s.id === supervisorId)!;
+    const chosenSupervisor = discovered.find(
+      (s: any) => s.id === supervisorId,
+    )!;
     expect(chosenSupervisor.plans.length).toBeGreaterThan(0);
     const chosenPlan = chosenSupervisor.plans[0];
 
     // 4. Send allocation request
-    const requestResult = await supervisionsService.requestSupervision(newFarmerId, {
-      supervisorId: chosenSupervisor.id,
-      planCode: chosenPlan.code,
-    });
+    const requestResult = await supervisionsService.requestSupervision(
+      newFarmerId,
+      {
+        supervisorId: chosenSupervisor.id,
+        planCode: chosenPlan.code,
+      },
+    );
     expect(requestResult.id).toBeDefined();
     expect(requestResult.status).toBe("pending");
     const supervisionId = requestResult.id;
@@ -142,14 +158,14 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow", () => {
 
     // Verify backend guard denies access with pending message
     expect(() => guard.canActivate(createMockContext(newFarmerId))).toThrow(
-      "Your supervisor request is pending approval."
+      "Your supervisor request is pending approval.",
     );
 
     // 5. Supervisor accepts allocation request
     const respondResult = await supervisionsService.respondSupervisionRequest(
       supervisionId,
       chosenSupervisor.id,
-      { status: "accepted" }
+      { status: "accepted" },
     );
     expect(respondResult.status).toBe("accepted");
 
@@ -160,12 +176,12 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow", () => {
     expect(status.paymentStatus).toBe("unpaid");
     expect(status.assigned).toBeDefined();
     expect(status.message).toBe(
-      "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features."
+      "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.",
     );
 
     // Verify backend guard STILL strictly blocks access before payment!
     expect(() => guard.canActivate(createMockContext(newFarmerId))).toThrow(
-      "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features."
+      "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.",
     );
 
     // 6. Farmer initiates dummy payment
@@ -177,7 +193,7 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow", () => {
     // 7. Farmer confirms dummy payment
     const paymentConfirm = await paymentsService.confirm(
       paymentInit.id,
-      newFarmerId
+      newFarmerId,
     );
     expect(paymentConfirm.status).toBe("paid");
     expect(farmer.paymentStatus).toBe("paid");

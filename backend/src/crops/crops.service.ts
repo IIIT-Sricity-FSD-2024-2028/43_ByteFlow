@@ -167,8 +167,7 @@ export class CropsService {
 
   private canSuperviseCrop(crop: Crop, userId: number): boolean {
     return inMemoryStore.users.some(
-      (u: any) =>
-        u.id === crop.createdBy && u.assignedSupervisorId === userId,
+      (u: any) => u.id === crop.createdBy && u.assignedSupervisorId === userId,
     );
   }
 
@@ -279,7 +278,9 @@ export class CropsService {
         const cropName = (crop as any).cropName || crop.name || "Unnamed Crop";
         const cropDetails = [
           crop.variety ? `Variety: ${crop.variety}` : null,
-          crop.area ? `Area: ${crop.area} ${(crop as any).areaUnit || "acres"}` : null,
+          crop.area
+            ? `Area: ${crop.area} ${(crop as any).areaUnit || "acres"}`
+            : null,
           crop.season ? `Season: ${crop.season}` : null,
           crop.sowingDate || (crop as any).plantingDate
             ? `Sowing: ${crop.sowingDate || (crop as any).plantingDate}`

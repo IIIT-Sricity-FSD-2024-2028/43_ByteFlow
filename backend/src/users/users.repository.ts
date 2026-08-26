@@ -137,7 +137,11 @@ export class UsersRepository {
     const hashedPassword = await bcrypt.hash(rawPassword, 10);
     const fName = (dto.firstName || "").trim();
     const lName = (dto.lastName || "").trim();
-    const calculatedName = dto.name ? dto.name.trim() : (lName ? `${fName} ${lName}`.trim() : fName);
+    const calculatedName = dto.name
+      ? dto.name.trim()
+      : lName
+        ? `${fName} ${lName}`.trim()
+        : fName;
     const isWorker = dto.role === UserRole.WORKER;
     const user: any = {
       id,
@@ -178,8 +182,14 @@ export class UsersRepository {
     if (dto.name) {
       updateData.name = dto.name.trim();
     } else if (dto.firstName !== undefined || dto.lastName !== undefined) {
-      const f = dto.firstName !== undefined ? (dto.firstName || "").trim() : (user.firstName || "").trim();
-      const l = dto.lastName !== undefined ? (dto.lastName || "").trim() : (user.lastName || "").trim();
+      const f =
+        dto.firstName !== undefined
+          ? (dto.firstName || "").trim()
+          : (user.firstName || "").trim();
+      const l =
+        dto.lastName !== undefined
+          ? (dto.lastName || "").trim()
+          : (user.lastName || "").trim();
       const nextLastName = l && l.toLowerCase() === f.toLowerCase() ? "" : l;
       updateData.firstName = f;
       updateData.lastName = nextLastName;

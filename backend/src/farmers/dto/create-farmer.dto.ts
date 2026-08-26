@@ -1,9 +1,4 @@
-import {
-  IsString,
-  IsNotEmpty,
-  IsOptional,
-  Matches,
-} from "class-validator";
+import { IsString, IsNotEmpty, IsOptional, Matches } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class CreateFarmerDto {
@@ -56,7 +51,11 @@ export class CreateFarmerDto {
   @ApiPropertyOptional({
     type: Object,
     description: "Farmer's selected supervision subscription package",
-    example: { packageName: "Standard Package", billingCycle: "yearly", totalPrice: 16200 },
+    example: {
+      packageName: "Standard Package",
+      billingCycle: "yearly",
+      totalPrice: 16200,
+    },
   })
   @IsOptional()
   subscription?: any;

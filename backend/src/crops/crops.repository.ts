@@ -14,7 +14,7 @@ export class CropsRepository {
   ): Crop[] {
     if (!userId) return [];
     let filtered: Crop[] = [];
-    
+
     if (role === UserRole.SUPERUSER) {
       filtered = crops;
     } else if (role === UserRole.FARMER) {
@@ -24,7 +24,10 @@ export class CropsRepository {
         .filter((u: any) => u.assignedSupervisorId === userId)
         .map((u: any) => u.id);
       filtered = (crops as any[]).filter(
-        (c) => c.createdBy === userId || c.assignedSupervisorId === userId || assignedFarmers.includes(c.createdBy),
+        (c) =>
+          c.createdBy === userId ||
+          c.assignedSupervisorId === userId ||
+          assignedFarmers.includes(c.createdBy),
       );
     } else {
       filtered = (crops as any[]).filter((c) => c.createdBy === userId);
@@ -32,10 +35,15 @@ export class CropsRepository {
 
     // Enrich with farmer names
     return filtered.map((crop: any) => {
-      const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+      const farmer = inMemoryStore.users.find(
+        (u: any) => u.id === crop.createdBy,
+      );
       return {
         ...crop,
-        farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+        farmerName:
+          farmer?.name ||
+          `${farmer?.firstName || ""} ${farmer?.lastName || ""}`.trim() ||
+          `Farmer #${crop.createdBy}`,
         farmerEmail: farmer?.email || null,
       };
     });
@@ -64,10 +72,15 @@ export class CropsRepository {
 
     // Enrich crops with farmer names
     return crops.map((crop: any) => {
-      const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+      const farmer = inMemoryStore.users.find(
+        (u: any) => u.id === crop.createdBy,
+      );
       return {
         ...crop,
-        farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+        farmerName:
+          farmer?.name ||
+          `${farmer?.firstName || ""} ${farmer?.lastName || ""}`.trim() ||
+          `Farmer #${crop.createdBy}`,
         farmerEmail: farmer?.email || null,
       };
     });
@@ -83,27 +96,42 @@ export class CropsRepository {
     if (!crop) return null;
     if (!userId) return null;
     if (role === UserRole.SUPERUSER) {
-      const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+      const farmer = inMemoryStore.users.find(
+        (u: any) => u.id === crop.createdBy,
+      );
       return {
         ...crop,
-        farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+        farmerName:
+          farmer?.name ||
+          `${farmer?.firstName || ""} ${farmer?.lastName || ""}`.trim() ||
+          `Farmer #${crop.createdBy}`,
         farmerEmail: farmer?.email || null,
       };
     }
     if (role === UserRole.FARMER && crop.createdBy === userId) {
-      const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+      const farmer = inMemoryStore.users.find(
+        (u: any) => u.id === crop.createdBy,
+      );
       return {
         ...crop,
-        farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+        farmerName:
+          farmer?.name ||
+          `${farmer?.firstName || ""} ${farmer?.lastName || ""}`.trim() ||
+          `Farmer #${crop.createdBy}`,
         farmerEmail: farmer?.email || null,
       };
     }
     if (role === UserRole.SUPERVISOR) {
       if (crop.createdBy === userId || crop.assignedSupervisorId === userId) {
-        const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+        const farmer = inMemoryStore.users.find(
+          (u: any) => u.id === crop.createdBy,
+        );
         return {
           ...crop,
-          farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+          farmerName:
+            farmer?.name ||
+            `${farmer?.firstName || ""} ${farmer?.lastName || ""}`.trim() ||
+            `Farmer #${crop.createdBy}`,
           farmerEmail: farmer?.email || null,
         };
       }
@@ -111,20 +139,30 @@ export class CropsRepository {
         .filter((u: any) => u.assignedSupervisorId === userId)
         .map((u: any) => u.id);
       if (assignedFarmers.includes(crop.createdBy)) {
-        const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+        const farmer = inMemoryStore.users.find(
+          (u: any) => u.id === crop.createdBy,
+        );
         return {
           ...crop,
-          farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+          farmerName:
+            farmer?.name ||
+            `${farmer?.firstName || ""} ${farmer?.lastName || ""}`.trim() ||
+            `Farmer #${crop.createdBy}`,
           farmerEmail: farmer?.email || null,
         };
       }
       return null;
     }
     if (crop.createdBy === userId) {
-      const farmer = inMemoryStore.users.find((u: any) => u.id === crop.createdBy);
+      const farmer = inMemoryStore.users.find(
+        (u: any) => u.id === crop.createdBy,
+      );
       return {
         ...crop,
-        farmerName: farmer?.name || `${farmer?.firstName || ''} ${farmer?.lastName || ''}`.trim() || `Farmer #${crop.createdBy}`,
+        farmerName:
+          farmer?.name ||
+          `${farmer?.firstName || ""} ${farmer?.lastName || ""}`.trim() ||
+          `Farmer #${crop.createdBy}`,
         farmerEmail: farmer?.email || null,
       };
     }
@@ -185,7 +223,9 @@ export class CropsRepository {
       // timeline from their assigned supervisor so it shows up as a pending
       // request on the supervisor's crop-timelines page.
       timelineStatus:
-        assignedSupervisorId != null ? "requested" : (dto as any).timelineStatus,
+        assignedSupervisorId != null
+          ? "requested"
+          : (dto as any).timelineStatus,
       createdAt: new Date(),
     };
     inMemoryStore.crops.push(crop);

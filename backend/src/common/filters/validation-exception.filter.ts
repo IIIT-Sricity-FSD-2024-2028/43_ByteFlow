@@ -14,13 +14,18 @@ function truncateMessage(message: string, max = 500): string {
   return message.slice(0, max);
 }
 
-function truncateStack(stack: string | undefined, max = 2000): string | undefined {
+function truncateStack(
+  stack: string | undefined,
+  max = 2000,
+): string | undefined {
   if (!stack) return undefined;
   if (stack.length <= max) return stack;
   return stack.slice(0, max);
 }
 
-function isValidationErrorArray(exception: unknown): exception is ValidationError[] {
+function isValidationErrorArray(
+  exception: unknown,
+): exception is ValidationError[] {
   return (
     Array.isArray(exception) &&
     exception.every((e) => e instanceof ValidationError)
@@ -113,8 +118,7 @@ export class ValidationExceptionFilter implements ExceptionFilter {
             ? String(exception)
             : "Unknown error";
 
-      const stack =
-        exception instanceof Error ? exception.stack : undefined;
+      const stack = exception instanceof Error ? exception.stack : undefined;
 
       this.safeLogError({
         method: req?.method,

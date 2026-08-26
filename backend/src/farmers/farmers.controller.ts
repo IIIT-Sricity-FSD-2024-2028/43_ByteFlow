@@ -1,16 +1,5 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Body,
-  Param,
-} from "@nestjs/common";
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-} from "@nestjs/swagger";
+import { Controller, Get, Post, Patch, Body, Param } from "@nestjs/common";
+import { ApiTags, ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { FarmersService } from "./farmers.service";
 import { CreateFarmerDto } from "./dto/create-farmer.dto";
 import { UpdateFarmerDto } from "./dto/update-farmer.dto";

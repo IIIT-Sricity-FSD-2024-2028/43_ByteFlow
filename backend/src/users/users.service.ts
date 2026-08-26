@@ -36,7 +36,9 @@ function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
   }
 
   if (normalized.firstName && normalized.lastName) {
-    if (normalized.lastName.toLowerCase() === normalized.firstName.toLowerCase()) {
+    if (
+      normalized.lastName.toLowerCase() === normalized.firstName.toLowerCase()
+    ) {
       normalized.lastName = "";
       normalized.name = buildDisplayName(
         normalized.firstName,
@@ -175,7 +177,7 @@ export class UsersService {
 
     // Filter inspections by this supervisor's farmers
     const inspections = allInspections.filter((i) =>
-      farmerIds.includes(parseInt(i.farmId))
+      farmerIds.includes(parseInt(i.farmId)),
     );
 
     // Calculate inspection stats per farmer for last inspection date
@@ -197,11 +199,14 @@ export class UsersService {
     const completedThisMonthCount = inspections.filter((i) => {
       if (i.status !== "completed") return false;
       const inspectionDate = i.inspectionDate;
-      return inspectionDate >= startOfMonth.toISOString().split("T")[0] && inspectionDate <= endOfMonth.toISOString().split("T")[0];
+      return (
+        inspectionDate >= startOfMonth.toISOString().split("T")[0] &&
+        inspectionDate <= endOfMonth.toISOString().split("T")[0]
+      );
     }).length;
 
-    const pendingInspectionsCount = inspections.filter((i) =>
-      i.status === "draft" || i.status === "submitted"
+    const pendingInspectionsCount = inspections.filter(
+      (i) => i.status === "draft" || i.status === "submitted",
     ).length;
 
     const scheduledInspectionsCount = inspections.filter((i) => {
@@ -223,7 +228,7 @@ export class UsersService {
           id: f.id,
           name: f.name,
           field: f.field,
-          status: lastInspection ? 'active' : 'needs-inspection',
+          status: lastInspection ? "active" : "needs-inspection",
           assignedSupervisorId: f.assignedSupervisorId,
           cropsCount: crops.filter((c) => c.createdBy === f.id).length,
           tasksCount: tasks.filter((t) => t.createdBy === f.id).length,
@@ -276,8 +281,7 @@ export class UsersService {
     const worker = allUsers.find(
       (u) =>
         u.role === UserRole.WORKER &&
-        ((u.email &&
-          u.email.toLowerCase() === identifier.toLowerCase()) ||
+        ((u.email && u.email.toLowerCase() === identifier.toLowerCase()) ||
           (u.phone && u.phone === identifier)),
     );
 
@@ -307,10 +311,7 @@ export class UsersService {
     return updated;
   }
 
-  async updateFarmerProfile(
-    userId: number,
-    profileData: any,
-  ): Promise<User> {
+  async updateFarmerProfile(userId: number, profileData: any): Promise<User> {
     const user = await this.usersRepository.findById(userId);
     if (!user) throw new NotFoundException(`User #${userId} not found`);
 
@@ -350,19 +351,28 @@ export class UsersService {
     // Synchronize Crops to CropsService & Crops Repository
     if (Array.isArray(profileData?.crops) && profileData.crops.length > 0) {
       try {
-        const existingCrops = await this.cropsService.getAllCrops(userId, UserRole.FARMER);
+        const existingCrops = await this.cropsService.getAllCrops(
+          userId,
+          UserRole.FARMER,
+        );
         for (const cropItem of profileData.crops) {
           const cropName = (cropItem.cropName || cropItem.name || "").trim();
           const area = parseFloat(cropItem.area) || 0;
           if (!cropName || area <= 0) continue;
 
-          const cropSoil = cropItem.soilType || profileData.soilType || "Alluvial Soil";
-          const cropIrrigation = cropItem.irrigationSource || cropItem.irrigationType || profileData.irrigationSource || "Borewell";
+          const cropSoil =
+            cropItem.soilType || profileData.soilType || "Alluvial Soil";
+          const cropIrrigation =
+            cropItem.irrigationSource ||
+            cropItem.irrigationType ||
+            profileData.irrigationSource ||
+            "Borewell";
 
           const matchingExisting = existingCrops.find(
             (c) =>
               (c.name && c.name.toLowerCase() === cropName.toLowerCase()) ||
-              ((c as any).cropName && (c as any).cropName.toLowerCase() === cropName.toLowerCase())
+              ((c as any).cropName &&
+                (c as any).cropName.toLowerCase() === cropName.toLowerCase()),
           );
 
           if (matchingExisting) {
@@ -371,8 +381,12 @@ export class UsersService {
               {
                 area: area,
                 variety: cropItem.variety || matchingExisting.variety || "",
-                season: cropItem.season || matchingExisting.season || ("Kharif" as any),
-                field: profileData.farmName || matchingExisting.field || "Main Farm",
+                season:
+                  cropItem.season ||
+                  matchingExisting.season ||
+                  ("Kharif" as any),
+                field:
+                  profileData.farmName || matchingExisting.field || "Main Farm",
                 soilType: cropSoil,
                 irrigationType: cropIrrigation,
               } as any,
@@ -398,7 +412,10 @@ export class UsersService {
           }
         }
       } catch (cropErr) {
-        console.error("Failed to sync crops during farmer profile update:", cropErr);
+        console.error(
+          "Failed to sync crops during farmer profile update:",
+          cropErr,
+        );
       }
     }
 
@@ -406,7 +423,10 @@ export class UsersService {
     try {
       if (inMemoryStore.farmers) {
         const existingFarmer = (inMemoryStore.farmers as any[]).find(
-          (f) => f.phone === user.phone || f.name === user.name || f.userId === userId
+          (f) =>
+            f.phone === user.phone ||
+            f.name === user.name ||
+            f.userId === userId,
         );
         const farmLoc = profileData.location
           ? [
@@ -420,17 +440,27 @@ export class UsersService {
         if (existingFarmer) {
           existingFarmer.name = updated.name;
           if (farmLoc) existingFarmer.location = farmLoc;
-          if (profileData.farmArea) existingFarmer.land_area = String(profileData.farmArea);
-          if (profileData.ownership) existingFarmer.land_ownership = profileData.ownership;
-          const firstCropSoil = profileData.crops?.[0]?.soilType || profileData.soilType;
+          if (profileData.farmArea)
+            existingFarmer.land_area = String(profileData.farmArea);
+          if (profileData.ownership)
+            existingFarmer.land_ownership = profileData.ownership;
+          const firstCropSoil =
+            profileData.crops?.[0]?.soilType || profileData.soilType;
           if (firstCropSoil) existingFarmer.soil_type = firstCropSoil;
-          const firstCropIrrigation = profileData.crops?.[0]?.irrigationSource || profileData.irrigationSource;
-          if (firstCropIrrigation) existingFarmer.water_source = firstCropIrrigation;
-          if (profileData.primaryCrop) existingFarmer.past_crop = profileData.primaryCrop;
+          const firstCropIrrigation =
+            profileData.crops?.[0]?.irrigationSource ||
+            profileData.irrigationSource;
+          if (firstCropIrrigation)
+            existingFarmer.water_source = firstCropIrrigation;
+          if (profileData.primaryCrop)
+            existingFarmer.past_crop = profileData.primaryCrop;
         }
       }
     } catch (farmErr) {
-      console.error("Failed to sync farmer details during profile update:", farmErr);
+      console.error(
+        "Failed to sync farmer details during profile update:",
+        farmErr,
+      );
     }
 
     return updated;

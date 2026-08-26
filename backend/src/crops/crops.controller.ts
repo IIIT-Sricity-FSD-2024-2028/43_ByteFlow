@@ -221,7 +221,9 @@ export class CropsController {
 
   @Post(":id/timeline/request")
   @Roles(UserRole.SUPERUSER, UserRole.FARMER)
-  @ApiOperation({ summary: "Farmer requests an activity timeline for the crop" })
+  @ApiOperation({
+    summary: "Farmer requests an activity timeline for the crop",
+  })
   @ApiResponse({ status: 200, description: "Timeline request sent" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   requestTimeline(

@@ -54,7 +54,13 @@ describe("SupervisionsService", () => {
 
   it("returns payment_pending status after supervisor accepts request before payment", async () => {
     inMemoryStore.users = [
-      { id: 10, name: "Ramesh", role: "Farmer", farmerProfileCompleted: true, paymentStatus: "unpaid" },
+      {
+        id: 10,
+        name: "Ramesh",
+        role: "Farmer",
+        farmerProfileCompleted: true,
+        paymentStatus: "unpaid",
+      },
     ];
     inMemoryStore.supervisions = [
       {
@@ -77,7 +83,13 @@ describe("SupervisionsService", () => {
 
   it("returns unlocked status after payment is marked paid", async () => {
     inMemoryStore.users = [
-      { id: 10, name: "Ramesh", role: "Farmer", farmerProfileCompleted: true, paymentStatus: "paid" },
+      {
+        id: 10,
+        name: "Ramesh",
+        role: "Farmer",
+        farmerProfileCompleted: true,
+        paymentStatus: "paid",
+      },
     ];
     inMemoryStore.supervisions = [
       {

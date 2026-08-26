@@ -7,7 +7,11 @@ import { MessagesModule } from "../messages/messages.module";
 import { OnboardingModule } from "../onboarding/onboarding.module";
 
 @Module({
-  imports: [forwardRef(() => CommonModule), forwardRef(() => MessagesModule), OnboardingModule],
+  imports: [
+    forwardRef(() => CommonModule),
+    forwardRef(() => MessagesModule),
+    OnboardingModule,
+  ],
   controllers: [CropsController],
   providers: [CropsService, CropsRepository],
   exports: [CropsService, CropsRepository],

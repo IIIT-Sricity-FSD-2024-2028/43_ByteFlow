@@ -22,7 +22,10 @@ import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { UseGuards } from "@nestjs/common";
 import { SuggestionsService } from "./suggestions.service";
-import { CreateSuggestionDto, UpdateSuggestionDto } from "./dto/create-suggestion.dto";
+import {
+  CreateSuggestionDto,
+  UpdateSuggestionDto,
+} from "./dto/create-suggestion.dto";
 
 @ApiTags("Suggestions")
 @Controller("suggestions")
@@ -43,7 +46,10 @@ export class SuggestionsController {
 
   @Get()
   @ApiOperation({ summary: "Get all suggestions" })
-  @ApiResponse({ status: 200, description: "Suggestions retrieved successfully" })
+  @ApiResponse({
+    status: 200,
+    description: "Suggestions retrieved successfully",
+  })
   @Roles(UserRole.SUPERVISOR, UserRole.FARMER, UserRole.SUPERUSER)
   findAll() {
     return this.service.getAll();

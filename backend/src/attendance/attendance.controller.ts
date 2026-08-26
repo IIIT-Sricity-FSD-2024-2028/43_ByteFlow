@@ -91,7 +91,12 @@ export class AttendanceController {
   }
 
   @Get("user/:userId")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
+  @Roles(
+    UserRole.SUPERUSER,
+    UserRole.SUPERVISOR,
+    UserRole.FARMER,
+    UserRole.WORKER,
+  )
   @ApiOperation({ summary: "Get attendance by user" })
   @ApiResponse({
     status: 200,

@@ -6,7 +6,12 @@ export const FARMOPS_UPI_ID = "farmops@demo";
 export const FARMOPS_COMPANY_NAME = "FarmOps (Demo)";
 
 export interface OnboardingStep {
-  key: "profile" | "chooseSupervisor" | "supervisorApproval" | "payment" | "farmAccess";
+  key:
+    | "profile"
+    | "chooseSupervisor"
+    | "supervisorApproval"
+    | "payment"
+    | "farmAccess";
   label: string;
   completed: boolean;
 }
@@ -19,7 +24,12 @@ export interface FarmerOnboarding {
   allocationAccepted: boolean;
   paymentStatus: "paid" | "unpaid";
   locked: boolean;
-  state: "profile_incomplete" | "no_supervisor" | "request_pending" | "payment_pending" | "unlocked";
+  state:
+    | "profile_incomplete"
+    | "no_supervisor"
+    | "request_pending"
+    | "payment_pending"
+    | "unlocked";
   message: string;
   supervisorName: string | null;
   planTitle: string | null;
@@ -77,7 +87,12 @@ export class OnboardingService {
 
     const locked = !(allocationAccepted && paymentStatus === "paid");
 
-    let state: "profile_incomplete" | "no_supervisor" | "request_pending" | "payment_pending" | "unlocked" = "unlocked";
+    let state:
+      | "profile_incomplete"
+      | "no_supervisor"
+      | "request_pending"
+      | "payment_pending"
+      | "unlocked" = "unlocked";
     let message = "";
 
     if (!profileCompleted) {
@@ -91,13 +106,15 @@ export class OnboardingService {
       message = "Your supervisor request is pending approval.";
     } else if (paymentStatus !== "paid") {
       state = "payment_pending";
-      message = "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.";
+      message =
+        "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.";
     } else {
       state = "unlocked";
       message = "";
     }
 
-    const supervisorName = accepted?.supervisorName || user?.assignedSupervisorName || null;
+    const supervisorName =
+      accepted?.supervisorName || user?.assignedSupervisorName || null;
     const planTitle = accepted?.planSnapshot?.title || null;
     const planPrice =
       accepted != null

@@ -28,7 +28,9 @@ export class FarmerOnboardingGuard implements CanActivate {
     const role = (headers["x-role"] as string) || request?.user?.role || "";
     if (role !== "Farmer") return true;
 
-    const userIdStr = (headers["x-user-id"] as string) || (request?.user?.id != null ? String(request.user.id) : "");
+    const userIdStr =
+      (headers["x-user-id"] as string) ||
+      (request?.user?.id != null ? String(request.user.id) : "");
     const userId = parseInt(userIdStr, 10);
     if (!userId) return true;
 
