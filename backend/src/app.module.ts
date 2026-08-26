@@ -39,6 +39,7 @@ import { UsersController } from "./users/users.controller";
 import { TasksController } from "./tasks/tasks.controller";
 import { CropsController } from "./crops/crops.controller";
 import { PresenceController } from "./presence/presence.controller";
+import { UploadModule } from "./upload/upload.module";
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { PresenceController } from "./presence/presence.controller";
     AnalyticsModule,
     OnboardingModule,
     PaymentsModule,
+    UploadModule,
   ],
   providers: [
     RequestLoggingMiddleware,

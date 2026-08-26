@@ -23,6 +23,9 @@ async function bootstrap() {
   await initStore();
 
   app.useStaticAssets(path.join(__dirname, "..", "..", "frontend"));
+  app.useStaticAssets(path.join(process.cwd(), "uploads"), {
+    prefix: "/uploads/",
+  });
 
   app.enableCors({
     origin: (origin, callback) => {
