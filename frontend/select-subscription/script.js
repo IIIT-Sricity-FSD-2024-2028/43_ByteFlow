@@ -411,6 +411,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             await api.requestSupervision({
                 planId: selectedPackage.id,
+                supervisorId: currentSupervisor.id,
                 requestedStartDate,
                 notes,
                 billingCycle: selectedCycle,

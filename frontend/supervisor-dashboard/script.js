@@ -204,20 +204,43 @@ document.addEventListener('DOMContentLoaded', async function() {
         const todoList = document.getElementById('todo-list');
         if (!todoList) return;
 
-        const pendingRequests = inspectionRequestsData.filter(r => r.status === 'pending');
+        const pendingInspectionRequests = inspectionRequestsData.filter(r => r.status === 'pending');
+        const pendingSupervisionRequests = cachedSupervisions.filter(s => s.status === 'pending');
         
-        if (pendingRequests.length === 0 && tasksData.length === 0) {
+        if (pendingInspectionRequests.length === 0 && pendingSupervisionRequests.length === 0 && tasksData.length === 0) {
             todoList.innerHTML = '<div class="no-data">No pending tasks or requests</div>';
             return;
         }
 
         todoList.innerHTML = '';
 
-        // Render Inspection Requests first (Urgent)
-        pendingRequests.forEach(request => {
+        // Render Supervision Requests first (High Priority - Farmer Allocation)
+        pendingSupervisionRequests.forEach(request => {
+            const snap = request.planSnapshot || {};
+            const todoItem = document.createElement('div');
+            todoItem.className = 'todo-item supervision-request-todo-item';
+            todoItem.dataset.requestId = request.id;
+            todoItem.dataset.requestType = 'supervision';
+            todoItem.innerHTML = `
+                <div class="todo-content">
+                    <h4>👨‍🌾 Supervision Request - ${escapeHtml(request.farmerName)}</h4>
+                    <span class="todo-time">Plan: ${escapeHtml(snap.title || 'Supervision Plan')} • ${escapeHtml(request.requestedStartDate || 'ASAP')}</span>
+                </div>
+                <span class="todo-tag badge-purple">Supervision</span>
+                <div class="request-actions" style="display:flex; gap:4px; align-items:center;">
+                    <button class="todo-action-btn accept-btn" onclick="handleSupervisionResponse(${request.id}, 'accepted')" style="padding:4px 10px; border-radius:4px; border:none; background:#10B981; color:white; cursor:pointer; font-weight:600;">Accept</button>
+                    <button class="todo-action-btn reject-btn" onclick="handleSupervisionResponse(${request.id}, 'rejected')" style="padding:4px 10px; border-radius:4px; border:none; background:#EF4444; color:white; cursor:pointer; font-weight:600;">Decline</button>
+                </div>
+            `;
+            todoList.appendChild(todoItem);
+        });
+
+        // Render Inspection Requests (Urgent)
+        pendingInspectionRequests.forEach(request => {
             const todoItem = document.createElement('div');
             todoItem.className = 'todo-item request-todo-item';
             todoItem.dataset.requestId = request.id;
+            todoItem.dataset.requestType = 'inspection';
             const requestType = request.requestType === 'inspection' ? 'Inspection' : 'Overview';
             todoItem.innerHTML = `
                 <div class="todo-content">
@@ -296,6 +319,44 @@ document.addEventListener('DOMContentLoaded', async function() {
             console.error('Failed to respond to request:', error);
             showToast('Failed to respond to request: ' + (error.message || 'Unknown error'), 'error');
             await loadInspectionRequests();
+            await loadOverview();
+        }
+    };
+
+    window.handleSupervisionResponse = async function(requestId, status) {
+        const requestItems = document.querySelectorAll(`[data-request-id="${requestId}"]`);
+        requestItems.forEach(item => {
+            const actions = item.querySelector('.request-actions');
+            const badge = item.querySelector('.badge');
+            if (status === 'accepted') {
+                if (badge) {
+                    badge.className = 'badge badge-green';
+                    badge.textContent = 'Accepted';
+                }
+                if (actions) {
+                    actions.innerHTML = `<span class="badge badge-green" style="padding:4px 10px; font-size:12px; font-weight:600;">✓ Accepted</span>`;
+                }
+            } else {
+                if (badge) {
+                    badge.className = 'badge badge-red';
+                    badge.textContent = 'Declined';
+                }
+                if (actions) {
+                    actions.innerHTML = `<span class="badge badge-red" style="padding:4px 10px; font-size:12px; font-weight:600;">Declined</span>`;
+                }
+            }
+        });
+
+        try {
+            await api.respondSupervisionRequest(requestId, { status });
+            showToast(status === 'accepted' ? 'Supervision request accepted!' : 'Supervision request declined.', 'success');
+            await loadSupervisions();
+            await loadPlans();
+            await loadOverview();
+        } catch (error) {
+            console.error('Failed to respond to supervision request:', error);
+            showToast('Failed to respond: ' + (error.message || 'Unknown error'), 'error');
+            await loadSupervisions();
             await loadOverview();
         }
     };
@@ -754,6 +815,7 @@ if (farmsList && overviewData.farmers) {
                     incomingContainer.innerHTML = pendingList.map(req => {
                         const snap = req.planSnapshot || {};
                         const services = Array.isArray(snap.services) ? snap.services : (snap.services ? [snap.services] : ['General Supervision & Advisory']);
+                        const targetCrops = Array.isArray(snap.targetCrops) ? snap.targetCrops : (snap.targetCrops ? [snap.targetCrops] : []);
                         const reqDate = req.createdAt ? new Date(req.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently';
                         const avatarInitial = (req.farmerName || 'F').charAt(0).toUpperCase();
 
@@ -778,7 +840,10 @@ if (farmsList && overviewData.farmers) {
 
                                 <div class="request-details-box" style="background: #F8FAFC; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #334155; display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
                                     <div><strong>Requested Start Date:</strong> ${req.requestedStartDate || 'Immediate'} • <strong>Submitted On:</strong> ${reqDate}</div>
+                                    <div><strong>Billing Cycle:</strong> ${escapeHtml(req.billingCycle || 'monthly')}</div>
+                                    <div><strong>Calculated Price:</strong> ₹${req.calculatedPrice || snap.price || 0}/mo • <strong>Total:</strong> ₹${req.totalPrice || snap.price || 0}</div>
                                     <div><strong>Included Services:</strong> ${services.map(s => escapeHtml(s)).join(', ')}</div>
+                                    ${targetCrops.length ? `<div><strong>Target Crops:</strong> ${targetCrops.map(c => escapeHtml(c)).join(', ')}</div>` : ''}
                                     ${req.farmerLocation ? `<div><strong>Farm Location:</strong> ${escapeHtml(req.farmerLocation)}</div>` : ''}
                                     ${req.farmSize ? `<div><strong>Farm Size:</strong> ${escapeHtml(req.farmSize)}</div>` : ''}
                                     ${req.notes ? `<div style="font-style: italic; color: #475569; margin-top: 2px;">"Farmer Notes: ${escapeHtml(req.notes)}"</div>` : ''}
@@ -934,13 +999,29 @@ if (farmsList && overviewData.farmers) {
         }
 
         const snap = req.planSnapshot || {};
+        const services = Array.isArray(snap.services) ? snap.services : (snap.services ? [snap.services] : ['General Supervision & Advisory']);
         if (summaryBox) {
             summaryBox.innerHTML = `
-                <strong>Farmer:</strong> ${escapeHtml(req.farmerName)}<br>
-                <strong>Requested Plan:</strong> ${escapeHtml(snap.title)} (₹${snap.price})<br>
-                <strong>Requested Start Date:</strong> ${req.requestedStartDate || 'Immediate'}<br>
-                ${req.farmerLocation ? `<strong>Location:</strong> ${escapeHtml(req.farmerLocation)}<br>` : ''}
-                ${req.notes ? `<strong>Notes:</strong> "${escapeHtml(req.notes)}"` : ''}
+                <div style="display: grid; gap: 8px; font-size: 13px;">
+                    <div><strong>Farmer:</strong> ${escapeHtml(req.farmerName)}</div>
+                    <div><strong>Email:</strong> ${escapeHtml(req.farmerEmail || 'N/A')}</div>
+                    <div><strong>Phone:</strong> ${escapeHtml(req.farmerPhone || 'N/A')}</div>
+                    <div><strong>Farm Location:</strong> ${escapeHtml(req.farmerLocation || 'Not provided')}</div>
+                    <div><strong>Farm Size:</strong> ${escapeHtml(req.farmSize || 'Not specified')}</div>
+                    <div><strong>Billing Cycle:</strong> ${escapeHtml(req.billingCycle || 'monthly')}</div>
+                    <hr style="margin: 8px 0; border-color: #E2E8F0;">
+                    <div><strong>Requested Plan:</strong> ${escapeHtml(snap.title || 'Supervision Plan')}</div>
+                    <div><strong>Plan Price:</strong> ₹${snap.price || 0} <span style="font-size: 11px; color: #64748B;">/ ${escapeHtml(snap.duration || '3 Months')}</span></div>
+                    <div><strong>Calculated Price (with farm size):</strong> ₹${req.calculatedPrice || snap.price || 0}/mo</div>
+                    <div><strong>Total Price:</strong> ₹${req.totalPrice || snap.price || 0}</div>
+                    <div><strong>Services Included:</strong> ${services.map(s => escapeHtml(s)).join(', ')}</div>
+                    <div><strong>Frequency:</strong> ${escapeHtml(snap.frequency || 'Weekly')}</div>
+                    <div><strong>Target Crops:</strong> ${(snap.targetCrops || []).map(c => escapeHtml(c)).join(', ')}</div>
+                    <hr style="margin: 8px 0; border-color: #E2E8F0;">
+                    <div><strong>Requested Start Date:</strong> ${req.requestedStartDate || 'Immediate'}</div>
+                    <div><strong>Submitted On:</strong> ${req.createdAt ? new Date(req.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently'}</div>
+                    ${req.notes ? `<div style="margin-top: 8px; padding: 8px; background: #FEF3C7; border-radius: 6px; font-style: italic; color: #92400E;"><strong>Farmer Notes:</strong> "${escapeHtml(req.notes)}"</div>` : ''}
+                </div>
             `;
         }
 
@@ -1060,6 +1141,11 @@ if (farmsList && overviewData.farmers) {
     api.on('inspections:change', () => {
         loadOverview();
         loadRecentActivity();
+    });
+    api.on('supervisions:change', () => {
+        loadSupervisions();
+        loadPlans();
+        loadOverview();
     });
     api.on('messages:change', () => loadRecentActivity());
     
