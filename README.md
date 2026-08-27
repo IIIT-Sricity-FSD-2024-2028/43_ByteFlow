@@ -53,3 +53,24 @@ Supervisors monitor farm operations, provide advisory support, and communicate w
 
 ### Figma Design
 https://www.figma.com/proto/i27CfOFaJJATCMsm7p9YjL/Agriculture?node-id=126-19&p=f&t=jRyXw5KosFo1BHe7-1&scaling=scale-down&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=126%3A19
+
+---
+
+## Setup
+
+```bash
+cd backend && cp .env.example .env
+# then configure JWT_SECRET
+
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+# paste the output into JWT_SECRET in .env
+
+./start.sh
+# serves UI + API on one port, normally starting at 8000
+```
+
+- Swagger: http://localhost:<port>/api/docs
+- Runtime logs: `backend/logs/app-YYYY-MM-DD.log`
+- Error logs: `backend/logs/error-YYYY-MM-DD.log`
+- Uploads: `backend/uploads`
+- Upload URL: `/uploads/<filename>`
