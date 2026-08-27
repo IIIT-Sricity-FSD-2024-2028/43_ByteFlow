@@ -168,6 +168,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             }
             userTasks = tasks || [];
+            console.log('User tasks after filtering:', userTasks);
             renderTasks(userTasks);
         } catch (error) {
             console.error('Failed to load tasks:', error);

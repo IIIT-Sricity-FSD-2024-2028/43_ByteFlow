@@ -136,44 +136,56 @@ async function assignTask() {
         return;
     }
     
-        try {
-            const taskData = {
-                title: taskName,
-                taskName: taskName,
-                assignedWorkers: [parseInt(currentWorker.id)],
-                dueDate: dueDate,
-                deadline: dueDate,
-                priority: priority,
-                instructions: instructions,
-                status: 'pending'
-            };
-            
-            console.log('Creating task with data:', taskData);
-            const createdTask = await api.createTask(taskData);
-            console.log('Task created successfully:', createdTask);
-            
-            await showToast(`Task assigned to ${currentWorker.name} successfully!`);
-            
-            // Emit socket event to notify worker about the new task
-            try {
-                await api.ensureSocketConnected();
-                api.emit('tasks:change', { 
-                    action: 'create', 
-                    data: createdTask,
-                    targetUserId: currentWorker.id 
-                });
-            } catch (e) {
-                console.log('Socket notification failed, task will sync via polling');
-            }
-            
-            setTimeout(() => {
-                window.location.href = '../tasks-allotment/index.html';
-            }, 1500);
-            
-        } catch (error) {
-            console.error('Failed to assign task:', error);
-            await showToast('Failed to assign task. Please try again.', 'error');
+    const workerId = parseInt(currentWorker.id);
+    if (isNaN(workerId)) {
+        await showToast('Invalid worker ID', 'error');
+        return;
+    }
+    
+    try {
+        const taskData = {
+            title: taskName,
+            taskName: taskName,
+            assignedWorkers: [workerId],
+            dueDate: dueDate,
+            deadline: dueDate,
+            priority: priority,
+            instructions: instructions,
+            status: 'pending'
+        };
+        
+        console.log('Current worker:', currentWorker);
+        console.log('Creating task with data:', JSON.stringify(taskData, null, 2));
+        const createdTask = await api.createTask(taskData);
+        console.log('Task created successfully:', createdTask);
+        
+        // Verify the created task has assignedWorkers
+        if (!createdTask.assignedWorkers || !createdTask.assignedWorkers.includes(workerId)) {
+            console.warn('Created task missing assignedWorkers:', createdTask);
         }
+        
+        await showToast(`Task assigned to ${currentWorker.name} successfully!`);
+        
+        // Emit socket event to notify worker about the new task
+        try {
+            await api.ensureSocketConnected();
+            api.emit('tasks:change', { 
+                action: 'create', 
+                data: createdTask,
+                targetUserId: workerId 
+            });
+        } catch (e) {
+            console.log('Socket notification failed, task will sync via polling');
+        }
+        
+        setTimeout(() => {
+            window.location.href = '../tasks-allotment/index.html';
+        }, 1500);
+        
+    } catch (error) {
+        console.error('Failed to assign task:', error);
+        await showToast('Failed to assign task. Please try again.', 'error');
+    }
 }
 
 function showToast(message, type = 'success') {
