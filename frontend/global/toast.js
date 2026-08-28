@@ -35,7 +35,7 @@
 
     let iconSvg = '';
     if (type === 'success') {
-      iconSvg = '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>';
+      iconSvg = '';
     } else if (type === 'error') {
       iconSvg = '<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>';
     } else if (type === 'warning') {

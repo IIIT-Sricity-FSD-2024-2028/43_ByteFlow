@@ -253,7 +253,7 @@ async function approveAccount(userId, btnElement) {
 
     const actionsCell = row.querySelector('.approval-actions');
     if (actionsCell) {
-      actionsCell.innerHTML = '<span style="color:var(--color-success-text);font-weight:500;font-size:13px;">✓ Account activated</span>';
+      actionsCell.innerHTML = '<span style="color:var(--color-success-text);font-weight:500;font-size:13px;">Account activated</span>';
     }
 
     showToast('Account approved successfully! User can now log in.', 'success');
