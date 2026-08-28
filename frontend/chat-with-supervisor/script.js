@@ -140,6 +140,14 @@ function appendMessage(msg, scrollToBottom) {
     const messagesContainer = document.getElementById('messagesContainer');
     if (!messagesContainer) return;
 
+    // Dedupe: the message can arrive twice — once from the POST response
+    // and once from the WebSocket `messages:change` broadcast. If a DOM
+    // node with the same message id already exists, skip the append.
+    if (msg && msg.id !== undefined && msg.id !== null) {
+        const existing = messagesContainer.querySelector(`[data-msg-id="${msg.id}"]`);
+        if (existing) return;
+    }
+
     const noDataEl = messagesContainer.querySelector('.no-data');
     if (noDataEl) noDataEl.remove();
 
@@ -149,6 +157,9 @@ function appendMessage(msg, scrollToBottom) {
     const div = document.createElement('div');
     div.innerHTML = createMessageHTML(msg);
     const newMessage = div.firstElementChild;
+    if (msg && msg.id !== undefined && msg.id !== null) {
+        newMessage.setAttribute('data-msg-id', String(msg.id));
+    }
     messagesContainer.appendChild(newMessage);
 
     if (scrollToBottom) {

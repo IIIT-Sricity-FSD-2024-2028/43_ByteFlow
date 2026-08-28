@@ -33,8 +33,9 @@ function resolveDefaultBase() {
 const API_BASE_URL = window.BYTEFLOW_API_BASE || resolveDefaultBase() + '/api';
 const WS_URL = window.BYTEFLOW_WS_URL || resolveDefaultBase();
 
-const MAX_RETRIES = 3;
-const RETRY_DELAYS = [1000, 2000, 4000];
+const MAX_RETRIES = 2;
+const RETRY_DELAYS = [400, 800];
+const GET_CACHE_TTL_MS = 8000;
 
 class SessionExpiredError extends Error {
   constructor(serverMessage) {
@@ -51,6 +52,8 @@ class ApiClient {
     this.retryCount = 0;
     this.messageQueue = [];
     this.connected = false;
+    this._getCache = new Map();
+    this._inFlight = new Map();
   }
 
   getRole() {
@@ -199,13 +202,57 @@ class ApiClient {
   }
 
   async request(endpoint, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    const cacheKey = `${method} ${endpoint}`;
+
+    if (method === 'GET') {
+      const cached = this._getCache.get(cacheKey);
+      if (cached && Date.now() - cached.ts < GET_CACHE_TTL_MS) {
+        return cached.data;
+      }
+      const inFlight = this._inFlight.get(cacheKey);
+      if (inFlight) {
+        return inFlight;
+      }
+      const promise = this._doRequest(endpoint, options).then((data) => {
+        this._getCache.set(cacheKey, { ts: Date.now(), data });
+        this._inFlight.delete(cacheKey);
+        return data;
+      }).catch((err) => {
+        this._inFlight.delete(cacheKey);
+        throw err;
+      });
+      this._inFlight.set(cacheKey, promise);
+      return promise;
+    }
+
+    this.invalidateCacheFor(endpoint);
+    return this._doRequest(endpoint, options);
+  }
+
+  invalidateCacheFor(endpoint) {
+    const prefix = endpoint.split('?')[0];
+    for (const key of this._getCache.keys()) {
+      if (key.endsWith(prefix) || key.includes(prefix)) {
+        this._getCache.delete(key);
+      }
+    }
+  }
+
+  async _doRequest(endpoint, options = {}) {
     let lastError = null;
     const token = localStorage.getItem('accessToken');
+    const method = (options.method || 'GET').toUpperCase();
 
     for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+      const controller = new AbortController();
+      const timeoutMs = method === 'GET' ? 8000 : 15000;
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
       try {
         const response = await fetch(`${API_BASE_URL}${endpoint}`, {
           ...options,
+          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'x-role': this.getRole(),
@@ -214,6 +261,8 @@ class ApiClient {
             ...options.headers,
           },
         });
+
+        clearTimeout(timeoutId);
 
         const raw = await response.text();
         let data = {};
@@ -245,11 +294,16 @@ class ApiClient {
         this.retryCount = 0;
         return data.data;
       } catch (error) {
+        clearTimeout(timeoutId);
+        if (error.name === 'AbortError') {
+          lastError = new Error(`Request to ${endpoint} timed out`);
+        } else {
+          lastError = error;
+        }
         if (error instanceof SessionExpiredError || error.isClientError) {
           lastError = error;
           break; // Stop immediately without waiting for retry delays
         }
-        lastError = error;
         console.error(`API attempt ${attempt + 1} failed:`, error);
 
         if (attempt < MAX_RETRIES - 1) {
