@@ -354,17 +354,15 @@ body {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--color-primary);
+  background: #cc3636;
   border: 3px solid var(--color-surface);
-  box-shadow: 0 0 0 2px var(--color-primary);
+  box-shadow: 0 0 0 2px #cc3636;
 }
 
-.timeline-item.sowing::before { background: #266210; box-shadow: 0 0 0 2px #266210; }
-.timeline-item.irrigation::before { background: #266210; box-shadow: 0 0 0 2px #266210; }
-.timeline-item.weeding::before { background: #266210; box-shadow: 0 0 0 2px #266210; }
-.timeline-item.harvesting::before { background: #cc3636; box-shadow: 0 0 0 2px #cc3636; }
-.timeline-item.fertilizing::before { background: #cc3636; box-shadow: 0 0 0 2px #cc3636; }
-.timeline-item.pest-control::before { background: #cc3636; box-shadow: 0 0 0 2px #cc3636; }
+.timeline-item.completed::before {
+  background: #266210;
+  box-shadow: 0 0 0 2px #266210;
+}
 
 .timeline-card {
   background: var(--color-bg);
@@ -430,6 +428,45 @@ body {
 .timeline-status.overdue {
   background: var(--color-danger-bg);
   color: var(--color-danger);
+}
+
+/* Timeline Checkbox */
+.timeline-checkbox-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.timeline-checkbox-wrap input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.timeline-checkbox-wrap label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.timeline-item.completed .timeline-card {
+  opacity: 0.6;
+  background: #f0fdf4;
+}
+
+.timeline-item.completed .timeline-title {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.timeline-item.completed .timeline-desc {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
 }
 
 /* Loading State */

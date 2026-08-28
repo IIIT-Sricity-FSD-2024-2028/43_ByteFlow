@@ -170,17 +170,18 @@ function renderTimeline(crop) {
 
     if (isConfirmed && storedTimeline.length > 0) {
         const events = storedTimeline
-            .map(event => ({
+            .map((event, idx) => ({
+                _idx: idx,
                 type: event.type || 'other',
                 title: event.title || 'Activity',
                 date: event.date,
                 description: event.description || '',
-                status: event.status === 'completed' || (event.date && event.date < today) ? 'completed' : 'upcoming'
+                status: event.status === 'completed' || (event.status == null && event.date && event.date < today) ? 'completed' : 'upcoming'
             }))
             .sort((a, b) => new Date(a.date) - new Date(b.date));
 
         container.innerHTML = events.map(event => `
-            <div class="timeline-item ${event.type}">
+            <div class="timeline-item ${event.type} ${event.status === 'completed' ? 'completed' : ''}">
                 <div class="timeline-card">
                     <div class="timeline-card-header">
                         <div class="timeline-title">
@@ -193,6 +194,10 @@ function renderTimeline(crop) {
                     </div>
                     ${event.description ? `<p class="timeline-desc">${event.description}</p>` : ''}
                     <span class="timeline-status ${event.status}">${event.status === 'completed' ? 'Completed' : 'Upcoming'}</span>
+                    <div class="timeline-checkbox-wrap">
+                        <input type="checkbox" id="evt-${event._idx}" ${event.status === 'completed' ? 'checked' : ''} onchange="toggleEventComplete(${crop.id}, ${event._idx}, this.checked)">
+                        <label for="evt-${event._idx}">Mark as completed</label>
+                    </div>
                 </div>
             </div>
         `).join('');
@@ -294,8 +299,8 @@ function renderTimeline(crop) {
         return;
     }
 
-    container.innerHTML = events.map(event => `
-        <div class="timeline-item ${event.type}">
+    container.innerHTML = events.map((event, idx) => `
+        <div class="timeline-item ${event.type} ${event.status === 'completed' ? 'completed' : ''}">
             <div class="timeline-card">
                 <div class="timeline-card-header">
                     <div class="timeline-title">
@@ -308,6 +313,10 @@ function renderTimeline(crop) {
                 </div>
                 <p class="timeline-desc">${event.description}</p>
                 <span class="timeline-status ${event.status}">${event.status === 'completed' ? 'Completed' : 'Upcoming'}</span>
+                <div class="timeline-checkbox-wrap">
+                    <input type="checkbox" id="evt-${idx}" ${event.status === 'completed' ? 'checked' : ''} onchange="toggleEventComplete(${crop.id}, ${idx}, this.checked)">
+                    <label for="evt-${idx}">Mark as completed</label>
+                </div>
             </div>
         </div>
     `).join('');
@@ -345,6 +354,89 @@ function closeTimeline() {
     });
     selectedCropId = null;
 }
+
+window.toggleEventComplete = async function(cropId, eventIdx, isChecked) {
+    const crop = crops.find(c => c.id === cropId);
+    if (!crop) return;
+
+    const today = new Date().toISOString().split('T')[0];
+    const isConfirmed = crop.timelineStatus === 'confirmed';
+    const storedTimeline = Array.isArray(crop.timeline) ? crop.timeline : [];
+
+    if (isConfirmed && storedTimeline.length > 0) {
+        const sorted = storedTimeline
+            .map((e, i) => ({ ...e, _origIdx: i }))
+            .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        const origIdx = sorted[eventIdx]._origIdx;
+        storedTimeline[origIdx].status = isChecked ? 'completed' : 'pending';
+
+        try {
+            await api.updateCrop(cropId, { timeline: storedTimeline });
+            crop.timeline = storedTimeline;
+            if (typeof showToast === 'function') {
+                showToast(isChecked ? 'Marked as completed' : 'Marked as upcoming');
+            }
+            renderTimeline(crop);
+        } catch (err) {
+            console.error('Failed to update timeline:', err);
+            if (typeof showToast === 'function') {
+                showToast('Failed to update status. Please try again.', 'error');
+            }
+        }
+        return;
+    }
+
+    const events = [];
+    if (crop.sowingDate || crop.plantingDate) {
+        events.push({ type: 'sowing', title: 'Sowing/Planting', date: crop.sowingDate || crop.plantingDate, description: 'Crop was sown/planted on this date.' });
+    }
+    if (crop.irrigationSchedule && Array.isArray(crop.irrigationSchedule)) {
+        crop.irrigationSchedule.forEach((irr, idx) => {
+            events.push({ type: 'irrigation', title: `Irrigation ${idx + 1}`, date: irr.date || irr, description: irr.description || 'Irrigation scheduled for the crop.' });
+        });
+    } else if (crop.nextIrrigation) {
+        events.push({ type: 'irrigation', title: 'Next Irrigation', date: crop.nextIrrigation, description: 'Scheduled irrigation for the crop.' });
+    }
+    if (crop.weedingSchedule && Array.isArray(crop.weedingSchedule)) {
+        crop.weedingSchedule.forEach((weed, idx) => {
+            events.push({ type: 'weeding', title: `Weeding ${idx + 1}`, date: weed.date || weed, description: weed.description || 'Weeding scheduled for the crop.' });
+        });
+    }
+    if (crop.fertilizingSchedule && Array.isArray(crop.fertilizingSchedule)) {
+        crop.fertilizingSchedule.forEach((fert, idx) => {
+            events.push({ type: 'fertilizing', title: `Fertilizing ${idx + 1}`, date: fert.date || fert, description: fert.description || 'Fertilizer application scheduled.' });
+        });
+    }
+    if (crop.pestControlSchedule && Array.isArray(crop.pestControlSchedule)) {
+        crop.pestControlSchedule.forEach((pest, idx) => {
+            events.push({ type: 'pest-control', title: `Pest Control ${idx + 1}`, date: pest.date || pest, description: pest.description || 'Pest control treatment scheduled.' });
+        });
+    }
+    if (crop.harvestDate || crop.expectedHarvest) {
+        events.push({ type: 'harvesting', title: 'Harvesting', date: crop.harvestDate || crop.expectedHarvest, description: 'Expected harvest date for the crop.' });
+    }
+    events.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    if (events[eventIdx]) {
+        events[eventIdx].status = isChecked ? 'completed' : 'pending';
+    }
+
+    try {
+        await api.updateCrop(cropId, { timeline: events });
+        crop.timeline = events;
+        crop.timelineStatus = 'confirmed';
+        if (typeof showToast === 'function') {
+            showToast(isChecked ? 'Marked as completed' : 'Marked as upcoming');
+        }
+        renderTimeline(crop);
+    } catch (err) {
+        console.error('Failed to update timeline:', err);
+        if (typeof showToast === 'function') {
+            showToast('Failed to update status. Please try again.', 'error');
+        }
+    }
+};
 
 // Listen for crop updates
 if (typeof api !== 'undefined') {
