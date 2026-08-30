@@ -28,7 +28,7 @@ import { ApplyLeaveDto } from "./dto/apply-leave.dto";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 @ApiHeader({
@@ -50,7 +50,7 @@ export class LeavesController {
   }
 
   @Get("pending/all")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get all pending leave requests" })
   @ApiResponse({ status: 200, description: "Returns list of pending leaves" })
   getPending() {
@@ -69,7 +69,7 @@ export class LeavesController {
   }
 
   @Patch(":id/approve")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Approve a leave request" })
   @ApiResponse({ status: 200, description: "Leave request approved" })
   approve(@Param("id") id: string, @Headers("x-user-id") userId: string) {
@@ -78,7 +78,7 @@ export class LeavesController {
   }
 
   @Patch(":id/reject")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Reject a leave request" })
   @ApiResponse({ status: 200, description: "Leave request rejected" })
   reject(@Param("id") id: string, @Headers("x-user-id") userId: string) {

@@ -635,7 +635,7 @@ export class SupervisionsService {
     if (
       Number(request.farmerId) !== Number(userId) &&
       Number(request.supervisorId) !== Number(userId) &&
-      userRole !== "Superuser"
+      userRole !== "Admin"
     ) {
       throw new ForbiddenException(
         "Not authorized to cancel this supervision.",

@@ -24,13 +24,13 @@ export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Get("status")
-  @Roles(UserRole.FARMER, UserRole.SUPERUSER)
+  @Roles(UserRole.FARMER, UserRole.ADMIN)
   @ApiHeader({ name: "x-user-id", description: "Farmer ID", required: true })
   async getStatus(
     @Headers("x-role") role: string,
     @Headers("x-user-id") userIdStr: string,
   ) {
-    if (role !== UserRole.FARMER && role !== UserRole.SUPERUSER) {
+    if (role !== UserRole.FARMER && role !== UserRole.ADMIN) {
       throw new ForbiddenException("Only farmers can view payment status.");
     }
     const farmerId = parseInt(userIdStr, 10);

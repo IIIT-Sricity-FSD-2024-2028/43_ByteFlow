@@ -18,7 +18,7 @@ export function getSeedData() {
         email: "admin@farmops.com",
         phone: "9876543210",
         password: "admin123",
-        role: "Superuser",
+        role: "Admin",
         status: "active",
         createdAt: new Date(),
       },
@@ -103,6 +103,18 @@ export function getSeedData() {
         phone: "9876543214",
         password: "worker123",
         role: "Worker",
+        status: "active",
+        createdAt: new Date(),
+      },
+      {
+        id: 6,
+        firstName: "Tech",
+        lastName: "Admin",
+        name: "Tech Admin",
+        email: "techadmin@farmops.com",
+        phone: "9876543215",
+        password: "techadmin123",
+        role: "TechnicalAdmin",
         status: "active",
         createdAt: new Date(),
       },
@@ -375,6 +387,8 @@ export function getSeedData() {
     // Stores the farmer's simulated payment against an accepted allocation.
     payments: [],
 
+    technicalErrors: [],
+
     idCounters: {
       users: 6,
       farmers: 0,
@@ -392,6 +406,7 @@ export function getSeedData() {
       supervisorVerifications: 0,
       supervisions: 0,
       payments: 0,
+      technicalErrors: 0,
     },
   };
 }
@@ -568,6 +583,7 @@ export async function initStore(): Promise<void> {
     inMemoryStore.payments = loadedData.payments || [];
     inMemoryStore.rolePermissions = loadedData.rolePermissions || [];
     inMemoryStore.userPermissions = loadedData.userPermissions || [];
+    inMemoryStore.technicalErrors = loadedData.technicalErrors || [];
     inMemoryStore.idCounters = {
       ...getSeedData().idCounters,
       ...(loadedData.idCounters || {}),

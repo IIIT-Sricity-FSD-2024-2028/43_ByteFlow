@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technical Admin Dashboard - Farm Operations Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <div class="header-left">
+                <div class="header-logo">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                        <path d="M2 17l10 5 10-5"></path>
+                        <path d="M2 12l10 5 10-5"></path>
+                    </svg>
+                </div>
+                <div class="header-title">
+                    <h1>Technical Admin Dashboard</h1>
+                    <p>Error Monitoring & Resolution</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="header-user">
+                    <div class="header-user-avatar" id="headerAvatar">TA</div>
+                    <div class="header-user-info">
+                        <span class="header-user-name" id="headerUserName">Technical Admin</span>
+                        <span class="header-user-role">Technical Admin</span>
+                    </div>
+                </div>
+                <div class="header-divider"></div>
+                <button class="btn-icon" title="Logout" onclick="document.getElementById('logoutModal').classList.add('active');">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="modal-overlay" id="logoutModal">
+        <div class="modal">
+            <div class="modal-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.5">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </div>
+            <h3 class="modal-title">Logout</h3>
+            <p class="modal-desc">Are you sure you want to logout from your account?</p>
+            <div class="modal-actions">
+                <button class="modal-btn cancel" onclick="document.getElementById('logoutModal').classList.remove('active');">Cancel</button>
+                <button class="modal-btn confirm" onclick="handleLogout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Detail Modal -->
+    <div class="modal-overlay" id="errorDetailModal">
+        <div class="modal" style="max-width: 650px; text-align: left; padding: 24px 32px;">
+            <h3 class="modal-title" id="modalErrorTitle" style="margin-bottom: 4px;">Error Details</h3>
+            <p class="modal-desc" id="modalErrorSubtitle" style="margin-bottom: 16px; font-weight: 500; color: var(--color-danger-text);"></p>
+            
+            <div id="modalErrorBody" style="max-height: 350px; overflow-y: auto; font-size: 13px; color: var(--color-text-primary); border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); padding: 16px 0; margin-bottom: 16px;">
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--color-text-secondary); margin-bottom:4px;">Admin Note:</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="modalAdminNoteInput" class="form-input" style="flex:1; padding:8px; background:var(--color-bg); border:1px solid var(--color-border); color:var(--color-text-primary); border-radius:6px; font-family:var(--font-family);" placeholder="Add a note about this error...">
+                        <button class="modal-btn confirm" style="white-space:nowrap;" onclick="addNoteToActiveError()">Add Note</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-actions" style="display: flex; gap: 10px; justify-content: space-between;">
+                <div></div>
+                <div style="display:flex; gap:10px;">
+                    <button class="modal-btn cancel" onclick="closeErrorModal()">Close</button>
+                    <button class="modal-btn confirm" id="btnResolveError" style="background:#10b981; color:white;" onclick="resolveActiveError()">Mark Resolved</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="main-content">
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-card-info">
+                        <span class="stat-card-label">Total Errors</span>
+                        <span class="stat-card-value" id="total-errors">-</span>
+                    </div>
+                    <div class="stat-card-icon red">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                    </div>
+                </div>
+                <div class="stat-card-footer" id="total-errors-footer">Loading...</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-card-info">
+                        <span class="stat-card-label">Open Errors</span>
+                        <span class="stat-card-value" id="open-errors">-</span>
+                    </div>
+                    <div class="stat-card-icon orange">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                </div>
+                <div class="stat-card-footer" id="open-errors-footer">Loading...</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-card-info">
+                        <span class="stat-card-label">Resolved Errors</span>
+                        <span class="stat-card-value" id="resolved-errors">-</span>
+                    </div>
+                    <div class="stat-card-icon green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                </div>
+                <div class="stat-card-footer" id="resolved-errors-footer">Loading...</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-card-info">
+                        <span class="stat-card-label">Critical / High</span>
+                        <span class="stat-card-value" id="critical-errors">-</span>
+                    </div>
+                    <div class="stat-card-icon red">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="stat-card-footer" id="critical-errors-footer">Loading...</div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-header">
+                <h2>Application Errors</h2>
+                <span class="approvals-count-badge" id="errorsBadge">0 total</span>
+                <div class="section-divider"></div>
+            </div>
+
+            <div class="errors-toolbar">
+                <div class="errors-toolbar-top">
+                    <div class="errors-search">
+                        <svg class="errors-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="errorsSearchInput" placeholder="Search by endpoint, message, error ID..." oninput="filterErrors()">
+                    </div>
+
+                    <div class="errors-tabs">
+                        <button class="error-tab-btn active" data-status="all" onclick="setErrorStatusTab('all')">
+                            All <span class="error-tab-badge" id="ebadge-all">0</span>
+                        </button>
+                        <button class="error-tab-btn" data-status="OPEN" onclick="setErrorStatusTab('OPEN')">
+                            Open <span class="error-tab-badge" id="ebadge-open">0</span>
+                        </button>
+                        <button class="error-tab-btn" data-status="RESOLVED" onclick="setErrorStatusTab('RESOLVED')">
+                            Resolved <span class="error-tab-badge" id="ebadge-resolved">0</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="errors-filters-row">
+                    <div class="errors-filter-item">
+                        <span>Severity:</span>
+                        <select id="errorFilterSeverity" class="errors-filter-select" onchange="filterErrors()">
+                            <option value="all">All Severities</option>
+                            <option value="CRITICAL">Critical</option>
+                            <option value="HIGH">High</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="LOW">Low</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="approvals-container">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 70px;">ID</th>
+                                <th>Endpoint</th>
+                                <th>Error Message</th>
+                                <th style="width: 100px;">Status Code</th>
+                                <th style="width: 110px;">Severity</th>
+                                <th style="width: 110px;">Status</th>
+                                <th style="width: 160px;">Timestamp</th>
+                                <th style="width: 140px; text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="errorsTableBody">
+                            <tr>
+                                <td colspan="8" style="text-align:center; padding:32px; color:var(--color-text-secondary);">Loading errors...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="approvals-empty" id="errorsEmpty" style="display:none;">
+                    <div class="approvals-empty-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-tertiary)" stroke-width="1.5">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                    </div>
+                    <p class="approvals-empty-title">No errors found</p>
+                    <p class="approvals-empty-desc">No application errors have been recorded yet.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="../global/toast.js"></script>
+    <script src="../api-client.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

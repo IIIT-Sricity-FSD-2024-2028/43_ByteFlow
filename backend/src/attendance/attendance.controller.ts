@@ -30,7 +30,7 @@ import { MarkAttendanceDto } from "./dto/mark-attendance.dto";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 @ApiHeader({
@@ -46,7 +46,7 @@ export class AttendanceController {
     UserRole.WORKER,
     UserRole.FARMER,
     UserRole.SUPERVISOR,
-    UserRole.SUPERUSER,
+    UserRole.ADMIN,
   )
   @ApiOperation({ summary: "Worker check-in" })
   @ApiResponse({ status: 201, description: "Attendance record created" })
@@ -72,7 +72,7 @@ export class AttendanceController {
   }
 
   @Patch("approve")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Approve attendance" })
   @ApiResponse({ status: 200, description: "Attendance approved" })
   approve(@Body("userId") userId: number) {
@@ -80,7 +80,7 @@ export class AttendanceController {
   }
 
   @Get("by-date/:date")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get attendance by date" })
   @ApiResponse({
     status: 200,
@@ -92,7 +92,7 @@ export class AttendanceController {
 
   @Get("user/:userId")
   @Roles(
-    UserRole.SUPERUSER,
+    UserRole.ADMIN,
     UserRole.SUPERVISOR,
     UserRole.FARMER,
     UserRole.WORKER,
@@ -122,7 +122,7 @@ export class AttendanceController {
   }
 
   @Put(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
   @ApiOperation({ summary: "Update attendance record" })
   @ApiResponse({ status: 200, description: "Attendance record updated" })
   update(

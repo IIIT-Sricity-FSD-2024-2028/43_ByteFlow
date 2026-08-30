@@ -15,7 +15,7 @@ export class CropsRepository {
     if (!userId) return [];
     let filtered: Crop[] = [];
 
-    if (role === UserRole.SUPERUSER) {
+    if (role === UserRole.ADMIN) {
       filtered = crops;
     } else if (role === UserRole.FARMER) {
       filtered = crops.filter((c) => c.createdBy === userId);
@@ -52,7 +52,7 @@ export class CropsRepository {
   async findAll(userId?: number, role?: UserRole): Promise<Crop[]> {
     let crops: Crop[] = [];
 
-    if (role === UserRole.SUPERUSER) {
+    if (role === UserRole.ADMIN) {
       crops = [...inMemoryStore.crops];
     } else if (role === UserRole.SUPERVISOR && userId) {
       const assignedFarmers = inMemoryStore.users
@@ -95,7 +95,7 @@ export class CropsRepository {
       (inMemoryStore.crops as any[]).find((c) => c.id === id) || null;
     if (!crop) return null;
     if (!userId) return null;
-    if (role === UserRole.SUPERUSER) {
+    if (role === UserRole.ADMIN) {
       const farmer = inMemoryStore.users.find(
         (u: any) => u.id === crop.createdBy,
       );

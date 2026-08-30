@@ -216,6 +216,8 @@ export class PermissionsService {
         [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
         [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW, PermissionAction.CREATE],
       },
+      [UserRole.TECHNICAL_ADMIN]: {},
+      [UserRole.ADMIN]: {},
     };
 
     Object.entries(rolePermissions).forEach(([role, modules]) => {

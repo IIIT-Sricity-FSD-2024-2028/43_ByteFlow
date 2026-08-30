@@ -101,7 +101,7 @@ async function bootstrap() {
         name: "x-role",
         in: "header",
         description:
-          "User role for authorization (Superuser/Supervisor/Farmer/Worker)",
+          "User role for authorization (Admin/Supervisor/Farmer/Worker)",
       },
       "x-role",
     )

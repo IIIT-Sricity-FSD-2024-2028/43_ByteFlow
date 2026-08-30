@@ -1,45 +1,50 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Admin Login - Choose Role</title>
-  <link rel="stylesheet" href="../global/global.css">
-  <link rel="stylesheet" href="../superuser-login/styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Farm Operations Platform</title>
+    <link rel="stylesheet" href="../global/global.css">
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="login-container">
-    <div class="login-card">
-      <div class="card-header">
-        <h1 class="card-title">Admin Login</h1>
-        <p class="card-subtitle">Choose admin role and sign in</p>
-      </div>
-      <div class="card-content">
-        <form class="login-form" id="loginForm">
-          <div class="form-group">
-            <label for="role" class="form-label">Admin Role</label>
-            <select id="role" class="form-input">
-              <option value="Admin1">Admin1</option>
-              <option value="Admin2">Admin2</option>
-              <option value="Admin3">Admin3</option>
-              <option value="MasterAdmin">Master Admin</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="email" class="form-label">Email or Phone</label>
-            <input type="text" id="email" class="form-input" placeholder="Enter email or phone">
-          </div>
-          <div class="form-group">
-            <label for="password" class="form-label">Password</label>
-            <input type="password" id="password" class="form-input" placeholder="Enter password">
-          </div>
-          <button type="submit" class="login-button">Login</button>
-        </form>
-      </div>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="card-header">
+                <div class="logo">
+                    <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+                        <rect width="56" height="56" rx="12" fill="#EDE9FE"/>
+                        <path d="M28 12L12 22l16 10 16-10-16-10zM12 34l16 10 16-10M12 28l16 10 16-10" stroke="#7C3AED" stroke-width="2.67" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <h1 class="card-title">Farm Operations Platform</h1>
+                <p class="card-subtitle">Sign in as Admin</p>
+            </div>
+
+            <div class="card-content">
+                <form class="login-form" id="loginForm">
+                    <div class="form-group">
+                        <label for="email" class="form-label">Email or Phone</label>
+                        <input type="text" id="email" class="form-input" placeholder="Enter your email or phone">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" id="password" class="form-input" placeholder="Enter your password">
+                    </div>
+
+                    <button type="submit" class="login-button">Login</button>
+                </form>
+
+                <div class="form-footer">
+                    <span class="footer-text">Go back to</span>
+                    <a href="../global/index.html" class="register-link">Home</a>
+                </div>
+            </div>
+        </div>
     </div>
-  </div>
-  <script src="../global/toast.js"></script>
-  <script src="../api-client.js"></script>
-  <script src="script.js"></script>
+    <script src="../global/toast.js"></script>
+    <script src="../api-client.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>

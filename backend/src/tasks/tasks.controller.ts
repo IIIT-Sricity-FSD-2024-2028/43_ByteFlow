@@ -33,7 +33,7 @@ import { UpdateTaskDto } from "./dto/update-task.dto";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 @ApiHeader({
@@ -98,7 +98,7 @@ export class TasksController {
   }
 
   @Post()
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Create new task" })
   @ApiResponse({ status: 201, description: "Task created successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -111,7 +111,7 @@ export class TasksController {
   }
 
   @Put(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Update task" })
   @ApiResponse({ status: 200, description: "Task updated successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -131,7 +131,7 @@ export class TasksController {
 
   @Patch(":id/status")
   @Roles(
-    UserRole.SUPERUSER,
+    UserRole.ADMIN,
     UserRole.SUPERVISOR,
     UserRole.FARMER,
     UserRole.WORKER,
@@ -154,7 +154,7 @@ export class TasksController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Delete task" })
   @ApiResponse({ status: 200, description: "Task deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })

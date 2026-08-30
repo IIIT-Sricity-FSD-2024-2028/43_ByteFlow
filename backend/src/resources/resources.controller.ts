@@ -31,7 +31,7 @@ import { UpdateResourceDto } from "./dto/update-resource.dto";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 export class ResourcesController {
@@ -99,7 +99,7 @@ export class ResourcesController {
   }
 
   @Post()
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Create a new resource" })
   @ApiResponse({ status: 201, description: "Resource created successfully" })
   create(@Headers("x-user-id") userId: string, @Body() dto: CreateResourceDto) {
@@ -107,7 +107,7 @@ export class ResourcesController {
   }
 
   @Put(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Update an existing resource" })
   @ApiResponse({ status: 200, description: "Resource updated successfully" })
   @ApiResponse({ status: 404, description: "Resource not found" })
@@ -126,7 +126,7 @@ export class ResourcesController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Delete a resource" })
   @ApiResponse({ status: 200, description: "Resource deleted successfully" })
   @ApiResponse({ status: 404, description: "Resource not found" })

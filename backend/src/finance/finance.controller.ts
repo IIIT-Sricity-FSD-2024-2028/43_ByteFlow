@@ -29,7 +29,7 @@ import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer",
+  description: "User role: Admin, Supervisor, Farmer",
   required: true,
 })
 @ApiHeader({
@@ -51,7 +51,7 @@ export class FinanceController {
     @Headers("x-user-id") userId: string,
   ) {
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.SUPERVISOR &&
       role !== UserRole.FARMER
     ) {
@@ -75,7 +75,7 @@ export class FinanceController {
     @Headers("x-user-id") userId: string,
   ) {
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.SUPERVISOR &&
       role !== UserRole.FARMER
     ) {
@@ -96,7 +96,7 @@ export class FinanceController {
   })
   async getExpenseCategories(@Headers("x-role") role: string) {
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.SUPERVISOR &&
       role !== UserRole.FARMER
     ) {
@@ -108,7 +108,7 @@ export class FinanceController {
   }
 
   @Post()
-  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.FARMER)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Save or create financial record" })
   @ApiBody({ type: CreateFinanceDto })
@@ -121,7 +121,7 @@ export class FinanceController {
   }
 
   @Put()
-  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.FARMER)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update financial record" })
   @ApiBody({ type: UpdateFinanceDto })
@@ -134,7 +134,7 @@ export class FinanceController {
   }
 
   @Put("expenses")
-  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.FARMER)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update expense categories" })
   @ApiBody({

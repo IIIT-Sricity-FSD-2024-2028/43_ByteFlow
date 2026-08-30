@@ -7,7 +7,7 @@ import { UserRole } from "../common/enums/role.enum";
 @Injectable()
 export class InspectionsRepository {
   async findAll(userId?: number, role?: UserRole): Promise<Inspection[]> {
-    if (role === UserRole.SUPERUSER || role === UserRole.SUPERVISOR) {
+    if (role === UserRole.ADMIN || role === UserRole.SUPERVISOR) {
       return [...inMemoryStore.inspections];
     }
     if (userId) {

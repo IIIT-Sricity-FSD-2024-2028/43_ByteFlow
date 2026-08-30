@@ -33,7 +33,7 @@ import { UpdateUserDto } from "./dto/update-user.dto";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 @ApiHeader({
@@ -107,7 +107,7 @@ export class UsersController {
   }
 
   @Post()
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Create new user" })
   @ApiResponse({ status: 201, description: "User created successfully" })
@@ -124,7 +124,7 @@ export class UsersController {
   }
 
   @Put(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Update user" })
   @ApiResponse({ status: 200, description: "User updated successfully" })
@@ -142,7 +142,7 @@ export class UsersController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN3, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.FARMER)
   @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Delete user" })
   @ApiResponse({ status: 200, description: "User deleted successfully" })
@@ -160,7 +160,7 @@ export class UsersController {
   }
 
   @Get("pending-approvals")
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN3)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Get all pending approval accounts" })
   @ApiResponse({ status: 200, description: "Pending approvals retrieved" })
   async getPendingApprovals() {
@@ -168,7 +168,7 @@ export class UsersController {
   }
 
   @Patch(":id/approve")
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN3)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Approve a pending user account" })
   @ApiResponse({ status: 200, description: "User approved successfully" })
   @ApiResponse({ status: 404, description: "User not found" })
@@ -177,7 +177,7 @@ export class UsersController {
   }
 
   @Patch(":id/reject")
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN3)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Reject a pending user account" })
   @ApiResponse({ status: 200, description: "User rejected successfully" })
   @ApiResponse({ status: 404, description: "User not found" })
@@ -213,7 +213,7 @@ export class UsersController {
   }
 
   @Put(":id/farmer-profile")
-  @Roles(UserRole.FARMER, UserRole.SUPERUSER)
+  @Roles(UserRole.FARMER, UserRole.ADMIN)
   @ApiOperation({ summary: "Update farmer profile onboarding details" })
   @ApiResponse({
     status: 200,

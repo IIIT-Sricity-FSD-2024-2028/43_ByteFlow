@@ -28,7 +28,7 @@ import { CreateWageDto } from "./dto/create-wage.dto";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 @ApiHeader({
@@ -50,7 +50,7 @@ export class WagesController {
   }
 
   @Post("calculate")
-  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.FARMER)
   @ApiOperation({ summary: "Calculate wages for a worker" })
   @ApiResponse({ status: 201, description: "Wage record calculated and saved" })
   calculate(@Headers("x-user-id") userId: string, @Body() dto: CreateWageDto) {
@@ -61,7 +61,7 @@ export class WagesController {
   }
 
   @Patch(":id/paid")
-  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.FARMER)
   @ApiOperation({ summary: "Mark wage record as paid" })
   @ApiResponse({
     status: 200,

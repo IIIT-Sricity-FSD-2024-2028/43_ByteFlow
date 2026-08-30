@@ -141,7 +141,7 @@ export class UsersService {
     const user = await this.usersRepository.findById(id);
     if (!user) throw new NotFoundException(`User #${id} not found`);
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       user.createdBy &&
       user.createdBy !== deletedBy
     ) {

@@ -63,7 +63,10 @@ document.addEventListener('DOMContentLoaded', async function() {
         const now = new Date();
         const year = now.getFullYear();
         const month = now.getMonth();
-        
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const monthYearEl = document.getElementById('calendarMonthYear');
+        if (monthYearEl) monthYearEl.textContent = `${monthNames[month]} ${year}`;
+
         const firstDay = new Date(year, month, 1).getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         

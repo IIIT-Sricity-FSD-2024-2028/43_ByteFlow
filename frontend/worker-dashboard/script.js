@@ -28,9 +28,24 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Attach handlers immediately so UI is responsive while data loads
     attachEventHandlers();
 
+    // Check for pending farmer invitations - redirect if any
+    await checkPendingInvitations();
+
     await loadCurrentAttendance();
     await loadTasks();
     await updateStats();
+
+    async function checkPendingInvitations() {
+        try {
+            const invitations = await api.getWorkerInvitations();
+            if (invitations && invitations.length > 0) {
+                window.location.href = '../worker-requests/index.html';
+                return;
+            }
+        } catch (error) {
+            console.error('Failed to check invitations:', error);
+        }
+    }
 
     async function loadCurrentAttendance() {
         if (!workerId) return;
@@ -183,44 +198,66 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     function updateWeeklyAttendance(records) {
-        if (!records || !records.length) return;
-        
-        const dayMap = { 'mon': 0, 'tue': 1, 'wed': 2, 'thu': 3, 'fri': 4, 'sat': 5, 'sun': 6 };
         const dayNames = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
         const today = new Date();
         const currentDayOfWeek = today.getDay();
         const monday = new Date(today);
         monday.setDate(today.getDate() - ((currentDayOfWeek + 6) % 7));
-        
-        records.forEach(record => {
-            const recordDate = new Date(record.date);
-            const daysDiff = Math.floor((recordDate - monday) / (1000 * 60 * 60 * 24));
-            const dayIndex = daysDiff;
-            
-            if (dayIndex >= 0 && dayIndex <= 6) {
-                const dayEl = document.querySelector(`.attendance-day[data-day="${dayNames[dayIndex]}"]`);
-                if (!dayEl) return;
-                
-                const statusEl = dayEl.querySelector('.day-status');
-                const hoursEl = dayEl.querySelector('.day-hours');
-                
-                if (record.checkIn) {
-                    statusEl.className = 'day-status present';
-                    statusEl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>';
-                    
-                    if (record.checkOut) {
-                        const checkIn = new Date(record.checkIn);
-                        const checkOut = new Date(record.checkOut);
-                        const hours = ((checkOut - checkIn) / (1000 * 60 * 60)).toFixed(1);
-                        hoursEl.textContent = hours + 'h';
-                    } else {
-                        hoursEl.textContent = '—';
-                    }
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+
+        dayNames.forEach(dayName => {
+            const dayEl = document.querySelector(`.attendance-day[data-day="${dayName}"]`);
+            if (!dayEl) return;
+            const statusEl = dayEl.querySelector('.day-status');
+            const hoursEl = dayEl.querySelector('.day-hours');
+            const dayOfWeek = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(dayName);
+            const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+            if (isWeekend) {
+                statusEl.className = 'day-status weekend';
+                statusEl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+                hoursEl.textContent = '--';
+                return;
+            }
+
+            const dayDate = new Date(monday);
+            const dayIndex = dayNames.indexOf(dayName);
+            dayDate.setDate(monday.getDate() + dayIndex);
+            const dateStr = dayDate.toISOString().split('T')[0];
+
+            if (dayDate > today) {
+                statusEl.className = 'day-status';
+                statusEl.innerHTML = '';
+                hoursEl.textContent = '--';
+                return;
+            }
+
+            const record = records?.find(r => r.date === dateStr);
+
+            if (!record) {
+                statusEl.className = 'day-status';
+                statusEl.innerHTML = '';
+                hoursEl.textContent = '--';
+                return;
+            }
+
+            if (record.checkIn) {
+                statusEl.className = 'day-status present';
+                statusEl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>';
+
+                if (record.checkOut) {
+                    const checkInDate = new Date(record.checkIn);
+                    const checkOutDate = new Date(record.checkOut);
+                    const hours = ((checkOutDate - checkInDate) / (1000 * 60 * 60)).toFixed(1);
+                    hoursEl.textContent = hours + 'h';
                 } else {
-                    statusEl.className = 'day-status absent';
-                    statusEl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
                     hoursEl.textContent = '—';
                 }
+            } else {
+                statusEl.className = 'day-status absent';
+                statusEl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+                hoursEl.textContent = '—';
             }
         });
     }
@@ -477,7 +514,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const recentRecords = records.filter(r => new Date(r.date) >= last30Days);
                 const presentDays = recentRecords.filter(r => r.checkIn).length;
                 const attendancePercentage = recentRecords.length > 0 ? Math.round((presentDays / recentRecords.length) * 100) : 0;
-                const attendanceEl = document.querySelector('.stat-card:nth-child(2) .stat-value');
+                const attendanceEl = document.getElementById('attendancePercentage');
                 if (attendanceEl) attendanceEl.textContent = `${attendancePercentage}%`;
 
                 // Hours This Week
@@ -492,8 +529,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                         totalHours += (checkOut - checkIn) / (1000 * 60 * 60);
                     }
                 });
-                const hoursEl = document.querySelector('.stat-card:nth-child(3) .stat-value');
-                const hoursProgress = document.querySelector('.stat-progress-bar');
+                const hoursEl = document.getElementById('hoursThisWeek');
+                const hoursProgress = document.getElementById('hoursProgressBar');
                 if (hoursEl) hoursEl.innerHTML = `${totalHours.toFixed(0)}<span class="stat-total">/40</span>`;
                 if (hoursProgress) hoursProgress.style.width = `${Math.min((totalHours / 40) * 100, 100)}%`;
             } catch (error) {

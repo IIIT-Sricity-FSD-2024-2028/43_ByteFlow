@@ -61,7 +61,7 @@ export class IssuesService {
   }
 
   async getAdminStats(userId?: number, role?: UserRole) {
-    if (role && role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR) {
+    if (role && role !== UserRole.ADMIN && role !== UserRole.SUPERVISOR) {
       throw new ForbiddenException(
         "Only administrators and supervisors can view complaint statistics",
       );
@@ -80,7 +80,7 @@ export class IssuesService {
     if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
 
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.SUPERVISOR &&
       existingIssue.reporterId !== userId
     ) {
@@ -104,7 +104,7 @@ export class IssuesService {
     if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
 
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.SUPERVISOR &&
       existingIssue.reporterId !== userId
     ) {
@@ -126,7 +126,7 @@ export class IssuesService {
     const existingIssue = await this.repository.findById(id);
     if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
 
-    if (role !== UserRole.SUPERUSER && role !== UserRole.SUPERVISOR) {
+    if (role !== UserRole.ADMIN && role !== UserRole.SUPERVISOR) {
       throw new ForbiddenException(
         "Only administrators and supervisors can assign complaints",
       );
@@ -142,7 +142,7 @@ export class IssuesService {
     if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
 
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.FARMER &&
       existingIssue.reporterId !== userId
     ) {

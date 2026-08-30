@@ -1087,6 +1087,7 @@ if (farmsList && overviewData.farmers) {
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
     }
+    window.escapeHtml = escapeHtml;
 
     // Logout Modal Handlers
     const logoutBtn = document.getElementById('logoutBtn');
@@ -1232,6 +1233,61 @@ if (farmsList && overviewData.farmers) {
                 }
             };
         }
+    };
+
+    window.toggleHeaderChatDropdown = function() {
+        const menu = document.getElementById('headerChatMenu');
+        if (!menu) return;
+        const isHidden = menu.style.display === 'none';
+        if (isHidden) {
+            populateHeaderChatMenu();
+            menu.style.display = 'block';
+            document.addEventListener('click', closeHeaderChatDropdownOnClickOutside);
+        } else {
+            menu.style.display = 'none';
+            document.removeEventListener('click', closeHeaderChatDropdownOnClickOutside);
+        }
+    };
+
+    function closeHeaderChatDropdownOnClickOutside(e) {
+        const dropdown = document.getElementById('headerChatDropdown');
+        if (dropdown && !dropdown.contains(e.target)) {
+            const menu = document.getElementById('headerChatMenu');
+            if (menu) menu.style.display = 'none';
+            document.removeEventListener('click', closeHeaderChatDropdownOnClickOutside);
+        }
+    }
+
+    function populateHeaderChatMenu() {
+        const list = document.getElementById('headerChatFarmerList');
+        if (!list) return;
+
+        if (!overviewData || !overviewData.farmers || overviewData.farmers.length === 0) {
+            list.innerHTML = '<div class="chat-dropdown-empty">No farmers assigned yet.</div>';
+            return;
+        }
+
+        list.innerHTML = overviewData.farmers.map(farm => {
+            const name = farm.ownerName || 'Unknown Farmer';
+            const initial = name.charAt(0).toUpperCase();
+            const farmName = farm.name || 'Farm';
+            return `
+                <div class="chat-dropdown-item" onclick="openChatWithFarmerFromHeader(${farm.id}, '${escapeHtml(name)}', '${escapeHtml(farmName)}')">
+                    <div class="farmer-avatar">${initial}</div>
+                    <div class="farmer-info">
+                        <div class="farmer-name">${escapeHtml(name)}</div>
+                        <div class="farmer-farm">${escapeHtml(farmName)}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    window.openChatWithFarmerFromHeader = function(farmerId, farmerName, farmName) {
+        const menu = document.getElementById('headerChatMenu');
+        if (menu) menu.style.display = 'none';
+        document.removeEventListener('click', closeHeaderChatDropdownOnClickOutside);
+        openChatWithFarmer(farmerId, farmerName, farmName);
     };
 
     window.addEventListener('pageshow', function(event) {

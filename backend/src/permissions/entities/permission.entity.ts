@@ -56,6 +56,8 @@ export enum UserRole {
   SUPERVISOR = "Supervisor",
   FARMER = "Farmer",
   WORKER = "Worker",
+  TECHNICAL_ADMIN = "TechnicalAdmin",
+  ADMIN = "Admin",
 }
 
 @Entity("role_permissions")
