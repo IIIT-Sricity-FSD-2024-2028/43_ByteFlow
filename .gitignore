@@ -6,3 +6,7 @@ dist/
 .DS_Store
 .obsidian/
 *.zip
+
+# Local data files (contain user/account data, not tracked)
+backend/data/byteflow-data.json
+backend/data/store.json

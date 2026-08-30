@@ -8,9 +8,11 @@ import { initStore } from "./common/data-store";
 import { FileLoggerService } from "./common/logging/file-logger.service";
 import * as path from "path";
 
-import { json, urlencoded } from "express";
+import { json, urlencoded, Request, Response, NextFunction } from "express";
 
 async function bootstrap() {
+  await initStore();
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
   });
@@ -56,12 +58,18 @@ async function bootstrap() {
     allowedHeaders: ["Content-Type", "Authorization", "x-role", "x-user-id"],
   });
 
+  // Handle favicon.ico requests to avoid 404 logs
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path === "/favicon.ico") {
+      return res.status(204).end();
+    }
+    next();
+  });
+
   // 10 MB is intentionally retained because legacy supervisor-document
   // uploads use base64 JSON. A smaller limit would break that flow.
   app.use(json({ limit: "10mb" }));
   app.use(urlencoded({ extended: true, limit: "10mb" }));
-
-  await initStore();
 
   if (!process.env.JWT_SECRET && process.env.NODE_ENV !== "test") {
     throw new Error(

@@ -142,7 +142,7 @@ export class UsersController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN3, UserRole.FARMER)
   @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Delete user" })
   @ApiResponse({ status: 200, description: "User deleted successfully" })
@@ -160,7 +160,7 @@ export class UsersController {
   }
 
   @Get("pending-approvals")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN3)
   @ApiOperation({ summary: "Get all pending approval accounts" })
   @ApiResponse({ status: 200, description: "Pending approvals retrieved" })
   async getPendingApprovals() {
@@ -168,7 +168,7 @@ export class UsersController {
   }
 
   @Patch(":id/approve")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN3)
   @ApiOperation({ summary: "Approve a pending user account" })
   @ApiResponse({ status: 200, description: "User approved successfully" })
   @ApiResponse({ status: 404, description: "User not found" })
@@ -177,12 +177,20 @@ export class UsersController {
   }
 
   @Patch(":id/reject")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN3)
   @ApiOperation({ summary: "Reject a pending user account" })
   @ApiResponse({ status: 200, description: "User rejected successfully" })
   @ApiResponse({ status: 404, description: "User not found" })
   async rejectUser(@Param("id") id: string) {
     return this.usersService.rejectUser(+id);
+  }
+
+  @Get("stats")
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN1, UserRole.ADMIN2, UserRole.ADMIN3)
+  @ApiOperation({ summary: "Get user statistics for admin dashboard" })
+  @ApiResponse({ status: 200, description: "User stats retrieved" })
+  async getUserStats() {
+    return this.usersService.getUserStats();
   }
 
   @Post("link-worker")

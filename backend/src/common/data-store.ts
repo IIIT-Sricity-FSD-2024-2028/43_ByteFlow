@@ -23,7 +23,55 @@ export function getSeedData() {
         createdAt: new Date(),
       },
       {
+        id: 2,
+        firstName: "Admin1",
+        lastName: "",
+        name: "Admin1",
+        email: "admin1@gmail.com",
+        phone: "",
+        password: "admin1",
+        role: "Admin1",
+        status: "active",
+        createdAt: new Date(),
+      },
+      {
         id: 3,
+        firstName: "Admin2",
+        lastName: "",
+        name: "Admin2",
+        email: "admin2@gmail.com",
+        phone: "",
+        password: "admin2",
+        role: "Admin2",
+        status: "active",
+        createdAt: new Date(),
+      },
+      {
+        id: 4,
+        firstName: "Admin3",
+        lastName: "",
+        name: "Admin3",
+        email: "admin3@gmail.com",
+        phone: "",
+        password: "admin3",
+        role: "Admin3",
+        status: "active",
+        createdAt: new Date(),
+      },
+      {
+        id: 5,
+        firstName: "Master",
+        lastName: "Admin",
+        name: "Master Admin",
+        email: "master@farmops.com",
+        phone: "",
+        password: "masteradmin",
+        role: "MasterAdmin",
+        status: "active",
+        createdAt: new Date(),
+      },
+      {
+        id: 6,
         firstName: "Farmer",
         lastName: "John",
         name: "Farmer John",
@@ -328,7 +376,7 @@ export function getSeedData() {
     payments: [],
 
     idCounters: {
-      users: 5,
+      users: 6,
       farmers: 0,
       crops: 2,
       tasks: 3,
@@ -518,6 +566,8 @@ export async function initStore(): Promise<void> {
       loadedData.supervisorVerifications || [];
     inMemoryStore.supervisions = loadedData.supervisions || [];
     inMemoryStore.payments = loadedData.payments || [];
+    inMemoryStore.rolePermissions = loadedData.rolePermissions || [];
+    inMemoryStore.userPermissions = loadedData.userPermissions || [];
     inMemoryStore.idCounters = {
       ...getSeedData().idCounters,
       ...(loadedData.idCounters || {}),

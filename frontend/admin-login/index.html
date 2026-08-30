@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Login - Choose Role</title>
+  <link rel="stylesheet" href="../global/global.css">
+  <link rel="stylesheet" href="../superuser-login/styles.css">
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-card">
+      <div class="card-header">
+        <h1 class="card-title">Admin Login</h1>
+        <p class="card-subtitle">Choose admin role and sign in</p>
+      </div>
+      <div class="card-content">
+        <form class="login-form" id="loginForm">
+          <div class="form-group">
+            <label for="role" class="form-label">Admin Role</label>
+            <select id="role" class="form-input">
+              <option value="Admin1">Admin1</option>
+              <option value="Admin2">Admin2</option>
+              <option value="Admin3">Admin3</option>
+              <option value="MasterAdmin">Master Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="email" class="form-label">Email or Phone</label>
+            <input type="text" id="email" class="form-input" placeholder="Enter email or phone">
+          </div>
+          <div class="form-group">
+            <label for="password" class="form-label">Password</label>
+            <input type="password" id="password" class="form-input" placeholder="Enter password">
+          </div>
+          <button type="submit" class="login-button">Login</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script src="../global/toast.js"></script>
+  <script src="../api-client.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

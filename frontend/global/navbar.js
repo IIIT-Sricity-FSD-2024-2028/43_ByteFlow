@@ -67,9 +67,9 @@ const Navbar = {
             : '${this.icons.menu}';
         });
         
-        // Superuser login button
+        // Admin login button
         document.getElementById('superuserBtn')?.addEventListener('click', function() {
-          window.location.href = '../superuser-dashboard/index.html';
+          window.location.href = '../admin-login/index.html';
         });
       </script>
     `;
