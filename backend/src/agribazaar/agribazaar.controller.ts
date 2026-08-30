@@ -16,7 +16,7 @@ import { AgribazaarService } from "./agribazaar.service";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 export class AgribazaarController {

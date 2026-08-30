@@ -31,7 +31,9 @@ import { AgribazaarModule } from "./agribazaar/agribazaar.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { OnboardingModule } from "./onboarding/onboarding.module";
 import { PaymentsModule } from "./payments/payments.module";
+import { PermissionsModule } from "./permissions/permissions.module";
 import { WorkerFarmerRequestsModule } from "./worker-farmer-requests/worker-farmer-requests.module";
+import { TechnicalErrorsModule } from "./technical-errors/technical-errors.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
 import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
@@ -41,6 +43,8 @@ import { TasksController } from "./tasks/tasks.controller";
 import { CropsController } from "./crops/crops.controller";
 import { PresenceController } from "./presence/presence.controller";
 import { UploadModule } from "./upload/upload.module";
+import { TechnicalErrorsService } from "./technical-errors/technical-errors.service";
+import { FileLoggerService } from "./common/logging/file-logger.service";
 
 @Module({
   imports: [
@@ -73,7 +77,9 @@ import { UploadModule } from "./upload/upload.module";
     OnboardingModule,
     PaymentsModule,
     UploadModule,
+    PermissionsModule,
     WorkerFarmerRequestsModule,
+    TechnicalErrorsModule,
   ],
   providers: [
     RequestLoggingMiddleware,
@@ -84,7 +90,9 @@ import { UploadModule } from "./upload/upload.module";
     },
     {
       provide: APP_FILTER,
-      useClass: ValidationExceptionFilter,
+      useFactory: (fileLogger, technicalErrorsService) =>
+        new ValidationExceptionFilter(fileLogger, technicalErrorsService),
+      inject: [FileLoggerService, TechnicalErrorsService],
     },
   ],
 })

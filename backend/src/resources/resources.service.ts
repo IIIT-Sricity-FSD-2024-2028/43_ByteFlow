@@ -63,7 +63,7 @@ export class ResourcesService {
       throw new NotFoundException(`Resource #${id} not found`);
 
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.SUPERVISOR &&
       role !== UserRole.FARMER &&
       existingResource.createdBy !== userId
@@ -82,7 +82,7 @@ export class ResourcesService {
       throw new NotFoundException(`Resource #${id} not found`);
 
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.SUPERVISOR &&
       role !== UserRole.FARMER &&
       existingResource.createdBy !== userId

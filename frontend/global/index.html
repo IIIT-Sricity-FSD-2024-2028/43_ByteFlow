@@ -88,12 +88,12 @@
             color: #D97706;
         }
         
-        .role-icon.superuser {
+        .role-icon.admin {
             background: #FCE7F3;
             color: #DB2777;
         }
         
-        .superuser-btn {
+        .admin-btn {
             position: fixed;
             top: 20px;
             right: 20px;
@@ -110,17 +110,26 @@
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         }
         
-        .superuser-btn:hover {
+        .admin-btn:hover {
             background: #FCE7F3;
             border-color: #DB2777;
         }
         
-        .superuser-btn svg {
+        .admin-btn svg {
             color: #6B7280;
         }
         
-        .superuser-btn:hover svg {
+        .admin-btn:hover svg {
             color: #DB2777;
+        }
+        
+        .tech-admin-btn:hover {
+            background: #FEE2E2;
+            border-color: #DC2626;
+        }
+        
+        .tech-admin-btn:hover svg {
+            color: #DC2626;
         }
         
         .role-name {
@@ -137,10 +146,16 @@
     </style>
 </head>
 <body>
-    <button class="superuser-btn" onclick="window.location.href='../superuser-login/index.html'" title="Login as Superuser">
+    <button class="admin-btn" onclick="window.location.href='../admin-login/index.html'" title="Login as Admin">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
             <path d="M9 12l2 2 4-4"/>
+        </svg>
+    </button>
+    <button class="admin-btn tech-admin-btn" onclick="window.location.href='../technical-admin-login/index.html'" title="Login as Technical Admin" style="top: 76px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
     </button>
     

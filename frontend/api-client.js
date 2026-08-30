@@ -100,9 +100,13 @@ class ApiClient {
             if (listeners) {
               listeners.forEach(callback => callback(data));
             }
-          } catch (e) { console.error('Socket event error:', e); }
+          } catch (e) {
+            console.error('Socket event handler error:', e);
+          }
         });
-      } catch (e) { console.error('Socket.io connection failed:', e); }
+      } catch (e) {
+        console.error('Socket creation error:', e);
+      }
     }
     return this.socket;
   }
@@ -442,6 +446,7 @@ class ApiClient {
   async getPendingApprovals() { return this.request('/users/pending-approvals'); }
   async approveUser(id) { return this.request(`/users/${id}/approve`, { method: 'PATCH' }); }
   async rejectUser(id) { return this.request(`/users/${id}/reject`, { method: 'PATCH' }); }
+  async getUserStats() { return this.request('/users/stats'); }
 
   // SUPERVISOR APPROVAL (admin only)
   // Workflow: register -> PENDING_VERIFICATION -> admin approves -> visible to farmers
@@ -610,7 +615,7 @@ class ApiClient {
         body: JSON.stringify({ 
           status, 
           resolutionNotes, 
-          adminName: adminName || localStorage.getItem('userName') || 'Superuser' 
+          adminName: adminName || localStorage.getItem('userName') || 'Admin' 
         }) 
       }); 
     }
@@ -619,7 +624,7 @@ class ApiClient {
         method: 'PATCH',
         body: JSON.stringify({
           assigneeId,
-          adminName: adminName || localStorage.getItem('userName') || 'Superuser'
+          adminName: adminName || localStorage.getItem('userName') || 'Admin'
         })
       });
     }
@@ -769,6 +774,33 @@ class ApiClient {
     async confirmPayment(paymentId) {
       return this.request(`/payments/${paymentId}/confirm`, { method: 'POST', body: '{}' });
     }
+
+    // PERMISSIONS
+    async getPermissionMatrix() { return this.request('/permissions/matrix'); }
+    async getModulesWithActions() { return this.request('/permissions/modules'); }
+    async getRolePermissions(role) { return this.request(`/permissions/role/${role}`); }
+    async checkPermission(module, action) { return this.request(`/permissions/check?module=${module}&action=${action}`); }
+    async updateRolePermission(data) { return this.request('/permissions/role', { method: 'PATCH', body: JSON.stringify(data) }); }
+    async bulkUpdateRolePermissions(data) { return this.request('/permissions/role/bulk', { method: 'POST', body: JSON.stringify(data) }); }
+    async getUserPermissions(userId) { return this.request(`/permissions/user/${userId}`); }
+    async setUserPermission(data) { return this.request('/permissions/user', { method: 'POST', body: JSON.stringify(data) }); }
+    async removeUserPermission(userId, module, action) { return this.request(`/permissions/user/${userId}/${module}/${action}`, { method: 'DELETE' }); }
+    async getRoles() { return this.request('/permissions/roles'); }
+    async getModulesEnum() { return this.request('/permissions/modules/enum'); }
+    async getActionsEnum() { return this.request('/permissions/actions/enum'); }
+
+    // TECHNICAL ERRORS (for Technical Admin)
+    async getTechnicalErrors() { return this.request('/technical-errors'); }
+    async getTechnicalErrorStats() { return this.request('/technical-errors/stats'); }
+    async getTechnicalError(id) { return this.request(`/technical-errors/${id}`); }
+    async updateTechnicalErrorStatus(id, status, resolutionNote) {
+      const body = { status };
+      if (resolutionNote) body.resolutionNote = resolutionNote;
+      return this.request(`/technical-errors/${id}/status`, { method: 'PATCH', body: JSON.stringify(body) });
+    }
+    async addTechnicalErrorNote(id, note, addedBy) {
+      return this.request(`/technical-errors/${id}/notes`, { method: 'POST', body: JSON.stringify({ note, addedBy }) });
+    }
   }
 
   // Create and expose the api instance globally
@@ -889,15 +921,21 @@ class ApiClient {
         'settings-supervisor': 'Supervisor',
         'inspect-supervisor': 'Supervisor',
         'superuser-dashboard': 'Superuser',
-        'user-management': 'Superuser',
-        'roles-permissions': 'Superuser'
+        'admin3-dashboard': 'Admin3',
+        'admin-dashboard': 'Admin',
+        'user-management': 'Admin',
+        'roles-permissions': 'Admin',
+        'technical-admin-dashboard': 'TechnicalAdmin',
       };
       
       const rolePaths = {
         'Farmer': 'farmer-dashboard',
         'Worker': 'worker-dashboard',
         'Supervisor': 'supervisor-dashboard',
-        'Superuser': 'superuser-dashboard'
+        'Superuser': 'superuser-dashboard',
+        'Admin3': 'admin3-dashboard',
+        'Admin': 'admin-dashboard',
+        'TechnicalAdmin': 'technical-admin-dashboard',
       };
       
       for (const [route, allowedRole] of Object.entries(dashboardRoles)) {

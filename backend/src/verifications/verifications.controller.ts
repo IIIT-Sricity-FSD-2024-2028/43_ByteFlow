@@ -27,7 +27,7 @@ import { VerificationsService } from "./verifications.service";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 @ApiHeader({
@@ -75,7 +75,7 @@ export class VerificationsController {
   }
 
   @Get("pending")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Get all pending supervisor verification requests" })
   @ApiResponse({ status: 200, description: "Pending verifications retrieved" })
   async getPendingVerifications() {
@@ -83,7 +83,7 @@ export class VerificationsController {
   }
 
   @Get("supervisors/pending")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary:
       "Get every supervisor awaiting admin approval, including those who have not uploaded documents",
@@ -94,7 +94,7 @@ export class VerificationsController {
   }
 
   @Get("supervisors")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Get all supervisors with their approval state" })
   @ApiResponse({ status: 200, description: "Supervisors retrieved" })
   async getAllSupervisors() {
@@ -102,7 +102,7 @@ export class VerificationsController {
   }
 
   @Patch("supervisors/:userId/approve")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary: "Approve a supervisor so they become visible to farmers",
   })
@@ -112,7 +112,7 @@ export class VerificationsController {
   }
 
   @Patch("supervisors/:userId/reject")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Reject a supervisor application" })
   @ApiResponse({ status: 200, description: "Supervisor rejected" })
   async rejectSupervisor(
@@ -126,7 +126,7 @@ export class VerificationsController {
   }
 
   @Get("all")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Get all supervisor verifications" })
   @ApiResponse({ status: 200, description: "All verifications retrieved" })
   async getAllVerifications() {
@@ -134,7 +134,7 @@ export class VerificationsController {
   }
 
   @Patch(":id/approve")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Approve supervisor verification request" })
   @ApiResponse({
     status: 200,
@@ -145,7 +145,7 @@ export class VerificationsController {
   }
 
   @Patch(":id/reject")
-  @Roles(UserRole.SUPERUSER)
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Reject supervisor verification request" })
   @ApiResponse({
     status: 200,

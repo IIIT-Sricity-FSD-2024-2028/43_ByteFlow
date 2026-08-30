@@ -9,7 +9,7 @@ import { UserRole } from "../common/enums/role.enum";
 export class ResourcesRepository {
   async findAll(userId?: number, role?: UserRole): Promise<Resource[]> {
     if (
-      role === UserRole.SUPERUSER ||
+      role === UserRole.ADMIN ||
       role === UserRole.SUPERVISOR ||
       role === UserRole.FARMER
     ) {

@@ -15,13 +15,13 @@ document.addEventListener('DOMContentLoaded', function() {
       loadDashboardComplaints(true);
       loadDashboardStats();
     });
-    api.registerSocket('Superuser');
+    api.registerSocket('Admin');
   }
 });
 
 function initHeaderUser() {
-  const userName = localStorage.getItem('userName') || 'Superuser';
-  const userRole = localStorage.getItem('userRole') || 'Superuser';
+  const userName = localStorage.getItem('userName') || 'Admin';
+  const userRole = localStorage.getItem('userRole') || 'Admin';
   
   const avatarEl = document.getElementById('headerAvatar');
   const nameEl = document.getElementById('headerUserName');
@@ -601,7 +601,7 @@ async function loadDashboardComplaints(isSilent = false) {
     
     // Extract available supervisors and admins for assignment
     const allUsers = Array.isArray(usersRes) ? usersRes : (usersRes?.data || []);
-    complaintsStaffList = allUsers.filter(u => u.role === 'Supervisor' || u.role === 'Superuser');
+    complaintsStaffList = allUsers.filter(u => u.role === 'Supervisor' || u.role === 'Admin');
 
     // Populate assignment dropdown in modal
     populateComplaintAssigneeDropdown();
@@ -887,7 +887,7 @@ async function saveActiveComplaint() {
   const status = document.getElementById('modalComplaintStatus')?.value;
   const assigneeId = document.getElementById('modalComplaintAssignee')?.value;
   const notes = document.getElementById('modalComplaintNotes')?.value?.trim();
-  const adminName = localStorage.getItem('userName') || 'Superuser Admin';
+  const adminName = localStorage.getItem('userName') || 'Admin Admin';
 
   if (saveBtn) {
     saveBtn.disabled = true;

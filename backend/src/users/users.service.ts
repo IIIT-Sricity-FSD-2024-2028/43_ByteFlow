@@ -112,6 +112,16 @@ export class UsersService {
     return this.usersRepository.search(query);
   }
 
+  async getUserStats(): Promise<{ total: number; active: number; blocked: number; pending: number }> {
+    const allUsers = await this.usersRepository.findAllUnfiltered();
+    return {
+      total: allUsers.length,
+      active: allUsers.filter(u => u.status === 'active' || u.status === 'VERIFIED').length,
+      blocked: allUsers.filter(u => u.status === 'blocked').length,
+      pending: allUsers.filter(u => u.status === 'pending' || u.status === 'PENDING_VERIFICATION').length,
+    };
+  }
+
   async updateUser(
     id: number,
     dto: UpdateUserDto,
@@ -131,7 +141,7 @@ export class UsersService {
     const user = await this.usersRepository.findById(id);
     if (!user) throw new NotFoundException(`User #${id} not found`);
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       user.createdBy &&
       user.createdBy !== deletedBy
     ) {

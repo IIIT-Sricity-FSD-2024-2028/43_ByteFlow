@@ -63,7 +63,21 @@ export class RolesGuard implements CanActivate {
 
     const hasRole = requiredRoles.includes(userRole as UserRole);
 
-    if (!hasRole) {
+    let finalHasRole = hasRole;
+    // Treat admin roles as equivalent to Superuser for authorization
+    if (!finalHasRole && requiredRoles.includes(UserRole.SUPERUSER)) {
+      const adminRoles = [
+        UserRole.ADMIN1,
+        UserRole.ADMIN2,
+        UserRole.ADMIN3,
+        UserRole.MASTER,
+      ];
+      if (adminRoles.includes(userRole as any)) {
+        finalHasRole = true;
+      }
+    }
+
+    if (!finalHasRole) {
       throw new ForbiddenException(
         `Access denied. Required roles: ${requiredRoles.join(", ")}`,
       );

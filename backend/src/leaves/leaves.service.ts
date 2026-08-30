@@ -13,7 +13,7 @@ export class LeavesService {
 
   async apply(dto: ApplyLeaveDto): Promise<Leave> {
     const leave = await this.repository.apply(dto);
-    this.broadcastGateway.notifyRole("SUPERUSER", "leaves:change", {
+    this.broadcastGateway.notifyRole("Admin", "leaves:change", {
       action: "created",
       data: leave,
     });
@@ -27,7 +27,7 @@ export class LeavesService {
   }
   async approve(id: number, approverId: number): Promise<Leave> {
     const leave = await this.repository.approve(id, approverId);
-    this.broadcastGateway.notifyRole("SUPERUSER", "leaves:change", {
+    this.broadcastGateway.notifyRole("Admin", "leaves:change", {
       action: "updated",
       data: leave,
     });
@@ -35,7 +35,7 @@ export class LeavesService {
   }
   async reject(id: number, approverId: number): Promise<Leave> {
     const leave = await this.repository.reject(id, approverId);
-    this.broadcastGateway.notifyRole("SUPERUSER", "leaves:change", {
+    this.broadcastGateway.notifyRole("Admin", "leaves:change", {
       action: "updated",
       data: leave,
     });

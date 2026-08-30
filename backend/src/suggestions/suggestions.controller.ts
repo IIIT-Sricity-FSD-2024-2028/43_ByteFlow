@@ -33,7 +33,7 @@ import {
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 @ApiHeader({
@@ -50,7 +50,7 @@ export class SuggestionsController {
     status: 200,
     description: "Suggestions retrieved successfully",
   })
-  @Roles(UserRole.SUPERVISOR, UserRole.FARMER, UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERVISOR, UserRole.FARMER, UserRole.ADMIN)
   findAll() {
     return this.service.getAll();
   }
@@ -58,7 +58,7 @@ export class SuggestionsController {
   @Get(":id")
   @ApiOperation({ summary: "Get suggestion by ID" })
   @ApiParam({ name: "id", description: "Suggestion ID" })
-  @Roles(UserRole.SUPERVISOR, UserRole.FARMER, UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERVISOR, UserRole.FARMER, UserRole.ADMIN)
   findOne(@Param("id") id: string) {
     return this.service.getById(+id);
   }
@@ -66,7 +66,7 @@ export class SuggestionsController {
   @Get("farmer/:farmerId")
   @ApiOperation({ summary: "Get suggestions for a specific farmer" })
   @ApiParam({ name: "farmerId", description: "Farmer ID" })
-  @Roles(UserRole.SUPERVISOR, UserRole.FARMER, UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERVISOR, UserRole.FARMER, UserRole.ADMIN)
   findByFarmer(@Param("farmerId") farmerId: string) {
     return this.service.getByFarmer(+farmerId);
   }
@@ -74,7 +74,7 @@ export class SuggestionsController {
   @Get("supervisor/:supervisorId")
   @ApiOperation({ summary: "Get suggestions by supervisor" })
   @ApiParam({ name: "supervisorId", description: "Supervisor ID" })
-  @Roles(UserRole.SUPERVISOR, UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERVISOR, UserRole.ADMIN)
   findBySupervisor(@Param("supervisorId") supervisorId: string) {
     return this.service.getBySupervisor(+supervisorId);
   }

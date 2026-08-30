@@ -41,7 +41,7 @@ export class AuthService {
     // Block login for pending accounts (e.g., supervisors awaiting approval)
     if (user.status === "pending") {
       throw new UnauthorizedException(
-        "Your account is pending approval. Please wait for a superuser to approve your registration.",
+        "Your account is pending approval. Please wait for an admin to approve your registration.",
       );
     }
 
@@ -123,10 +123,16 @@ export class AuthService {
 
     // Validate role: Prevent self-registration for privileged roles
     const requestedRole = data.role as UserRole;
-    // Superusers cannot self-register
-    if (requestedRole === UserRole.SUPERUSER) {
+    // Admin role cannot self-register
+    if (requestedRole === UserRole.ADMIN) {
       throw new BadRequestException(
-        "Self-registration as Superuser is not allowed",
+        "Self-registration as Admin is not allowed",
+      );
+    }
+    // TechnicalAdmin role cannot self-register
+    if (requestedRole === UserRole.TECHNICAL_ADMIN) {
+      throw new BadRequestException(
+        "Self-registration as TechnicalAdmin is not allowed",
       );
     }
 

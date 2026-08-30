@@ -44,14 +44,22 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.log('Login successful:', result);
                 
                 const user = result.user || result;
-                if (user.role !== 'Superuser') {
+                if (user.role !== 'TechnicalAdmin') {
                     localStorage.clear();
-                    throw new Error(`Access denied. You are registered as a ${user.role}, not a Superuser.`);
+                    throw new Error(`Access denied. You are registered as a ${user.role}, not a Technical Admin.`);
+                }
+                
+                localStorage.setItem('userId', user.id);
+                localStorage.setItem('userRole', user.role);
+                localStorage.setItem('userEmail', user.email);
+                localStorage.setItem('userName', user.name);
+                if (user.status) {
+                    localStorage.setItem('userStatus', user.status);
                 }
                 
                 showToast('Login successful! Redirecting...', 'success');
                 setTimeout(() => {
-                    window.location.href = '../superuser-dashboard/index.html';
+                    window.location.href = '../technical-admin-dashboard/index.html';
                 }, 1000);
             } catch (error) {
                 console.error('Login failed:', error);

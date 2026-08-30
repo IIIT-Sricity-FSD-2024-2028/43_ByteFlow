@@ -232,7 +232,7 @@ a {
   gap: 12px;
 }
 
-.superuser-btn {
+.admin-btn {
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -245,15 +245,15 @@ a {
   transition: var(--transition);
 }
 
-.superuser-btn:hover {
+.admin-btn:hover {
   background: var(--primary-color);
 }
 
-.superuser-btn:hover svg {
+.admin-btn:hover svg {
   color: white;
 }
 
-.superuser-btn svg {
+.admin-btn svg {
   color: var(--primary-color);
 }
 

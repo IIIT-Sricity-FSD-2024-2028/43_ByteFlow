@@ -17,7 +17,7 @@ import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 @ApiHeader({
@@ -29,7 +29,7 @@ export class PresenceController {
   constructor(private readonly broadcastGateway: BroadcastGateway) {}
 
   @Get("online")
-  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.ADMIN)
   @ApiOperation({ summary: "Get currently online (connected) users" })
   @ApiResponse({ status: 200, description: "Online users retrieved" })
   getOnlineUsers() {

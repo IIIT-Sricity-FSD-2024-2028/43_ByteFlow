@@ -8,6 +8,7 @@ import {
 import { Request, Response } from "express";
 import { ValidationError } from "class-validator";
 import { FileLoggerService } from "../logging/file-logger.service";
+import { TechnicalErrorsService } from "../../technical-errors/technical-errors.service";
 
 function truncateMessage(message: string, max = 500): string {
   if (message.length <= max) return message;
@@ -49,7 +50,10 @@ function extractHttpExceptionMessage(exception: HttpException): string {
 
 @Catch()
 export class ValidationExceptionFilter implements ExceptionFilter {
-  constructor(private readonly fileLogger: FileLoggerService) {}
+  constructor(
+    private readonly fileLogger: FileLoggerService,
+    private readonly technicalErrorsService?: TechnicalErrorsService,
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
     const http = host.switchToHttp();
@@ -136,6 +140,54 @@ export class ValidationExceptionFilter implements ExceptionFilter {
       message,
       errors: errors.length > 0 ? errors : undefined,
     });
+
+    this.recordTechnicalError(req, status, exception);
+  }
+
+  private recordTechnicalError(
+    req: Request,
+    status: number,
+    exception: unknown,
+  ): void {
+    if (!this.technicalErrorsService) return;
+    try {
+      let errorMessage = "Unknown error";
+      let errorName = "UnknownError";
+      let stack: string | undefined;
+
+      if (isValidationErrorArray(exception)) {
+        errorName = "ValidationError";
+        errorMessage = exception
+          .map((e) => `${e.property}: ${Object.values(e.constraints || {}).join(", ")}`)
+          .join(" | ");
+      } else if (exception instanceof HttpException) {
+        errorName = exception.constructor?.name ?? "HttpException";
+        errorMessage = extractHttpExceptionMessage(exception);
+      } else if (exception instanceof Error) {
+        errorName = exception.name || "Error";
+        errorMessage = exception.message;
+        stack = exception.stack;
+      } else if (exception !== undefined && exception !== null) {
+        errorMessage = String(exception);
+      }
+
+      const endpoint = req?.originalUrl ?? req?.url ?? "unknown";
+      const method = req?.method ?? "UNKNOWN";
+
+      // Skip technical-admin API errors to avoid noise from auth validation
+      if (endpoint.includes("/api/technical-errors")) return;
+
+      this.technicalErrorsService.recordError({
+        statusCode: status,
+        endpoint,
+        method,
+        errorMessage: truncateMessage(errorMessage),
+        errorName,
+        stack: truncateStack(stack),
+      });
+    } catch {
+      // Do not let recording errors break the original error flow
+    }
   }
 
   private safeLogError(entry: {

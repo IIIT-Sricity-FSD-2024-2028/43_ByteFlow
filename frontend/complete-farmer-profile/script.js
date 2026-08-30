@@ -14,8 +14,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             window.location.href = '../supervisor-dashboard/index.html';
         } else if (userRole === 'Worker') {
             window.location.href = '../worker-dashboard/index.html';
-        } else if (userRole === 'Superuser') {
-            window.location.href = '../superuser-dashboard/index.html';
+        } else if (userRole === 'Admin') {
+            window.location.href = '../admin-dashboard/index.html';
         }
         return;
     }

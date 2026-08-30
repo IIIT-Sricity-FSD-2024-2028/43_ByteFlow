@@ -26,11 +26,19 @@
                 </div>
             </div>
             <div class="header-actions">
-                <button class="icon-btn" title="Chat with Farmer" onclick="showToast('Please use the Chat button next to a specific farm below.')">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                    </svg>
-                </button>
+                <div class="header-chat-dropdown" id="headerChatDropdown">
+                    <button class="icon-btn" id="headerChatBtn" title="Chat with Farmer" onclick="toggleHeaderChatDropdown()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        </svg>
+                    </button>
+                    <div class="chat-dropdown-menu" id="headerChatMenu" style="display: none;">
+                        <div class="chat-dropdown-header">Select a Farmer to Chat</div>
+                        <div id="headerChatFarmerList" class="chat-dropdown-list">
+                            <div class="loading">Loading farmers...</div>
+                        </div>
+                    </div>
+                </div>
                 <button class="icon-btn" title="Settings" onclick="window.location.href='../settings-supervisor/index.html'">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="3"/>

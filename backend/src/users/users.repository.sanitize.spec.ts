@@ -47,7 +47,7 @@ describe("UsersRepository — sanitize", () => {
     expect(byId).not.toHaveProperty("password");
     expect(byId).not.toHaveProperty("generatedPassword");
 
-    const all = await repository.findAll(undefined, UserRole.SUPERUSER);
+    const all = await repository.findAll(undefined, UserRole.ADMIN);
     const found = all.find((u: any) => u.id === created.id);
     expect(found).toBeDefined();
     expect(found).not.toHaveProperty("password");
@@ -56,7 +56,7 @@ describe("UsersRepository — sanitize", () => {
     const byRole = await repository.findByRole(
       "Farmer",
       undefined,
-      UserRole.SUPERUSER,
+      UserRole.ADMIN,
     );
     const foundByRole = byRole.find((u: any) => u.id === created.id);
     expect(foundByRole).toBeDefined();

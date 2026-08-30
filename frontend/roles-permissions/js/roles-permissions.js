@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', async function() {
   let roleData = {
-    superuser: {
-      name: 'Superuser',
+    admin: {
+      name: 'Admin',
       desc: 'Full system access with ability to manage users, roles, and system configurations.',
       users: []
     },
@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   try {
     const allUsers = await api.getUsers();
     if (allUsers && allUsers.length > 0) {
-      roleData.superuser.users = allUsers.filter(u => u.role === 'SUPERUSER').map(u => ({
+      roleData.admin.users = allUsers.filter(u => u.role === 'Admin').map(u => ({
         name: u.name || 'Unknown',
         email: u.email || '',
         status: u.isActive !== false ? 'Active' : 'Inactive',
@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const card = badge.closest('.role-card');
         const roleTitle = card.querySelector('.role-card-title').textContent.toLowerCase();
         let count = 0;
-        if (roleTitle === 'superuser') count = roleData.superuser.users.length;
+        if (roleTitle === 'admin') count = roleData.admin.users.length;
         else if (roleTitle === 'supervisor') count = roleData.supervisor.users.length;
         else if (roleTitle === 'farmer worker') count = roleData.farmer.users.length;
         badge.textContent = count + ' users';
@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       permissionState[moduleName] = {};
 
       const cells = row.querySelectorAll('td:not(:first-child)');
-      const roleNames = ['Superuser', 'Supervisor', 'Farmer Worker'];
+      const roleNames = ['Admin', 'Supervisor', 'Farmer Worker'];
 
       cells.forEach(function(cell, cellIndex) {
         const roleName = roleNames[cellIndex];
@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       if (rowModule !== moduleName) return;
 
       const cells = row.querySelectorAll('td:not(:first-child)');
-      const roleNames = ['Superuser', 'Supervisor', 'Farmer Worker'];
+      const roleNames = ['Admin', 'Supervisor', 'Farmer Worker'];
 
       cells.forEach(function(cell, cellIndex) {
         if (roleNames[cellIndex] !== roleName) return;
@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const cell = this.closest('td');
         const cells = Array.from(row.querySelectorAll('td:not(:first-child)'));
         const cellIndex = cells.indexOf(cell);
-        const roleNames = ['Superuser', 'Supervisor', 'Farmer Worker'];
+        const roleNames = ['Admin', 'Supervisor', 'Farmer Worker'];
         const roleName = roleNames[cellIndex];
         const permItems = Array.from(cell.querySelectorAll('.permission-item'));
         const permIndex = permItems.indexOf(this);
