@@ -8,3 +8,5 @@ dist/
 *.zip
 backend/data/byteflow-data.json
 backend/data/store.json
+.postman/
+postman/
