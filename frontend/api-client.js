@@ -610,7 +610,7 @@ class ApiClient {
         body: JSON.stringify({ 
           status, 
           resolutionNotes, 
-          adminName: adminName || localStorage.getItem('userName') || 'Superuser' 
+          adminName: adminName || localStorage.getItem('userName') || 'Admin' 
         }) 
       }); 
     }
@@ -619,7 +619,7 @@ class ApiClient {
         method: 'PATCH',
         body: JSON.stringify({
           assigneeId,
-          adminName: adminName || localStorage.getItem('userName') || 'Superuser'
+          adminName: adminName || localStorage.getItem('userName') || 'Admin'
         })
       });
     }
@@ -888,16 +888,16 @@ class ApiClient {
         'supervisor-crop-timelines': 'Supervisor',
         'settings-supervisor': 'Supervisor',
         'inspect-supervisor': 'Supervisor',
-        'superuser-dashboard': 'Superuser',
-        'user-management': 'Superuser',
-        'roles-permissions': 'Superuser'
+        'admin-dashboard': 'Admin',
+        'user-management': 'Admin',
+        'roles-permissions': 'Admin'
       };
       
       const rolePaths = {
         'Farmer': 'farmer-dashboard',
         'Worker': 'worker-dashboard',
         'Supervisor': 'supervisor-dashboard',
-        'Superuser': 'superuser-dashboard'
+        'Admin': 'admin-dashboard'
       };
       
       for (const [route, allowedRole] of Object.entries(dashboardRoles)) {

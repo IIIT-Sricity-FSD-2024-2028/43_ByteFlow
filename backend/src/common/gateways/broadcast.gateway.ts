@@ -88,7 +88,7 @@ export class BroadcastGateway
       .to("role:Supervisor")
       .emit("users:change", { action, data: user });
     this.server
-      .to("role:Superuser")
+      .to("role:Admin")
       .emit("users:change", { action, data: user });
   }
 
@@ -225,7 +225,7 @@ export class BroadcastGateway
       .to("role:Farmer")
       .emit("supervisions:change", { action, data: supervision });
     this.server
-      .to("role:Superuser")
+      .to("role:Admin")
       .emit("supervisions:change", { action, data: supervision });
   }
 
@@ -256,7 +256,7 @@ export class BroadcastGateway
       .to("role:Supervisor")
       .emit("payments:change", { action, data: payment });
     this.server
-      .to("role:Superuser")
+      .to("role:Admin")
       .emit("payments:change", { action, data: payment });
   }
 

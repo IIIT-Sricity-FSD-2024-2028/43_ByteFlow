@@ -130,7 +130,7 @@ export class TasksService {
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
 
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.SUPERVISOR &&
       existingTask.createdBy !== userId
     ) {
@@ -153,7 +153,7 @@ export class TasksService {
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
 
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.SUPERVISOR &&
       existingTask.createdBy !== userId &&
       !existingTask.assignedWorkers?.includes(userId)
@@ -174,7 +174,7 @@ export class TasksService {
     const existingTask = await this.tasksRepository.findById(id);
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
 
-    if (role !== UserRole.SUPERUSER && existingTask.createdBy !== userId) {
+    if (role !== UserRole.ADMIN && existingTask.createdBy !== userId) {
       throw new ForbiddenException("You can only delete your own tasks");
     }
 

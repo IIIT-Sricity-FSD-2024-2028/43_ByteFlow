@@ -619,7 +619,7 @@ tr:hover td {
   color: #314158;
 }
 
-.badge-superuser {
+.badge-admin {
   background: var(--color-purple-bg);
   color: var(--color-purple-text);
 }
@@ -1519,7 +1519,7 @@ tr:hover td {
   color: #314158;
 }
 
-.badge-superuser {
+.badge-admin {
   background: var(--color-purple-bg);
   color: var(--color-purple-text);
 }

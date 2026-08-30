@@ -18,7 +18,7 @@ export function getSeedData() {
         email: "admin@farmops.com",
         phone: "9876543210",
         password: "admin123",
-        role: "Superuser",
+        role: "Admin",
         status: "active",
         createdAt: new Date(),
       },

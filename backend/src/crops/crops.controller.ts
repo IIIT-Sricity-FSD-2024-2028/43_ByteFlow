@@ -34,7 +34,7 @@ import { UpdateCropTimelineDto } from "./dto/update-crop-timeline.dto";
 @ApiHeader({
   name: "x-role",
   description:
-    "User role for authorization (Superuser/Supervisor/Farmer/Worker)",
+    "User role for authorization (Admin/Supervisor/Farmer/Worker)",
   required: true,
 })
 export class CropsController {
@@ -118,7 +118,7 @@ export class CropsController {
   }
 
   @Post()
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Create new crop" })
   @ApiResponse({ status: 201, description: "Crop created successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -130,7 +130,7 @@ export class CropsController {
   }
 
   @Put(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Update crop" })
   @ApiResponse({ status: 200, description: "Crop updated successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -149,7 +149,7 @@ export class CropsController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Delete crop" })
   @ApiResponse({ status: 200, description: "Crop deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -182,7 +182,7 @@ export class CropsController {
   }
 
   @Put(":id/timeline")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
   @ApiOperation({ summary: "Save crop timeline (draft)" })
   @ApiResponse({ status: 200, description: "Timeline saved successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -201,7 +201,7 @@ export class CropsController {
   }
 
   @Post(":id/timeline/confirm")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
   @ApiOperation({ summary: "Confirm crop timeline for farmer" })
   @ApiResponse({ status: 200, description: "Timeline confirmed successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -220,7 +220,7 @@ export class CropsController {
   }
 
   @Post(":id/timeline/request")
-  @Roles(UserRole.SUPERUSER, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.FARMER)
   @ApiOperation({
     summary: "Farmer requests an activity timeline for the crop",
   })

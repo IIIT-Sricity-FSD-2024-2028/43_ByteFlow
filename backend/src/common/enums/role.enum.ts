@@ -1,5 +1,5 @@
 export enum UserRole {
-  SUPERUSER = "Superuser",
+  ADMIN = "Admin",
   SUPERVISOR = "Supervisor",
   FARMER = "Farmer",
   WORKER = "Worker",

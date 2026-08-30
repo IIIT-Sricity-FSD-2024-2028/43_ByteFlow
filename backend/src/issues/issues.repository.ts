@@ -51,7 +51,7 @@ export class IssuesRepository {
     const normalizedRole = (role || "").toLowerCase();
     if (
       !role ||
-      normalizedRole === "superuser" ||
+      normalizedRole === "admin" ||
       normalizedRole === "supervisor" ||
       normalizedRole === "admin"
     ) {
@@ -109,7 +109,7 @@ export class IssuesRepository {
     const normalizedRole = (role || "").toLowerCase();
     if (
       !role ||
-      normalizedRole === "superuser" ||
+      normalizedRole === "admin" ||
       normalizedRole === "supervisor" ||
       normalizedRole === "admin"
     )

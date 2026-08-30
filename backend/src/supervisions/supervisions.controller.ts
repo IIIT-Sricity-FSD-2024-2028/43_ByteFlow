@@ -32,7 +32,7 @@ import {
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 @ApiHeader({
@@ -80,7 +80,7 @@ export class SupervisionsController {
   }
 
   @Post("request")
-  @Roles(UserRole.FARMER, UserRole.SUPERUSER)
+  @Roles(UserRole.FARMER, UserRole.ADMIN)
   @ApiOperation({
     summary:
       "Farmer requests one of the three predefined plans of an approved supervisor",
@@ -97,7 +97,7 @@ export class SupervisionsController {
   }
 
   @Get("my-requests")
-  @Roles(UserRole.FARMER, UserRole.SUPERUSER)
+  @Roles(UserRole.FARMER, UserRole.ADMIN)
   @ApiOperation({
     summary: "Get all supervision requests & active plans for logged-in farmer",
   })
@@ -110,7 +110,7 @@ export class SupervisionsController {
   }
 
   @Get("my-status")
-  @Roles(UserRole.FARMER, UserRole.SUPERUSER)
+  @Roles(UserRole.FARMER, UserRole.ADMIN)
   @ApiOperation({
     summary:
       "Lightweight supervisor summary for the farmer dashboard (no heavy discovery payload)",
@@ -132,7 +132,7 @@ export class SupervisionsController {
   }
 
   @Get("incoming")
-  @Roles(UserRole.SUPERVISOR, UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERVISOR, UserRole.ADMIN)
   @ApiOperation({
     summary:
       "Get all supervision requests & active supervised farmers for logged-in supervisor",
@@ -158,7 +158,7 @@ export class SupervisionsController {
   }
 
   @Patch(":id/respond")
-  @Roles(UserRole.SUPERVISOR, UserRole.SUPERUSER)
+  @Roles(UserRole.SUPERVISOR, UserRole.ADMIN)
   @ApiOperation({
     summary: "Supervisor accepts or rejects a supervision request",
   })

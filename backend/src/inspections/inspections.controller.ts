@@ -34,7 +34,7 @@ import {
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 export class InspectionsController {
@@ -107,7 +107,7 @@ export class InspectionsController {
   }
 
   @Get()
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get all inspections" })
   @ApiResponse({ status: 200, description: "Return all inspections" })
   findAll(
@@ -121,7 +121,7 @@ export class InspectionsController {
   }
 
   @Get(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get inspection by ID" })
   @ApiResponse({ status: 200, description: "Return the inspection" })
   @ApiResponse({ status: 404, description: "Inspection not found" })

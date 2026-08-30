@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Roles & Permissions - Superuser Dashboard</title>
+  <title>Roles & Permissions - Admin Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,7 +12,7 @@
 <body>
   <header class="header">
     <div class="header-title">
-      <h1>Superuser Dashboard</h1>
+      <h1>Admin Dashboard</h1>
       <p>System Control & Management</p>
     </div>
     <div class="header-actions">
@@ -27,7 +27,7 @@
   </header>
 
   <div class="page-header">
-    <div class="page-header-icon" onclick="window.location.href='../superuser-dashboard/index.html'">
+    <div class="page-header-icon" onclick="window.location.href='../admin-dashboard/index.html'">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="15 18 9 12 15 6"></polyline>
       </svg>
@@ -43,15 +43,15 @@
       <div class="role-card">
         <div class="role-card-content">
           <div class="role-card-header">
-            <h3 class="role-card-title">Superuser</h3>
+            <h3 class="role-card-title">Admin</h3>
             <span class="role-card-badge">3 users</span>
           </div>
           <p class="role-card-desc">Full system access with ability to manage users, roles, and system configurations.</p>
         </div>
         <div class="role-card-actions">
-          <a class="edit-role" data-role="superuser">Edit role</a>
+          <a class="edit-role" data-role="admin">Edit role</a>
           <span class="separator">|</span>
-          <a class="view-users" data-role="superuser">View users</a>
+          <a class="view-users" data-role="admin">View users</a>
         </div>
       </div>
 
@@ -94,7 +94,7 @@
         <thead>
           <tr>
             <th>Module</th>
-            <th>Superuser</th>
+            <th>Admin</th>
             <th>Supervisor</th>
             <th>Farmer Worker</th>
           </tr>

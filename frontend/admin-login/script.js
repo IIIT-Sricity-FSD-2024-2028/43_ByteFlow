@@ -44,14 +44,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.log('Login successful:', result);
                 
                 const user = result.user || result;
-                if (user.role !== 'Superuser') {
+                if (user.role !== 'Admin') {
                     localStorage.clear();
-                    throw new Error(`Access denied. You are registered as a ${user.role}, not a Superuser.`);
+                    throw new Error(`Access denied. You are registered as a ${user.role}, not an Admin.`);
                 }
                 
                 showToast('Login successful! Redirecting...', 'success');
                 setTimeout(() => {
-                    window.location.href = '../superuser-dashboard/index.html';
+                    window.location.href = '../admin-dashboard/index.html';
                 }, 1000);
             } catch (error) {
                 console.error('Login failed:', error);

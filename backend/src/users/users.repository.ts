@@ -21,14 +21,14 @@ function generateDefaultPassword(length: number = 8): string {
 @Injectable()
 export class UsersRepository {
   private UserRole = {
-    SUPERUSER: "Superuser",
+    ADMIN: "Admin",
     SUPERVISOR: "Supervisor",
     FARMER: "Farmer",
     WORKER: "Worker",
   };
 
   async findAll(userId?: number, role?: UserRole): Promise<User[]> {
-    if (role === UserRole.SUPERUSER) {
+    if (role === UserRole.ADMIN) {
       return [...inMemoryStore.users].map(sanitizeUser);
     }
     if (role === UserRole.SUPERVISOR) {
@@ -66,7 +66,7 @@ export class UsersRepository {
     userId?: number,
     roleType?: UserRole,
   ): Promise<User[]> {
-    if (roleType === UserRole.SUPERUSER || roleType === UserRole.SUPERVISOR) {
+    if (roleType === UserRole.ADMIN || roleType === UserRole.SUPERVISOR) {
       return inMemoryStore.users
         .filter((u) => u.role === role)
         .map(sanitizeUser);

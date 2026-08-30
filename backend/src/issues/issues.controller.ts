@@ -32,7 +32,7 @@ import { UpdateIssueDto } from "./dto/update-issue.dto";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Supervisor, Farmer, or Worker",
+  description: "User role: Admin, Supervisor, Farmer, or Worker",
   required: true,
 })
 @ApiHeader({
@@ -57,7 +57,7 @@ export class IssuesController {
   }
 
   @Get("stats/overview")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
   @ApiOperation({ summary: "Get aggregated complaint and issue statistics" })
   @ApiResponse({
     status: 200,
@@ -121,7 +121,7 @@ export class IssuesController {
 
   @Post()
   @Roles(
-    UserRole.SUPERUSER,
+    UserRole.ADMIN,
     UserRole.SUPERVISOR,
     UserRole.FARMER,
     UserRole.WORKER,
@@ -134,7 +134,7 @@ export class IssuesController {
   }
 
   @Put(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Update issue details" })
   @ApiResponse({ status: 200, description: "Issue updated successfully" })
   update(
@@ -152,7 +152,7 @@ export class IssuesController {
   }
 
   @Patch(":id/status")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Update issue status" })
   @ApiResponse({ status: 200, description: "Issue status updated" })
   updateStatus(
@@ -174,7 +174,7 @@ export class IssuesController {
   }
 
   @Patch(":id/assign")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
   @ApiOperation({ summary: "Assign issue / complaint to staff" })
   @ApiResponse({ status: 200, description: "Issue assigned successfully" })
   assign(
@@ -193,7 +193,7 @@ export class IssuesController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Delete an issue" })
   @ApiResponse({ status: 200, description: "Issue deleted" })
   remove(

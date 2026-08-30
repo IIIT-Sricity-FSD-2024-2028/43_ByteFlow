@@ -21,7 +21,7 @@ export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
   @Get("report")
-  @Roles(UserRole.SUPERUSER, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({
     summary:
       "Get a consolidated agriculture analytics report built from the database",
@@ -31,7 +31,7 @@ export class AnalyticsController {
     @Headers("x-user-id") userId: string,
   ) {
     if (
-      role !== UserRole.SUPERUSER &&
+      role !== UserRole.ADMIN &&
       role !== UserRole.SUPERVISOR &&
       role !== UserRole.FARMER
     ) {

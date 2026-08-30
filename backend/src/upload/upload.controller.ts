@@ -85,7 +85,7 @@ export class UploadController {
     },
   })
   @Roles(
-    UserRole.SUPERUSER,
+    UserRole.ADMIN,
     UserRole.SUPERVISOR,
     UserRole.FARMER,
     UserRole.WORKER,

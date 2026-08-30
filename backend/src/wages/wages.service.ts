@@ -14,7 +14,7 @@ export class WagesService {
 
   async calculate(dto: CreateWageDto, userId?: number): Promise<Wage> {
     const wage = await this.repository.calculate(dto, userId);
-    this.broadcastGateway.notifyRole("SUPERUSER", "wages:change", {
+    this.broadcastGateway.notifyRole("Admin", "wages:change", {
       action: "created",
       data: wage,
     });
@@ -25,7 +25,7 @@ export class WagesService {
   }
   async markAsPaid(id: number): Promise<Wage> {
     const wage = await this.repository.markAsPaid(id);
-    this.broadcastGateway.notifyRole("SUPERUSER", "wages:change", {
+    this.broadcastGateway.notifyRole("Admin", "wages:change", {
       action: "updated",
       data: wage,
     });

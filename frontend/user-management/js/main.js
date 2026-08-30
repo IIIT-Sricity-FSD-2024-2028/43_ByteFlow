@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.log('User change received:', action, data);
         loadUsers();
     });
-    api.registerSocket('Superuser');
+    api.registerSocket('Admin');
 
     // Fallback polling every 30 seconds
     setInterval(() => {
@@ -67,7 +67,7 @@ async function loadUsers() {
     
     try {
         users = await api.getUsers() || [];
-        users = users.filter(user => (user.role || '').toLowerCase() !== 'superuser');
+        users = users.filter(user => (user.role || '').toLowerCase() !== 'admin');
         users = users.map(user => ({
             ...user,
             initials: getInitials(user.name || user.firstName || ''),
@@ -121,7 +121,7 @@ function showToast(message, type = 'success') {
 
 function getRoleBadgeClass(role) {
     const r = (role || '').toLowerCase();
-    const map = { 'superuser': 'badge-superuser', 'supervisor': 'badge-supervisor', 'farmer': 'badge-farmer', 'worker': 'badge-farmer' };
+    const map = { 'admin': 'badge-admin', 'supervisor': 'badge-supervisor', 'farmer': 'badge-farmer', 'worker': 'badge-farmer' };
     return map[r] || 'badge-farmer';
 }
 
@@ -132,7 +132,7 @@ function getStatusBadgeClass(status) {
 
 function formatRole(role) {
     const r = (role || '').toLowerCase();
-    const map = { 'superuser': 'Superuser', 'supervisor': 'Supervisor', 'farmer': 'Farmer', 'worker': 'Worker' };
+    const map = { 'admin': 'Admin', 'supervisor': 'Supervisor', 'farmer': 'Farmer', 'worker': 'Worker' };
     return map[r] || role || 'Worker';
 }
 

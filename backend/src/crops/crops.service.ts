@@ -122,7 +122,7 @@ export class CropsService {
           )
         : false;
 
-    if (role !== UserRole.SUPERUSER && !isOwner && !isSupervisorOfOwner) {
+    if (role !== UserRole.ADMIN && !isOwner && !isSupervisorOfOwner) {
       throw new ForbiddenException(
         "You can only update your own crops or crops of farmers you supervise",
       );
@@ -152,7 +152,7 @@ export class CropsService {
           )
         : false;
 
-    if (role !== UserRole.SUPERUSER && !isOwner && !isSupervisorOfOwner) {
+    if (role !== UserRole.ADMIN && !isOwner && !isSupervisorOfOwner) {
       throw new ForbiddenException(
         "You can only delete your own crops or crops of farmers you supervise",
       );
@@ -176,7 +176,7 @@ export class CropsService {
     userId?: number,
     role?: UserRole,
   ): void {
-    if (role === UserRole.SUPERUSER) return;
+    if (role === UserRole.ADMIN) return;
     if (
       role === UserRole.SUPERVISOR &&
       userId &&
@@ -255,8 +255,8 @@ export class CropsService {
     if (!crop) throw new NotFoundException(`Crop #${id} not found`);
 
     const isOwner = userId != null && Number(crop.createdBy) === Number(userId);
-    const isSuperuser = role === UserRole.SUPERUSER;
-    if (!isSuperuser && !isOwner) {
+    const isAdmin = role === UserRole.ADMIN;
+    if (!isAdmin && !isOwner) {
       throw new ForbiddenException(
         "Only the farmer who owns the crop can request an activity timeline",
       );
