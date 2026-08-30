@@ -31,6 +31,7 @@ import { AgribazaarModule } from "./agribazaar/agribazaar.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { OnboardingModule } from "./onboarding/onboarding.module";
 import { PaymentsModule } from "./payments/payments.module";
+import { WorkerFarmerRequestsModule } from "./worker-farmer-requests/worker-farmer-requests.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
 import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
@@ -72,6 +73,7 @@ import { UploadModule } from "./upload/upload.module";
     OnboardingModule,
     PaymentsModule,
     UploadModule,
+    WorkerFarmerRequestsModule,
   ],
   providers: [
     RequestLoggingMiddleware,

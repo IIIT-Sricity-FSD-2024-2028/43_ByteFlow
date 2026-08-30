@@ -75,7 +75,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         redirectUrl = '../complete-farmer-profile/index.html';
                     }
                 } else if (userRole === 'Worker') {
-                    redirectUrl = '../worker-dashboard/index.html';
+                    localStorage.setItem('assignedFarmerId', user.assignedFarmerId || '');
+                    if (user.assignedFarmerId) {
+                        redirectUrl = '../worker-dashboard/index.html';
+                    } else {
+                        redirectUrl = '../worker-farmer-selection/index.html';
+                    }
                 } else if (userRole === 'Supervisor') {
                     if (user.status === 'VERIFIED' || user.status === 'active') {
                         redirectUrl = '../supervisor-dashboard/index.html';

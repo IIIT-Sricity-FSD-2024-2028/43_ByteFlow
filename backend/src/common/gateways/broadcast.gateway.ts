@@ -274,4 +274,28 @@ export class BroadcastGateway
       });
     }
   }
+
+  broadcastWorkerFarmerRequestChange(
+    action: "created" | "updated" | "deleted",
+    request: any,
+  ) {
+    if (request?.workerId) {
+      this.notifyUser(request.workerId, "workerFarmerRequests:change", {
+        action,
+        data: request,
+      });
+    }
+    if (request?.farmerId) {
+      this.notifyUser(request.farmerId, "workerFarmerRequests:change", {
+        action,
+        data: request,
+      });
+    }
+    this.server
+      .to("role:Worker")
+      .emit("workerFarmerRequests:change", { action, data: request });
+    this.server
+      .to("role:Farmer")
+      .emit("workerFarmerRequests:change", { action, data: request });
+  }
 }

@@ -16,11 +16,69 @@ async function refreshWorkers() {
     showWorkersLoading(true);
     try {
         await renderWorkers();
+        await loadPendingRequests();
     } finally {
         isLoadingWorkers = false;
         showWorkersLoading(false);
     }
 }
+
+async function loadPendingRequests() {
+    try {
+        const pendingRequests = await api.getFarmerPendingRequests();
+        renderPendingRequests(pendingRequests || []);
+    } catch (error) {
+        console.error('Failed to load pending requests:', error);
+    }
+}
+
+function renderPendingRequests(requests) {
+    const container = document.getElementById('pendingRequestsList');
+    const badge = document.getElementById('pendingCountBadge');
+    const section = document.getElementById('pendingRequestsSection');
+
+    if (!container) return;
+
+    if (requests.length === 0) {
+        section.style.display = 'none';
+        return;
+    }
+
+    section.style.display = 'block';
+    badge.style.display = 'inline-block';
+    badge.textContent = `${requests.length} pending`;
+
+    container.innerHTML = requests.map(req => {
+        const initials = (req.workerName || 'W').split(' ').map(n => n[0] || '').join('').toUpperCase().slice(0, 2);
+        return `
+            <div class="pending-request-card">
+                <div class="pending-request-info">
+                    <div class="pending-request-avatar">${initials}</div>
+                    <div class="pending-request-details">
+                        <h3>${escapeHtml(req.workerName || 'Unknown Worker')}</h3>
+                        <p>${escapeHtml(req.workerEmail || req.workerPhone || 'No contact info')}</p>
+                    </div>
+                </div>
+                <div class="pending-request-actions">
+                    <button class="btn btn-success" onclick="respondToWorkerRequest(${req.id}, 'accepted')">Accept</button>
+                    <button class="btn btn-danger" onclick="respondToWorkerRequest(${req.id}, 'rejected')">Reject</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+window.respondToWorkerRequest = async function(requestId, status) {
+    try {
+        const result = await api.respondToWorkerRequest(requestId, status);
+        showToast(status === 'accepted' ? 'Worker accepted!' : 'Worker rejected.', 'success');
+        await loadPendingRequests();
+        await renderWorkers();
+    } catch (error) {
+        console.error('Failed to respond:', error);
+        showToast(error.message || 'Failed to respond. Please try again.', 'error');
+    }
+};
 
 function showWorkersLoading(show) {
     const grid = document.getElementById('workersGrid');

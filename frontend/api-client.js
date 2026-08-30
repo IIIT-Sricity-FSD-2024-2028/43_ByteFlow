@@ -458,6 +458,17 @@ class ApiClient {
   }
   async linkWorkerToFarmer(identifier) { return this.request('/users/link-worker', { method: 'POST', body: JSON.stringify({ identifier }) }); }
 
+  // WORKER-FARMER REQUESTS
+  async requestFarmer(farmerId) { return this.request('/worker-farmer-requests/worker/request-farmer', { method: 'POST', body: JSON.stringify({ farmerId }) }); }
+  async inviteWorker(workerIdentifier) { return this.request('/worker-farmer-requests/farmer/invite-worker', { method: 'POST', body: JSON.stringify({ workerIdentifier }) }); }
+  async getWorkerRequests() { return this.request('/worker-farmer-requests/worker/my-requests'); }
+  async getWorkerInvitations() { return this.request('/worker-farmer-requests/worker/my-invitations'); }
+  async respondToInvitation(requestId, status, rejectionReason) { return this.request(`/worker-farmer-requests/worker/invitations/${requestId}/respond`, { method: 'PATCH', body: JSON.stringify({ status, rejectionReason }) }); }
+  async getFarmerRequests() { return this.request('/worker-farmer-requests/farmer/my-requests'); }
+  async getFarmerPendingRequests() { return this.request('/worker-farmer-requests/farmer/pending-requests'); }
+  async respondToWorkerRequest(requestId, status, rejectionReason) { return this.request(`/worker-farmer-requests/farmer/requests/${requestId}/respond`, { method: 'PATCH', body: JSON.stringify({ status, rejectionReason }) }); }
+  async cancelWorkerFarmerRequest(requestId) { return this.request(`/worker-farmer-requests/${requestId}`, { method: 'DELETE' }); }
+
   setSessionUser(user, extra = {}) {
     if (!user || !user.id) return;
     localStorage.setItem('userId', user.id.toString());

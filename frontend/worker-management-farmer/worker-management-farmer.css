@@ -389,6 +389,89 @@ body {
     background: #9e2626;
 }
 
+.btn-success {
+    background: #16a34a;
+    border: 1px solid #16a34a;
+    color: #FFFFFF;
+}
+
+.btn-success:hover {
+    background: #15803d;
+}
+
+.pending-requests-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.pending-request-card {
+    background: #fffbeb;
+    border: 2px solid #f59e0b;
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pending-request-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.pending-request-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #fef3c7;
+    color: #b45309;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.pending-request-details h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #92400e;
+    margin-bottom: 2px;
+}
+
+.pending-request-details p {
+    font-size: 13px;
+    color: #a16207;
+}
+
+.pending-request-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.pending-request-actions .btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+}
+
+.pending-request-empty {
+    text-align: center;
+    padding: 20px;
+    background: #fffbeb;
+    border: 2px dashed #f59e0b;
+    border-radius: 12px;
+    color: #a16207;
+    font-size: 14px;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
     .workers-grid {

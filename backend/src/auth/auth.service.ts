@@ -69,6 +69,7 @@ export class AuthService {
       farmerProfileCompleted?: boolean;
       farmerProfile?: any;
       assignedSupervisorId?: number | null;
+      assignedFarmerId?: number | null;
     };
   }> {
     const user = await this.validateUser(emailOrPhone, password);
@@ -94,6 +95,7 @@ export class AuthService {
         farmerProfileCompleted: user.farmerProfileCompleted === true,
         farmerProfile: user.farmerProfile || null,
         assignedSupervisorId: user.assignedSupervisorId || null,
+        assignedFarmerId: user.assignedFarmerId || null,
       },
     };
   }

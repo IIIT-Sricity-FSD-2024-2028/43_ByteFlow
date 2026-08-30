@@ -71,6 +71,11 @@ export class UsersRepository {
         .filter((u) => u.role === role)
         .map(sanitizeUser);
     }
+    if (roleType === UserRole.WORKER) {
+      return inMemoryStore.users
+        .filter((u) => u.role === role)
+        .map(sanitizeUser);
+    }
     if (roleType === UserRole.FARMER && userId) {
       return inMemoryStore.users
         .filter(
