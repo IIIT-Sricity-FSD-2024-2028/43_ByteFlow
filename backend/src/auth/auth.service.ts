@@ -129,6 +129,12 @@ export class AuthService {
         "Self-registration as Admin is not allowed",
       );
     }
+    // TechnicalAdmin role cannot self-register
+    if (requestedRole === UserRole.TECHNICAL_ADMIN) {
+      throw new BadRequestException(
+        "Self-registration as TechnicalAdmin is not allowed",
+      );
+    }
 
     const initialStatus =
       requestedRole === UserRole.SUPERVISOR ? "PENDING_VERIFICATION" : "active";

@@ -89,6 +89,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 } else if (userRole === 'Admin') {
                     redirectUrl = '../admin-dashboard/index.html';
+                } else if (userRole === 'TechnicalAdmin') {
+                    redirectUrl = '../technical-admin-dashboard/index.html';
                 }
                 
                 showToast('Login successful! Redirecting...', 'success');

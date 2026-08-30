@@ -769,6 +769,19 @@ class ApiClient {
     async confirmPayment(paymentId) {
       return this.request(`/payments/${paymentId}/confirm`, { method: 'POST', body: '{}' });
     }
+
+    // TECHNICAL ERRORS (for Technical Admin)
+    async getTechnicalErrors() { return this.request('/technical-errors'); }
+    async getTechnicalErrorStats() { return this.request('/technical-errors/stats'); }
+    async getTechnicalError(id) { return this.request(`/technical-errors/${id}`); }
+    async updateTechnicalErrorStatus(id, status, resolutionNote) {
+      const body = { status };
+      if (resolutionNote) body.resolutionNote = resolutionNote;
+      return this.request(`/technical-errors/${id}/status`, { method: 'PATCH', body: JSON.stringify(body) });
+    }
+    async addTechnicalErrorNote(id, note, addedBy) {
+      return this.request(`/technical-errors/${id}/notes`, { method: 'POST', body: JSON.stringify({ note, addedBy }) });
+    }
   }
 
   // Create and expose the api instance globally
@@ -890,14 +903,16 @@ class ApiClient {
         'inspect-supervisor': 'Supervisor',
         'admin-dashboard': 'Admin',
         'user-management': 'Admin',
-        'roles-permissions': 'Admin'
+        'roles-permissions': 'Admin',
+        'technical-admin-dashboard': 'TechnicalAdmin',
       };
       
       const rolePaths = {
         'Farmer': 'farmer-dashboard',
         'Worker': 'worker-dashboard',
         'Supervisor': 'supervisor-dashboard',
-        'Admin': 'admin-dashboard'
+        'Admin': 'admin-dashboard',
+        'TechnicalAdmin': 'technical-admin-dashboard',
       };
       
       for (const [route, allowedRole] of Object.entries(dashboardRoles)) {
