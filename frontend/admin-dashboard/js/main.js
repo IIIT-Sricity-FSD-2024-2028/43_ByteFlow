@@ -1,6 +1,5 @@
-// Admin Dashboard - Card-based Navigation with Permission Checks
+// Admin Dashboard Landing Page - Card-based Navigation with Permission Checks
 let users = [];
-let isLoading = false;
 
 document.addEventListener('DOMContentLoaded', async function() {
   initHeaderUser();
