@@ -71,6 +71,11 @@ async function bootstrap() {
 
   app.useStaticAssets(path.join(__dirname, "..", "..", "frontend"));
 
+  // Serve uploaded files at /uploads/*
+  app.useStaticAssets(path.join(process.cwd(), "uploads"), {
+    prefix: "/uploads/",
+  });
+
   app.setGlobalPrefix("api");
 
   app.useGlobalPipes(
