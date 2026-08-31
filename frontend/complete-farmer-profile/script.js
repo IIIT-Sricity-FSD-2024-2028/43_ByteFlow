@@ -145,17 +145,28 @@ document.addEventListener('DOMContentLoaded', async function() {
 
                 const urlParams = new URLSearchParams(window.location.search);
                 const isEdit = urlParams.get('edit') === 'true';
+                const redirectUrl = isEdit
+                    ? '../profile-settings-farmer/index.html'
+                    : '../farmer-dashboard/index.html';
 
-                setTimeout(() => {
-                    if (isEdit) {
-                        window.location.href = '../profile-settings-farmer/index.html';
-                    } else {
-                        window.location.href = '../farmer-dashboard/index.html';
-                    }
-                }, 1200);
+                window.location.href = redirectUrl;
             } catch (error) {
                 console.error('Failed to complete farmer profile:', error);
-                showToast(error.message || 'Failed to save farmer profile. Please try again.', 'error');
+                
+                const isSessionExpired = error.name === 'SessionExpiredError' || 
+                    (error.message && error.message.includes('session expired'));
+                
+                if (isSessionExpired) {
+                    localStorage.setItem('farmerProfileCompleted', 'true');
+                    sessionStorage.removeItem('registrationUser');
+                    showToast('Profile saved. Please log in again.', 'warning');
+                    setTimeout(() => {
+                        window.location.href = '../farmer-login/index.html';
+                    }, 1500);
+                } else {
+                    showToast(error.message || 'Failed to save farmer profile. Please try again.', 'error');
+                }
+
                 if (submitBtn) {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = `
