@@ -148,10 +148,12 @@ start_app() {
 
    Demo accounts (seeded by the backend)
    ─────────────────────────────────────
-   Superuser : admin@farmops.com       / admin123
-   Supervisor: supervisor@farmops.com  / super123
-   Farmer    : farmer@farmops.com      / farmer123
-   Worker    : phone 9876543213        / worker123
+   Superuser (master): master@farmops.com  / masteradmin
+   Ops Admin         : ops@farmops.com    / opsadmin123
+   Verify Admin      : verify@farmops.com / verifyadmin123
+   Tech Admin        : tech@farmops.com   / techadmin123
+   Farmer            : farmer@farmops.com / farmer123
+   Worker            : phone 9876543213  / worker123
 
    Press Ctrl+C to stop.
   ═════════════════════════════════════════════════════════════════
