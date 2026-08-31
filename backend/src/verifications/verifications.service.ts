@@ -161,6 +161,10 @@ export class VerificationsService {
       if (user) {
         result.push({
           ...record,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          type: "supervisor",
           user: {
             id: user.id,
             name: user.name,
@@ -244,6 +248,9 @@ export class VerificationsService {
       certifications: record?.certifications || [],
       education: record?.education || null,
       experience: record?.experience || null,
+      name: user.name || null,
+      email: user.email || null,
+      phone: user.phone || null,
       user: {
         id: user.id,
         name: user.name || null,
