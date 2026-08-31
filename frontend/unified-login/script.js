@@ -91,6 +91,20 @@ document.addEventListener('DOMContentLoaded', function() {
                     redirectUrl = '../admin-dashboard/index.html';
                 } else if (userRole === 'TechnicalAdmin') {
                     redirectUrl = '../technical-admin-dashboard/index.html';
+                } else if (userRole === 'Superuser') {
+                    redirectUrl = '../super-admin-dashboard/index.html';
+                } else if (userRole === 'SupervisorVerificationAdmin') {
+                    redirectUrl = '../verification-admin-dashboard/index.html';
+                } else if (userRole === 'OperationsAdmin') {
+                    redirectUrl = '../operations-admin-dashboard/index.html';
+                } else if (userRole === 'MasterAdmin') {
+                    redirectUrl = '../admin-role-select/index.html';
+                } else if (userRole === 'Admin1') {
+                    redirectUrl = '../admin-role-select/index.html';
+                } else if (userRole === 'Admin2') {
+                    redirectUrl = '../admin-role-select/index.html';
+                } else if (userRole === 'Admin3') {
+                    redirectUrl = '../admin3-dashboard/index.html';
                 }
                 
                 showToast('Login successful! Redirecting...', 'success');
