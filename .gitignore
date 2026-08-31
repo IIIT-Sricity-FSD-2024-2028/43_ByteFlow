@@ -6,6 +6,8 @@ dist/
 .DS_Store
 .obsidian/
 *.zip
+start.sh
+start.bat
 
 # Local data files (contain user/account data, not tracked)
 backend/data/byteflow-data.json
