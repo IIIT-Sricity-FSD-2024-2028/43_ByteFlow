@@ -26,6 +26,7 @@ import {
 } from "@nestjs/swagger";
 import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
+import { SecurityEventsService } from "../security-events/security-events.service";
 
 class LoginDto {
   @ApiPropertyOptional({ example: "user@example.com" })
@@ -124,7 +125,10 @@ class RegisterDto {
 @ApiTags("Authentication")
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly securityEventsService: SecurityEventsService,
+  ) {}
 
   @Post("login")
   @ApiOperation({ summary: "User login" })
@@ -133,12 +137,25 @@ export class AuthController {
     description: "Returns JWT access token and user info",
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
-  async login(@Body() dto: LoginDto) {
+  async login(@Body() dto: LoginDto, @Request() req: any) {
     const identifier = dto.email || dto.phone;
     if (!identifier) {
       throw new BadRequestException("Email or phone is required");
     }
-    return this.authService.login(identifier, dto.password);
+    try {
+      return await this.authService.login(identifier, dto.password);
+    } catch (error) {
+      await this.securityEventsService.record({
+        eventType: "FAILED_LOGIN",
+        endpoint: "/api/auth/login",
+        method: "POST",
+        statusCode: 401,
+        description: error.message || "Invalid credentials",
+        userId: identifier,
+        ipAddress: req.ip,
+      });
+      throw error;
+    }
   }
 
   @Post("admin-login")
@@ -149,8 +166,22 @@ export class AuthController {
   })
   @ApiResponse({ status: 401, description: "Invalid credentials" })
   @ApiResponse({ status: 403, description: "Role mismatch - cannot impersonate requested role" })
-  async adminLogin(@Body() dto: AdminLoginDto) {
-    return this.authService.adminLogin(dto.email, dto.password, dto.requestedRole);
+  async adminLogin(@Body() dto: AdminLoginDto, @Request() req: any) {
+    try {
+      return await this.authService.adminLogin(dto.email, dto.password, dto.requestedRole);
+    } catch (error) {
+      const eventType = error.status === 403 ? "FORBIDDEN_ACCESS" : "FAILED_LOGIN";
+      await this.securityEventsService.record({
+        eventType,
+        endpoint: "/api/auth/admin-login",
+        method: "POST",
+        statusCode: error.status || 401,
+        description: error.message || "Login failed",
+        userId: dto.email,
+        ipAddress: req.ip,
+      });
+      throw error;
+    }
   }
 
   @Post("register")

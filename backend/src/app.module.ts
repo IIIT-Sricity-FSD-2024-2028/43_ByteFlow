@@ -39,7 +39,10 @@ import { AdminModule } from "./admin/admin.module";
 import { OperationsModule } from "./operations/operations.module";
 import { VerificationAdminModule } from "./verification-admin/verification-admin.module";
 import { SystemMonitorModule } from "./system-monitor/system-monitor.module";
+import { TechnicalAdminModule } from "./technical-admin/technical-admin.module";
+import { SecurityEventsModule } from "./security-events/security-events.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
+import { ApiMetricsInterceptor } from "./common/interceptors/api-metrics.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
 import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
 import { RequestLoggingMiddleware } from "./common/middleware/request-logger.middleware";
@@ -50,6 +53,8 @@ import { PresenceController } from "./presence/presence.controller";
 import { UploadModule } from "./upload/upload.module";
 import { TechnicalErrorsService } from "./technical-errors/technical-errors.service";
 import { FileLoggerService } from "./common/logging/file-logger.service";
+import { SecurityEventsService } from "./security-events/security-events.service";
+import { ApiMetricsService } from "./technical-admin/api-metrics.service";
 
 @Module({
   imports: [
@@ -71,6 +76,7 @@ import { FileLoggerService } from "./common/logging/file-logger.service";
     SuggestionsModule,
     FinanceModule,
     CommonModule,
+    SecurityEventsModule,
     AuthModule,
     VerificationsModule,
     PlansModule,
@@ -90,19 +96,26 @@ import { FileLoggerService } from "./common/logging/file-logger.service";
     OperationsModule,
     VerificationAdminModule,
     SystemMonitorModule,
+    TechnicalAdminModule,
   ],
   providers: [
     RequestLoggingMiddleware,
     BroadcastGateway,
     {
       provide: APP_INTERCEPTOR,
+      useFactory: (metricsService: ApiMetricsService) =>
+        new ApiMetricsInterceptor(metricsService),
+      inject: [ApiMetricsService],
+    },
+    {
+      provide: APP_INTERCEPTOR,
       useClass: ResponseInterceptor,
     },
     {
       provide: APP_FILTER,
-      useFactory: (fileLogger, technicalErrorsService) =>
-        new ValidationExceptionFilter(fileLogger, technicalErrorsService),
-      inject: [FileLoggerService, TechnicalErrorsService],
+      useFactory: (fileLogger, technicalErrorsService, securityEventsService) =>
+        new ValidationExceptionFilter(fileLogger, technicalErrorsService, securityEventsService),
+      inject: [FileLoggerService, TechnicalErrorsService, SecurityEventsService],
     },
   ],
 })

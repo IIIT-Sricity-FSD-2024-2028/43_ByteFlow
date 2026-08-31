@@ -392,6 +392,8 @@ export function getSeedData() {
 
     technicalErrors: [],
 
+    securityEvents: [],
+
     idCounters: {
       users: 9,
       farmers: 0,
@@ -411,6 +413,7 @@ export function getSeedData() {
       payments: 0,
       workerPayments: 0,
       technicalErrors: 0,
+      securityEvents: 0,
     },
   };
 }
@@ -589,6 +592,7 @@ export async function initStore(): Promise<void> {
     inMemoryStore.rolePermissions = loadedData.rolePermissions || [];
     inMemoryStore.userPermissions = loadedData.userPermissions || [];
     inMemoryStore.technicalErrors = loadedData.technicalErrors || [];
+    inMemoryStore.securityEvents = loadedData.securityEvents || [];
     inMemoryStore.idCounters = {
       ...getSeedData().idCounters,
       ...(loadedData.idCounters || {}),

@@ -6,12 +6,14 @@ import { JwtStrategy } from "./strategies/jwt.strategy";
 import { LocalStrategy } from "./strategies/local.strategy";
 import { UsersModule } from "../users/users.module";
 import { JwtAuthModule } from "./jwt-auth.module";
+import { SecurityEventsModule } from "../security-events/security-events.module";
 
 @Module({
   imports: [
     PassportModule.register({ defaultStrategy: "jwt" }),
     UsersModule,
     JwtAuthModule,
+    SecurityEventsModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, LocalStrategy],

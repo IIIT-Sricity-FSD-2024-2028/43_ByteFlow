@@ -9,6 +9,7 @@ import { Request, Response } from "express";
 import { ValidationError } from "class-validator";
 import { FileLoggerService } from "../logging/file-logger.service";
 import { TechnicalErrorsService } from "../../technical-errors/technical-errors.service";
+import { SecurityEventsService } from "../../security-events/security-events.service";
 
 function truncateMessage(message: string, max = 500): string {
   if (message.length <= max) return message;
@@ -53,6 +54,7 @@ export class ValidationExceptionFilter implements ExceptionFilter {
   constructor(
     private readonly fileLogger: FileLoggerService,
     private readonly technicalErrorsService?: TechnicalErrorsService,
+    private readonly securityEventsService?: SecurityEventsService,
   ) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
@@ -142,6 +144,50 @@ export class ValidationExceptionFilter implements ExceptionFilter {
     });
 
     this.recordTechnicalError(req, status, exception);
+    this.recordSecurityEvent(req, status, exception);
+  }
+
+  private recordSecurityEvent(
+    req: Request,
+    status: number,
+    exception: unknown,
+  ): void {
+    if (!this.securityEventsService) return;
+    if (status !== 401 && status !== 403) return;
+
+    try {
+      const endpoint = req?.originalUrl ?? req?.url ?? "unknown";
+      const method = req?.method ?? "UNKNOWN";
+      const ipAddress = req?.ip;
+
+      let description = "Access denied";
+      if (exception instanceof HttpException) {
+        description = truncateMessage(extractHttpExceptionMessage(exception));
+      }
+
+      // Skip login endpoints — already recorded by AuthController
+      if (endpoint.includes("/api/auth/login") || endpoint.includes("/api/auth/admin-login")) {
+        return;
+      }
+
+      // Skip technical-admin API errors to avoid noise
+      if (endpoint.includes("/api/technical-errors") || endpoint.includes("/api/security-events")) {
+        return;
+      }
+
+      const eventType = status === 403 ? "FORBIDDEN_ACCESS" : "UNAUTHORIZED_ACCESS";
+
+      this.securityEventsService.record({
+        eventType,
+        endpoint,
+        method,
+        statusCode: status,
+        description,
+        ipAddress,
+      });
+    } catch {
+      // Do not let recording errors break the original error flow
+    }
   }
 
   private recordTechnicalError(
@@ -176,6 +222,9 @@ export class ValidationExceptionFilter implements ExceptionFilter {
 
       // Skip technical-admin API errors to avoid noise from auth validation
       if (endpoint.includes("/api/technical-errors")) return;
+
+      // Skip 401 auth failures — these belong in Security Events, not technical errors
+      if (status === 401) return;
 
       this.technicalErrorsService.recordError({
         statusCode: status,

@@ -8,6 +8,7 @@ import { UsersService } from "../users/users.service";
 import { User } from "../users/entities/user.entity";
 import { UserRole } from "../common/enums/role.enum";
 import { buildDisplayName } from "../users/name.utils";
+import { SecurityEventsService } from "../security-events/security-events.service";
 import * as bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
 import { jwtSecret } from "./jwt.config";
@@ -20,7 +21,10 @@ export interface JwtPayload {
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly securityEventsService: SecurityEventsService,
+  ) {}
 
   async validateUser(emailOrPhone: string, password: string): Promise<User> {
     const users = await this.usersService.getAllUsers();

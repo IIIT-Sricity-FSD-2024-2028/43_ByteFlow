@@ -10,8 +10,7 @@ import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 export class TechnicalErrorsRepository {
   private deriveSeverity(statusCode: number): ErrorSeverity {
     if (statusCode >= 500) return "CRITICAL";
-    if (statusCode >= 400) return "HIGH";
-    if (statusCode >= 300) return "MEDIUM";
+    if (statusCode === 400 || statusCode === 422) return "MEDIUM";
     return "LOW";
   }
 

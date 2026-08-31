@@ -17,6 +17,7 @@ import {
 } from "@nestjs/swagger";
 import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { TechnicalErrorsService } from "./technical-errors.service";
 import { AdminNoteDto } from "./dto/admin-note.dto";
@@ -24,18 +25,8 @@ import { UpdateErrorStatusDto } from "./dto/update-error-status.dto";
 
 @ApiTags("Technical Errors")
 @Controller("technical-errors")
-@UseGuards(RolesGuard)
-@ApiBearerAuth("x-role")
-@ApiHeader({
-  name: "x-role",
-  description: "User role: TechnicalAdmin",
-  required: true,
-})
-@ApiHeader({
-  name: "x-user-id",
-  description: "User ID of the requester",
-  required: true,
-})
+@UseGuards(JwtAuthGuard, RolesGuard)
+@ApiBearerAuth()
 export class TechnicalErrorsController {
   constructor(private readonly service: TechnicalErrorsService) {}
 
