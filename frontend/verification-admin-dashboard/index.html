@@ -247,6 +247,170 @@
             padding-top: 16px;
             border-top: 1px solid #E5E7EB;
         }
+
+        .modal-section {
+            margin-bottom: 24px;
+        }
+        .modal-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #E5E7EB;
+        }
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .detail-grid-item {
+            display: flex;
+            flex-direction: column;
+            padding: 8px 0;
+        }
+        .detail-grid-item .detail-label {
+            width: auto;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+        .detail-grid-item .detail-value {
+            font-size: 14px;
+        }
+        .detail-full {
+            grid-column: 1 / -1;
+        }
+
+        .doc-card {
+            background: #F9FAFB;
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+        .doc-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .doc-type {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #6B7280;
+            background: #E5E7EB;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .doc-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #111827;
+        }
+        .doc-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .doc-btn {
+            padding: 4px 12px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .doc-btn-view {
+            background: #15803D;
+            color: white;
+        }
+        .doc-btn-download {
+            background: #6B7280;
+            color: white;
+        }
+
+        .cert-card {
+            background: #F9FAFB;
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+        .cert-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 4px;
+        }
+        .cert-desc {
+            font-size: 13px;
+            color: #6B7280;
+            margin-bottom: 8px;
+        }
+
+        .reject-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .reject-modal.hidden { display: none; }
+        .reject-content {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 500px;
+            width: 90%;
+        }
+        .reject-content h3 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: #111827;
+        }
+        .reject-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            font-size: 14px;
+            resize: vertical;
+            font-family: inherit;
+        }
+        .reject-textarea:focus {
+            outline: none;
+            border-color: #15803D;
+        }
+        .reject-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            justify-content: flex-end;
+        }
+
+        .status-reason {
+            background: #FEE2E2;
+            border: 1px solid #FECACA;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+        }
+        .status-reason-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #DC2626;
+            margin-bottom: 4px;
+        }
+        .status-reason-text {
+            font-size: 14px;
+            color: #111827;
+        }
     </style>
 </head>
 <body>
@@ -385,12 +549,25 @@
         </div>
     </div>
 
+    <div id="rejectModal" class="reject-modal hidden">
+        <div class="reject-content">
+            <h3>Reject Verification</h3>
+            <p style="font-size: 14px; color: #6B7280; margin-bottom: 16px;">Please provide a reason for rejecting this supervisor's verification. This will be visible to the supervisor.</p>
+            <textarea id="rejectReasonTextarea" class="reject-textarea" placeholder="Enter rejection reason..."></textarea>
+            <div class="reject-actions">
+                <button class="btn btn-secondary" onclick="closeRejectModal()">Cancel</button>
+                <button class="btn btn-reject" id="confirmRejectBtn">Reject Supervisor</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const API = '/api';
         let allQueue = [];
         let allSupervisors = [];
         let allHistory = [];
         let currentDetail = null;
+        let rejectContext = null;
         
         function getAuthHeaders() {
             const token = localStorage.getItem('accessToken');
@@ -613,8 +790,8 @@
                                 <td><span class="badge ${s.status}">${s.status || 'pending'}</span></td>
                                 <td>
                                     ${s.status === 'pending' || s.status === 'PENDING_VERIFICATION' ? `
-                                        <button class="btn btn-approve" onclick="approveSupervisor(${s.id})">Approve</button>
-                                        <button class="btn btn-reject" onclick="rejectSupervisor(${s.id})">Reject</button>
+                                        <button class="btn btn-approve" onclick="approveSupervisor(${s.userId})">Approve</button>
+                                        <button class="btn btn-reject" onclick="rejectSupervisor(${s.userId})">Reject</button>
                                     ` : ''}
                                 </td>
                             </tr>
@@ -685,31 +862,229 @@
                 if (!res.ok) throw new Error();
                 const data = await res.json();
                 currentDetail = data;
-                
-                document.getElementById('modalTitle').textContent = `${type} Details`;
+
+                document.getElementById('modalTitle').textContent = 'Supervisor Verification Details';
+
+                let docsHtml = '';
+                if (data.documents && data.documents.length > 0) {
+                    docsHtml = data.documents.map(doc => `
+                        <div class="doc-card">
+                            <div class="doc-card-header">
+                                <span class="doc-type">${escapeHtml(doc.type || 'Document')}</span>
+                            </div>
+                            <div class="doc-name">${escapeHtml(doc.name || 'Unnamed Document')}</div>
+                            <div class="doc-actions" style="margin-top:8px;">
+                                ${doc.url ? `<button class="doc-btn doc-btn-view" onclick="viewDocument('${escapeHtml(doc.url)}', '${escapeHtml(doc.name)}')">View</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    docsHtml = '<p style="color:#6B7280;font-size:13px;">No documents submitted</p>';
+                }
+
+                let certsHtml = '';
+                if (data.certifications && data.certifications.length > 0) {
+                    certsHtml = data.certifications.map(cert => `
+                        <div class="cert-card">
+                            <div class="cert-name">${escapeHtml(cert.name || 'Unnamed Certification')}</div>
+                            <div class="cert-desc">${escapeHtml(cert.description || 'No description provided')}</div>
+                            ${cert.documentUrl ? `<button class="doc-btn doc-btn-view" onclick="viewDocument('${escapeHtml(cert.documentUrl)}', '${escapeHtml(cert.documentName || cert.name)}')">View Document</button>` : ''}
+                        </div>
+                    `).join('');
+                } else {
+                    certsHtml = '<p style="color:#6B7280;font-size:13px;">No certifications submitted</p>';
+                }
+
+                let eduHtml = '';
+                if (data.education) {
+                    eduHtml = `
+                        <div class="detail-grid">
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Highest Qualification</span>
+                                <span class="detail-value">${escapeHtml(data.education.highestQualification || 'N/A')}</span>
+                            </div>
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Institution</span>
+                                <span class="detail-value">${escapeHtml(data.education.institution || 'N/A')}</span>
+                            </div>
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Field of Study</span>
+                                <span class="detail-value">${escapeHtml(data.education.fieldOfStudy || 'N/A')}</span>
+                            </div>
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Graduation Year</span>
+                                <span class="detail-value">${escapeHtml(data.education.graduationYear || 'N/A')}</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    eduHtml = '<p style="color:#6B7280;font-size:13px;">No education information submitted</p>';
+                }
+
+                let expHtml = '';
+                if (data.experience) {
+                    expHtml = `
+                        <div class="detail-grid">
+                            <div class="detail-grid-item detail-full">
+                                <span class="detail-label">Previous Employers</span>
+                                <span class="detail-value">${escapeHtml(data.experience.previousEmployers || 'N/A')}</span>
+                            </div>
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Years of Experience</span>
+                                <span class="detail-value">${escapeHtml(data.experience.yearsOfExperience || 'N/A')}</span>
+                            </div>
+                            <div class="detail-grid-item detail-full">
+                                <span class="detail-label">Skills</span>
+                                <span class="detail-value">${escapeHtml(data.experience.skills || 'N/A')}</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    expHtml = '<p style="color:#6B7280;font-size:13px;">No experience information submitted</p>';
+                }
+
+                let rejectionHtml = '';
+                if (data.status === 'REJECTED' && data.rejectionReason) {
+                    rejectionHtml = `
+                        <div class="status-reason">
+                            <div class="status-reason-label">Rejection Reason</div>
+                            <div class="status-reason-text">${escapeHtml(data.rejectionReason)}</div>
+                        </div>
+                    `;
+                }
+
                 document.getElementById('modalBody').innerHTML = `
-                    <div class="detail-row"><div class="detail-label">Name</div><div class="detail-value">${escapeHtml(data.name || 'N/A')}</div></div>
-                    <div class="detail-row"><div class="detail-label">Email</div><div class="detail-value">${escapeHtml(data.email || 'N/A')}</div></div>
-                    <div class="detail-row"><div class="detail-label">Phone</div><div class="detail-value">${escapeHtml(data.phone || 'N/A')}</div></div>
-                    <div class="detail-row"><div class="detail-label">Status</div><div class="detail-value"><span class="badge ${data.status}">${data.status || 'pending'}</span></div></div>
-                    <div class="detail-row"><div class="detail-label">Submitted</div><div class="detail-value">${data.createdAt ? formatDate(data.createdAt) : 'N/A'}</div></div>
-                    ${data.documents ? `<div class="detail-row"><div class="detail-label">Documents</div><div class="detail-value">${escapeHtml(JSON.stringify(data.documents))}</div></div>` : ''}
-                    ${data.certifications ? `<div class="detail-row"><div class="detail-label">Certifications</div><div class="detail-value">${escapeHtml(JSON.stringify(data.certifications))}</div></div>` : ''}
+                    ${rejectionHtml}
+
+                    <div class="modal-section">
+                        <div class="modal-section-title">Basic Information</div>
+                        <div class="detail-grid">
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Full Name</span>
+                                <span class="detail-value">${escapeHtml(data.name || 'N/A')}</span>
+                            </div>
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Email</span>
+                                <span class="detail-value">${escapeHtml(data.email || 'N/A')}</span>
+                            </div>
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Phone</span>
+                                <span class="detail-value">${escapeHtml(data.phone || 'N/A')}</span>
+                            </div>
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Status</span>
+                                <span class="detail-value"><span class="badge ${data.status}">${data.status || 'N/A'}</span></span>
+                            </div>
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Submitted Date</span>
+                                <span class="detail-value">${data.createdAt ? formatDate(data.createdAt) : 'N/A'}</span>
+                            </div>
+                            <div class="detail-grid-item">
+                                <span class="detail-label">Last Updated</span>
+                                <span class="detail-value">${data.updatedAt ? formatDate(data.updatedAt) : 'N/A'}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-section">
+                        <div class="modal-section-title">Education & Qualifications</div>
+                        ${eduHtml}
+                    </div>
+
+                    <div class="modal-section">
+                        <div class="modal-section-title">Professional Experience</div>
+                        ${expHtml}
+                    </div>
+
+                    <div class="modal-section">
+                        <div class="modal-section-title">Certifications (${data.certifications?.length || 0})</div>
+                        ${certsHtml}
+                    </div>
+
+                    <div class="modal-section">
+                        <div class="modal-section-title">Verification Documents (${data.documents?.length || 0})</div>
+                        ${docsHtml}
+                    </div>
                 `;
-                
+
                 if (data.status === 'pending' || data.status === 'PENDING_VERIFICATION') {
                     document.getElementById('modalActions').innerHTML = `
-                        <button class="btn btn-approve" onclick="processVerification(${id}, 'APPROVED')">Approve</button>
-                        <button class="btn btn-secondary" onclick="processVerification(${id}, 'REQUEST_INFO')">Request Info</button>
-                        <button class="btn btn-reject" onclick="processVerification(${id}, 'REJECTED')">Reject</button>
+                        <button class="btn btn-approve" onclick="processVerification(${id}, 'APPROVED')">Approve Supervisor</button>
+                        <button class="btn btn-secondary" onclick="processVerification(${id}, 'REQUEST_INFO')">Request More Info</button>
+                        <button class="btn btn-reject" onclick="openRejectModal(${id})">Reject</button>
                     `;
                 } else {
                     document.getElementById('modalActions').innerHTML = '<button class="btn btn-secondary" onclick="closeModal()">Close</button>';
                 }
-                
+
                 document.getElementById('detailModal').classList.remove('hidden');
             } catch (e) {
                 alert('Failed to load details');
+            }
+        }
+
+        function openRejectModal(id) {
+            rejectContext = { type: 'verification', id: id };
+            document.getElementById('rejectReasonTextarea').value = '';
+            document.getElementById('confirmRejectBtn').onclick = confirmReject;
+            document.getElementById('rejectModal').classList.remove('hidden');
+        }
+
+        function closeRejectModal() {
+            document.getElementById('rejectModal').classList.add('hidden');
+            rejectContext = null;
+        }
+
+        async function confirmReject() {
+            const reason = document.getElementById('rejectReasonTextarea').value.trim();
+            if (!reason) {
+                alert('Please provide a rejection reason.');
+                return;
+            }
+            if (rejectContext && rejectContext.type === 'verification') {
+                closeRejectModal();
+                await processVerification(rejectContext.id, 'REJECTED', reason);
+            }
+        }
+
+        async function confirmRejectSupervisor() {
+            const reason = document.getElementById('rejectReasonTextarea').value.trim();
+            if (!reason) {
+                alert('Please provide a rejection reason.');
+                return;
+            }
+            if (rejectContext && rejectContext.type === 'supervisor') {
+                const userId = rejectContext.id;
+                closeRejectModal();
+
+                try {
+                    const res = await fetch(`${API}/verification-admin/supervisors/${userId}/reject`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                        body: JSON.stringify({ rejectionReason: reason })
+                    });
+                    if (res.ok) {
+                        alert('Supervisor rejected');
+                        loadSupervisors();
+                        loadStats();
+                    }
+                    else { alert('Failed to reject supervisor'); }
+                } catch { alert('Error rejecting supervisor'); }
+            }
+        }
+
+        function viewDocument(url, name) {
+            if (url.startsWith('data:')) {
+                const win = window.open();
+                if (win) {
+                    if (url.startsWith('data:image')) {
+                        win.document.write('<html><body style="margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;background:#f3f4f6;"><img src="' + url + '" style="max-width:90%;max-height:90%;"/></body></html>');
+                    } else {
+                        win.document.write('<html><body style="margin:20px;font-family:system-ui;"><embed src="' + url + '" width="100%" height="90vh" type="application/pdf"/></body></html>');
+                    }
+                }
+            } else {
+                window.open(url, '_blank');
             }
         }
 
@@ -718,20 +1093,24 @@
             currentDetail = null;
         }
 
-        async function processVerification(id, action) {
-            const reason = action === 'REJECTED' ? prompt('Please provide a rejection reason:') : '';
-            
+        async function processVerification(id, action, reason) {
+            if (action === 'REJECTED' && !reason) {
+                alert('Rejection reason is required.');
+                return;
+            }
+
             try {
                 const res = await fetch(`${API}/verification-admin/verification/${id}/process`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-                    body: JSON.stringify({ action, rejectionReason: reason })
+                    body: JSON.stringify({ action, rejectionReason: reason || '' })
                 });
-                
+
                 if (res.ok) {
-                    alert(`Verification ${action.toLowerCase().replace('_', ' ')} successfully`);
+                    alert(`Verification ${action === 'APPROVED' ? 'approved' : action === 'REJECTED' ? 'rejected' : 'updated'} successfully`);
                     closeModal();
                     loadDashboard();
+                    loadStats();
                 } else {
                     alert('Failed to process verification');
                 }
@@ -757,21 +1136,10 @@
         }
 
         async function rejectSupervisor(id) {
-            const reason = prompt('Please provide a rejection reason:');
-            if (!reason) return;
-            try {
-                const res = await fetch(`${API}/verification-admin/supervisors/${id}/reject`, { 
-                    method: 'PATCH', 
-                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-                    body: JSON.stringify({ rejectionReason: reason })
-                });
-                if (res.ok) { 
-                    alert('Supervisor rejected'); 
-                    loadSupervisors();
-                    loadStats();
-                }
-                else { alert('Failed to reject'); }
-            } catch { alert('Error'); }
+            rejectContext = { type: 'supervisor', id: id };
+            document.getElementById('rejectReasonTextarea').value = '';
+            document.getElementById('confirmRejectBtn').onclick = confirmRejectSupervisor;
+            document.getElementById('rejectModal').classList.remove('hidden');
         }
 
         function escapeHtml(text) {

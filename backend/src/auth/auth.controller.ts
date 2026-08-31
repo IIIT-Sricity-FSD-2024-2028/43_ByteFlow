@@ -138,7 +138,8 @@ export class AuthController {
     if (!identifier) {
       throw new BadRequestException("Email or phone is required");
     }
-    return this.authService.login(identifier, dto.password);
+    const result = await this.authService.login(identifier, dto.password);
+    return { success: true, data: result };
   }
 
   @Post("admin-login")
@@ -150,14 +151,16 @@ export class AuthController {
   @ApiResponse({ status: 401, description: "Invalid credentials" })
   @ApiResponse({ status: 403, description: "Role mismatch - cannot impersonate requested role" })
   async adminLogin(@Body() dto: AdminLoginDto) {
-    return this.authService.adminLogin(dto.email, dto.password, dto.requestedRole);
+    const result = await this.authService.adminLogin(dto.email, dto.password, dto.requestedRole);
+    return { success: true, data: result };
   }
 
   @Post("register")
   @ApiOperation({ summary: "User registration" })
   @ApiResponse({ status: 201, description: "User created successfully" })
   async register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+    const result = await this.authService.register(dto);
+    return { success: true, data: result };
   }
 
   @Get("me")
