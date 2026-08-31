@@ -4,11 +4,14 @@ import {
   Post,
   Put,
   Body,
+  Param,
   Headers,
+  Query,
   HttpCode,
   HttpStatus,
   UseGuards,
   ForbiddenException,
+  ParseIntPipe,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -17,6 +20,7 @@ import {
   ApiHeader,
   ApiBody,
   ApiBearerAuth,
+  ApiQuery,
 } from "@nestjs/swagger";
 import { FinanceService } from "./finance.service";
 import { CreateFinanceDto, UpdateFinanceDto } from "./dto/finance.dto";
@@ -105,6 +109,25 @@ export class FinanceController {
       );
     }
     return this.financeService.getExpenseCategories();
+  }
+
+  @Get("transactions")
+  @Roles(UserRole.FARMER)
+  @ApiOperation({ summary: "Get financial transactions (worker payments + supervisor payments)" })
+  @ApiQuery({ name: "type", required: false, description: "Filter by type: worker, supervisor" })
+  @ApiQuery({ name: "fromDate", required: false, description: "Filter from date (YYYY-MM-DD)" })
+  @ApiQuery({ name: "toDate", required: false, description: "Filter to date (YYYY-MM-DD)" })
+  @ApiResponse({ status: 200, description: "Returns financial transactions" })
+  async getTransactions(
+    @Headers("x-user-id") userId: string,
+    @Query("type") type?: string,
+    @Query("fromDate") fromDate?: string,
+    @Query("toDate") toDate?: string,
+  ) {
+    return this.financeService.getTransactions(
+      userId ? parseInt(userId, 10) : undefined,
+      { type, fromDate, toDate },
+    );
   }
 
   @Post()

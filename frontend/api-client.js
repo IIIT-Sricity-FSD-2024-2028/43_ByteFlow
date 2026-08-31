@@ -711,6 +711,35 @@ class ApiClient {
     async saveFinance(data) { return this.request('/finance', { method: 'POST', body: JSON.stringify(data) }); }
     async updateFinance(data) { return this.request('/finance', { method: 'PUT', body: JSON.stringify(data) }); }
 
+    // WORKER PAYMENTS
+    async getWorkerPayments(filter = {}) {
+      const params = new URLSearchParams();
+      if (filter.workerId) params.append('workerId', filter.workerId);
+      if (filter.status) params.append('status', filter.status);
+      if (filter.fromDate) params.append('fromDate', filter.fromDate);
+      if (filter.toDate) params.append('toDate', filter.toDate);
+      const query = params.toString() ? `?${params.toString()}` : '';
+      return this.request(`/worker-payments${query}`);
+    }
+    async getWorkerPaymentSummary() { return this.request('/worker-payments/summary'); }
+    async getWorkerPaymentsPending() { return this.request('/worker-payments/pending'); }
+    async getWorkerPayment(id) { return this.request(`/worker-payments/${id}`); }
+    async getWorkerPaymentsByWorker(workerId) { return this.request(`/worker-payments/worker/${workerId}`); }
+    async calculateWorkerPayment(data) { return this.request('/worker-payments/calculate', { method: 'POST', body: JSON.stringify(data) }); }
+    async createWorkerPayment(data) { return this.request('/worker-payments', { method: 'POST', body: JSON.stringify(data) }); }
+    async confirmWorkerPayment(id, data = {}) { return this.request(`/worker-payments/${id}/confirm`, { method: 'POST', body: JSON.stringify(data) }); }
+    async cancelWorkerPayment(id) { return this.request(`/worker-payments/${id}`, { method: 'DELETE' }); }
+
+    // FINANCIAL TRANSACTIONS (Combined view of all financial activities)
+    async getFinancialTransactions(filter = {}) {
+      const params = new URLSearchParams();
+      if (filter.type) params.append('type', filter.type);
+      if (filter.fromDate) params.append('fromDate', filter.fromDate);
+      if (filter.toDate) params.append('toDate', filter.toDate);
+      const query = params.toString() ? `?${params.toString()}` : '';
+      return this.request(`/finance/transactions${query}`);
+    }
+
     async getMessages() { return this.request('/messages'); }
     async getConversation(user1Id, user2Id) { return this.request(`/messages/conversation?user1Id=${user1Id}&user2Id=${user2Id}`); }
     async getMessagesByUser(userId) { return this.request(`/messages/user/${userId}`); }

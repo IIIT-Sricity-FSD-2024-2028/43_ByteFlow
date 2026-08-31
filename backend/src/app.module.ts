@@ -31,6 +31,7 @@ import { AgribazaarModule } from "./agribazaar/agribazaar.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { OnboardingModule } from "./onboarding/onboarding.module";
 import { PaymentsModule } from "./payments/payments.module";
+import { WorkerPaymentsModule } from "./worker-payments/worker-payments.module";
 import { PermissionsModule } from "./permissions/permissions.module";
 import { WorkerFarmerRequestsModule } from "./worker-farmer-requests/worker-farmer-requests.module";
 import { TechnicalErrorsModule } from "./technical-errors/technical-errors.module";
@@ -80,6 +81,7 @@ import { FileLoggerService } from "./common/logging/file-logger.service";
     AnalyticsModule,
     OnboardingModule,
     PaymentsModule,
+    WorkerPaymentsModule,
     UploadModule,
     PermissionsModule,
     WorkerFarmerRequestsModule,

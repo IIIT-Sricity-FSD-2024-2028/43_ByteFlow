@@ -652,6 +652,18 @@ document.addEventListener('DOMContentLoaded', async function() {
             });
         }
 
+        const payWorkersBtn = document.getElementById('payWorkersBtn');
+        if (payWorkersBtn) {
+            payWorkersBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (!fullAccess) {
+                    handleRestrictedFeatureClick('Worker Payments');
+                    return;
+                }
+                window.location.href = '../worker-payments/index.html';
+            });
+        }
+
         const viewReportsBtn = document.getElementById('viewReportsBtn');
         if (viewReportsBtn) {
             viewReportsBtn.addEventListener('click', (e) => {

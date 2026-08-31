@@ -387,6 +387,9 @@ export function getSeedData() {
     // Stores the farmer's simulated payment against an accepted allocation.
     payments: [],
 
+    // Worker wage payments made by farmers to their workers
+    workerPayments: [],
+
     technicalErrors: [],
 
     idCounters: {
@@ -406,6 +409,7 @@ export function getSeedData() {
       supervisorVerifications: 0,
       supervisions: 0,
       payments: 0,
+      workerPayments: 0,
       technicalErrors: 0,
     },
   };
@@ -581,6 +585,7 @@ export async function initStore(): Promise<void> {
       loadedData.supervisorVerifications || [];
     inMemoryStore.supervisions = loadedData.supervisions || [];
     inMemoryStore.payments = loadedData.payments || [];
+    inMemoryStore.workerPayments = loadedData.workerPayments || [];
     inMemoryStore.rolePermissions = loadedData.rolePermissions || [];
     inMemoryStore.userPermissions = loadedData.userPermissions || [];
     inMemoryStore.technicalErrors = loadedData.technicalErrors || [];
