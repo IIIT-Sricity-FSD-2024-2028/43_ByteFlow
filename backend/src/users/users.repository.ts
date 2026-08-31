@@ -33,7 +33,7 @@ export class UsersRepository {
   };
 
   async findAll(userId?: number, role?: UserRole): Promise<User[]> {
-    if (role === UserRole.ADMIN) {
+    if (role === UserRole.ADMIN || role === UserRole.OPERATIONS_ADMIN) {
       return [...inMemoryStore.users].map(sanitizeUser);
     }
     if (role === UserRole.SUPERVISOR) {

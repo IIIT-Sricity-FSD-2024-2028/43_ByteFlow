@@ -2,6 +2,7 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
+  ForbiddenException,
 } from "@nestjs/common";
 import { UsersService } from "../users/users.service";
 import { User } from "../users/entities/user.entity";
@@ -96,6 +97,50 @@ export class AuthService {
         farmerProfile: user.farmerProfile || null,
         assignedSupervisorId: user.assignedSupervisorId || null,
         assignedFarmerId: user.assignedFarmerId || null,
+      },
+    };
+  }
+
+  async adminLogin(
+    email: string,
+    password: string,
+    requestedRole: string,
+  ): Promise<{
+    accessToken: string;
+    user: {
+      id: number;
+      name: string;
+      email: string;
+      role: string;
+      status?: string;
+    };
+  }> {
+    const user = await this.validateUser(email, password);
+
+    if (user.role !== requestedRole) {
+      throw new ForbiddenException(
+        `Role mismatch. Your actual role is ${user.role}. Cannot login as ${requestedRole}.`,
+      );
+    }
+
+    const payload: JwtPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
+
+    const accessToken = jwt.sign(payload, jwtSecret(), {
+      expiresIn: "24h",
+    });
+
+    return {
+      accessToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        status: user.status,
       },
     };
   }

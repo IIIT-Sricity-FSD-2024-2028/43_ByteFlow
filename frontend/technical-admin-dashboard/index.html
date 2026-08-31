@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Technical Admin Dashboard - Farm Operations Platform</title>
+    <title>Technical Admin Dashboard - ByteFlow</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
         <div class="header-container">
             <div class="header-left">
                 <div class="header-logo">
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="1.5">
                         <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
                         <path d="M2 17l10 5 10-5"></path>
                         <path d="M2 12l10 5 10-5"></path>
@@ -22,7 +22,7 @@
                 </div>
                 <div class="header-title">
                     <h1>Technical Admin Dashboard</h1>
-                    <p>Error Monitoring & Resolution</p>
+                    <p>System Health & Monitoring</p>
                 </div>
             </div>
             <div class="header-right">
@@ -34,7 +34,7 @@
                     </div>
                 </div>
                 <div class="header-divider"></div>
-                <button class="btn-icon" title="Logout" onclick="document.getElementById('logoutModal').classList.add('active');">
+                <button class="btn-icon" title="Logout" id="logoutBtn">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                         <polyline points="16 17 21 12 16 7"></polyline>
@@ -45,25 +45,312 @@
         </div>
     </header>
 
-    <div class="modal-overlay" id="logoutModal">
-        <div class="modal">
-            <div class="modal-icon">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.5">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                    <polyline points="16 17 21 12 16 7"></polyline>
-                    <line x1="21" y1="12" x2="9" y2="12"></line>
-                </svg>
-            </div>
-            <h3 class="modal-title">Logout</h3>
-            <p class="modal-desc">Are you sure you want to logout from your account?</p>
-            <div class="modal-actions">
-                <button class="modal-btn cancel" onclick="document.getElementById('logoutModal').classList.remove('active');">Cancel</button>
-                <button class="modal-btn confirm" onclick="handleLogout()">Logout</button>
-            </div>
-        </div>
-    </div>
+    <main class="main-content">
+        <nav class="nav-tabs">
+            <button class="nav-tab active" data-section="health">System Health</button>
+            <button class="nav-tab" data-section="errors">Error Monitoring</button>
+            <button class="nav-tab" data-section="security">Security Events</button>
+            <button class="nav-tab" data-section="api">API Monitoring</button>
+            <button class="nav-tab" data-section="config">Configuration</button>
+        </nav>
 
-    <!-- Error Detail Modal -->
+        <div id="section-health" class="section active">
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">API Status</span>
+                            <span class="stat-card-value" id="health-api">-</span>
+                        </div>
+                        <div class="stat-card-icon green" id="health-api-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">API responsiveness</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Data Store</span>
+                            <span class="stat-card-value" id="health-datastore">-</span>
+                        </div>
+                        <div class="stat-card-icon green" id="health-datastore-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">In-memory store status</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Memory Usage</span>
+                            <span class="stat-card-value" id="health-memory">-</span>
+                        </div>
+                        <div class="stat-card-icon orange" id="health-memory-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer" id="health-memory-detail">System memory</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Uptime</span>
+                            <span class="stat-card-value" id="health-uptime">-</span>
+                        </div>
+                        <div class="stat-card-icon green">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">Server uptime</div>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-header">
+                    <h2>System Details</h2>
+                </div>
+                <div class="card">
+                    <div id="systemDetails">
+                        <div class="loading">Loading system details...</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-header">
+                    <h2>Recent Activity</h2>
+                </div>
+                <div class="card">
+                    <div id="recentActivity" class="table-container">
+                        <div class="loading">Loading...</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="section-errors" class="section">
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Total Errors</span>
+                            <span class="stat-card-value" id="total-errors">-</span>
+                        </div>
+                        <div class="stat-card-icon red">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer" id="total-errors-footer">Loading...</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Open Errors</span>
+                            <span class="stat-card-value" id="open-errors">-</span>
+                        </div>
+                        <div class="stat-card-icon orange">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer" id="open-errors-footer">Loading...</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Resolved Errors</span>
+                            <span class="stat-card-value" id="resolved-errors">-</span>
+                        </div>
+                        <div class="stat-card-icon green">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer" id="resolved-errors-footer">Loading...</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Critical / High</span>
+                            <span class="stat-card-value" id="critical-errors">-</span>
+                        </div>
+                        <div class="stat-card-icon red">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer" id="critical-errors-footer">Loading...</div>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-header">
+                    <h2>Application Errors</h2>
+                    <span class="approvals-count-badge" id="errorsBadge">0 total</span>
+                </div>
+
+                <div class="errors-toolbar">
+                    <div class="errors-toolbar-top">
+                        <div class="errors-search">
+                            <svg class="errors-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input type="text" id="errorsSearchInput" placeholder="Search by endpoint, message, error ID...">
+                        </div>
+
+                        <div class="errors-tabs">
+                            <button class="error-tab-btn active" data-status="all">All <span class="error-tab-badge" id="ebadge-all">0</span></button>
+                            <button class="error-tab-btn" data-status="OPEN">Open <span class="error-tab-badge" id="ebadge-open">0</span></button>
+                            <button class="error-tab-btn" data-status="RESOLVED">Resolved <span class="error-tab-badge" id="ebadge-resolved">0</span></button>
+                        </div>
+                    </div>
+
+                    <div class="errors-filters-row">
+                        <div class="errors-filter-item">
+                            <span>Severity:</span>
+                            <select id="errorFilterSeverity" class="errors-filter-select">
+                                <option value="all">All Severities</option>
+                                <option value="CRITICAL">Critical</option>
+                                <option value="HIGH">High</option>
+                                <option value="MEDIUM">Medium</option>
+                                <option value="LOW">Low</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="approvals-container">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 70px;">ID</th>
+                                    <th>Endpoint</th>
+                                    <th>Error Message</th>
+                                    <th style="width: 100px;">Status Code</th>
+                                    <th style="width: 110px;">Severity</th>
+                                    <th style="width: 110px;">Status</th>
+                                    <th style="width: 160px;">Timestamp</th>
+                                    <th style="width: 140px; text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="errorsTableBody">
+                                <tr>
+                                    <td colspan="8" style="text-align:center; padding:32px; color:var(--color-text-secondary);">Loading errors...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="section-security" class="section">
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Security Events</span>
+                            <span class="stat-card-value" id="security-total">-</span>
+                        </div>
+                        <div class="stat-card-icon red">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">Total security events</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Failed Logins</span>
+                            <span class="stat-card-value" id="security-failed-logins">-</span>
+                        </div>
+                        <div class="stat-card-icon orange">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">Failed authentication</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Auth Failures</span>
+                            <span class="stat-card-value" id="security-auth-failures">-</span>
+                        </div>
+                        <div class="stat-card-icon orange">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">Authorization failures</div>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-header">
+                    <h2>Security Events Log</h2>
+                </div>
+                <div class="card">
+                    <div id="securityEvents" class="table-container">
+                        <div class="loading">Loading...</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="section-api" class="section">
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Total Records</span>
+                            <span class="stat-card-value" id="api-total-requests">-</span>
+                        </div>
+                        <div class="stat-card-icon green">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">All data records</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">Error Rate</span>
+                            <span class="stat-card-value" id="api-error-rate">-</span>
+                        </div>
+                        <div class="stat-card-icon orange">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">Failed requests %</div>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-header">
+                    <h2>API Metrics</h2>
+                </div>
+                <div class="card">
+                    <div id="apiMetrics">
+                        <div class="loading">Loading...</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="section-config" class="section">
+            <section class="section">
+                <div class="section-header">
+                    <h2>System Configuration</h2>
+                    <span class="info-badge">Read-only</span>
+                </div>
+                <div class="card">
+                    <div id="systemConfig">
+                        <div class="loading">Loading...</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
     <div class="modal-overlay" id="errorDetailModal">
         <div class="modal" style="max-width: 650px; text-align: left; padding: 24px 32px;">
             <h3 class="modal-title" id="modalErrorTitle" style="margin-bottom: 4px;">Error Details</h3>
@@ -76,172 +363,404 @@
                 <div>
                     <label style="display:block; font-size:12px; font-weight:600; color:var(--color-text-secondary); margin-bottom:4px;">Admin Note:</label>
                     <div style="display: flex; gap: 8px;">
-                        <input type="text" id="modalAdminNoteInput" class="form-input" style="flex:1; padding:8px; background:var(--color-bg); border:1px solid var(--color-border); color:var(--color-text-primary); border-radius:6px; font-family:var(--font-family);" placeholder="Add a note about this error...">
-                        <button class="modal-btn confirm" style="white-space:nowrap;" onclick="addNoteToActiveError()">Add Note</button>
+                        <input type="text" id="modalAdminNoteInput" style="flex:1; padding:8px; background:var(--color-bg); border:1px solid var(--color-border); color:var(--color-text-primary); border-radius:6px; font-family:var(--font-family);" placeholder="Add a note about this error...">
+                        <button id="btnAddNote" style="background:#4F46E5; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">Add Note</button>
                     </div>
                 </div>
             </div>
 
-            <div class="modal-actions" style="display: flex; gap: 10px; justify-content: space-between;">
+            <div style="display: flex; gap: 10px; justify-content: space-between;">
                 <div></div>
                 <div style="display:flex; gap:10px;">
-                    <button class="modal-btn cancel" onclick="closeErrorModal()">Close</button>
-                    <button class="modal-btn confirm" id="btnResolveError" style="background:#10b981; color:white;" onclick="resolveActiveError()">Mark Resolved</button>
+                    <button id="btnCloseModal" style="background:#E5E7EB; color:#374151; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">Close</button>
+                    <button id="btnResolveError" style="background:#10b981; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; display:none;">Mark Resolved</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <main class="main-content">
-        <section class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-card-header">
-                    <div class="stat-card-info">
-                        <span class="stat-card-label">Total Errors</span>
-                        <span class="stat-card-value" id="total-errors">-</span>
-                    </div>
-                    <div class="stat-card-icon red">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="12" y1="8" x2="12" y2="12"></line>
-                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                        </svg>
-                    </div>
-                </div>
-                <div class="stat-card-footer" id="total-errors-footer">Loading...</div>
-            </div>
+    <script>
+        const API = '/api';
+        let allErrors = [];
+        let filteredErrors = [];
+        let activeError = null;
+        let currentErrorStatus = 'all';
+        
+        function getAuthHeaders() {
+            const token = localStorage.getItem('accessToken');
+            return { 
+                'Authorization': `Bearer ${token}`,
+                'x-role': 'TechnicalAdmin',
+                'x-user-id': localStorage.getItem('userId') || '1'
+            };
+        }
 
-            <div class="stat-card">
-                <div class="stat-card-header">
-                    <div class="stat-card-info">
-                        <span class="stat-card-label">Open Errors</span>
-                        <span class="stat-card-value" id="open-errors">-</span>
-                    </div>
-                    <div class="stat-card-icon orange">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                            <line x1="12" y1="9" x2="12" y2="13"></line>
-                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                        </svg>
-                    </div>
-                </div>
-                <div class="stat-card-footer" id="open-errors-footer">Loading...</div>
-            </div>
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
 
-            <div class="stat-card">
-                <div class="stat-card-header">
-                    <div class="stat-card-info">
-                        <span class="stat-card-label">Resolved Errors</span>
-                        <span class="stat-card-value" id="resolved-errors">-</span>
-                    </div>
-                    <div class="stat-card-icon green">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                        </svg>
-                    </div>
-                </div>
-                <div class="stat-card-footer" id="resolved-errors-footer">Loading...</div>
-            </div>
+        function formatDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
 
-            <div class="stat-card">
-                <div class="stat-card-header">
-                    <div class="stat-card-info">
-                        <span class="stat-card-label">Critical / High</span>
-                        <span class="stat-card-value" id="critical-errors">-</span>
-                    </div>
-                    <div class="stat-card-icon red">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="stat-card-footer" id="critical-errors-footer">Loading...</div>
-            </div>
-        </section>
+        function switchTab(section) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`section-${section}`).classList.add('active');
+            document.querySelector(`[data-section="${section}"]`).classList.add('active');
+            
+            if (section === 'health') loadHealth();
+            if (section === 'errors') loadErrors();
+            if (section === 'security') loadSecurity();
+            if (section === 'api') loadApiMetrics();
+            if (section === 'config') loadConfig();
+        }
 
-        <section class="section">
-            <div class="section-header">
-                <h2>Application Errors</h2>
-                <span class="approvals-count-badge" id="errorsBadge">0 total</span>
-                <div class="section-divider"></div>
-            </div>
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => switchTab(tab.dataset.section));
+        });
 
-            <div class="errors-toolbar">
-                <div class="errors-toolbar-top">
-                    <div class="errors-search">
-                        <svg class="errors-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        </svg>
-                        <input type="text" id="errorsSearchInput" placeholder="Search by endpoint, message, error ID..." oninput="filterErrors()">
-                    </div>
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.clear();
+            window.location.href = '../global/index.html';
+        });
 
-                    <div class="errors-tabs">
-                        <button class="error-tab-btn active" data-status="all" onclick="setErrorStatusTab('all')">
-                            All <span class="error-tab-badge" id="ebadge-all">0</span>
-                        </button>
-                        <button class="error-tab-btn" data-status="OPEN" onclick="setErrorStatusTab('OPEN')">
-                            Open <span class="error-tab-badge" id="ebadge-open">0</span>
-                        </button>
-                        <button class="error-tab-btn" data-status="RESOLVED" onclick="setErrorStatusTab('RESOLVED')">
-                            Resolved <span class="error-tab-badge" id="ebadge-resolved">0</span>
-                        </button>
-                    </div>
-                </div>
+        document.getElementById('btnCloseModal').addEventListener('click', closeErrorModal);
+        document.getElementById('btnResolveError').addEventListener('click', resolveActiveError);
+        document.getElementById('btnAddNote').addEventListener('click', addNoteToActiveError);
 
-                <div class="errors-filters-row">
-                    <div class="errors-filter-item">
-                        <span>Severity:</span>
-                        <select id="errorFilterSeverity" class="errors-filter-select" onchange="filterErrors()">
-                            <option value="all">All Severities</option>
-                            <option value="CRITICAL">Critical</option>
-                            <option value="HIGH">High</option>
-                            <option value="MEDIUM">Medium</option>
-                            <option value="LOW">Low</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
+        document.getElementById('errorsSearchInput').addEventListener('input', filterErrors);
+        document.getElementById('errorFilterSeverity').addEventListener('change', filterErrors);
+        document.querySelectorAll('.error-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.error-tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentErrorStatus = btn.dataset.status;
+                filterErrors();
+            });
+        });
 
-            <div class="approvals-container">
-                <div class="table-container">
+        async function loadHealth() {
+            try {
+                const res = await fetch(`${API}/system/health`, { headers: getAuthHeaders() });
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                
+                document.getElementById('health-api').textContent = data.apiStatus === 'healthy' ? 'OK' : 'DEGRADED';
+                document.getElementById('health-api').style.color = data.apiStatus === 'healthy' ? '#059669' : '#DC2626';
+                document.getElementById('health-api-icon').className = `stat-card-icon ${data.apiStatus === 'healthy' ? 'green' : 'red'}`;
+                
+                document.getElementById('health-datastore').textContent = data.dataStoreStatus === 'healthy' ? 'OK' : 'DEGRADED';
+                document.getElementById('health-datastore').style.color = data.dataStoreStatus === 'healthy' ? '#059669' : '#DC2626';
+                document.getElementById('health-datastore-icon').className = `stat-card-icon ${data.dataStoreStatus === 'healthy' ? 'green' : 'red'}`;
+                
+                const memUsage = data.memoryUsage;
+                document.getElementById('health-memory').textContent = memUsage ? `${memUsage.percentage}%` : '-';
+                document.getElementById('health-memory').style.color = memUsage && memUsage.percentage > 80 ? '#DC2626' : memUsage && memUsage.percentage > 60 ? '#D97706' : '#059669';
+                document.getElementById('health-memory-detail').textContent = memUsage ? `Used: ${memUsage.usedMB}MB / ${memUsage.totalMB}MB` : 'System memory';
+                
+                document.getElementById('health-uptime').textContent = data.uptime || '-';
+                
+                const detailsHtml = `
+                    <div class="detail-row"><div class="detail-label">Node Version</div><div class="detail-value">${data.nodeVersion || 'N/A'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Platform</div><div class="detail-value">${data.platform || 'N/A'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Server Time</div><div class="detail-value">${data.serverTime ? new Date(data.serverTime).toLocaleString() : 'N/A'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Data Store Keys</div><div class="detail-value">${Object.keys(data.dataStoreStats || {}).length} collections</div></div>
+                `;
+                document.getElementById('systemDetails').innerHTML = detailsHtml;
+                
+            } catch (e) {
+                console.error('Failed to load health:', e);
+                document.getElementById('health-api').textContent = 'ERROR';
+                document.getElementById('health-datastore').textContent = 'ERROR';
+            }
+            
+            loadRecentActivity();
+        }
+
+        async function loadRecentActivity() {
+            try {
+                const res = await fetch(`${API}/system/activity`, { headers: getAuthHeaders() });
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                const activities = data.activities || [];
+                
+                if (activities.length === 0) {
+                    document.getElementById('recentActivity').innerHTML = '<div class="empty-state"><p>No recent activity</p></div>';
+                    return;
+                }
+                
+                document.getElementById('recentActivity').innerHTML = `
                     <table>
                         <thead>
                             <tr>
-                                <th style="width: 70px;">ID</th>
-                                <th>Endpoint</th>
-                                <th>Error Message</th>
-                                <th style="width: 100px;">Status Code</th>
-                                <th style="width: 110px;">Severity</th>
-                                <th style="width: 110px;">Status</th>
-                                <th style="width: 160px;">Timestamp</th>
-                                <th style="width: 140px; text-align: right;">Action</th>
+                                <th>Event</th>
+                                <th>Type</th>
+                                <th>Timestamp</th>
                             </tr>
                         </thead>
-                        <tbody id="errorsTableBody">
-                            <tr>
-                                <td colspan="8" style="text-align:center; padding:32px; color:var(--color-text-secondary);">Loading errors...</td>
-                            </tr>
+                        <tbody>
+                            ${activities.map(a => `
+                                <tr>
+                                    <td>${escapeHtml(a.event || 'N/A')}</td>
+                                    <td><span class="badge">${a.type || 'N/A'}</span></td>
+                                    <td>${a.timestamp ? formatDate(a.timestamp) : 'N/A'}</td>
+                                </tr>
+                            `).join('')}
                         </tbody>
                     </table>
-                </div>
-                <div class="approvals-empty" id="errorsEmpty" style="display:none;">
-                    <div class="approvals-empty-icon">
-                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-tertiary)" stroke-width="1.5">
-                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                            <polyline points="22 4 12 14.01 9 11.01"/>
-                        </svg>
-                    </div>
-                    <p class="approvals-empty-title">No errors found</p>
-                    <p class="approvals-empty-desc">No application errors have been recorded yet.</p>
-                </div>
-            </div>
-        </section>
-    </main>
+                `;
+            } catch (e) {
+                document.getElementById('recentActivity').innerHTML = '<div class="empty-state"><p>Failed to load activity</p></div>';
+            }
+        }
 
-    <script src="../global/toast.js"></script>
-    <script src="../api-client.js"></script>
-    <script src="js/main.js"></script>
+        async function loadErrors() {
+            try {
+                const [statsRes, errorsRes] = await Promise.all([
+                    fetch(`${API}/technical-errors/stats`, { headers: getAuthHeaders() }),
+                    fetch(`${API}/technical-errors`, { headers: getAuthHeaders() })
+                ]);
+                
+                if (statsRes.ok) {
+                    const stats = await statsRes.json();
+                    document.getElementById('total-errors').textContent = stats.total || 0;
+                    document.getElementById('open-errors').textContent = stats.open || 0;
+                    document.getElementById('resolved-errors').textContent = stats.resolved || 0;
+                    document.getElementById('critical-errors').textContent = (stats.criticalHigh || 0);
+                    document.getElementById('total-errors-footer').textContent = `${stats.total || 0} total errors`;
+                    document.getElementById('open-errors-footer').textContent = `${stats.open || 0} open errors`;
+                    document.getElementById('resolved-errors-footer').textContent = `${stats.resolved || 0} resolved`;
+                    document.getElementById('critical-errors-footer').textContent = `${stats.criticalHigh || 0} critical/high`;
+                    
+                    document.getElementById('ebadge-all').textContent = stats.total || 0;
+                    document.getElementById('ebadge-open').textContent = stats.open || 0;
+                    document.getElementById('ebadge-resolved').textContent = stats.resolved || 0;
+                }
+                
+                if (errorsRes.ok) {
+                    allErrors = await errorsRes.json();
+                    filteredErrors = [...allErrors];
+                    renderErrors();
+                }
+            } catch (e) {
+                console.error('Failed to load errors:', e);
+            }
+        }
+
+        function filterErrors() {
+            const search = document.getElementById('errorsSearchInput').value.toLowerCase();
+            const severity = document.getElementById('errorFilterSeverity').value;
+            
+            filteredErrors = allErrors.filter(e => {
+                const matchSearch = !search || 
+                    e.endpoint?.toLowerCase().includes(search) ||
+                    e.errorMessage?.toLowerCase().includes(search) ||
+                    String(e.id).includes(search);
+                const matchSeverity = severity === 'all' || e.severity === severity;
+                const matchStatus = currentErrorStatus === 'all' || e.status === currentErrorStatus;
+                return matchSearch && matchSeverity && matchStatus;
+            });
+            
+            document.getElementById('errorsBadge').textContent = `${filteredErrors.length} total`;
+            renderErrors();
+        }
+
+        function renderErrors() {
+            const tbody = document.getElementById('errorsTableBody');
+            if (filteredErrors.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:32px; color:var(--color-text-secondary);">No errors found</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filteredErrors.map(e => `
+                <tr>
+                    <td>#${e.id}</td>
+                    <td>${escapeHtml(e.method || 'GET')} ${escapeHtml(e.endpoint || 'N/A')}</td>
+                    <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(e.errorMessage || 'N/A')}</td>
+                    <td>${e.statusCode || 'N/A'}</td>
+                    <td><span class="severity-badge ${(e.severity || 'LOW').toLowerCase()}">${e.severity || 'N/A'}</span></td>
+                    <td><span class="status-badge ${(e.status || 'OPEN').toLowerCase()}">${e.status || 'OPEN'}</span></td>
+                    <td>${e.timestamp ? formatDate(e.timestamp) : 'N/A'}</td>
+                    <td style="text-align:right;">
+                        <button class="btn-view" onclick="viewError(${e.id})">View</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function viewError(id) {
+            activeError = allErrors.find(e => e.id === id);
+            if (!activeError) return;
+            
+            document.getElementById('modalErrorTitle').textContent = `Error #${activeError.id}`;
+            document.getElementById('modalErrorSubtitle').textContent = `${activeError.severity || 'UNKNOWN'} - ${activeError.endpoint || 'N/A'}`;
+            
+            const stackTrace = activeError.stack ? `<pre style="white-space:pre-wrap; font-size:11px; background:#f3f4f6; padding:8px; border-radius:4px;">${escapeHtml(activeError.stack)}</pre>` : '';
+            
+            document.getElementById('modalErrorBody').innerHTML = `
+                <div class="detail-row"><div class="detail-label">Endpoint</div><div class="detail-value">${escapeHtml(activeError.endpoint || 'N/A')}</div></div>
+                <div class="detail-row"><div class="detail-label">Method</div><div class="detail-value">${activeError.method || 'N/A'}</div></div>
+                <div class="detail-row"><div class="detail-label">Status Code</div><div class="detail-value">${activeError.statusCode || 'N/A'}</div></div>
+                <div class="detail-row"><div class="detail-label">Error Name</div><div class="detail-value">${escapeHtml(activeError.errorName || 'N/A')}</div></div>
+                <div class="detail-row"><div class="detail-label">Error Message</div><div class="detail-value">${escapeHtml(activeError.errorMessage || 'N/A')}</div></div>
+                <div class="detail-row"><div class="detail-label">Severity</div><div class="detail-value">${activeError.severity || 'N/A'}</div></div>
+                <div class="detail-row"><div class="detail-label">Status</div><div class="detail-value">${activeError.status || 'N/A'}</div></div>
+                <div class="detail-row"><div class="detail-label">Timestamp</div><div class="detail-value">${activeError.timestamp ? new Date(activeError.timestamp).toLocaleString() : 'N/A'}</div></div>
+                ${activeError.adminNotes && activeError.adminNotes.length > 0 ? `
+                    <div class="detail-row"><div class="detail-label">Admin Notes</div><div class="detail-value">${activeError.adminNotes.map(n => `<div style="margin-bottom:4px;">${escapeHtml(n.note)} <small>(by ${n.addedBy})</small></div>`).join('')}</div></div>
+                ` : ''}
+                ${stackTrace ? `<div style="margin-top:12px;">${stackTrace}</div>` : ''}
+            `;
+            
+            document.getElementById('btnResolveError').style.display = activeError.status === 'OPEN' ? 'block' : 'none';
+            document.getElementById('errorDetailModal').classList.add('active');
+        }
+
+        function closeErrorModal() {
+            document.getElementById('errorDetailModal').classList.remove('active');
+            activeError = null;
+        }
+
+        async function resolveActiveError() {
+            if (!activeError) return;
+            try {
+                const res = await fetch(`${API}/technical-errors/${activeError.id}/status`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                    body: JSON.stringify({ status: 'RESOLVED' })
+                });
+                if (res.ok) {
+                    closeErrorModal();
+                    loadErrors();
+                }
+            } catch (e) {
+                console.error('Failed to resolve error:', e);
+            }
+        }
+
+        async function addNoteToActiveError() {
+            if (!activeError) return;
+            const noteInput = document.getElementById('modalAdminNoteInput');
+            const note = noteInput.value.trim();
+            if (!note) return;
+            
+            try {
+                const res = await fetch(`${API}/technical-errors/${activeError.id}/notes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                    body: JSON.stringify({ 
+                        note,
+                        addedBy: localStorage.getItem('userName') || 'TechnicalAdmin'
+                    })
+                });
+                if (res.ok) {
+                    noteInput.value = '';
+                    viewError(activeError.id);
+                }
+            } catch (e) {
+                console.error('Failed to add note:', e);
+            }
+        }
+
+        async function loadSecurity() {
+            try {
+                const res = await fetch(`${API}/system/security-events`, { headers: getAuthHeaders() });
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                
+                document.getElementById('security-total').textContent = data.total || 0;
+                document.getElementById('security-failed-logins').textContent = data.failedLogins || 0;
+                document.getElementById('security-auth-failures').textContent = data.authFailures || 0;
+                
+                const events = data.events || [];
+                if (events.length === 0) {
+                    document.getElementById('securityEvents').innerHTML = '<div class="empty-state"><p>No security events recorded</p></div>';
+                    return;
+                }
+                
+                document.getElementById('securityEvents').innerHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Event Type</th>
+                                <th>Description</th>
+                                <th>User/Robot</th>
+                                <th>IP Address</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${events.map(e => `
+                                <tr>
+                                    <td><span class="badge ${e.type === 'FAILED_LOGIN' ? 'rejected' : ''}">${e.type || 'N/A'}</span></td>
+                                    <td>${escapeHtml(e.description || 'N/A')}</td>
+                                    <td>${escapeHtml(e.userIdentifier || 'N/A')}</td>
+                                    <td>${escapeHtml(e.ipAddress || 'N/A')}</td>
+                                    <td>${e.timestamp ? formatDate(e.timestamp) : 'N/A'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (e) {
+                console.error('Failed to load security events:', e);
+            }
+        }
+
+        async function loadApiMetrics() {
+            try {
+                const res = await fetch(`${API}/system/metrics`, { headers: getAuthHeaders() });
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                
+                document.getElementById('api-total-requests').textContent = data.totalRequests || 0;
+                document.getElementById('api-error-rate').textContent = data.errorRate ? `${data.errorRate}%` : '0%';
+                
+                document.getElementById('apiMetrics').innerHTML = `
+                    <div class="detail-row"><div class="detail-label">Total Records</div><div class="detail-value">${data.totalRequests || 0}</div></div>
+                    <div class="detail-row"><div class="detail-label">Successful Requests</div><div class="detail-value">${data.successfulRequests || 0}</div></div>
+                    <div class="detail-row"><div class="detail-label">Failed Requests</div><div class="detail-value">${data.failedRequests || 0}</div></div>
+                    <div class="detail-row"><div class="detail-label">Error Rate</div><div class="detail-value">${data.errorRate || 0}%</div></div>
+                    <div class="detail-row"><div class="detail-label">Avg Response Time</div><div class="detail-value">${data.avgResponseTime || 0}ms</div></div>
+                `;
+            } catch (e) {
+                console.error('Failed to load API metrics:', e);
+            }
+        }
+
+        async function loadConfig() {
+            try {
+                const res = await fetch(`${API}/system/config`, { headers: getAuthHeaders() });
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                
+                let html = '<div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">';
+                for (const [key, value] of Object.entries(data)) {
+                    html += `
+                        <div style="padding:12px; background:#F9FAFB; border-radius:8px;">
+                            <div style="font-weight:600; color:#374151; margin-bottom:4px;">${escapeHtml(key)}</div>
+                            <div style="color:#6B7280; font-size:13px;">${escapeHtml(String(value))}</div>
+                        </div>
+                    `;
+                }
+                html += '</div>';
+                document.getElementById('systemConfig').innerHTML = html;
+            } catch (e) {
+                console.error('Failed to load config:', e);
+                document.getElementById('systemConfig').innerHTML = '<div class="empty-state"><p>Failed to load configuration</p></div>';
+            }
+        }
+
+        document.getElementById('headerUserName').textContent = localStorage.getItem('userName') || 'Technical Admin';
+        document.getElementById('headerAvatar').textContent = (localStorage.getItem('userName') || 'TA').substring(0, 2).toUpperCase();
+        
+        loadHealth();
+    </script>
 </body>
 </html>

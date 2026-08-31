@@ -28,30 +28,30 @@ export class RolesGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest();
-    const userRole = request.headers["x-role"] as string;
-    const userId = request.headers["x-user-id"] as string;
+    const user = request.user;
 
-    if (!userRole) {
-      throw new UnauthorizedException("Role header (x-role) is required");
+    if (!user) {
+      throw new UnauthorizedException("User not authenticated");
     }
 
-    if (!userId) {
-      throw new UnauthorizedException(
-        "User ID header (x-user-id) is required for authorization",
-      );
+    const userRole = user.role;
+    const userId = user.id || user.sub;
+
+    if (!userRole) {
+      throw new UnauthorizedException("User role not found in token");
     }
 
     try {
       const usersService = this.moduleRef.get(UsersService, { strict: false });
-      const user = await usersService.getUserById(parseInt(userId, 10));
+      const dbUser = await usersService.getUserById(parseInt(userId, 10));
 
-      if (!user) {
+      if (!dbUser) {
         throw new ForbiddenException("User not found in database");
       }
 
-      if (user.role !== userRole) {
+      if (dbUser.role !== userRole) {
         throw new ForbiddenException(
-          `Role mismatch. Your actual role is ${user.role}. Cannot impersonate ${userRole}.`,
+          `Role mismatch. Your actual role is ${dbUser.role}.`,
         );
       }
     } catch (error) {
@@ -64,16 +64,23 @@ export class RolesGuard implements CanActivate {
     const hasRole = requiredRoles.includes(userRole as UserRole);
 
     let finalHasRole = hasRole;
-    // Treat admin roles as equivalent to Superuser for authorization
-    if (!finalHasRole && requiredRoles.includes(UserRole.SUPERUSER)) {
-      const adminRoles = [
+    // Treat admin roles as equivalent to Superuser or Admin for authorization
+    if (!finalHasRole) {
+      const allAdminRoles = [
+        UserRole.ADMIN,
         UserRole.ADMIN1,
         UserRole.ADMIN2,
         UserRole.ADMIN3,
         UserRole.MASTER,
+        UserRole.SUPERUSER,
+        UserRole.TECHNICAL_ADMIN,
+        UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+        UserRole.OPERATIONS_ADMIN,
       ];
-      if (adminRoles.includes(userRole as any)) {
-        finalHasRole = true;
+      if (allAdminRoles.includes(userRole as any)) {
+        if (requiredRoles.includes(UserRole.SUPERUSER) || requiredRoles.includes(UserRole.ADMIN)) {
+          finalHasRole = true;
+        }
       }
     }
 

@@ -216,7 +216,30 @@ export class PermissionsService {
         [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
         [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW, PermissionAction.CREATE],
       },
-      [UserRole.TECHNICAL_ADMIN]: {},
+      [UserRole.TECHNICAL_ADMIN]: {
+        [PermissionModule.SYSTEM_SETTINGS]: [PermissionAction.VIEW, PermissionAction.CONFIGURE],
+        [PermissionModule.AUDIT_LOGS]: [PermissionAction.VIEW],
+        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+      },
+      [UserRole.SUPERVISOR_VERIFICATION_ADMIN]: {
+        [PermissionModule.VERIFICATION]: [PermissionAction.VIEW, PermissionAction.APPROVE, PermissionAction.REJECT],
+        [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW],
+        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW],
+        [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW],
+      },
+      [UserRole.OPERATIONS_ADMIN]: {
+        [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.TASK_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE],
+        [PermissionModule.CROP_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.ATTENDANCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.LEAVE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.INSPECTION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.SUPERVISION_MANAGEMENT]: [PermissionAction.VIEW],
+        [PermissionModule.FINANCE_MANAGEMENT]: [PermissionAction.VIEW],
+        [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW, PermissionAction.EXPORT],
+        [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW],
+      },
       [UserRole.ADMIN]: {},
     };
 

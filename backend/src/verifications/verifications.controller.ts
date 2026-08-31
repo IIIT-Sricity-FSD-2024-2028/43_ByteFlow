@@ -19,11 +19,11 @@ import {
 import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { VerificationsService } from "./verifications.service";
 
 @ApiTags("Verifications")
 @Controller("verifications")
-@UseGuards(RolesGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
@@ -83,7 +83,6 @@ export class VerificationsController {
   }
 
   @Get("supervisors/pending")
-  @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary:
       "Get every supervisor awaiting admin approval, including those who have not uploaded documents",
@@ -94,7 +93,6 @@ export class VerificationsController {
   }
 
   @Get("supervisors")
-  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Get all supervisors with their approval state" })
   @ApiResponse({ status: 200, description: "Supervisors retrieved" })
   async getAllSupervisors() {
@@ -102,7 +100,6 @@ export class VerificationsController {
   }
 
   @Patch("supervisors/:userId/approve")
-  @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary: "Approve a supervisor so they become visible to farmers",
   })
@@ -112,7 +109,6 @@ export class VerificationsController {
   }
 
   @Patch("supervisors/:userId/reject")
-  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Reject a supervisor application" })
   @ApiResponse({ status: 200, description: "Supervisor rejected" })
   async rejectSupervisor(

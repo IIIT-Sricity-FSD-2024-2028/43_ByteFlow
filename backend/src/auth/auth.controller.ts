@@ -45,6 +45,26 @@ class LoginDto {
   password: string;
 }
 
+class AdminLoginDto {
+  @ApiProperty({ example: "admin@farmops.com" })
+  @IsString()
+  @IsNotEmpty()
+  email: string;
+
+  @ApiProperty({ example: "password123" })
+  @IsString()
+  @IsNotEmpty()
+  password: string;
+
+  @ApiProperty({
+    example: "Superuser",
+    description: "The admin role being selected (Superuser, TechnicalAdmin, SupervisorVerificationAdmin, OperationsAdmin)",
+  })
+  @IsString()
+  @IsNotEmpty()
+  requestedRole: string;
+}
+
 class RegisterDto {
   @ApiPropertyOptional({ example: "Ramesh Patel" })
   @IsString()
@@ -119,6 +139,18 @@ export class AuthController {
       throw new BadRequestException("Email or phone is required");
     }
     return this.authService.login(identifier, dto.password);
+  }
+
+  @Post("admin-login")
+  @ApiOperation({ summary: "Admin login with role verification" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns JWT access token and admin user info after verifying role match",
+  })
+  @ApiResponse({ status: 401, description: "Invalid credentials" })
+  @ApiResponse({ status: 403, description: "Role mismatch - cannot impersonate requested role" })
+  async adminLogin(@Body() dto: AdminLoginDto) {
+    return this.authService.adminLogin(dto.email, dto.password, dto.requestedRole);
   }
 
   @Post("register")

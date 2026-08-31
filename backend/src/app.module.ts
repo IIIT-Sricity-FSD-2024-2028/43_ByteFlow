@@ -34,6 +34,10 @@ import { PaymentsModule } from "./payments/payments.module";
 import { PermissionsModule } from "./permissions/permissions.module";
 import { WorkerFarmerRequestsModule } from "./worker-farmer-requests/worker-farmer-requests.module";
 import { TechnicalErrorsModule } from "./technical-errors/technical-errors.module";
+import { AdminModule } from "./admin/admin.module";
+import { OperationsModule } from "./operations/operations.module";
+import { VerificationAdminModule } from "./verification-admin/verification-admin.module";
+import { SystemMonitorModule } from "./system-monitor/system-monitor.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
 import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
@@ -80,6 +84,10 @@ import { FileLoggerService } from "./common/logging/file-logger.service";
     PermissionsModule,
     WorkerFarmerRequestsModule,
     TechnicalErrorsModule,
+    AdminModule,
+    OperationsModule,
+    VerificationAdminModule,
+    SystemMonitorModule,
   ],
   providers: [
     RequestLoggingMiddleware,

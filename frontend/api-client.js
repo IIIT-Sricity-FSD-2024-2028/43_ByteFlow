@@ -920,22 +920,26 @@ class ApiClient {
         'supervisor-crop-timelines': 'Supervisor',
         'settings-supervisor': 'Supervisor',
         'inspect-supervisor': 'Supervisor',
-        'superuser-dashboard': 'Superuser',
-        'admin3-dashboard': 'Admin3',
+        'super-admin-dashboard': 'Superuser',
         'admin-dashboard': 'Admin',
+        'admin3-dashboard': 'Admin3',
         'user-management': 'Admin',
         'roles-permissions': 'Admin',
         'technical-admin-dashboard': 'TechnicalAdmin',
+        'verification-admin-dashboard': 'SupervisorVerificationAdmin',
+        'operations-admin-dashboard': 'OperationsAdmin',
       };
       
       const rolePaths = {
         'Farmer': 'farmer-dashboard',
         'Worker': 'worker-dashboard',
         'Supervisor': 'supervisor-dashboard',
-        'Superuser': 'superuser-dashboard',
+        'Superuser': 'super-admin-dashboard',
         'Admin3': 'admin3-dashboard',
         'Admin': 'admin-dashboard',
         'TechnicalAdmin': 'technical-admin-dashboard',
+        'SupervisorVerificationAdmin': 'verification-admin-dashboard',
+        'OperationsAdmin': 'operations-admin-dashboard',
       };
       
       for (const [route, allowedRole] of Object.entries(dashboardRoles)) {

@@ -6,6 +6,7 @@ import {
   UpdateDateColumn,
   Unique,
 } from "typeorm";
+import { UserRole } from "../../common/enums/role.enum";
 
 export enum PermissionModule {
   USER_MANAGEMENT = "user_management",
@@ -47,18 +48,7 @@ export enum PermissionAction {
   MANAGE = "manage",
 }
 
-export enum UserRole {
-  SUPERUSER = "Superuser",
-  ADMIN1 = "Admin1",
-  ADMIN2 = "Admin2",
-  ADMIN3 = "Admin3",
-  MASTER = "MasterAdmin",
-  SUPERVISOR = "Supervisor",
-  FARMER = "Farmer",
-  WORKER = "Worker",
-  TECHNICAL_ADMIN = "TechnicalAdmin",
-  ADMIN = "Admin",
-}
+export { UserRole } from "../../common/enums/role.enum";
 
 @Entity("role_permissions")
 @Unique(["role", "module", "action"])

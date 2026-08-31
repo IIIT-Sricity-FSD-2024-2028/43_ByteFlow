@@ -1,85 +1,60 @@
 document.addEventListener('DOMContentLoaded', function() {
     const loginForm = document.getElementById('loginForm');
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password');
+    if (!loginForm) return;
 
-    if (loginForm) {
-        loginForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const email = emailInput.value.trim();
-            const password = passwordInput.value.trim();
-            
-            let errors = [];
-            
-            if (!email) {
-                errors.push('Email or phone number is required');
-            } else {
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                const phoneRegex = /^[0-9]{10,15}$/;
-                if (!emailRegex.test(email) && !phoneRegex.test(email.replace(/\s/g, ''))) {
-                    errors.push('Please enter a valid email or phone number');
-                }
-            }
-            
-            if (!password) {
-                errors.push('Password is required');
-            } else if (password.length < 6) {
-                errors.push('Password must be at least 6 characters');
-            }
-            
-            if (errors.length > 0) {
-                showToast(errors.join('<br>'), 'error');
-                return;
-            }
-            
-            const submitBtn = loginForm.querySelector('button[type="submit"]');
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = 'Signing in...';
+    loginForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value.trim();
+
+        if (!email || !password) {
+            alert('Email and password are required');
+            return;
+        }
+
+        const submitBtn = loginForm.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in...';
+
+        try {
+            const response = await fetch('/api/auth/admin-login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: email,
+                    password: password,
+                    requestedRole: 'TechnicalAdmin'
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Login failed');
             }
 
-            try {
-                const result = await api.login(email, password);
-                console.log('Login successful:', result);
-                
-                const user = result.user || result;
-                if (user.role !== 'TechnicalAdmin') {
-                    localStorage.clear();
-                    throw new Error(`Access denied. You are registered as a ${user.role}, not a Technical Admin.`);
-                }
-                
-                localStorage.setItem('userId', user.id);
-                localStorage.setItem('userRole', user.role);
-                localStorage.setItem('userEmail', user.email);
-                localStorage.setItem('userName', user.name);
-                if (user.status) {
-                    localStorage.setItem('userStatus', user.status);
-                }
-                
-                showToast('Login successful! Redirecting...', 'success');
-                setTimeout(() => {
-                    window.location.href = '../technical-admin-dashboard/index.html';
-                }, 1000);
-            } catch (error) {
-                console.error('Login failed:', error);
-                showToast(error.message || 'Login failed. Please check your credentials.', 'error');
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Login';
-                }
+            const userData = result.data?.user;
+            const token = result.data?.accessToken;
+            
+            if (!userData || !token) {
+                throw new Error('Invalid response structure');
             }
-        });
-    }
 
-    const inputs = document.querySelectorAll('.form-input');
-    inputs.forEach(input => {
-        input.addEventListener('focus', function() {
-            this.parentElement.classList.add('focused');
-        });
-        
-        input.addEventListener('blur', function() {
-            this.parentElement.classList.remove('focused');
-        });
+            localStorage.setItem('userId', userData.id);
+            localStorage.setItem('userRole', userData.role);
+            localStorage.setItem('userEmail', userData.email);
+            localStorage.setItem('userName', userData.name);
+            localStorage.setItem('accessToken', token);
+            if (userData.status) {
+                localStorage.setItem('userStatus', userData.status);
+            }
+
+            window.location.href = '../technical-admin-dashboard/index.html';
+        } catch (error) {
+            alert(error.message || 'Login failed. Please check your credentials.');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign In';
+        }
     });
 });

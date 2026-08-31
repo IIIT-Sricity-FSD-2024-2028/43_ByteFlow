@@ -407,8 +407,16 @@ export class SupervisionsService {
    * can render immediately with zero redundant roundtrips.
    */
   async getMySupervisionStatus(farmerId: number) {
+    const startTime = Date.now();
+    const logSlow = (operation: string, ms: number) => {
+      if (ms > 50) {
+        console.warn(`SLOW getMySupervisionStatus.${operation}: ${ms}ms farmerId=${farmerId}`);
+      }
+    };
+
     this.ensureStore();
     const requests = await this.getMySupervisionSummary(farmerId);
+    logSlow('getMySupervisionSummary', Date.now() - startTime);
     const accepted = requests.find((r: any) => r.status === "accepted") || null;
     const pending = requests.filter((r: any) => r.status === "pending");
     const farmer = inMemoryStore.users.find(

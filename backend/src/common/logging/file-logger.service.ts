@@ -10,13 +10,20 @@ export class FileLoggerService implements LoggerService {
   private static instance: FileLoggerService | null = null;
   private readonly logDir: string;
 
+  private pendingWrites: { file: string; content: string }[] = [];
+  private flushTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly FLUSH_INTERVAL_MS = 100;
+  private readonly MAX_PENDING_WRITES = 50;
+
   constructor(@Optional() @Inject(LOG_DIR_TOKEN) logDir?: string) {
     logDir = logDir || LOG_DIR;
     this.logDir = logDir;
     FileLoggerService.instance = this;
     try {
-      fs.mkdirSync(this.logDir, { recursive: true });
-      this.sweepOldLogs();
+      if (!fs.existsSync(this.logDir)) {
+        fs.mkdirSync(this.logDir, { recursive: true });
+      }
+      this.sweepOldLogsAsync();
     } catch (_err) {
       // Never allow logging setup to crash the application
     }
@@ -92,28 +99,29 @@ export class FileLoggerService implements LoggerService {
   }
 
   public sweepOldLogs(maxAgeDays = 7): void {
+    // Run synchronously on startup only - not during request handling
+    setImmediate(() => this.sweepOldLogsAsync(maxAgeDays));
+  }
+
+  private async sweepOldLogsAsync(maxAgeDays = 7): Promise<void> {
     try {
       const cutoff = Date.now() - maxAgeDays * 24 * 60 * 60 * 1000;
-      const files = fs.readdirSync(this.logDir);
+      const files = await fs.promises.readdir(this.logDir);
       for (const file of files) {
         if (!file.endsWith(".log")) continue;
 
         const filePath = path.join(this.logDir, file);
         let shouldDelete = false;
 
-        // Try to extract date from filename pattern: *-YYYY-MM-DD.log
         const dateMatch = file.match(/(\d{4}-\d{2}-\d{2})\.log$/);
         if (dateMatch) {
           const fileDate = new Date(dateMatch[1]);
           if (!isNaN(fileDate.getTime()) && fileDate.getTime() < cutoff) {
             shouldDelete = true;
           }
-        }
-
-        // Also check mtime for files without parseable date
-        if (!shouldDelete && !dateMatch) {
+        } else {
           try {
-            const stat = fs.statSync(filePath);
+            const stat = await fs.promises.stat(filePath);
             if (stat.mtimeMs < cutoff) {
               shouldDelete = true;
             }
@@ -124,7 +132,7 @@ export class FileLoggerService implements LoggerService {
 
         if (shouldDelete) {
           try {
-            fs.unlinkSync(filePath);
+            await fs.promises.unlink(filePath);
           } catch (_e) {
             // Ignore deletion failures
           }
@@ -135,7 +143,32 @@ export class FileLoggerService implements LoggerService {
     }
   }
 
-  // ── Internal line-writing abstraction ───────────────────────────────
+  // ── Internal line-writing abstraction (async, batched) ─────────────
+
+  private enqueueWrite(file: string, content: string): void {
+    this.pendingWrites.push({ file, content });
+
+    if (this.pendingWrites.length >= this.MAX_PENDING_WRITES) {
+      this.flushNow();
+    } else if (!this.flushTimer) {
+      this.flushTimer = setTimeout(() => this.flushNow(), this.FLUSH_INTERVAL_MS);
+    }
+  }
+
+  private async flushNow(): Promise<void> {
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+    }
+    if (this.pendingWrites.length === 0) return;
+
+    const writes = this.pendingWrites.splice(0);
+    await Promise.all(
+      writes.map(({ file, content }) =>
+        fs.promises.appendFile(file, content, "utf-8").catch(() => {}),
+      ),
+    );
+  }
 
   private writeLine(
     level: string,
@@ -148,30 +181,23 @@ export class FileLoggerService implements LoggerService {
       const ctx = context || "App";
       const serialized = this.serialize(message, stack);
       const normalized = this.normalizeLine(serialized);
-      const line = `[${timestamp}] ${level} [${ctx}] ${normalized}`;
+      const line = `[${timestamp}] ${level} [${ctx}] ${normalized}\n`;
 
       const dateStr = this.getLocalDateStr();
       const appFile = path.join(this.logDir, `app-${dateStr}.log`);
 
-      fs.appendFileSync(appFile, line + "\n", "utf-8");
+      this.enqueueWrite(appFile, line);
 
       if (level === "ERROR") {
         const errorFile = path.join(this.logDir, `error-${dateStr}.log`);
-        fs.appendFileSync(errorFile, line + "\n", "utf-8");
+        this.enqueueWrite(errorFile, line);
       }
 
-      // Console mirroring
       this.mirrorToConsole(level, line);
     } catch (_err) {
-      // Logging failures must NEVER crash application flow.
-      // Minimal stderr fallback.
       try {
-        process.stderr.write(
-          `[FileLogger] Failed to write log: ${String(_err)}\n`,
-        );
-      } catch (_e) {
-        // Swallow completely
-      }
+        process.stderr.write(`[FileLogger] Failed: ${String(_err)}\n`);
+      } catch {}
     }
   }
 
