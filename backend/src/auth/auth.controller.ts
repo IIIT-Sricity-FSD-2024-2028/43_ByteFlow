@@ -188,7 +188,8 @@ export class AuthController {
   @ApiOperation({ summary: "User registration" })
   @ApiResponse({ status: 201, description: "User created successfully" })
   async register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+    const result = await this.authService.register(dto);
+    return { success: true, data: result };
   }
 
   @Get("me")

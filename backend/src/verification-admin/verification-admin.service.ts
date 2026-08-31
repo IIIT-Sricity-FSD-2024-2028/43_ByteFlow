@@ -91,7 +91,15 @@ export class VerificationAdminService {
     const user = await this.usersService.getUserById(record.userId).catch(() => null);
 
     return {
-      ...record,
+      id: record.id,
+      userId: record.userId,
+      status: record.status,
+      rejectionReason: record.rejectionReason,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+      name: user?.name || null,
+      email: user?.email || null,
+      phone: user?.phone || null,
       user: user
         ? {
             id: user.id,
@@ -101,6 +109,10 @@ export class VerificationAdminService {
             createdAt: user.createdAt,
           }
         : null,
+      documents: record.documents || [],
+      certifications: record.certifications || [],
+      education: record.education || null,
+      experience: record.experience || null,
     };
   }
 

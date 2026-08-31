@@ -626,7 +626,12 @@ export async function initStore(): Promise<void> {
         !user.password.startsWith("$2a$") &&
         !user.password.startsWith("$2b$")
       ) {
-        user.password = bcrypt.hashSync(user.password, 10);
+        const plaintext = user.password;
+        user.password = bcrypt.hashSync(plaintext, 10);
+        // Verify the hash works by comparing back
+        if (!bcrypt.compareSync(plaintext, user.password)) {
+          console.error(`Password hash verification failed for user ${user.id}`);
+        }
         hashedAny = true;
       }
     }

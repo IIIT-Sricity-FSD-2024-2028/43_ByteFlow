@@ -22,11 +22,14 @@ function generateDefaultPassword(length: number = 8): string {
 export class UsersRepository {
   private UserRole = {
     SUPERUSER: "Superuser",
+    TECHNICAL_ADMIN: "TechnicalAdmin",
+    SUPERVISOR_VERIFICATION_ADMIN: "SupervisorVerificationAdmin",
+    OPERATIONS_ADMIN: "OperationsAdmin",
+    MASTER: "MasterAdmin",
+    ADMIN: "Admin",
     ADMIN1: "Admin1",
     ADMIN2: "Admin2",
     ADMIN3: "Admin3",
-    MASTER: "MasterAdmin",
-    ADMIN: "Admin",
     SUPERVISOR: "Supervisor",
     FARMER: "Farmer",
     WORKER: "Worker",

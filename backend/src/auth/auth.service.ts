@@ -172,16 +172,21 @@ export class AuthService {
 
     // Validate role: Prevent self-registration for privileged roles
     const requestedRole = data.role as UserRole;
-    // Admin role cannot self-register
-    if (requestedRole === UserRole.ADMIN) {
+    // Privileged roles that cannot self-register
+    const PRIVILEGED_ROLES = [
+      UserRole.ADMIN,
+      UserRole.ADMIN1,
+      UserRole.ADMIN2,
+      UserRole.ADMIN3,
+      UserRole.TECHNICAL_ADMIN,
+      UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+      UserRole.OPERATIONS_ADMIN,
+      UserRole.MASTER,
+      UserRole.SUPERUSER,
+    ];
+    if (PRIVILEGED_ROLES.includes(requestedRole)) {
       throw new BadRequestException(
-        "Self-registration as Admin is not allowed",
-      );
-    }
-    // TechnicalAdmin role cannot self-register
-    if (requestedRole === UserRole.TECHNICAL_ADMIN) {
-      throw new BadRequestException(
-        "Self-registration as TechnicalAdmin is not allowed",
+        `Self-registration as ${requestedRole} is not allowed`,
       );
     }
 

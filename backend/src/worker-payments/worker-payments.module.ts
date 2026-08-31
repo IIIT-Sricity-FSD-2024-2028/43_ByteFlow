@@ -1,4 +1,4 @@
-import { Module, forwardRef } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { WorkerPaymentsController } from "./worker-payments.controller";
 import { WorkerPaymentsService } from "./worker-payments.service";
 import { WorkerPaymentsRepository } from "./worker-payments.repository";

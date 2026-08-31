@@ -28,7 +28,17 @@ export class RolesGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest();
-    const user = request.user;
+    let user = request.user;
+
+    // Fallback: when JwtAuthGuard is not applied, populate user from
+    // the x-role / x-user-id headers so header-based auth still works.
+    if (!user) {
+      const headerRole = (request.headers["x-role"] as string) || "";
+      const headerUserId = (request.headers["x-user-id"] as string) || "";
+      if (headerRole && headerUserId) {
+        user = { role: headerRole, id: parseInt(headerUserId, 10), sub: parseInt(headerUserId, 10) };
+      }
+    }
 
     if (!user) {
       throw new UnauthorizedException("User not authenticated");
