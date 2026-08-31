@@ -122,6 +122,31 @@ class RegisterDto {
   confirmPassword?: string;
 }
 
+class ForgotPasswordDto {
+  @ApiProperty({ example: "user@example.com" })
+  @IsString()
+  @IsNotEmpty()
+  identifier: string;
+}
+
+class ResetPasswordDto {
+  @ApiProperty({ example: "user@example.com" })
+  @IsString()
+  @IsNotEmpty()
+  identifier: string;
+
+  @ApiProperty({ example: "ABC12345" })
+  @IsString()
+  @IsNotEmpty()
+  resetToken: string;
+
+  @ApiProperty({ example: "newpassword123" })
+  @IsString()
+  @MinLength(6, { message: "Password must be at least 6 characters" })
+  @IsNotEmpty()
+  newPassword: string;
+}
+
 @ApiTags("Authentication")
 @Controller("auth")
 export class AuthController {
@@ -189,6 +214,22 @@ export class AuthController {
   @ApiResponse({ status: 201, description: "User created successfully" })
   async register(@Body() dto: RegisterDto) {
     const result = await this.authService.register(dto);
+    return { success: true, data: result };
+  }
+
+  @Post("forgot-password")
+  @ApiOperation({ summary: "Request password reset" })
+  @ApiResponse({ status: 200, description: "Reset code sent if account exists" })
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    const result = await this.authService.forgotPassword(dto.identifier);
+    return { success: true, data: result };
+  }
+
+  @Post("reset-password")
+  @ApiOperation({ summary: "Reset password with token" })
+  @ApiResponse({ status: 200, description: "Password reset successful" })
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    const result = await this.authService.resetPassword(dto.identifier, dto.resetToken, dto.newPassword);
     return { success: true, data: result };
   }
 

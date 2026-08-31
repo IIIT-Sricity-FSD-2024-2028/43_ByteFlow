@@ -12,6 +12,7 @@ import { SecurityEventsService } from "../security-events/security-events.servic
 import * as bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
 import { jwtSecret } from "./jwt.config";
+import { inMemoryStore, saveStore } from "../common/data-store";
 
 export interface JwtPayload {
   sub: number;
@@ -246,5 +247,70 @@ export class AuthService {
     } catch {
       throw new UnauthorizedException("Invalid token");
     }
+  }
+
+  async forgotPassword(emailOrPhone: string): Promise<{ message: string; resetToken?: string }> {
+    const users = await this.usersService.getAllUsers();
+    const user = users.find(
+      (u) =>
+        (u.email && u.email.toLowerCase() === emailOrPhone.toLowerCase()) ||
+        (u.phone && u.phone === emailOrPhone),
+    );
+
+    if (!user) {
+      return { message: "If an account exists with this email/phone, a reset code has been sent." };
+    }
+
+    const resetToken = Math.random().toString(36).substring(2, 10).toUpperCase();
+    const resetExpiry = new Date(Date.now() + 15 * 60 * 1000);
+
+    const userIndex = inMemoryStore.users.findIndex((u: any) => u.id === user.id);
+    if (userIndex !== -1) {
+      inMemoryStore.users[userIndex].resetToken = resetToken;
+      inMemoryStore.users[userIndex].resetExpiry = resetExpiry.toISOString();
+      await saveStore();
+    }
+
+    return { 
+      message: "If an account exists with this email/phone, a reset code has been sent.",
+      resetToken: resetToken 
+    };
+  }
+
+  async resetPassword(emailOrPhone: string, resetToken: string, newPassword: string): Promise<{ message: string }> {
+    const users = await this.usersService.getAllUsers();
+    const user = users.find(
+      (u) =>
+        (u.email && u.email.toLowerCase() === emailOrPhone.toLowerCase()) ||
+        (u.phone && u.phone === emailOrPhone),
+    );
+
+    if (!user) {
+      throw new BadRequestException("Invalid account");
+    }
+
+    const userIndex = inMemoryStore.users.findIndex((u: any) => u.id === user.id);
+    if (userIndex === -1) {
+      throw new BadRequestException("User not found");
+    }
+
+    const storedToken = inMemoryStore.users[userIndex].resetToken;
+    const storedExpiry = inMemoryStore.users[userIndex].resetExpiry;
+
+    if (!storedToken || storedToken !== resetToken) {
+      throw new BadRequestException("Invalid reset code");
+    }
+
+    if (!storedExpiry || new Date(storedExpiry) < new Date()) {
+      throw new BadRequestException("Reset code has expired");
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    inMemoryStore.users[userIndex].password = hashedPassword;
+    inMemoryStore.users[userIndex].resetToken = null;
+    inMemoryStore.users[userIndex].resetExpiry = null;
+    await saveStore();
+
+    return { message: "Password has been reset successfully" };
   }
 }

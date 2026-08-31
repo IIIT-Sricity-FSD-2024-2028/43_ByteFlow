@@ -636,13 +636,40 @@ export async function initStore(): Promise<void> {
       }
     }
 
+    // Ensure seed admin users always exist, even when loaded from a
+    // data file that was created without them (e.g. a different seed
+    // set or manual edits).  Missing admins are injected with their
+    // default passwords so login pages keep working.
+    const seedUsers = getSeedData().users;
+    const ADMIN_SEED_IDS = [1, 2, 3, 4, 5]; // Super, Ops, Verify, Tech, Master
+    let addedAdmins = false;
+    for (const seedUser of seedUsers) {
+      if (!ADMIN_SEED_IDS.includes(seedUser.id)) continue;
+      const exists = (inMemoryStore.users as any[]).some(
+        (u) => u.email && u.email.toLowerCase() === seedUser.email.toLowerCase(),
+      );
+      if (!exists) {
+        (inMemoryStore.users as any[]).push({
+          ...seedUser,
+          password: bcrypt.hashSync(seedUser.password, 10),
+        });
+        addedAdmins = true;
+        console.log(`👤 Injected missing seed admin: ${seedUser.email}`);
+      }
+    }
+
     const migrated = migrateLegacyPlans(loadedData);
     console.log("📂 Data loaded from file");
-    if (hashedAny || migrated) {
+    if (hashedAny || migrated || addedAdmins) {
       await saveStore();
-      console.log(
-        "🔄 Migrated supervision records to the three predefined FarmOps system plans",
-      );
+      if (addedAdmins) {
+        console.log("👤 Seed admin users ensured in data store");
+      }
+      if (migrated) {
+        console.log(
+          "🔄 Migrated supervision records to the three predefined FarmOps system plans",
+        );
+      }
     }
   } else {
     // Hash seed user passwords before saving

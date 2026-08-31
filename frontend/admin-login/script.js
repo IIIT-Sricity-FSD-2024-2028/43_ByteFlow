@@ -44,14 +44,28 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.log('Login successful:', result);
                 
                 const user = result.user || result;
-                if (user.role !== 'Admin') {
+                const validAdminRoles = ['Admin', 'Superuser', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'OperationsAdmin', 'MasterAdmin', 'Admin1', 'Admin2', 'Admin3'];
+                if (!validAdminRoles.includes(user.role)) {
                     localStorage.clear();
                     throw new Error(`Access denied. You are registered as a ${user.role}, not an Admin.`);
                 }
                 
+                const roleDashboards = {
+                    'Superuser': '../super-admin-dashboard/index.html',
+                    'TechnicalAdmin': '../technical-admin-dashboard/index.html',
+                    'SupervisorVerificationAdmin': '../verification-admin-dashboard/index.html',
+                    'OperationsAdmin': '../operations-admin-dashboard/index.html',
+                    'MasterAdmin': '../super-admin-dashboard/index.html',
+                    'Admin': '../admin-dashboard/index.html',
+                    'Admin1': '../admin-dashboard/index.html',
+                    'Admin2': '../admin-dashboard/index.html',
+                    'Admin3': '../admin-dashboard/index.html'
+                };
+                
+                const dashboardUrl = roleDashboards[user.role] || '../admin-dashboard/index.html';
                 showToast('Login successful! Redirecting...', 'success');
                 setTimeout(() => {
-                    window.location.href = '../admin-dashboard/index.html';
+                    window.location.href = dashboardUrl;
                 }, 1000);
             } catch (error) {
                 console.error('Login failed:', error);
