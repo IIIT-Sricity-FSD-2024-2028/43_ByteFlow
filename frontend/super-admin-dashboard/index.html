@@ -173,6 +173,78 @@
         .alert.warning { background: #FEF3C7; color: #92400E; }
         .alert.danger { background: #FEE2E2; color: #DC2626; }
         .alert.info { background: #DBEAFE; color: #1D4ED8; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .modal-form .form-group {
+            margin-bottom: 16px;
+        }
+        .modal-form .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+        .modal-form .form-group input,
+        .modal-form .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #D1D5DB;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .modal-form .form-group input:focus,
+        .modal-form .form-group select:focus {
+            outline: none;
+            border-color: #D97706;
+            box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.1);
+        }
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            padding-top: 6px;
+        }
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .radio-label input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #D97706;
+        }
+        .modal-narrow {
+            max-width: 500px;
+        }
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .detail-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #F3F4F6;
+        }
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+        .detail-label {
+            font-size: 12px;
+            color: #6B7280;
+            margin-bottom: 2px;
+        }
+        .detail-value {
+            font-size: 14px;
+            color: #111827;
+            font-weight: 500;
+        }
     </style>
 </head>
 <body>
@@ -242,32 +314,117 @@
                 <button class="modal-close" onclick="closeModal('createAdminModal')">&times;</button>
             </div>
             <form id="createAdminForm" class="modal-form">
-                <div class="form-group">
-                    <label>Name</label>
-                    <input type="text" name="name" required>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Full Name *</label>
+                        <input type="text" name="name" placeholder="Enter full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address *</label>
+                        <input type="email" name="email" placeholder="admin@example.com" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Password *</label>
+                        <input type="password" name="password" placeholder="Min 6 characters" minlength="6" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Admin Role *</label>
+                        <select name="role" required>
+                            <option value="">Select role...</option>
+                            <option value="TechnicalAdmin">Technical Admin</option>
+                            <option value="SupervisorVerificationAdmin">Verification Admin</option>
+                            <option value="OperationsAdmin">Operations Admin</option>
+                            <option value="MasterAdmin">Master Admin</option>
+                            <option value="Admin">Admin</option>
+                            <option value="Admin1">Admin 1</option>
+                            <option value="Admin2">Admin 2</option>
+                            <option value="Admin3">Admin 3</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" name="email" required>
-                </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" name="password" minlength="6" required>
-                </div>
-                <div class="form-group">
-                    <label>Role</label>
-                    <select name="role" required>
-                        <option value="">Select role...</option>
-                        <option value="TechnicalAdmin">Technical Admin</option>
-                        <option value="SupervisorVerificationAdmin">Verification Admin</option>
-                        <option value="OperationsAdmin">Operations Admin</option>
-                    </select>
+                    <label>Account Status</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="status" value="active" checked>
+                            <span>Active</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="status" value="disabled">
+                            <span>Inactive</span>
+                        </label>
+                    </div>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn-secondary" onclick="closeModal('createAdminModal')">Cancel</button>
                     <button type="submit" class="btn-primary">Create Account</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div id="editAdminModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Admin Account</h2>
+                <button class="modal-close" onclick="closeModal('editAdminModal')">&times;</button>
+            </div>
+            <form id="editAdminForm" class="modal-form">
+                <input type="hidden" name="id" id="editAdminId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Full Name *</label>
+                        <input type="text" name="name" id="editAdminName" placeholder="Enter full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address *</label>
+                        <input type="email" name="email" id="editAdminEmail" placeholder="admin@example.com" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Admin Role *</label>
+                        <select name="role" id="editAdminRole" required>
+                            <option value="TechnicalAdmin">Technical Admin</option>
+                            <option value="SupervisorVerificationAdmin">Verification Admin</option>
+                            <option value="OperationsAdmin">Operations Admin</option>
+                            <option value="MasterAdmin">Master Admin</option>
+                            <option value="Admin">Admin</option>
+                            <option value="Admin1">Admin 1</option>
+                            <option value="Admin2">Admin 2</option>
+                            <option value="Admin3">Admin 3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Account Status</label>
+                        <select name="status" id="editAdminStatus">
+                            <option value="active">Active</option>
+                            <option value="disabled">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('editAdminModal')">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="viewAdminModal" class="modal">
+        <div class="modal-content modal-narrow">
+            <div class="modal-header">
+                <h2>Admin Details</h2>
+                <button class="modal-close" onclick="closeModal('viewAdminModal')">&times;</button>
+            </div>
+            <div id="viewAdminContent" class="modal-body">
+                <!-- Admin details loads here -->
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeModal('viewAdminModal')">Close</button>
+            </div>
         </div>
     </div>
 
