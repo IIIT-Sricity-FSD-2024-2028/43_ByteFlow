@@ -188,6 +188,10 @@ export class VerificationsService {
       if (user) {
         result.push({
           ...record,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          type: "supervisor",
           user: {
             id: user.id,
             name: user.name,

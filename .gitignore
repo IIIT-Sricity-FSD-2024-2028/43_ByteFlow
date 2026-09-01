@@ -9,8 +9,8 @@ dist/
 start.sh
 start.bat
 
-# Local data files (contain user/account data, not tracked)
-backend/data/byteflow-data.json
+# Local data files (contain user/account data)
+# backend/data/byteflow-data.json
 backend/data/store.json
 .postman/
 postman/

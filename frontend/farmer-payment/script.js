@@ -67,7 +67,6 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div class="payment-qr-meta">
             <div><strong>UPI ID:</strong> ${escapeHtml(payment.upiId)}</div>
             <div><strong>Pay to:</strong> ${escapeHtml(payment.companyName)}</div>
-            <div class="payment-demo-note">Demo / project payment system - no real money is transferred.</div>
           </div>
         </div>
 
