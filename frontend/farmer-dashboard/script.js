@@ -817,9 +817,18 @@ document.addEventListener('DOMContentLoaded', async function() {
         const userAvatar = document.querySelector('.user-avatar');
         if (userAvatar) {
             userAvatar.addEventListener('click', function() {
-                if (confirm('Logout?')) {
-                    localStorage.clear();
-                    window.location.href = '../global/index.html';
+                if (logoutModal) {
+                    logoutModal.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                } else {
+                    dialog.confirm('Are you sure you want to logout?', {
+                        title: 'Logout',
+                        confirmText: 'Logout',
+                        onConfirm: () => {
+                            localStorage.clear();
+                            window.location.href = '../global/index.html';
+                        }
+                    });
                 }
             });
         }
@@ -834,9 +843,15 @@ document.addEventListener('DOMContentLoaded', async function() {
                 if (logoutModal) {
                     logoutModal.classList.add('active');
                     document.body.style.overflow = 'hidden';
-                } else if (confirm('Are you sure you want to logout?')) {
-                    localStorage.clear();
-                    window.location.href = '../global/index.html';
+                } else {
+                    dialog.confirm('Are you sure you want to logout?', {
+                        title: 'Logout',
+                        confirmText: 'Logout',
+                        onConfirm: () => {
+                            localStorage.clear();
+                            window.location.href = '../global/index.html';
+                        }
+                    });
                 }
             });
         }
@@ -1212,7 +1227,13 @@ document.addEventListener('DOMContentLoaded', async function() {
     };
 
     window.cancelMySupervision = async function(supervisionId) {
-        if (confirm('Are you sure you want to cancel this supervisor allocation request / agreement?')) {
+        const confirmed = await dialog.confirm('Are you sure you want to cancel this supervisor allocation request / agreement?', {
+            title: 'Cancel Supervision',
+            confirmText: 'Yes, Cancel',
+            cancelText: 'No, Keep It',
+            destructive: true
+        });
+        if (confirmed) {
             try {
                 await api.cancelSupervision(supervisionId);
                 showToast('Supervision cancelled.');
@@ -1273,7 +1294,19 @@ document.addEventListener('DOMContentLoaded', async function() {
         api.registerSocket(api.getRole(), farmerId);
     }
 
-    setInterval(() => {
+    let dashboardPollInterval = setInterval(() => {
         if (fullAccess) loadDashboardData();
     }, 30000);
+
+    window.addEventListener('beforeunload', () => {
+        if (supervisorPollInterval) {
+            clearInterval(supervisorPollInterval);
+            supervisorPollInterval = null;
+        }
+        if (dashboardPollInterval) {
+            clearInterval(dashboardPollInterval);
+            dashboardPollInterval = null;
+        }
+        api.disconnectSocket();
+    });
 });

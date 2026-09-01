@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             const phone = document.getElementById('phone')?.value.trim();
 
             if (!fullName || !email || !phone) {
-                alert('Please fill in all required fields');
+                await dialog.warning('Please fill in all required fields', { title: 'Required' });
                 return;
             }
 
@@ -61,10 +61,10 @@ document.addEventListener('DOMContentLoaded', async function() {
                 localStorage.setItem('userName', fullName);
                 localStorage.setItem('userEmail', email);
 
-                alert('Settings saved successfully!');
+                await dialog.success('Settings saved successfully!', { title: 'Success' });
             } catch (err) {
                 console.error('Failed to save settings:', err);
-                alert('Failed to save settings: ' + (err.message || 'Unknown error'));
+                await dialog.error('Failed to save settings: ' + (err.message || 'Unknown error'), { title: 'Error' });
             } finally {
                 saveBtn.disabled = false;
                 saveBtn.textContent = 'Save Changes';

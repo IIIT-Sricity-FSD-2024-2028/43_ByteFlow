@@ -6,7 +6,7 @@ async function loadTask() {
     taskId = params.get('id');
 
     if (!taskId) {
-        alert('No task specified');
+        await dialog.error('No task specified', { title: 'Error' });
         window.location.href = '../tasks-allotment/index.html';
         return;
     }
@@ -14,7 +14,7 @@ async function loadTask() {
     try {
         const task = await api.getTask(parseInt(taskId));
         if (!task) {
-            alert('Task not found');
+            await dialog.error('Task not found', { title: 'Error' });
             window.location.href = '../tasks-allotment/index.html';
             return;
         }
@@ -28,20 +28,20 @@ async function loadTask() {
         document.getElementById('distance').value = task.distance || '';
         document.getElementById('fieldSize').value = task.fieldSize || '';
         document.getElementById('deadlineDate').value = task.deadline || '';
-        document.getElementById('deadlineTime').value = task.deadlineTime || '';
+        document.getElementById('deadlineTime').value = task.dealLineTime || '';
         document.getElementById('duration').value = task.duration || '';
         document.getElementById('currentWorkers').value = task.currentWorkers || '';
         document.getElementById('totalWorkers').value = task.totalWorkers || '';
     } catch (error) {
         console.error('Failed to load task:', error);
-        alert('Failed to load task details');
+        await dialog.error('Failed to load task details', { title: 'Error' });
         window.location.href = '../tasks-allotment/index.html';
     }
 }
 
 async function saveTask() {
     if (!taskId) {
-        alert('No task loaded');
+        await dialog.error('No task loaded', { title: 'Error' });
         return;
     }
 
@@ -76,21 +76,26 @@ async function saveTask() {
         }, 1500);
     } catch (error) {
         console.error('Failed to save task:', error);
-        alert('Failed to save task. Please try again.');
+        await dialog.error('Failed to save task. Please try again.', { title: 'Error' });
     }
 }
 
 async function deleteTask() {
     if (!taskId) return;
 
-    if (confirm('Are you sure you want to delete this task? This action cannot be undone.')) {
-        try {
-            await api.deleteTask(parseInt(taskId));
-            window.location.href = '../tasks-allotment/index.html';
-        } catch (error) {
-            console.error('Failed to delete task:', error);
-            alert('Failed to delete task. Please try again.');
-        }
+    const confirmed = await dialog.confirm('Are you sure you want to delete this task? This action cannot be undone.', {
+        title: 'Delete Task',
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        destructive: true
+    });
+    if (!confirmed) return;
+    try {
+        await api.deleteTask(parseInt(taskId));
+        window.location.href = '../tasks-allotment/index.html';
+    } catch (error) {
+        console.error('Failed to delete task:', error);
+        await dialog.error('Failed to delete task. Please try again.', { title: 'Error' });
     }
 }
 
@@ -135,7 +140,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const assignBtn = document.querySelector('.assign-workers-btn');
     if (assignBtn) {
         assignBtn.addEventListener('click', function() {
-            alert('Worker assignment modal would open here');
+            await dialog.info('Worker assignment modal would open here', { title: 'Info' });
         });
     }
 

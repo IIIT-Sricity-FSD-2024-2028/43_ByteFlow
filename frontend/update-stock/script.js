@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 allResources.map(r => `<option value="${r.id}">${r.name} (${r.type})</option>`).join('');
         } catch (error) {
             console.error('Failed to load resources:', error);
-            alert('Failed to load resources. Please refresh the page.');
+            await dialog.error('Failed to load resources. Please refresh the page.', { title: 'Error' });
         }
     }
 
@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const newQuantity = parseInt(newStockInput.value);
         
         if (!selectedId) {
-            alert('Please select a resource');
+            await dialog.warning('Please select a resource', { title: 'Required' });
             return;
         }
 
@@ -50,11 +50,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                 status: status
             });
             
-            alert('Stock updated successfully!');
+            await dialog.success('Stock updated successfully!', { title: 'Success' });
             window.location.href = '../resource-management/index.html';
         } catch (error) {
             console.error('Failed to update stock:', error);
-            alert('Failed to update stock. Please try again.');
+            await dialog.error('Failed to update stock. Please try again.', { title: 'Error' });
         }
     });
 

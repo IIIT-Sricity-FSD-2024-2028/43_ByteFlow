@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const deleteBtn = document.querySelector('.delete-btn');
     if (deleteBtn) {
         deleteBtn.addEventListener('click', function() {
-            if (confirm('Are you sure you want to delete this task? This action cannot be undone.')) {
+            const confirmed = await dialog.confirm('Are you sure you want to delete this task? This action cannot be undone.', { title: 'Delete Task', confirmText: 'Delete', cancelText: 'Cancel', destructive: true }); if (confirmed) {
                 showToast('Task deleted successfully!');
                 window.location.href = '../tasks-allotment/index.html';
             }

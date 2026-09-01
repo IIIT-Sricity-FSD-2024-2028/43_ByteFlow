@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', function() {
         button.addEventListener('click', function() {
             const weedName = this.closest('.weed-card').querySelector('.weed-name').textContent;
             console.log(`View full guide for: ${weedName}`);
-            alert(`Full guide for ${weedName} would open here.`);
+            dialog.info(`Full guide for ${weedName} would open here.`, { title: 'Info' });
         });
     });
 

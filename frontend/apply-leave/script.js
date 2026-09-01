@@ -50,21 +50,21 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // Validate
             if (!startDate) {
-                alert('Please select a start date');
+                await dialog.warning('Please select a start date', { title: 'Required' });
                 return;
             }
             if (!endDate) {
-                alert('Please select an end date');
+                await dialog.warning('Please select an end date', { title: 'Required' });
                 return;
             }
             if (!reason) {
-                alert('Please provide a reason for leave');
+                await dialog.warning('Please provide a reason for leave', { title: 'Required' });
                 return;
             }
 
             const workerId = parseInt(localStorage.getItem('userId'));
             if (!workerId) {
-                alert('User not logged in');
+                await dialog.error('User not logged in', { title: 'Error' });
                 return;
             }
 
@@ -96,12 +96,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     console.log('Socket notification failed, attendance page will sync via polling');
                 }
 
-                alert('Leave application submitted successfully!');
+                await dialog.success('Leave application submitted successfully!', { title: 'Success' });
                 window.location.href = '../worker-dashboard/index.html';
                 
             } catch (error) {
                 console.error('Failed to apply leave:', error);
-                alert('Failed to submit leave application. Please try again.');
+                await dialog.error('Failed to submit leave application. Please try again.', { title: 'Error' });
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Submit Leave Request';
             }

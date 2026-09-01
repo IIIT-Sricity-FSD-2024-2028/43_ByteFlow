@@ -15,13 +15,13 @@ document.addEventListener('DOMContentLoaded', async function() {
   if (startBtn) {
     startBtn.addEventListener('click', async function() {
       if (!taskId) {
-        alert('Task ID is missing');
+        await dialog.error('Task ID is missing', { title: 'Error' });
         return;
       }
 
       const checked = document.querySelectorAll('#equipmentCheck input:checked');
       if (checked.length === 0) {
-        alert('Please confirm you have at least one piece of required equipment.');
+        await dialog.warning('Please confirm you have at least one piece of required equipment.', { title: 'Required' });
         return;
       }
       
@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
       } catch (error) {
         console.error('Failed to start task:', error);
-        alert('Failed to start task. Please try again.');
+        await dialog.error('Failed to start task. Please try again.', { title: 'Error' });
       }
     });
   }

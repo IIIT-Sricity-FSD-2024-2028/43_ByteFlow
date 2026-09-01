@@ -129,7 +129,7 @@ function createFarmCard(farmer) {
     // Add inspect button event listener
     const inspectBtn = farmCard.querySelector('.inspect-btn');
     inspectBtn.addEventListener('click', () => {
-        alert(`Starting inspection for ${farmer.farmName}`);
+        dialog.info(`Starting inspection for ${farmer.farmName}`, { title: 'Inspection' });
     });
     
     return farmCard;
@@ -210,7 +210,7 @@ function createTodoItem(title, time, tag) {
     todoItem.addEventListener('click', () => {
         const taskTitle = todoItem.querySelector('h4').textContent;
         const taskTime = todoItem.querySelector('.todo-time').textContent;
-        alert(`Task: ${taskTitle}\nScheduled: ${taskTime}`);
+        dialog.info(`Task: ${taskTitle}\nScheduled: ${taskTime}`, { title: 'Task Details' });
     });
     
     return todoItem;
@@ -289,7 +289,7 @@ function setupUIInteractions() {
         btn.addEventListener('click', () => {
             const farmCard = btn.closest('.farm-card');
             const farmName = farmCard.querySelector('.farm-info h3').textContent;
-            alert(`Starting inspection for ${farmName}`);
+            dialog.info(`Starting inspection for ${farmName}`, { title: 'Inspection' });
         });
     });
 
@@ -297,18 +297,18 @@ function setupUIInteractions() {
         item.addEventListener('click', () => {
             const taskTitle = item.querySelector('h4').textContent;
             const taskTime = item.querySelector('.todo-time').textContent;
-            alert(`Task: ${taskTitle}\nScheduled: ${taskTime}`);
+            dialog.info(`Task: ${taskTitle}\nScheduled: ${taskTime}`, { title: 'Task Details' });
         });
     });
 
     viewAllBtn.addEventListener('click', () => {
-        alert('Viewing all farms');
+        dialog.info('Viewing all farms', { title: 'Farms' });
     });
 
-    addBtn.addEventListener('click', () => {
-        const newTask = prompt('Enter new task:');
+    addBtn.addEventListener('click', async () => {
+        const newTask = await dialog.prompt('Enter new task:', '', { title: 'Add Task' });
         if (newTask) {
-            alert(`Task "${newTask}" added to to-do list`);
+            dialog.success(`Task "${newTask}" added to to-do list`, { title: 'Task Added' });
         }
     });
 
@@ -316,11 +316,11 @@ function setupUIInteractions() {
         btn.addEventListener('click', () => {
             const svg = btn.querySelector('svg');
             if (svg.innerHTML.includes('M18 8A6')) {
-                alert('Notifications: 3 new alerts');
+                dialog.info('Notifications: 3 new alerts', { title: 'Notifications' });
             } else if (svg.innerHTML.includes('M19.4 15')) {
-                alert('Opening settings');
+                dialog.info('Opening settings', { title: 'Settings' });
             } else if (svg.innerHTML.includes('M20 21v-2')) {
-                alert('Profile menu');
+                dialog.info('Profile menu', { title: 'Profile' });
             }
         });
     });

@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', function() {
   if (leaveForm) {
     leaveForm.addEventListener('submit', function(e) {
       e.preventDefault();
-      alert('Leave request submitted successfully!');
+      await dialog.success('Leave request submitted successfully!', { title: 'Success' });
       window.location.href = '../../attendance/index.html';
     });
   }

@@ -182,7 +182,7 @@ function escapeHtml(text) {
 }
 
 function viewSafetyData(name) {
-    alert(`Safety Data Sheet for ${name} would open here.`);
+    dialog.info(`Safety Data Sheet for ${name} would open here.`, { title: 'Info' });
 }
 
 function viewPesticideDetail(name) {

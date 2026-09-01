@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     window.addToCart = function(id, name) {
         // Mock add to cart for now
-        alert(`Added ${name} to cart!`);
+        await dialog.success(`Added ${name} to cart!`, { title: 'Added' });
     };
 
     searchInput.addEventListener('input', (e) => {

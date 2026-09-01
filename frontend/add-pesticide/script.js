@@ -28,17 +28,17 @@ document.addEventListener('DOMContentLoaded', function() {
         };
 
         if (!formData.name || !formData.type) {
-            alert('Please fill in required fields (Name and Type)');
+            await dialog.warning('Please fill in required fields (Name and Type)', { title: 'Required' });
             return;
         }
 
         try {
             await api.createResource(formData);
-            alert('Pesticide added successfully!');
+            await dialog.success('Pesticide added successfully!', { title: 'Success' });
             window.location.href = '../pesticides/index.html';
         } catch (error) {
             console.error('Failed to save pesticide:', error);
-            alert('Failed to save pesticide. Please try again.');
+            await dialog.error('Failed to save pesticide. Please try again.', { title: 'Error' });
         }
     });
 });

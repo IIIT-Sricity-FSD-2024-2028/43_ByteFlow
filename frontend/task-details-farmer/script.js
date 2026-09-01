@@ -88,7 +88,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const assignWorkersBtn = document.querySelector('.assign-workers-btn');
     if (assignWorkersBtn) {
         assignWorkersBtn.addEventListener('click', function() {
-            alert('Worker assignment modal would open here');
+            await dialog.info('Worker assignment modal would open here', { title: 'Info' });
         });
     }
 });

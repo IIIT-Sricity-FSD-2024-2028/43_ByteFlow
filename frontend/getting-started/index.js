@@ -55,7 +55,7 @@ function displayCurrentDate() {
 
 // Function to show alert messages
 function showAlert(message) {
-    alert(message);
+    dialog.info(message, { title: 'Notice' });
 }
 
 // Function to load expense/revenue data from backend
@@ -92,12 +92,12 @@ async function loadFinanceData() {
 
 // Function to update expenses (keeps manual input, saves to backend)
 async function updateExpenses() {
-    var labour = prompt("Enter Labour Wages:", document.getElementById('expense-labour').innerHTML.replace('₹', '').replace(/,/g, '') || "45000");
-    var fertilizer = prompt("Enter Fertilizer Cost:", document.getElementById('expense-fertilizer').innerHTML.replace('₹', '').replace(/,/g, '') || "22000");
-    var equipment = prompt("Enter Equipment Cost:", document.getElementById('expense-equipment').innerHTML.replace('₹', '').replace(/,/g, '') || "18000");
-    var seeds = prompt("Enter Seeds Cost:", document.getElementById('expense-seeds').innerHTML.replace('₹', '').replace(/,/g, '') || "15000");
-    var water = prompt("Enter Water/Irrigation Cost:", document.getElementById('expense-water').innerHTML.replace('₹', '').replace(/,/g, '') || "8000");
-    var others = prompt("Enter Other Expenses:", document.getElementById('expense-others').innerHTML.replace('₹', '').replace(/,/g, '') || "12000");
+    var labour = await dialog.prompt("Enter Labour Wages:", document.getElementById('expense-labour').innerHTML.replace('₹', '').replace(/,/g, '') || "45000", { title: 'Labour Wages' });
+    var fertilizer = await dialog.prompt("Enter Fertilizer Cost:", document.getElementById('expense-fertilizer').innerHTML.replace('₹', '').replace(/,/g, '') || "22000", { title: 'Fertilizer Cost' });
+    var equipment = await dialog.prompt("Enter Equipment Cost:", document.getElementById('expense-equipment').innerHTML.replace('₹', '').replace(/,/g, '') || "18000", { title: 'Equipment Cost' });
+    var seeds = await dialog.prompt("Enter Seeds Cost:", document.getElementById('expense-seeds').innerHTML.replace('₹', '').replace(/,/g, '') || "15000", { title: 'Seeds Cost' });
+    var water = await dialog.prompt("Enter Water/Irrigation Cost:", document.getElementById('expense-water').innerHTML.replace('₹', '').replace(/,/g, '') || "8000", { title: 'Water/Irrigation Cost' });
+    var others = await dialog.prompt("Enter Other Expenses:", document.getElementById('expense-others').innerHTML.replace('₹', '').replace(/,/g, '') || "12000", { title: 'Other Expenses' });
     
     if (labour !== null && !isNaN(parseFloat(labour))) {
         document.getElementById('expense-labour').innerHTML = '₹' + parseFloat(labour).toLocaleString('en-IN');
@@ -134,7 +134,7 @@ async function updateExpenses() {
     }
     
     calculateNetIncome();
-    showAlert("Expenses updated successfully!");
+    dialog.success("Expenses updated successfully!", { title: 'Success' });
 }
 
 // Function to calculate net income
@@ -303,7 +303,7 @@ if (document.readyState === 'loading') {
 // Function to update revenue (keeps manual input, saves to backend)
 async function updateRevenue() {
     var currentRevenue = document.getElementById('revenue-amount').innerHTML.replace('₹', '').replace(/,/g, '') || "244000";
-    var newRevenue = prompt("Enter total revenue for this month:", currentRevenue);
+    var newRevenue = await dialog.prompt("Enter total revenue for this month:", currentRevenue, { title: 'Update Revenue' });
     if (newRevenue !== null && !isNaN(parseFloat(newRevenue))) {
         document.getElementById('revenue-amount').innerHTML = '₹' + parseFloat(newRevenue).toLocaleString('en-IN');
         
@@ -314,7 +314,7 @@ async function updateRevenue() {
         }
         
         calculateNetIncome();
-        showAlert("Revenue updated successfully!");
+        dialog.success("Revenue updated successfully!", { title: 'Success' });
     }
 }
 

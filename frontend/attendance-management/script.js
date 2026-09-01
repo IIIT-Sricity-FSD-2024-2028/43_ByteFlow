@@ -198,7 +198,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             await loadAttendance();
         } catch (error) {
             console.error('Failed to mark attendance:', error);
-            alert('Failed to mark attendance. Please try again.');
+            dialog.error('Failed to mark attendance. Please try again.', { title: 'Error' });
         }
     };
 
@@ -231,12 +231,17 @@ document.addEventListener('DOMContentLoaded', async function() {
                 `Date: ${formatDate(record.attendance?.date || new Date())}`,
                 `Status: ${record.attendance?.checkIn ? 'Present' : 'Absent'}`
             ].join('\n');
-            alert(details);
+            dialog.info(details, { title: 'Attendance Details' });
         }
     };
 
     window.approveLeave = async function(leaveId) {
-        if (!confirm('Approve this leave request?')) return;
+        const confirmed = await dialog.confirm('Approve this leave request?', {
+            title: 'Approve Leave',
+            confirmText: 'Approve',
+            cancelText: 'Cancel'
+        });
+        if (!confirmed) return;
         try {
             const leave = leaveRequests.find(l => l.id === leaveId);
             await api.approveLeave(leaveId);
@@ -246,12 +251,18 @@ document.addEventListener('DOMContentLoaded', async function() {
             await loadAttendance();
         } catch (error) {
             console.error('Failed to approve leave:', error);
-            alert('Failed to approve leave request');
+            dialog.error('Failed to approve leave request', { title: 'Error' });
         }
     };
 
     window.rejectLeave = async function(leaveId) {
-        if (!confirm('Reject this leave request?')) return;
+        const confirmed = await dialog.confirm('Reject this leave request?', {
+            title: 'Reject Leave',
+            confirmText: 'Reject',
+            cancelText: 'Cancel',
+            destructive: true
+        });
+        if (!confirmed) return;
         try {
             const leave = leaveRequests.find(l => l.id === leaveId);
             await api.rejectLeave(leaveId);
@@ -261,7 +272,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             await loadAttendance();
         } catch (error) {
             console.error('Failed to reject leave:', error);
-            alert('Failed to reject leave request');
+            dialog.error('Failed to reject leave request', { title: 'Error' });
         }
     };
 

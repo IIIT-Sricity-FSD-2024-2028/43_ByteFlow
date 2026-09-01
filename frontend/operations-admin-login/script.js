@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const password = document.getElementById('password').value.trim();
 
         if (!email || !password) {
-            alert('Email and password are required');
+            dialog.warning('Email and password are required', { title: 'Required Fields' });
             return;
         }
 
@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', function() {
             window.location.href = '../operations-admin-dashboard/index.html';
         } catch (error) {
             console.error('Login error:', error);
-            alert(error.message || 'Login failed. Please check your credentials.');
+            dialog.error(error.message || 'Login failed. Please check your credentials.', { title: 'Login Failed' });
             submitBtn.disabled = false;
             submitBtn.textContent = 'Sign In';
         }

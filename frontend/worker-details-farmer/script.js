@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const workerId = params.get('id');
     
     if (!workerId) {
-        alert('No worker ID provided');
+        await dialog.error('No worker ID provided', { title: 'Error' });
         window.location.href = '../worker-management-farmer/index.html';
         return;
     }
@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     } catch (error) {
         console.error('Error loading worker details:', error);
-        alert('Failed to load worker details');
+        await dialog.error('Failed to load worker details', { title: 'Error' });
     }
 });
 

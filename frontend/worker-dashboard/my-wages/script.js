@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         if (downloadBtn) {
             downloadBtn.addEventListener('click', function() {
-                alert('Downloading wage report...');
+                dialog.info('Downloading wage report...', { title: 'Info' });
             });
         }
 

@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     if (addReminderBtn) {
         addReminderBtn.addEventListener('click', function() {
-            alert('Add Reminder modal would open here');
+            dialog.info('Add Reminder modal would open here', { title: 'Info' });
         });
     }
 });

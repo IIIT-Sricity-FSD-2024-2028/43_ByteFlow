@@ -33,10 +33,10 @@ document.addEventListener('DOMContentLoaded', function() {
         createTaskBtn.addEventListener('click', () => {
             const taskTitle = document.querySelector('input[placeholder="e.g., Plow Field A"]');
             if (!taskTitle || !taskTitle.value) {
-                alert('Please enter a task title');
+                await dialog.warning('Please enter a task title', { title: 'Required' });
                 return;
             }
-            alert('Task created successfully!');
+            await dialog.success('Task created successfully!', { title: 'Success' });
             window.location.href = '../tasks-allotment/index.html';
         });
     }

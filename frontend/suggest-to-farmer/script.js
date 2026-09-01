@@ -54,12 +54,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const subject = document.getElementById('subject').value.trim();
 
         if (!message) {
-            alert('Please enter a suggestion message.');
+            await dialog.warning('Please enter a suggestion message.', { title: 'Required' });
             return;
         }
 
         if (!farmerId) {
-            alert('Farmer ID not found. Please go back and try again.');
+            await dialog.error('Farmer ID not found. Please go back and try again.', { title: 'Error' });
             return;
         }
 
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', function() {
             successModal.classList.add('active');
         } catch (error) {
             console.error('Failed to send suggestion:', error);
-            alert('Failed to send suggestion. Please try again.');
+            await dialog.error('Failed to send suggestion. Please try again.', { title: 'Error' });
         } finally {
             btnSubmit.disabled = false;
             btnSubmit.textContent = 'Send Suggestion';

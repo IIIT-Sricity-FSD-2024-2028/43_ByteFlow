@@ -149,7 +149,7 @@ async function sendMessage() {
         appendMessage(result.data || result, true);
     } catch (error) {
         console.error('Failed to send message:', error);
-        alert(error.message || 'Failed to send message. Please ensure the farmer is actively assigned.');
+        await dialog.error(error.message || 'Failed to send message. Please ensure the farmer is actively assigned.', { title: 'Error' });
     }
 }
 

@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const id = urlParams.get('id');
 
     if (!id) {
-        alert('No resource ID provided');
+        await dialog.error('No resource ID provided', { title: 'Error' });
         window.location.href = '../resource-management/index.html';
         return;
     }
@@ -14,12 +14,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     try {
         currentResource = await api.getResource(id);
         if (!currentResource) {
-            alert('Resource not found');
+            await dialog.error('Resource not found', { title: 'Error' });
             window.location.href = '../resource-management/index.html';
             return;
         }
 
-        // Pre-fill the form
         document.getElementById('resourceType').value = currentResource.type;
         document.getElementById('resourceName').value = currentResource.name;
         document.getElementById('resourceQuantity').value = currentResource.quantity;
@@ -30,7 +29,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     } catch (error) {
         console.error('Failed to fetch resource:', error);
-        alert('Failed to load resource data.');
+        await dialog.error('Failed to load resource data.', { title: 'Error' });
     }
 
     if (saveResourceBtn) {
@@ -42,15 +41,15 @@ document.addEventListener('DOMContentLoaded', async function() {
             const threshold = parseInt(document.getElementById('resourceThreshold').value) || 0;
             const location = document.getElementById('resourceLocation').value.trim();
             const notes = document.getElementById('resourceNotes').value.trim();
-            
+
             let errors = [];
-            
+
             if (!type) errors.push('Please select a resource type');
             if (!name) errors.push('Please enter a resource name');
             if (quantity < 0) errors.push('Please enter a valid quantity');
-            
+
             if (errors.length > 0) {
-                alert(errors.join('\n'));
+                await dialog.warning(errors.join('\n'), { title: 'Validation Error' });
                 return;
             }
 
@@ -67,11 +66,11 @@ document.addEventListener('DOMContentLoaded', async function() {
 
             try {
                 await api.updateResource(id, updatedResource);
-                alert('Resource updated successfully!');
+                await dialog.success('Resource updated successfully!', { title: 'Success' });
                 window.location.href = '../resource-management/index.html';
             } catch (error) {
                 console.error('Failed to update resource:', error);
-                alert('Failed to update resource. Please try again.');
+                await dialog.error('Failed to update resource. Please try again.', { title: 'Error' });
             }
         });
     }

@@ -126,8 +126,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    btnCancel.addEventListener('click', function() {
-        if (confirm('Are you sure you want to cancel? All unsaved changes will be lost.')) {
+    btnCancel.addEventListener('click', async function() {
+        const confirmed = await dialog.confirm('Are you sure you want to cancel? All unsaved changes will be lost.', {
+            title: 'Cancel Inspection',
+            confirmText: 'Yes, Cancel',
+            cancelText: 'Continue Editing',
+            destructive: true
+        });
+        if (confirmed) {
             window.location.href = '../supervisor-dashboard/index.html';
         }
     });
@@ -152,10 +158,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
             try {
                 await api.createInspection(formData);
-                alert('Inspection saved as draft!');
+                await dialog.success('Inspection saved as draft!', { title: 'Saved' });
             } catch (error) {
                 console.error('Failed to save draft:', error);
-                alert('Failed to save draft. Please try again.');
+                await dialog.error('Failed to save draft. Please try again.', { title: 'Error' });
             }
         });
     }
@@ -166,12 +172,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const checkedItems = form.querySelectorAll('input[name="compliance"]:checked');
 
         if (checkedItems.length === 0) {
-            alert('Please complete at least one compliance checklist item.');
+            await dialog.warning('Please complete at least one compliance checklist item.', { title: 'Required' });
             return;
         }
 
         if (!document.getElementById('inspectorName').value) {
-            alert('Please enter the inspector name.');
+            await dialog.warning('Please enter the inspector name.', { title: 'Required' });
             return;
         }
 
@@ -243,7 +249,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (loadingOverlay) loadingOverlay.classList.remove('active');
             btnSubmit.disabled = false;
             btnCancel.disabled = false;
-            alert('Failed to submit inspection. Please try again.');
+            await dialog.error('Failed to submit inspection. Please try again.', { title: 'Error' });
         }
     });
 
@@ -274,7 +280,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const params = new URLSearchParams(window.location.search);
             const farmParam = params.get('farm');
             if (!farmParam || farmParam === 'undefined') {
-                alert('No farm selected. Please select a farm first.');
+                dialog.warning('No farm selected. Please select a farm first.', { title: 'No Farm Selected' });
                 return;
             }
             suggestionModal.classList.add('active');
@@ -303,7 +309,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             if (!farmerId) {
-                alert('No farm selected. Cannot send suggestion.');
+                await dialog.warning('No farm selected. Cannot send suggestion.', { title: 'No Farm Selected' });
                 return;
             }
 
@@ -311,7 +317,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const message = document.getElementById('suggestionMessage')?.value.trim();
 
             if (!message) {
-                alert('Please enter a suggestion message.');
+                await dialog.warning('Please enter a suggestion message.', { title: 'Required' });
                 return;
             }
 
@@ -321,13 +327,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     subject: subject,
                     message: message
                 });
-                alert('Suggestion sent successfully!');
+                await dialog.success('Suggestion sent successfully!', { title: 'Sent' });
                 document.getElementById('suggestionSubject').value = '';
                 document.getElementById('suggestionMessage').value = '';
                 suggestionModal.classList.remove('active');
             } catch (error) {
                 console.error('Failed to send suggestion:', error);
-                alert('Failed to send suggestion. Please try again.');
+                await dialog.error('Failed to send suggestion. Please try again.', { title: 'Error' });
             }
         });
     }

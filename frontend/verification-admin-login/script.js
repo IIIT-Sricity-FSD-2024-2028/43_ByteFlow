@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const password = document.getElementById('password').value.trim();
 
         if (!email || !password) {
-            alert('Email and password are required');
+            dialog.warning('Email and password are required', { title: 'Required Fields' });
             return;
         }
 
@@ -63,11 +63,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             console.log('Stored in localStorage, redirecting...');
-            alert('Login successful! Redirecting...');
+            await dialog.success('Login successful! Redirecting...', { title: 'Success' });
             window.location.href = '../verification-admin-dashboard/index.html';
         } catch (error) {
             console.error('Login error:', error);
-            alert(error.message || 'Login failed. Please check your credentials.');
+            dialog.error(error.message || 'Login failed. Please check your credentials.', { title: 'Login Failed' });
             submitBtn.disabled = false;
             submitBtn.textContent = 'Sign In';
         }

@@ -113,7 +113,7 @@ function setupEventListeners(task) {
                     }, 1500);
                 } catch (error) {
                     console.error('Failed to save note:', error);
-                    alert('Failed to save note');
+                    await dialog.error('Failed to save note', { title: 'Error' });
                 }
             }
         });
@@ -122,7 +122,7 @@ function setupEventListeners(task) {
     const assignWorkersBtn = document.querySelector('.assign-workers-btn');
     if (assignWorkersBtn) {
         assignWorkersBtn.addEventListener('click', function() {
-            alert('Worker assignment modal would open here');
+            await dialog.info('Worker assignment modal would open here', { title: 'Info' });
         });
     }
 }

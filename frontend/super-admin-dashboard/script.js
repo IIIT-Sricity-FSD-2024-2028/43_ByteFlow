@@ -217,17 +217,39 @@ async function loadAdminAccounts() {
                     <div class="empty-state">
                         <div class="empty-state-icon">👥</div>
                         <p>No admin accounts found</p>
+                        <p style="font-size: 14px; color: #6B7280; margin-top: 8px;">Click "Create New Admin" to add an admin account</p>
                     </div>
                 </div>
             `;
             return;
         }
 
+        const adminRoleKeys = ['Superuser', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'OperationsAdmin', 'MasterAdmin', 'Admin', 'Admin1', 'Admin2', 'Admin3'];
+        const activeCount = admins.filter(a => adminRoleKeys.includes(a.role) && a.status === 'active').length;
+        const disabledCount = admins.filter(a => adminRoleKeys.includes(a.role) && a.status === 'disabled').length;
+
         contentArea.innerHTML = `
             <div style="margin-bottom: 16px;">
                 <button class="btn btn-primary" onclick="openModal('createAdminModal')">+ Create New Admin</button>
             </div>
+            <div class="stats-grid" style="margin-bottom: 24px;">
+                <div class="stat-card">
+                    <div class="stat-value">${admins.length}</div>
+                    <div class="stat-label">Total Admins</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-value">${activeCount}</div>
+                    <div class="stat-label">Active</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-value">${disabledCount}</div>
+                    <div class="stat-label">Inactive</div>
+                </div>
+            </div>
             <div class="card">
+                <div class="card-header">
+                    <h2>Admin Accounts</h2>
+                </div>
                 <div class="table-container">
                     <table>
                         <thead>
@@ -235,6 +257,7 @@ async function loadAdminAccounts() {
                                 <th>Name</th>
                                 <th>Email</th>
                                 <th>Role</th>
+                                <th>Department</th>
                                 <th>Status</th>
                                 <th>Created</th>
                                 <th>Actions</th>
@@ -243,18 +266,20 @@ async function loadAdminAccounts() {
                         <tbody>
                             ${admins.map(admin => `
                                 <tr>
-                                    <td>${escapeHtml(admin.name || 'N/A')}</td>
+                                    <td><strong>${escapeHtml(admin.name || 'N/A')}</strong></td>
                                     <td>${escapeHtml(admin.email || 'N/A')}</td>
-                                    <td>${formatRole(admin.role)}</td>
-                                    <td><span class="badge ${admin.status === 'active' ? 'active' : 'disabled'}">${admin.status || 'N/A'}</span></td>
+                                    <td><span class="badge">${formatRole(admin.role)}</span></td>
+                                    <td>${getDepartment(admin.role)}</td>
+                                    <td><span class="badge ${admin.status === 'active' ? 'active' : 'disabled'}">${admin.status === 'active' ? 'Active' : 'Inactive'}</span></td>
                                     <td>${admin.createdAt ? formatDate(admin.createdAt) : 'N/A'}</td>
                                     <td>
+                                        <button class="btn btn-secondary" onclick="viewAdmin(${admin.id})" title="View Details">View</button>
                                         ${admin.role !== 'Superuser' ? `
-                                            <button class="btn btn-secondary" onclick="toggleAdminStatus(${admin.id}, '${admin.status}')">
-                                                ${admin.status === 'active' ? 'Disable' : 'Enable'}
+                                            <button class="btn btn-secondary" onclick="editAdmin(${admin.id})" title="Edit">Edit</button>
+                                            <button class="btn ${admin.status === 'active' ? 'btn-danger' : 'btn-primary'}" onclick="toggleAdminStatus(${admin.id}, '${admin.status}')">
+                                                ${admin.status === 'active' ? 'Deactivate' : 'Activate'}
                                             </button>
-                                            <button class="btn btn-danger" onclick="deleteAdmin(${admin.id})">Delete</button>
-                                        ` : '<span style="color: #9CA3AF;">Protected</span>'}
+                                        ` : '<span style="color: #9CA3AF; font-size: 12px;">Protected</span>'}
                                     </td>
                                 </tr>
                             `).join('')}
@@ -669,7 +694,12 @@ async function loadReports() {
 }
 
 async function resolveEscalation(id) {
-    if (!confirm('Mark this escalation as resolved?')) return;
+    const confirmed = await dialog.confirm('Mark this escalation as resolved?', {
+        title: 'Resolve Escalation',
+        confirmText: 'Yes, Resolve',
+        cancelText: 'Cancel'
+    });
+    if (!confirmed) return;
     
     try {
         const response = await fetch(`${API_BASE}/admin/escalations/${id}/resolve`, {
@@ -695,7 +725,7 @@ async function handleCreateAdmin(e) {
     const formData = new FormData(form);
 
     try {
-        const response = await fetch(`${API_BASE}/admin/accounts`, {
+        const response = await fetch(`${API_BASE}/admin/create`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -705,31 +735,116 @@ async function handleCreateAdmin(e) {
                 name: formData.get('name'),
                 email: formData.get('email'),
                 password: formData.get('password'),
-                role: formData.get('role')
+                role: formData.get('role'),
+                status: formData.get('status') || 'active'
             })
         });
 
         const result = await response.json();
 
         if (!response.ok) {
-            throw new Error(result.message || 'Failed to create admin');
+            const data = unwrapData(result);
+            throw new Error(data?.message || result.message || 'Failed to create admin');
         }
 
         showToast('Admin account created successfully', 'success');
         closeModal('createAdminModal');
         form.reset();
-        loadSection('admins');
+        loadAdminAccounts();
     } catch (error) {
         showToast(error.message, 'error');
     }
 }
 
+async function viewAdmin(id) {
+    try {
+        const response = await fetch(`${API_BASE}/admin/accounts`, { headers: getAuthHeaders() });
+        const json = await response.json();
+        const admins = unwrapData(json) || [];
+        const admin = admins.find(a => a.id === id);
+
+        if (!admin) {
+            showToast('Admin not found', 'error');
+            return;
+        }
+
+        document.getElementById('viewAdminContent').innerHTML = `
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <div class="detail-label">Full Name</div>
+                    <div class="detail-value">${escapeHtml(admin.name || 'N/A')}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Email</div>
+                    <div class="detail-value">${escapeHtml(admin.email || 'N/A')}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Role</div>
+                    <div class="detail-value">${formatRole(admin.role)}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Department</div>
+                    <div class="detail-value">${getDepartment(admin.role)}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Status</div>
+                    <div class="detail-value">${admin.status === 'active' ? 'Active' : 'Inactive'}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Created</div>
+                    <div class="detail-value">${admin.createdAt ? formatDate(admin.createdAt) : 'N/A'}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Last Login</div>
+                    <div class="detail-value">${admin.lastLoginAt ? formatDate(admin.lastLoginAt) : 'Never'}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Admin ID</div>
+                    <div class="detail-value">${admin.id}</div>
+                </div>
+            </div>
+        `;
+        openModal('viewAdminModal');
+    } catch (error) {
+        showToast('Failed to load admin details', 'error');
+    }
+}
+
+async function editAdmin(id) {
+    try {
+        const response = await fetch(`${API_BASE}/admin/accounts`, { headers: getAuthHeaders() });
+        const json = await response.json();
+        const admins = unwrapData(json) || [];
+        const admin = admins.find(a => a.id === id);
+
+        if (!admin) {
+            showToast('Admin not found', 'error');
+            return;
+        }
+
+        document.getElementById('editAdminId').value = admin.id;
+        document.getElementById('editAdminName').value = admin.name || '';
+        document.getElementById('editAdminEmail').value = admin.email || '';
+        document.getElementById('editAdminRole').value = admin.role || '';
+        document.getElementById('editAdminStatus').value = admin.status || 'active';
+
+        openModal('editAdminModal');
+    } catch (error) {
+        showToast('Failed to load admin details', 'error');
+    }
+}
+
 async function toggleAdminStatus(adminId, currentStatus) {
     const newStatus = currentStatus === 'active' ? 'disabled' : 'active';
+    const actionWord = newStatus === 'disabled' ? 'disable' : 'enable';
 
-    if (!confirm(`Are you sure you want to ${newStatus === 'disabled' ? 'disable' : 'enable'} this admin?`)) {
-        return;
-    }
+    const confirmed = await dialog.confirm(`Are you sure you want to ${actionWord} this admin?`, {
+        title: `${actionWord.charAt(0).toUpperCase() + actionWord.slice(1)} Admin`,
+        confirmText: actionWord.charAt(0).toUpperCase() + actionWord.slice(1),
+        cancelText: 'Cancel',
+        destructive: newStatus === 'disabled'
+    });
+    if (!confirmed) return;
 
     try {
         const response = await fetch(`${API_BASE}/admin/accounts/${adminId}/status`, {
@@ -746,7 +861,7 @@ async function toggleAdminStatus(adminId, currentStatus) {
             throw new Error(result.message || 'Failed to update status');
         }
 
-        showToast(`Admin ${newStatus === 'disabled' ? 'disabled' : 'enabled'} successfully`, 'success');
+        showToast(`Admin ${actionWord}d successfully`, 'success');
         loadSection('admins');
     } catch (error) {
         showToast(error.message, 'error');
@@ -754,9 +869,13 @@ async function toggleAdminStatus(adminId, currentStatus) {
 }
 
 async function deleteAdmin(adminId) {
-    if (!confirm('Are you sure you want to delete this admin account? This cannot be undone.')) {
-        return;
-    }
+    const confirmed = await dialog.confirm('Are you sure you want to delete this admin account? This cannot be undone.', {
+        title: 'Delete Admin',
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        destructive: true
+    });
+    if (!confirmed) return;
 
     try {
         const response = await fetch(`${API_BASE}/admin/accounts/${adminId}`, {
@@ -784,6 +903,21 @@ function closeModal(modalId) {
     document.getElementById(modalId).classList.remove('active');
 }
 
+function getDepartment(role) {
+    const departments = {
+        'TechnicalAdmin': 'Technical',
+        'SupervisorVerificationAdmin': 'Verification',
+        'OperationsAdmin': 'Operations',
+        'MasterAdmin': 'Administration',
+        'Admin': 'Administration',
+        'Admin1': 'Administration',
+        'Admin2': 'Administration',
+        'Admin3': 'Administration',
+        'Superuser': 'System'
+    };
+    return departments[role] || 'General';
+}
+
 function formatRole(role) {
     const roleMap = {
         'Superuser': 'Super Admin',
@@ -791,10 +925,10 @@ function formatRole(role) {
         'SupervisorVerificationAdmin': 'Verification Admin',
         'OperationsAdmin': 'Operations Admin',
         'MasterAdmin': 'Master Admin',
-        'ADMIN': 'Admin',
-        'ADMIN1': 'Admin 1',
-        'ADMIN2': 'Admin 2',
-        'ADMIN3': 'Admin 3',
+        'Admin': 'Admin',
+        'Admin1': 'Admin 1',
+        'Admin2': 'Admin 2',
+        'Admin3': 'Admin 3',
         'Supervisor': 'Supervisor',
         'Farmer': 'Farmer',
         'Worker': 'Worker',

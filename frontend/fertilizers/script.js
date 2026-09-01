@@ -185,7 +185,7 @@ function escapeHtml(text) {
 }
 
 function viewApplicationGuide(name) {
-    alert(`Application Guide for ${name} would open here.`);
+    dialog.info(`Application Guide for ${name} would open here.`, { title: 'Info' });
 }
 
 function viewFertilizerDetail(name) {

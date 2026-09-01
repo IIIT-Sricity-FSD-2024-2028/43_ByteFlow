@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             
             if (errors.length > 0) {
-                alert(errors.join('\n'));
+                await dialog.warning(errors.join('\n'), { title: 'Validation Error' });
                 return;
             }
             // Map frontend type to backend enum
@@ -56,11 +56,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (api.connected && api.socket) {
                     api.socket.emit('resources:change', { action: 'create', data: newResource });
                 }
-                alert('Resource added successfully!');
+                await dialog.success('Resource added successfully!', { title: 'Success' });
                 window.location.href = '../resource-management/index.html';
             } catch (error) {
                 console.error('Failed to create resource:', error);
-                alert('Failed to add resource. Please try again.');
+                await dialog.error('Failed to add resource. Please try again.', { title: 'Error' });
             }
             });
             }

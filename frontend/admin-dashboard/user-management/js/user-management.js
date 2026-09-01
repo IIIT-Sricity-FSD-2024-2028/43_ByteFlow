@@ -342,7 +342,13 @@ function renderUserTable() {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const userId = btn.dataset.userId;
-        if (confirm('Are you sure you want to block this user?')) {
+        const confirmed = await dialog.confirm('Are you sure you want to block this user?', {
+          title: 'Block User',
+          confirmText: 'Block',
+          cancelText: 'Cancel',
+          destructive: true
+        });
+        if (confirmed) {
           await updateUserStatus(userId, 'blocked');
           await loadUsers();
         }
@@ -353,7 +359,12 @@ function renderUserTable() {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const userId = btn.dataset.userId;
-        if (confirm('Are you sure you want to activate this user?')) {
+        const confirmed = await dialog.confirm('Are you sure you want to activate this user?', {
+          title: 'Activate User',
+          confirmText: 'Activate',
+          cancelText: 'Cancel'
+        });
+        if (confirmed) {
           await updateUserStatus(userId, 'active');
           await loadUsers();
         }

@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (viewAllBtn) {
         viewAllBtn.addEventListener('click', function() {
-            alert('Viewing all critical actions...');
+            dialog.info('Viewing all critical actions...', { title: 'Info' });
         });
     }
 
@@ -26,13 +26,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (filterBtn) {
         filterBtn.addEventListener('click', function() {
-            alert('Filter options would open here');
+            dialog.info('Filter options would open here', { title: 'Info' });
         });
     }
 
     if (sortBtn) {
         sortBtn.addEventListener('click', function() {
-            alert('Sort options would open here');
+            dialog.info('Sort options would open here', { title: 'Info' });
         });
     }
 });

@@ -48,14 +48,13 @@ document.addEventListener('DOMContentLoaded', async function() {
     addDocBtn.addEventListener('click', function() {
       const file = docFileInput.files[0];
       if (!file) {
-        alert('Please choose a file to upload.');
+        dialog.warning('Please choose a file to upload.', { title: 'Required' });
         return;
       }
 
-      // Check max file size (15MB)
       const MAX_FILE_SIZE = 15 * 1024 * 1024;
       if (file.size > MAX_FILE_SIZE) {
-        alert(`The selected file "${file.name}" is too large (${(file.size / (1024 * 1024)).toFixed(1)}MB). Please choose a file smaller than 15MB.`);
+        dialog.warning(`The selected file "${file.name}" is too large (${(file.size / (1024 * 1024)).toFixed(1)}MB). Please choose a file smaller than 15MB.`, { title: 'File Too Large' });
         return;
       }
 
@@ -215,7 +214,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         const MAX_FILE_SIZE = 15 * 1024 * 1024;
         if (file.size > MAX_FILE_SIZE) {
-          alert(`The selected file "${file.name}" is too large. Please choose a file under 15MB.`);
+          dialog.warning(`The selected file "${file.name}" is too large. Please choose a file under 15MB.`, { title: 'File Too Large' });
           return;
         }
 
@@ -276,7 +275,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       e.preventDefault();
 
       if (uploadedDocuments.length === 0) {
-        alert('Please add at least one verification document (e.g. Government ID or Educational Certificate).');
+        dialog.warning('Please add at least one verification document (e.g. Government ID or Educational Certificate).', { title: 'Required' });
         return;
       }
 
@@ -330,7 +329,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
       } catch (err) {
         console.error('Verification submission failed:', err);
-        alert(err.message || 'Failed to submit verification request. Please try again.');
+        await dialog.error(err.message || 'Failed to submit verification request. Please try again.', { title: 'Error' });
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.innerHTML = `

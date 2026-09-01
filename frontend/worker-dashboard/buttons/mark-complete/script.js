@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             
             const checked = document.querySelectorAll('#checklist input:checked');
             if (checked.length < 2) {
-                alert('Please complete at least 2 checklist items before marking as complete.');
+                await dialog.warning('Please complete at least 2 checklist items before marking as complete.', { title: 'Required' });
                 return;
             }
             
@@ -63,7 +63,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             } catch (error) {
                 console.error('Failed to complete task:', error);
-                alert('Failed to complete task. Please try again.');
+                await dialog.error('Failed to complete task. Please try again.', { title: 'Error' });
             }
         });
     }

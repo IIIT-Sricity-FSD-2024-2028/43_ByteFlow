@@ -27,17 +27,17 @@ document.addEventListener('DOMContentLoaded', function() {
         };
 
         if (!formData.name || !formData.type) {
-            alert('Please fill in required fields (Name and Type)');
+            await dialog.warning('Please fill in required fields (Name and Type)', { title: 'Required' });
             return;
         }
 
         try {
             await api.createResource(formData);
-            alert('Fertilizer added successfully!');
+            await dialog.success('Fertilizer added successfully!', { title: 'Success' });
             window.location.href = '../fertilizers/index.html';
         } catch (error) {
             console.error('Failed to save fertilizer:', error);
-            alert('Failed to save fertilizer. Please try again.');
+            await dialog.error('Failed to save fertilizer. Please try again.', { title: 'Error' });
         }
     });
 });

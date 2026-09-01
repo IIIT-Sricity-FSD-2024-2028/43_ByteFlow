@@ -185,7 +185,7 @@ async function sendMessage() {
         appendMessage(result.data || result, true);
     } catch (error) {
         console.error('Failed to send message:', error);
-        alert(error.message || 'Failed to send message. Please try again.');
+        await dialog.error(error.message || 'Failed to send message. Please try again.', { title: 'Error' });
     }
 }
 

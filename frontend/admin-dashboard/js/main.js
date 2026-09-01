@@ -272,9 +272,13 @@ async function rejectAccount(userId, btnElement) {
   const row = btnElement.closest('tr');
   const userName = row.querySelector('.user-name')?.textContent || 'this user';
 
-  if (!confirm(`Are you sure you want to reject ${userName}'s account? This will permanently delete their registration.`)) {
-    return;
-  }
+  const confirmed = await dialog.confirm(`Are you sure you want to reject ${userName}'s account? This will permanently delete their registration.`, {
+    title: 'Reject Account',
+    confirmText: 'Reject',
+    cancelText: 'Cancel',
+    destructive: true
+  });
+  if (!confirmed) return;
 
   const buttons = row.querySelectorAll('button');
   buttons.forEach(b => b.disabled = true);
@@ -925,9 +929,13 @@ async function saveActiveComplaint() {
 async function deleteActiveComplaint() {
   if (!activeComplaintId) return;
 
-  if (!confirm(`Are you sure you want to permanently delete Ticket #${activeComplaintId}?`)) {
-    return;
-  }
+  const confirmed = await dialog.confirm(`Are you sure you want to permanently delete Ticket #${activeComplaintId}?`, {
+    title: 'Delete Ticket',
+    confirmText: 'Delete',
+    cancelText: 'Cancel',
+    destructive: true
+  });
+  if (!confirmed) return;
 
   const deleteBtn = document.getElementById('btnDeleteComplaintModal');
   if (deleteBtn) {

@@ -94,7 +94,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             toast.classList.add('show');
             setTimeout(() => toast.classList.remove('show'), 3000);
         } else {
-            alert(message);
+            dialog.info(message, { title: type === 'error' ? 'Error' : 'Notice' });
         }
     }
 });

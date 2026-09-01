@@ -48,10 +48,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
         try {
             await api.createTask(newTask);
-            alert('Task created successfully!');
+            await dialog.success('Task created successfully!', { title: 'Success' });
             window.location.href = '../tasks-allotment/index.html';
         } catch (error) {
-            alert('Failed to create task: ' + error.message);
+            await dialog.error('Failed to create task: ' + error.message, { title: 'Error' });
         }
     }
 
@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function() {
         addBtn.addEventListener('click', function() {
             const input = document.getElementById('equipment');
             if (input.value.trim()) {
-                alert('Equipment added: ' + input.value);
+                await dialog.info('Equipment added: ' + input.value, { title: 'Added' });
                 input.value = '';
             }
         });

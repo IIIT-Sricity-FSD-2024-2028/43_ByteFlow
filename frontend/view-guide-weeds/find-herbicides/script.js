@@ -104,14 +104,14 @@ document.addEventListener('DOMContentLoaded', function() {
     viewDetailsBtns.forEach(btn => {
         btn.addEventListener('click', function() {
             const herbicideName = this.closest('.herbicide-card').querySelector('.herbicide-name').textContent;
-            alert(`Detailed information about ${herbicideName}:\n\n- View safety data sheet\n- Check application guidelines\n- Review environmental impact`);
+            dialog.info(`Detailed information about ${herbicideName}:\n\n- View safety data sheet\n- Check application guidelines\n- Review environmental impact`);
         });
     });
 
     buyNowBtns.forEach(btn => {
         btn.addEventListener('click', function() {
             const herbicideName = this.closest('.herbicide-card').querySelector('.herbicide-name').textContent;
-            alert(`Finding suppliers for ${herbicideName}...\n\nThis feature will connect you with authorized dealers in your area.`);
+            dialog.info(`Finding suppliers for ${herbicideName}...\n\nThis feature will connect you with authorized dealers in your area.`, { title: 'Info' });
         });
     });
 

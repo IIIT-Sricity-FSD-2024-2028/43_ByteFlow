@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             } catch (error) {
                 console.error('Failed to update progress:', error);
-                alert('Failed to update progress. Please try again.');
+                await dialog.error('Failed to update progress. Please try again.', { title: 'Error' });
             }
         });
     }

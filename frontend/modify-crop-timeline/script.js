@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                     window.location.href = '../crop-planning/index.html';
                 } catch (error) {
                     console.error('Failed to update crop:', error);
-                    alert('Failed to update crop timeline');
+                    await dialog.error('Failed to update crop timeline', { title: 'Error' });
                 }
             });
         }

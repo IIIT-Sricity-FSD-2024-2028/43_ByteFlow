@@ -158,7 +158,7 @@ async function deleteCrop(id) {
     try {
         await api.deleteCrop(id);
         await renderCrops();
-        alert('Crop deleted successfully!');
+        await dialog.success('Crop deleted successfully!', { title: 'Success' });
     } catch (error) {
         handleApiError(error, 'delete');
     }

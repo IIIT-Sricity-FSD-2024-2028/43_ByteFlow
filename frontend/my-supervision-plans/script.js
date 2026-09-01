@@ -236,15 +236,20 @@ document.addEventListener('DOMContentLoaded', async function() {
     };
 
     window.cancelMySupervision = async function(supervisionId) {
-        if (confirm('Are you sure you want to cancel this supervision request / agreement?')) {
-            try {
-                await api.cancelSupervision(supervisionId);
-                showToast('Supervision cancelled.');
-                await loadMySupervisionStatus();
-            } catch (err) {
-                console.error('Failed to cancel supervision:', err);
-                showToast('Failed to cancel supervision', 'error');
-            }
+        const confirmed = await dialog.confirm('Are you sure you want to cancel this supervision request / agreement?', {
+            title: 'Cancel Supervision',
+            confirmText: 'Yes, Cancel',
+            cancelText: 'No, Keep It',
+            destructive: true
+        });
+        if (!confirmed) return;
+        try {
+            await api.cancelSupervision(supervisionId);
+            showToast('Supervision cancelled.');
+            await loadMySupervisionStatus();
+        } catch (err) {
+            console.error('Failed to cancel supervision:', err);
+            showToast('Failed to cancel supervision', 'error');
         }
     };
 

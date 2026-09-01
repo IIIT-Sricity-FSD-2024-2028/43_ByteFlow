@@ -113,7 +113,13 @@ function editResource(id) {
 }
 
 async function deleteResource(id) {
-    if (!confirm('Are you sure you want to delete this resource?')) return;
+    const confirmed = await dialog.confirm('Are you sure you want to delete this resource?', {
+        title: 'Delete Resource',
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        destructive: true
+    });
+    if (!confirmed) return;
     
     const row = document.querySelector(`div[data-resource-id="${id}"]`);
     if (row) {

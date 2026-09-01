@@ -214,7 +214,7 @@ async function editTask(id) {
     try {
         const task = await api.getTask(id);
         if (!task) {
-            alert('Task not found!');
+            await dialog.error('Task not found!', { title: 'Error' });
             return;
         }
 
@@ -253,7 +253,7 @@ async function editTask(id) {
         window.editingTaskId = id;
     } catch (error) {
         console.error('Failed to load task:', error);
-        alert('Failed to load task details.');
+        await dialog.error('Failed to load task details.', { title: 'Error' });
     }
 }
 
@@ -302,7 +302,7 @@ async function viewTask(id) {
     try {
         const task = await api.getTask(id);
         if (!task) {
-            alert('Task not found!');
+            await dialog.error('Task not found!', { title: 'Error' });
             return;
         }
 
@@ -343,7 +343,7 @@ async function viewTask(id) {
         if (assignBtn) assignBtn.style.display = 'none';
     } catch (error) {
         console.error('Failed to load task:', error);
-        alert('Failed to load task details.');
+        await dialog.error('Failed to load task details.', { title: 'Error' });
     }
 }
 
@@ -586,7 +586,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 equipmentInput.value = '';
                 renderEquipmentTags();
             } else if (val) {
-                alert('Equipment already added!');
+                await dialog.info('Equipment already added!', { title: 'Info' });
             }
         });
         

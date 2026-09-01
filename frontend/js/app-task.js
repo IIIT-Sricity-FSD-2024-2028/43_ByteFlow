@@ -97,12 +97,12 @@ window.handleAdd = async function () {
     const instructions = document.getElementById("instructions").value;
 
     if (!title.trim()) {
-        alert("Task title required");
+        dialog.warning("Task title required", { title: 'Required' });
         return;
     }
 
     if (!currentWorkerId) {
-        alert("No worker selected");
+        dialog.warning("No worker selected", { title: 'Required' });
         return;
     }
 
@@ -120,22 +120,28 @@ window.handleAdd = async function () {
 
         clearForm();
         await loadTasks();
-        alert('Task assigned successfully!');
+        await dialog.success('Task assigned successfully!', { title: 'Success' });
     } catch (error) {
         console.error('Failed to add task:', error);
-        alert('Failed to add task. Please try again.');
+        await dialog.error('Failed to add task. Please try again.', { title: 'Error' });
     }
 };
 
 window.handleDelete = async function (id) {
-    if (!confirm('Delete this task?')) return;
+    const confirmed = await dialog.confirm('Delete this task?', {
+        title: 'Delete Task',
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        destructive: true
+    });
+    if (!confirmed) return;
 
     try {
         await api.deleteTask(id);
         await loadTasks();
     } catch (error) {
         console.error('Failed to delete task:', error);
-        alert('Failed to delete task. Please try again.');
+        await dialog.error('Failed to delete task. Please try again.', { title: 'Error' });
     }
 };
 
@@ -143,8 +149,7 @@ window.handleEdit = async function (id) {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
 
-    const newTitle = prompt("Edit title:", task.title);
-
+    const newTitle = await dialog.prompt("Edit title:", task.title, { title: 'Edit Task' });
     if (!newTitle || !newTitle.trim()) return;
 
     try {
@@ -152,7 +157,7 @@ window.handleEdit = async function (id) {
         await loadTasks();
     } catch (error) {
         console.error('Failed to update task:', error);
-        alert('Failed to update task. Please try again.');
+        await dialog.error('Failed to update task. Please try again.', { title: 'Error' });
     }
 };
 
