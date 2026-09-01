@@ -177,7 +177,7 @@ async function renderWorkers() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    renderWorkers();
+    refreshWorkers();
     
     api.on('users:change', ({ action, data }) => {
         console.log('User change received:', action, data);

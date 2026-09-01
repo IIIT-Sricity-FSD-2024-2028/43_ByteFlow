@@ -461,7 +461,6 @@ class ApiClient {
       body: JSON.stringify({ rejectionReason }),
     });
   }
-  async linkWorkerToFarmer(identifier) { return this.request('/users/link-worker', { method: 'POST', body: JSON.stringify({ identifier }) }); }
 
   // WORKER-FARMER REQUESTS
   async requestFarmer(farmerId) { return this.request('/worker-farmer-requests/worker/request-farmer', { method: 'POST', body: JSON.stringify({ farmerId }) }); }

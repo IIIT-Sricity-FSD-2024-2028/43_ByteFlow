@@ -652,18 +652,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             });
         }
 
-        const payWorkersBtn = document.getElementById('payWorkersBtn');
-        if (payWorkersBtn) {
-            payWorkersBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (!fullAccess) {
-                    handleRestrictedFeatureClick('Worker Payments');
-                    return;
-                }
-                window.location.href = '../worker-payments/index.html';
-            });
-        }
-
         const viewReportsBtn = document.getElementById('viewReportsBtn');
         if (viewReportsBtn) {
             viewReportsBtn.addEventListener('click', (e) => {
@@ -899,7 +887,6 @@ document.addEventListener('DOMContentLoaded', async function() {
     async function loadMySupervisor() {
         const cardLoading = document.getElementById('mySupervisorLoading');
         const cardBody = document.getElementById('mySupervisorBody');
-        const container = document.getElementById('mySupervisionContainer');
 
         if (mySupervisorLoading) return;
         mySupervisorLoading = true;
@@ -930,7 +917,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (cardBody) cardBody.style.display = 'block';
 
             renderMySupervisorCard(status);
-            renderSupervisionList(status.requests || []);
             renderOnboardingStatus(status);
 
             // Banner is redundant — supervisor card has the action; always hide it
@@ -1110,54 +1096,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 </div>
                 <a class="my-supervisor-action-secondary" href="../find-supervisors/index.html">View Other Supervisors</a>
             </div>`;
-    }
-
-    function renderSupervisionList(requests) {
-        const container = document.getElementById('mySupervisionContainer');
-        if (!container) return;
-
-        // Only show pending/rejected items here — accepted items are already shown
-        // in the mySupervisorBody card above to avoid duplicating the Active Agreement.
-        const displayRequests = (requests || []).filter(item =>
-            item.status === 'pending' || item.status === 'rejected'
-        );
-
-        if (displayRequests.length === 0) {
-            container.innerHTML = '';
-            return;
-        }
-
-        let html = '<div style="display: flex; flex-direction: column; gap: 14px; margin-top: 8px;">';
-        displayRequests.forEach(item => {
-            const initial = escapeHtml((item.supervisorName || 'S').charAt(0).toUpperCase());
-            if (item.status === 'pending') {
-                html += `
-                    <div class="pending-supervision-box" style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:14px;padding:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
-                        <div style="display:flex;gap:14px;align-items:flex-start;">
-                            <div style="width:44px;height:44px;border-radius:50%;background:#F59E0B;color:#fff;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;">${initial}</div>
-                            <div>
-                                <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-                                    <span style="font-weight:700;font-size:15.5px;color:#78350F;">Supervisor: ${escapeHtml(item.supervisorName)}</span>
-                                    <span class="badge" style="background:#F59E0B;color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:12px;">&#9203; Allocation Request Pending</span>
-                                </div>
-                                <div style="font-size:14px;font-weight:700;color:#B45309;">Plan: ${escapeHtml(item.planTitle || 'Supervision Plan')} — ₹${item.price || 0}</div>
-                            </div>
-                        </div>
-                        <button onclick="cancelMySupervision(${item.id})" style="padding:8px 14px;font-size:13px;background:#fff;color:#92400E;border:1px solid #FCD34D;border-radius:8px;cursor:pointer;font-weight:600;">Cancel Request</button>
-                    </div>`;
-            } else if (item.status === 'rejected') {
-                html += `
-                    <div style="background:#FEF2F2;border:1px solid #FCA5A5;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
-                        <div>
-                            <div style="font-size:13.5px;font-weight:700;color:#991B1B;">&#10060; Request Declined by ${escapeHtml(item.supervisorName)}</div>
-                            <div style="font-size:12.5px;color:#7F1D1D;margin-top:2px;">Plan: ${escapeHtml(item.planTitle || 'Plan')} ${item.rejectionReason ? `• Reason: "${escapeHtml(item.rejectionReason)}"` : ''}</div>
-                        </div>
-                        <span class="badge" style="background:#EF4444;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;">Rejected</span>
-                    </div>`;
-            }
-        });
-        html += '</div>';
-        container.innerHTML = html;
     }
 
     function renderOnboardingStatus(onboarding) {

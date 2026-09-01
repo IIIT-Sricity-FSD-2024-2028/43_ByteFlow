@@ -283,44 +283,6 @@ export class UsersService {
     return result;
   }
 
-  async linkWorkerToFarmer(
-    farmerId: number,
-    identifier: string,
-  ): Promise<User> {
-    const allUsers = await this.usersRepository.findAllUnfiltered();
-    const worker = allUsers.find(
-      (u) =>
-        u.role === UserRole.WORKER &&
-        ((u.email && u.email.toLowerCase() === identifier.toLowerCase()) ||
-          (u.phone && u.phone === identifier)),
-    );
-
-    if (!worker) {
-      throw new NotFoundException(
-        "No worker found with that email or phone number. Please check and try again.",
-      );
-    }
-
-    if (worker.assignedFarmerId && worker.assignedFarmerId !== farmerId) {
-      throw new ForbiddenException(
-        "This worker is already assigned to another farmer.",
-      );
-    }
-
-    if (worker.assignedFarmerId === farmerId) {
-      throw new ForbiddenException(
-        "This worker is already linked to your farm.",
-      );
-    }
-
-    const updated = await this.usersRepository.update(worker.id, {
-      assignedFarmerId: farmerId,
-      createdBy: farmerId,
-    } as any);
-    this.broadcastGateway.broadcastUserChange("updated", updated);
-    return updated;
-  }
-
   async updateFarmerProfile(userId: number, profileData: any): Promise<User> {
     const user = await this.usersRepository.findById(userId);
     if (!user) throw new NotFoundException(`User #${userId} not found`);

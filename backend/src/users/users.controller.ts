@@ -193,25 +193,6 @@ export class UsersController {
     return this.usersService.getUserStats();
   }
 
-  @Post("link-worker")
-  @Roles(UserRole.FARMER)
-  @UseGuards(FarmerOnboardingGuard)
-  @ApiOperation({
-    summary:
-      "Link an independently registered worker to farmer by email or phone",
-  })
-  @ApiResponse({ status: 200, description: "Worker linked successfully" })
-  @ApiResponse({ status: 404, description: "Worker not found" })
-  async linkWorker(
-    @Headers("x-user-id") userId: string,
-    @Body() body: { identifier: string },
-  ) {
-    return this.usersService.linkWorkerToFarmer(
-      parseInt(userId, 10),
-      body.identifier,
-    );
-  }
-
   @Put(":id/farmer-profile")
   @Roles(UserRole.FARMER, UserRole.ADMIN)
   @ApiOperation({ summary: "Update farmer profile onboarding details" })

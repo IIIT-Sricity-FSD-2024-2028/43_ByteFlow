@@ -269,7 +269,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         updateProgressBars();
 
 if (farmsList && overviewData.farmers) {
+            const activeFarmIds = (cachedSupervisions || [])
+                .filter(s => s.status === 'accepted')
+                .map(s => Number(s.farmerId));
+
             const farmsToShow = overviewData.farmers.filter(farm => {
+                if (activeFarmIds.includes(Number(farm.id))) return false;
                 const needsInspection = farm.status === 'needs-inspection' || !farm.lastInspection;
                 return needsInspection;
             });
