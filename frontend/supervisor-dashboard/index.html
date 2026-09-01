@@ -237,44 +237,33 @@
                 </div>
             </div>
 
-            <!-- Supervisor Capacity & Plan Quotas Row -->
-            <div class="cards-row margin-top-large">
-                <div class="card capacity-overview-card full-width">
-                    <div class="card-header">
+            <!-- Service Plans & Supervision Requests (50/50) -->
+            <div class="cards-row-50-50 margin-top-large">
+                <!-- Service Plans Overview Card -->
+                <div class="card plans-overview-card" onclick="window.location.href='../supervisor-plans/index.html'" style="cursor:pointer; transition: all 0.2s ease;">
+                    <div class="card-header" style="border-bottom:none; margin-bottom:0; padding-bottom:0;">
                         <div>
-                            <h3 class="card-title">Supervisor Capacity & Quota Management</h3>
-                            <p class="card-subtitle">Enforced limits: Maximum 3 farmers per plan • Maximum 9 farmers per supervisor</p>
+                            <h3 class="card-title" style="display:flex; align-items:center; gap:8px;">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                                    <line x1="8" y1="21" x2="16" y2="21"/>
+                                    <line x1="12" y1="17" x2="12" y2="21"/>
+                                </svg>
+                                Service Plans & Capacity
+                            </h3>
+                            <p class="card-subtitle">View all plans, their details, and farmer allocation per plan</p>
                         </div>
-                        <div class="capacity-total-badge" id="supervisorTotalCapacityBadge">
-                            <span class="cap-total-label">Total Supervised:</span>
-                            <strong class="cap-total-val" id="supervisorTotalFarmersVal">0 / 9 Farmers</strong>
-                        </div>
+                        <span class="badge badge-purple" style="padding:6px 14px; font-size:12px; font-weight:600; display:flex; align-items:center; gap:4px;">
+                            View Details
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </span>
                     </div>
-                    <div class="capacity-breakdown-grid" id="capacityBreakdownGrid">
-                        <div class="loading">Loading capacity quotas...</div>
+                    <div id="plansOverviewMini" style="margin-top:16px;">
+                        <div class="loading">Loading plan summary...</div>
                     </div>
                 </div>
-            </div>
 
-            <!-- FarmOps System Service Plans (read-only) -->
-            <div class="cards-row margin-top-large">
-                <div class="card plans-card full-width">
-                    <div class="card-header">
-                        <div>
-                            <h3 class="card-title">FarmOps Service Plans</h3>
-                            <p class="card-subtitle">The 3 predefined plans every supervisor offers. These are set by FarmOps and cannot be changed.</p>
-                        </div>
-                        <span class="badge badge-gray" style="padding:6px 12px; font-size:12px; font-weight:600;">🔒 System Managed</span>
-                    </div>
-                    <div class="plans-grid" id="supervisorPlansList">
-                        <div class="loading">Loading service plans...</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Supervision Requests & Active Relationships Row -->
-            <div class="cards-row margin-top-large">
-                <!-- Incoming Requests Card -->
+                <!-- Supervision Requests Card -->
                 <div class="card requests-card">
                     <div class="card-header">
                         <div>
@@ -287,25 +276,12 @@
                         <div class="loading">Loading requests...</div>
                     </div>
                 </div>
-
-                <!-- Active Supervised Farmers Card -->
-                <div class="card active-farmers-card">
-                    <div class="card-header">
-                        <div>
-                            <h3 class="card-title">Supervised Farmers</h3>
-                            <p class="card-subtitle">Farmers currently under active supervision</p>
-                        </div>
-                        <span class="badge badge-green" id="activeFarmersCount">0 Active</span>
-                    </div>
-                    <div class="supervised-farmers-list" id="supervisedFarmersList">
-                        <div class="loading">Loading supervised farmers...</div>
-                    </div>
-                </div>
             </div>
 
-            <!-- Messages / Chat with Assigned Farmers Row -->
-            <div class="cards-row margin-top-large">
-                <div class="card full-width supervisor-chat-card">
+            <!-- Messages & Farmer Communications (4/5) + Inspection Requests (1/5) -->
+            <div class="cards-row-4-1 margin-top-large">
+                <!-- Messages / Chat with Assigned Farmers -->
+                <div class="card supervisor-chat-card">
                     <div class="card-header">
                         <div>
                             <h3 class="card-title">Messages & Farmer Communications</h3>
@@ -315,6 +291,20 @@
                     </div>
                     <div class="supervisor-conversations-list" id="supervisorConversationsList">
                         <div class="loading">Loading farmer conversations...</div>
+                    </div>
+                </div>
+
+                <!-- Inspection Request From Farmer -->
+                <div class="card inspection-requests-card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Inspection Requests</h3>
+                            <p class="card-subtitle">From farmers</p>
+                        </div>
+                        <span class="badge badge-red" id="inspectionRequestsCount">0 Pending</span>
+                    </div>
+                    <div class="inspection-requests-list" id="inspectionRequestsList">
+                        <div class="loading">Loading...</div>
                     </div>
                 </div>
             </div>

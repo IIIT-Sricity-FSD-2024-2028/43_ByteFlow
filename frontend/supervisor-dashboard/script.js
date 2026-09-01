@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     await loadCropTimelineRequests();
     await loadPlans();
     await loadSupervisions();
+    await loadInspectionRequests();
     attachEventHandlers();
     attachSupervisionHandlers();
 
@@ -494,78 +495,53 @@ if (farmsList && overviewData.farmers) {
     // ==========================================
 
     async function loadPlans() {
-        const container = document.getElementById('supervisorPlansList');
-        if (!container) return;
-
+        const container = document.getElementById('plansOverviewMini');
         try {
             cachedPlans = await api.getSupervisorPlans(supervisorId);
-            renderPlans();
+            renderPlansOverview();
         } catch (error) {
             console.error('Failed to load plans:', error);
-            container.innerHTML = '<div class="no-data">Failed to load service plans.</div>';
+            if (container) container.innerHTML = '<div class="no-data">Failed to load service plans.</div>';
         }
     }
 
-    function renderPlans() {
-        const container = document.getElementById('supervisorPlansList');
+    function renderPlansOverview() {
+        const container = document.getElementById('plansOverviewMini');
         if (!container) return;
 
         if (!cachedPlans || cachedPlans.length === 0) {
-            container.innerHTML = '<div class="no-data full-width">No data available yet.</div>';
+            container.innerHTML = '<div class="no-data">No service plans configured yet.</div>';
             return;
         }
 
-        container.innerHTML = cachedPlans.map(plan => {
-            const services = Array.isArray(plan.services) ? plan.services : [];
-            const crops = Array.isArray(plan.targetCrops) ? plan.targetCrops : [];
-            const currentFarmers = Number(plan.currentFarmers) || 0;
-            const capacity = Number(plan.capacity) || 3;
-            const isFull = Boolean(plan.isFull);
-            const availSlots = plan.availableSlots !== undefined
-                ? plan.availableSlots
-                : Math.max(0, capacity - currentFarmers);
-
-            return `
-                <div class="plan-card" data-plan-id="${plan.id}">
-                    <div>
-                        <div class="plan-card-header">
-                            <div>
-                                <h4 class="plan-card-title">${escapeHtml(plan.title)}</h4>
-                                <div style="display:flex; gap:6px; margin-top:4px; flex-wrap:wrap;">
-                                    <span class="badge badge-gray" style="font-size:11px;">🔒 FarmOps Plan</span>
-                                    <span class="badge ${isFull ? 'badge-red' : 'badge-purple'}" style="font-size:11px;">
-                                        👥 ${currentFarmers} / ${capacity} Farmers (${isFull ? 'Full' : `${availSlots} Open`})
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="plan-card-price">
-                                ₹${plan.price} <span>/ ${escapeHtml(plan.duration || '')}</span>
-                            </div>
+        container.innerHTML = `<div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:14px;">
+            ${cachedPlans.map(plan => {
+                const currentFarmers = Number(plan.currentFarmers) || 0;
+                const capacity = Number(plan.capacity) || 3;
+                const isFull = Boolean(plan.isFull);
+                const availSlots = plan.availableSlots !== undefined ? plan.availableSlots : Math.max(0, capacity - currentFarmers);
+                const pct = capacity > 0 ? Math.round((currentFarmers / capacity) * 100) : 0;
+                return `
+                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-weight:700; font-size:15px; color:#0F172A;">${escapeHtml(plan.title)}</span>
+                            <span style="font-weight:700; font-size:14px; color:#7C3AED;">₹${plan.price}</span>
                         </div>
-                        <p class="plan-card-desc">${escapeHtml(plan.description)}</p>
-
-                        <div class="services-tags">
-                            ${services.map(s => `<span class="service-tag">✓ ${escapeHtml(s)}</span>`).join('')}
+                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; color:#64748B;">
+                            <span>👥 ${currentFarmers} / ${capacity} Farmers</span>
+                            <span class="badge ${isFull ? 'badge-red' : 'badge-green'}" style="font-size:10px;">${isFull ? 'Full' : availSlots + ' Open'}</span>
                         </div>
-
-                        <div class="plan-meta-info">
-                            <div><strong>Frequency:</strong> ${escapeHtml(plan.frequency || '')}</div>
-                            <div><strong>Suitable Crops:</strong> ${crops.map(c => escapeHtml(c)).join(', ')}</div>
-                            ${plan.limitations ? `<div><strong>Limitations:</strong> ${escapeHtml(plan.limitations)}</div>` : ''}
+                        <div style="height:6px; background:#E2E8F0; border-radius:3px; overflow:hidden;">
+                            <div style="height:100%; width:${pct}%; background:${isFull ? '#EF4444' : '#7C3AED'}; border-radius:3px; transition:width 0.3s;"></div>
                         </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
+                    </div>`;
+            }).join('')}
+        </div>`;
     }
 
     async function loadSupervisions() {
         const incomingContainer = document.getElementById('incomingRequestsList');
-        const activeContainer = document.getElementById('supervisedFarmersList');
         const pendingBadge = document.getElementById('pendingRequestsCount');
-        const activeBadge = document.getElementById('activeFarmersCount');
-        const capacityGrid = document.getElementById('capacityBreakdownGrid');
-        const totalCapVal = document.getElementById('supervisorTotalFarmersVal');
 
         try {
             const res = await api.getMySupervisorSupervisions();
@@ -577,58 +553,6 @@ if (farmsList && overviewData.farmers) {
             const activeList = cachedSupervisions.filter(s => s.status === 'accepted');
 
             if (pendingBadge) pendingBadge.textContent = `${pendingList.length} Pending`;
-            if (activeBadge) activeBadge.textContent = `${activeList.length} Active`;
-
-            // Render Capacity Overview
-            if (totalCapVal) {
-                const totalCount = capacityStats?.currentFarmers !== undefined ? capacityStats.currentFarmers : activeList.length;
-                const maxCap = capacityStats?.maxCapacity || 9;
-                totalCapVal.textContent = `${totalCount} / ${maxCap} Farmers`;
-                const badgeBox = document.getElementById('supervisorTotalCapacityBadge');
-                if (badgeBox) {
-                    badgeBox.style.background = totalCount >= maxCap ? '#FEF2F2' : '#EFF6FF';
-                    badgeBox.style.borderColor = totalCount >= maxCap ? '#FECACA' : '#BFDBFE';
-                }
-            }
-
-            if (capacityGrid) {
-                const breakdowns = capacityStats?.planBreakdowns || (cachedPlans || []).map(p => {
-                    const current = activeList.filter(s => Number(s.planId) === Number(p.id)).length;
-                    return {
-                        planId: p.id,
-                        title: p.title,
-                        currentFarmers: current,
-                        capacity: 3,
-                        availableSlots: Math.max(0, 3 - current),
-                        isFull: current >= 3,
-                    };
-                });
-
-                if (breakdowns.length === 0) {
-                    capacityGrid.innerHTML = '<div class="no-data">No active plans configured.</div>';
-                } else {
-                    capacityGrid.innerHTML = breakdowns.map(item => {
-                        const pct = Math.min(100, Math.round((item.currentFarmers / (item.capacity || 3)) * 100));
-                        const isFull = item.isFull || item.currentFarmers >= 3;
-
-                        return `
-                            <div class="capacity-plan-item ${isFull ? 'full' : ''}">
-                                <div class="cap-plan-top">
-                                    <span class="cap-plan-name">${escapeHtml(item.title)}</span>
-                                    <span class="cap-plan-count">${item.currentFarmers} / ${item.capacity || 3}</span>
-                                </div>
-                                <div class="cap-progress-bar">
-                                    <div class="cap-progress-fill" style="width: ${pct}%;"></div>
-                                </div>
-                                <div class="cap-plan-footer">
-                                    <span>${isFull ? '🔴 Capacity Full' : `🟢 ${item.availableSlots} of 3 Slots Open`}</span>
-                                    <span>${pct}% filled</span>
-                                </div>
-                            </div>
-                        `;
-                    }).join('');
-                }
-            }
 
             // Render Pending Requests
             if (incomingContainer) {
@@ -690,57 +614,11 @@ if (farmsList && overviewData.farmers) {
                 }
             }
 
-            // Render Active Supervised Farmers
-            if (activeContainer) {
-                if (activeList.length === 0) {
-                    activeContainer.innerHTML = '<div class="no-data">No farmers currently under active supervision.</div>';
-                } else {
-                    activeContainer.innerHTML = activeList.map(item => {
-                        const snap = item.planSnapshot || {};
-                        const avatarInitial = (item.farmerName || 'F').charAt(0).toUpperCase();
-
-                        return `
-                            <div class="supervised-farmer-card" style="border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; margin-bottom: 12px; background: #FFFFFF;">
-                                <div class="request-user-info" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                    <div style="display: flex; align-items: center; gap: 10px;">
-                                        <div style="width: 36px; height: 36px; border-radius: 50%; background: #10B981; color: white; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center;">
-                                            ${avatarInitial}
-                                        </div>
-                                        <div>
-                                            <span class="request-user-name" style="font-weight: 700; font-size: 15px; color: #0F172A; display: block;">${escapeHtml(item.farmerName)}</span>
-                                            <span style="font-size: 12px; color: #64748B;">📧 ${escapeHtml(item.farmerEmail || 'N/A')} • 📞 ${escapeHtml(item.farmerPhone || 'N/A')}</span>
-                                        </div>
-                                    </div>
-                                    <span class="badge badge-green" style="font-size: 11px;">Active Plan</span>
-                                </div>
-                                <div class="request-plan-name" style="font-size: 13.5px; font-weight: 700; color: #059669; margin-bottom: 6px;">
-                                    Plan: ${escapeHtml(snap.title || 'Plan')} (₹${snap.price || 0} / ${snap.duration || '3 Months'})
-                                </div>
-                                <div class="request-details-box" style="background: #F0FDF4; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #166534; display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px;">
-                                    <div><strong>Period:</strong> ${item.startDate || 'Active'} to ${item.endDate || 'Ongoing'}</div>
-                                    <div><strong>Frequency:</strong> ${escapeHtml(snap.frequency || 'Weekly')}</div>
-                                    ${item.farmerLocation ? `<div><strong>Location:</strong> ${escapeHtml(item.farmerLocation)}</div>` : ''}
-                                </div>
-                                <div class="request-actions-row" style="display: flex; gap: 8px; margin-top: 8px;">
-                                    <button onclick="openChatWithFarmer(${item.farmerId}, '${escapeHtml(item.farmerName)}', '${escapeHtml(snap.title || 'Supervision Plan')}')" style="flex: 1; padding: 8px; font-size: 13px; font-weight: 600; background: #00A955; color: white; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                                        💬 Chat
-                                    </button>
-                                    <button onclick="window.location.href='../inspect-supervisor/index.html?farm=${item.farmId || item.farmerId}'" style="flex: 1; padding: 8px; font-size: 13px; font-weight: 600; background: #7C3AED; color: white; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                                        📋 Schedule Inspection
-                                    </button>
-                                </div>
-                            </div>
-                        `;
-                    }).join('');
-                }
-            }
-
             await loadConversations();
 
         } catch (error) {
             console.error('Failed to load supervisions:', error);
             if (incomingContainer) incomingContainer.innerHTML = '<div class="no-data">Failed to load requests.</div>';
-            if (activeContainer) activeContainer.innerHTML = '<div class="no-data">Failed to load active farmers.</div>';
         }
     }
 
@@ -1180,6 +1058,62 @@ if (farmsList && overviewData.farmers) {
         document.removeEventListener('click', closeDashboardChatDropdownOnClickOutside);
         openChatWithFarmer(farmerId, farmerName, farmName);
     };
+
+    // ==========================================
+    // INSPECTION REQUESTS FROM FARMERS
+    // ==========================================
+    async function loadInspectionRequests() {
+        const container = document.getElementById('inspectionRequestsList');
+        const badge = document.getElementById('inspectionRequestsCount');
+        if (!container) return;
+
+        try {
+            const requests = await api.getInspectionRequests();
+            const pendingRequests = requests.filter(r => r.status === 'pending');
+            if (badge) badge.textContent = `${pendingRequests.length} Pending`;
+
+            if (pendingRequests.length === 0) {
+                container.innerHTML = '<div class="no-data">No pending inspection requests from farmers.</div>';
+                return;
+            }
+
+            container.innerHTML = pendingRequests.map(req => {
+                const date = req.createdAt ? new Date(req.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+                return `
+                    <div class="inspection-request-item">
+                        <div class="req-farmer">${escapeHtml(req.farmerName || 'Farmer')}</div>
+                        <div class="req-type">${escapeHtml(req.requestType || 'inspection')} ${req.farmName ? '• ' + escapeHtml(req.farmName) : ''}</div>
+                        ${req.message ? `<div class="req-message">${escapeHtml(req.message)}</div>` : ''}
+                        <div class="req-footer">
+                            <span class="req-date">${date}</span>
+                            <span class="req-status-badge pending">Pending</span>
+                        </div>
+                        <div class="req-actions">
+                            <button class="req-accept-btn" onclick="handleInspectionRequest(${req.id}, 'accepted')">Accept</button>
+                            <button class="req-reject-btn" onclick="handleInspectionRequest(${req.id}, 'rejected')">Reject</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (error) {
+            console.error('Failed to load inspection requests:', error);
+            container.innerHTML = '<div class="no-data">Failed to load inspection requests.</div>';
+        }
+    }
+
+    window.handleInspectionRequest = async function(requestId, status) {
+        try {
+            await api.respondToInspectionRequest(requestId, { status });
+            showToast(status === 'accepted' ? 'Inspection request accepted!' : 'Inspection request rejected.');
+            await loadInspectionRequests();
+        } catch (error) {
+            console.error('Failed to respond to inspection request:', error);
+            showToast('Failed to respond: ' + (error.message || 'Unknown error'), 'error');
+        }
+    };
+
+    // Refresh inspection requests when supervisions change (farmer may have created one)
+    api.on('inspectionRequests:change', () => loadInspectionRequests());
 
     window.addEventListener('pageshow', function(event) {
         if (event.persisted) {
