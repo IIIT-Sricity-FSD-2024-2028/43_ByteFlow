@@ -9,7 +9,8 @@ import {
   Request,
   ParseIntPipe,
 } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from "@nestjs/swagger";
+import { IsString, IsIn, IsOptional, IsEnum } from "class-validator";
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
@@ -20,18 +21,39 @@ import { IssueStatus, IssueCategory } from "../issues/entities/issue.entity";
 import { InspectionStatus } from "../inspections/entities/inspection.entity";
 
 class UpdateTaskStatusDto {
+  @ApiProperty({ enum: TaskStatus })
+  @IsEnum(TaskStatus)
   status: TaskStatus;
 }
 
 class UpdateIssueStatusDto {
+  @ApiProperty({ enum: IssueStatus })
+  @IsEnum(IssueStatus)
   status: IssueStatus;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   notes?: string;
 }
 
 class RespondRequestDto {
+  @ApiProperty({ enum: ["inspection", "supervision", "worker_farmer"] })
+  @IsIn(["inspection", "supervision", "worker_farmer"])
   type: "inspection" | "supervision" | "worker_farmer";
+
+  @ApiProperty()
+  @IsString()
   status: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   responseNotes?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   rejectionReason?: string;
 }
 

@@ -133,8 +133,6 @@
             font-weight: 600; 
             color: #6B7280; 
             text-transform: uppercase;
-            position: sticky;
-            top: 0;
         }
         td { padding: 12px 16px; border-top: 1px solid #E5E7EB; font-size: 14px; }
         tr:hover { background: #F9FAFB; }
@@ -161,6 +159,9 @@
         .badge.high { background: #FED7AA; color: #C2410C; }
         .badge.critical { background: #FEE2E2; color: #DC2626; }
         
+        .status-online { background: #D1FAE5; color: #059669; }
+        .status-offline { background: #F3F4F6; color: #6B7280; }
+        
         .btn { 
             padding: 6px 12px; 
             border-radius: 6px; 
@@ -173,10 +174,6 @@
         .btn-primary:hover { background: #4338CA; }
         .btn-secondary { background: #E5E7EB; color: #374151; }
         .btn-secondary:hover { background: #D1D5DB; }
-        .btn-approve { background: #059669; color: white; }
-        .btn-approve:hover { background: #047857; }
-        .btn-reject { background: #DC2626; color: white; }
-        .btn-reject:hover { background: #B91C1C; }
         
         .empty-state {
             text-align: center;
@@ -216,13 +213,31 @@
         .section { display: none; }
         .section.active { display: block; }
         
-        .detail-row {
+        .presence-summary {
             display: flex;
-            padding: 8px 0;
-            border-bottom: 1px solid #E5E7EB;
+            gap: 24px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
         }
-        .detail-label { width: 140px; font-weight: 500; color: #6B7280; }
-        .detail-value { flex: 1; color: #111827; }
+        .presence-chip {
+            background: #F9FAFB;
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 14px;
+            color: #111827;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .presence-chip .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 9999px;
+            display: inline-block;
+        }
+        .presence-chip .dot.online { background: #059669; }
+        .presence-chip .dot.offline { background: #9CA3AF; }
     </style>
 </head>
 <body>
@@ -245,9 +260,10 @@
     <nav class="nav-tabs">
         <button class="nav-tab active" data-section="overview">Overview</button>
         <button class="nav-tab" data-section="farms">Farm Operations</button>
+        <button class="nav-tab" data-section="crops">Crops</button>
         <button class="nav-tab" data-section="tasks">Task Management</button>
         <button class="nav-tab" data-section="requests">Requests</button>
-        <button class="nav-tab" data-section="inspections">Inspections</button>
+        <button class="nav-tab" data-section="workforce">Workforce</button>
         <button class="nav-tab" data-section="issues">Issues</button>
         <button class="nav-tab" data-section="reports">Reports</button>
     </nav>
@@ -256,16 +272,24 @@
         <div id="section-overview" class="section active">
             <div class="stats-grid" id="statsGrid">
                 <div class="stat-card" onclick="switchTab('farms')">
+                    <div class="stat-value" id="totalFarms">-</div>
+                    <div class="stat-label">Total Farms</div>
+                </div>
+                <div class="stat-card" onclick="switchTab('farms')">
                     <div class="stat-value" id="farmerCount">-</div>
                     <div class="stat-label">Total Farmers</div>
                 </div>
-                <div class="stat-card" onclick="switchTab('tasks')">
+                <div class="stat-card" onclick="switchTab('workforce')">
                     <div class="stat-value" id="workerCount">-</div>
-                    <div class="stat-label">Active Workers</div>
+                    <div class="stat-label">Workers</div>
                 </div>
-                <div class="stat-card" onclick="switchTab('tasks')">
+                <div class="stat-card" onclick="switchTab('workforce')">
                     <div class="stat-value" id="supervisorCount">-</div>
                     <div class="stat-label">Supervisors</div>
+                </div>
+                <div class="stat-card success" onclick="switchTab('crops')">
+                    <div class="stat-value" id="activeCrops">-</div>
+                    <div class="stat-label">Active Crops</div>
                 </div>
                 <div class="stat-card warning" onclick="switchTab('tasks')">
                     <div class="stat-value" id="activeTasks">-</div>
@@ -275,17 +299,9 @@
                     <div class="stat-value" id="openIssues">-</div>
                     <div class="stat-label">Open Issues</div>
                 </div>
-                <div class="stat-card warning" onclick="switchTab('inspections')">
-                    <div class="stat-value" id="pendingInspections">-</div>
-                    <div class="stat-label">Pending Inspections</div>
-                </div>
                 <div class="stat-card warning" onclick="switchTab('requests')">
                     <div class="stat-value" id="pendingRequests">-</div>
                     <div class="stat-label">Pending Requests</div>
-                </div>
-                <div class="stat-card success">
-                    <div class="stat-value" id="totalFarms">-</div>
-                    <div class="stat-label">Total Farms</div>
                 </div>
             </div>
 
@@ -308,9 +324,6 @@
                     <input type="text" class="search-input" placeholder="Search farms..." id="farmSearch" oninput="filterFarms()">
                 </div>
                 <div class="filters">
-                    <select class="filter-select" id="farmFilter" onchange="filterFarms()">
-                        <option value="">All Farms</option>
-                    </select>
                     <select class="filter-select" id="farmStatusFilter" onchange="filterFarms()">
                         <option value="">All Status</option>
                         <option value="active">Active</option>
@@ -318,6 +331,31 @@
                     </select>
                 </div>
                 <div id="farmsList" class="table-container">
+                    <div class="loading">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="section-crops" class="section">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Crop Management</h2>
+                    <input type="text" class="search-input" placeholder="Search crops..." id="cropSearch" oninput="filterCrops()">
+                </div>
+                <div class="filters">
+                    <select class="filter-select" id="cropStatusFilter" onchange="filterCrops()">
+                        <option value="">All Status</option>
+                        <option value="planned">Planned</option>
+                        <option value="growing">Growing</option>
+                        <option value="harvested">Harvested</option>
+                    </select>
+                    <select class="filter-select" id="cropSeasonFilter" onchange="filterCrops()">
+                        <option value="">All Seasons</option>
+                        <option value="Rabi">Rabi</option>
+                        <option value="Kharif">Kharif</option>
+                    </select>
+                </div>
+                <div id="cropsList" class="table-container">
                     <div class="loading">Loading...</div>
                 </div>
             </div>
@@ -357,7 +395,6 @@
                 <div class="filters">
                     <select class="filter-select" id="requestTypeFilter" onchange="filterRequests()">
                         <option value="">All Types</option>
-                        <option value="inspection">Inspection</option>
                         <option value="supervision">Supervision</option>
                         <option value="worker_farmer">Worker-Farmer</option>
                     </select>
@@ -366,7 +403,6 @@
                         <option value="pending">Pending</option>
                         <option value="accepted">Accepted</option>
                         <option value="rejected">Rejected</option>
-                        <option value="completed">Completed</option>
                     </select>
                 </div>
                 <div id="requestsList" class="table-container">
@@ -375,20 +411,13 @@
             </div>
         </div>
 
-        <div id="section-inspections" class="section">
+        <div id="section-workforce" class="section">
             <div class="card">
                 <div class="card-header">
-                    <h2>Inspection Operations</h2>
+                    <h2>Workforce &amp; Presence</h2>
                 </div>
-                <div class="filters">
-                    <select class="filter-select" id="inspectionStatusFilter" onchange="filterInspections()">
-                        <option value="">All Status</option>
-                        <option value="draft">Draft</option>
-                        <option value="submitted">Submitted</option>
-                        <option value="completed">Completed</option>
-                    </select>
-                </div>
-                <div id="inspectionsList" class="table-container">
+                <div class="presence-summary" id="presenceSummary"></div>
+                <div id="workforceList" class="table-container">
                     <div class="loading">Loading...</div>
                 </div>
             </div>
@@ -444,16 +473,49 @@
 
     <script>
         const API = '/api';
+        const ROLE = 'OperationsAdmin';
+
         let allFarms = [];
+        let allCrops = [];
         let allTasks = [];
         let allRequests = [];
-        let allInspections = [];
-        let allIssues = [];
         let allUsers = [];
-        
+        let allIssues = [];
+
+        function getUserId() {
+            return localStorage.getItem('userId') || null;
+        }
+
         function getAuthHeaders() {
+            const headers = {};
             const token = localStorage.getItem('accessToken');
-            return token ? { 'Authorization': `Bearer ${token}` } : {};
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            headers['x-role'] = ROLE;
+            if (getUserId()) headers['x-user-id'] = getUserId();
+            return headers;
+        }
+
+        function unwrapData(json) {
+            if (json && typeof json === 'object' && 'success' in json && 'data' in json) {
+                return json.data;
+            }
+            return json;
+        }
+
+        function userName(id) {
+            if (!id) return 'N/A';
+            const user = allUsers.find(u => u.id === id);
+            if (!user) return `User #${id}`;
+            return user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${id}`;
+        }
+
+        function formatLocation(loc) {
+            if (!loc) return 'N/A';
+            if (typeof loc === 'string') return loc;
+            if (loc.villageTown || loc.district || loc.state) {
+                return [loc.villageTown, loc.district, loc.state].filter(Boolean).join(', ');
+            }
+            return 'N/A';
         }
 
         function switchTab(section) {
@@ -463,18 +525,19 @@
             document.querySelector(`[data-section="${section}"]`).classList.add('active');
         }
 
-        document.querySelectorAll('.nav-tab').forEach(tab => {
-            tab.addEventListener('click', () => switchTab(tab.dataset.section));
-        });
+        function setActiveTab(section) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.nav-tab[data-section="${section}"]`).classList.add('active');
+        }
 
         async function loadDashboard() {
-            if (localStorage.getItem('userRole') !== 'OperationsAdmin') {
+            if (localStorage.getItem('userRole') !== ROLE) {
                 alert('Access denied');
                 window.location.href = '../global/index.html';
                 return;
             }
             document.getElementById('userName').textContent = localStorage.getItem('userName') || 'Admin';
-            
+
             await Promise.all([
                 loadStats(),
                 loadUsers(),
@@ -484,37 +547,57 @@
 
         async function loadStats() {
             try {
-                const [opsRes, usersRes] = await Promise.all([
+                const [opsRes, usersRes, cropsRes] = await Promise.all([
                     fetch(`${API}/operations/stats`, { headers: getAuthHeaders() }),
-                    fetch(`${API}/users`, { headers: getAuthHeaders() })
+                    fetch(`${API}/users`, { headers: getAuthHeaders() }),
+                    fetch(`${API}/crops`, { headers: getAuthHeaders() })
                 ]);
-                
+
                 if (opsRes.ok) {
-                    const stats = await opsRes.json();
-                    document.getElementById('totalFarms').textContent = stats.farms || 0;
-                    document.getElementById('activeTasks').textContent = stats.activeTasks || 0;
-                    document.getElementById('openIssues').textContent = stats.openIssues || 0;
-                    document.getElementById('pendingInspections').textContent = stats.pendingInspections || 0;
-                    document.getElementById('pendingRequests').textContent = stats.pendingRequests || 0;
+                    const stats = unwrapData(await opsRes.json());
+                    const tasksInProgress = stats?.tasks?.byStatus?.inProgress || 0;
+                    const tasksPending = stats?.tasks?.byStatus?.pending || 0;
+                    const openIssues = stats?.issues?.byStatus?.open || 0;
+                    const pendingRequests =
+                        (stats?.requests?.supervisionRequests?.pending || 0) +
+                        (stats?.requests?.workerFarmerRequests?.pending || 0);
+
+                    setVal('totalFarms', stats?.farms?.total || 0);
+                    setVal('activeTasks', (tasksInProgress + tasksPending));
+                    setVal('openIssues', openIssues);
+                    setVal('pendingRequests', pendingRequests);
                 }
-                
+
                 if (usersRes.ok) {
-                    const users = await usersRes.json();
-                    allUsers = users;
-                    document.getElementById('farmerCount').textContent = users.filter(u => u.role === 'Farmer').length;
-                    document.getElementById('workerCount').textContent = users.filter(u => u.role === 'Worker').length;
-                    document.getElementById('supervisorCount').textContent = users.filter(u => u.role === 'Supervisor').length;
+                    const users = unwrapData(await usersRes.json());
+                    allUsers = Array.isArray(users) ? users : [];
+                    setVal('farmerCount', allUsers.filter(u => u.role === 'Farmer').length);
+                    setVal('workerCount', allUsers.filter(u => u.role === 'Worker').length);
+                    setVal('supervisorCount', allUsers.filter(u => u.role === 'Supervisor').length);
+                }
+
+                if (cropsRes.ok) {
+                    const crops = unwrapData(await cropsRes.json());
+                    allCrops = Array.isArray(crops) ? crops : [];
+                    const active = allCrops.filter(c => c.status === 'growing' || c.status === 'planned').length;
+                    setVal('activeCrops', active);
                 }
             } catch (e) {
                 console.error('Failed to load stats:', e);
             }
         }
 
+        function setVal(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        }
+
         async function loadUsers() {
             try {
                 const res = await fetch(`${API}/users`, { headers: getAuthHeaders() });
                 if (res.ok) {
-                    allUsers = await res.json();
+                    const users = unwrapData(await res.json());
+                    allUsers = Array.isArray(users) ? users : [];
                 }
             } catch (e) {
                 console.error('Failed to load users:', e);
@@ -528,20 +611,20 @@
                     fetch(`${API}/operations/tasks`, { headers: getAuthHeaders() }),
                     fetch(`${API}/operations/issues`, { headers: getAuthHeaders() })
                 ]);
-                
-                const tasks = tasksRes.ok ? await tasksRes.json() : [];
-                const issues = issuesRes.ok ? await issuesRes.json() : [];
-                
+
+                const tasks = tasksRes.ok ? unwrapData(await tasksRes.json()) : [];
+                const issues = issuesRes.ok ? unwrapData(await issuesRes.json()) : [];
+
                 const activities = [
-                    ...tasks.slice(0, 10).map(t => ({ type: 'Task', title: t.title, status: t.status, date: t.updatedAt || t.createdAt, id: t.id })),
-                    ...issues.slice(0, 10).map(i => ({ type: 'Issue', title: i.title, status: i.status, date: i.updatedAt || i.createdAt, id: i.id }))
+                    ...(Array.isArray(tasks) ? tasks : []).map(t => ({ type: 'Task', title: t.title, status: t.status, date: t.updatedAt || t.createdAt, id: t.id })),
+                    ...(Array.isArray(issues) ? issues : []).map(i => ({ type: 'Issue', title: i.title, status: i.status, date: i.updatedAt || i.createdAt, id: i.id }))
                 ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 20);
-                
+
                 if (activities.length === 0) {
-                    container.innerHTML = '<div class="empty-state"><p>No recent activity</p></div>';
+                    container.innerHTML = `<div class="empty-state"><p>No recent activity</p></div>`;
                     return;
                 }
-                
+
                 container.innerHTML = `
                     <table>
                         <thead>
@@ -572,12 +655,12 @@
         async function loadFarms() {
             const container = document.getElementById('farmsList');
             container.innerHTML = '<div class="loading">Loading...</div>';
-            
+
             try {
                 const res = await fetch(`${API}/operations/farms`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const data = await res.json();
-                allFarms = Array.isArray(data) ? data : (data.data || []);
+                const data = unwrapData(await res.json());
+                allFarms = Array.isArray(data) ? data : [];
                 renderFarms();
             } catch (e) {
                 container.innerHTML = '<div class="empty-state"><p>Failed to load farms</p></div>';
@@ -588,26 +671,32 @@
             const container = document.getElementById('farmsList');
             const search = document.getElementById('farmSearch').value.toLowerCase();
             const statusFilter = document.getElementById('farmStatusFilter').value;
-            
+
             const filtered = allFarms.filter(f => {
-                const matchSearch = f.name?.toLowerCase().includes(search) || f.location?.toLowerCase().includes(search);
+                const locationText = formatLocation(f.location).toLowerCase();
+                const matchSearch = !search ||
+                    (f.name && f.name.toLowerCase().includes(search)) ||
+                    locationText.includes(search) ||
+                    (f.email && f.email.toLowerCase().includes(search));
                 const matchStatus = !statusFilter || (f.status === statusFilter);
                 return matchSearch && matchStatus;
             });
-            
+
             if (filtered.length === 0) {
                 container.innerHTML = '<div class="empty-state"><p>No farms found</p></div>';
                 return;
             }
-            
+
             container.innerHTML = `
                 <table>
                     <thead>
                         <tr>
                             <th>Farm Name</th>
-                            <th>Location</th>
-                            <th>Land Area</th>
                             <th>Owner</th>
+                            <th>Location</th>
+                            <th>Crops</th>
+                            <th>Tasks</th>
+                            <th>Issues</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -615,9 +704,11 @@
                         ${filtered.map(f => `
                             <tr>
                                 <td>${escapeHtml(f.name || 'N/A')}</td>
-                                <td>${escapeHtml(f.location || 'N/A')}</td>
-                                <td>${escapeHtml(f.land_area || 'N/A')}</td>
-                                <td>${escapeHtml(f.ownerName || 'N/A')}</td>
+                                <td>${escapeHtml(f.email || 'N/A')}</td>
+                                <td>${escapeHtml(formatLocation(f.location))}</td>
+                                <td>${f.cropsCount || 0}</td>
+                                <td>${f.tasksCount || 0}</td>
+                                <td>${f.issuesCount || 0}</td>
                                 <td><span class="badge ${f.status === 'active' ? 'active' : ''}">${f.status || 'N/A'}</span></td>
                             </tr>
                         `).join('')}
@@ -628,15 +719,85 @@
 
         function filterFarms() { renderFarms(); }
 
+        async function loadCrops() {
+            const container = document.getElementById('cropsList');
+            container.innerHTML = '<div class="loading">Loading...</div>';
+
+            try {
+                const res = await fetch(`${API}/crops`, { headers: getAuthHeaders() });
+                if (!res.ok) throw new Error();
+                const data = unwrapData(await res.json());
+                allCrops = Array.isArray(data) ? data : [];
+                renderCrops();
+            } catch (e) {
+                container.innerHTML = '<div class="empty-state"><p>Failed to load crops</p></div>';
+            }
+        }
+
+        function renderCrops() {
+            const container = document.getElementById('cropsList');
+            const search = document.getElementById('cropSearch').value.toLowerCase();
+            const statusFilter = document.getElementById('cropStatusFilter').value;
+            const seasonFilter = document.getElementById('cropSeasonFilter').value;
+
+            const filtered = allCrops.filter(c => {
+                const matchSearch = !search ||
+                    (c.name && c.name.toLowerCase().includes(search)) ||
+                    (c.variety && c.variety.toLowerCase().includes(search)) ||
+                    (c.field && c.field.toLowerCase().includes(search));
+                const matchStatus = !statusFilter || (c.status === statusFilter);
+                const matchSeason = !seasonFilter || (c.season === seasonFilter);
+                return matchSearch && matchStatus && matchSeason;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No crops found</p></div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Crop</th>
+                            <th>Variety</th>
+                            <th>Field</th>
+                            <th>Season</th>
+                            <th>Status</th>
+                            <th>Area (Acres)</th>
+                            <th>Health</th>
+                            <th>Farmer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filtered.map(c => `
+                            <tr>
+                                <td>${escapeHtml(c.name || 'N/A')}</td>
+                                <td>${escapeHtml(c.variety || 'N/A')}</td>
+                                <td>${escapeHtml(c.field || 'N/A')}</td>
+                                <td>${escapeHtml(c.season || 'N/A')}</td>
+                                <td><span class="badge ${c.status || ''}">${c.status || 'N/A'}</span></td>
+                                <td>${c.area ?? 'N/A'}</td>
+                                <td>${c.health ?? 'N/A'}</td>
+                                <td>${escapeHtml(c.farmerName || userName(c.createdBy))}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function filterCrops() { renderCrops(); }
+
         async function loadTasks() {
             const container = document.getElementById('tasksList');
             container.innerHTML = '<div class="loading">Loading...</div>';
-            
+
             try {
                 const res = await fetch(`${API}/operations/tasks`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const data = await res.json();
-                allTasks = Array.isArray(data) ? data : (data.data || []);
+                const data = unwrapData(await res.json());
+                allTasks = Array.isArray(data) ? data : [];
                 renderTasks();
             } catch (e) {
                 container.innerHTML = '<div class="empty-state"><p>Failed to load tasks</p></div>';
@@ -647,18 +808,18 @@
             const container = document.getElementById('tasksList');
             const statusFilter = document.getElementById('taskStatusFilter').value;
             const priorityFilter = document.getElementById('taskPriorityFilter').value;
-            
+
             const filtered = allTasks.filter(t => {
                 const matchStatus = !statusFilter || t.status === statusFilter;
                 const matchPriority = !priorityFilter || t.priority === priorityFilter;
                 return matchStatus && matchPriority;
             });
-            
+
             if (filtered.length === 0) {
                 container.innerHTML = '<div class="empty-state"><p>No tasks found</p></div>';
                 return;
             }
-            
+
             container.innerHTML = `
                 <table>
                     <thead>
@@ -677,8 +838,8 @@
                                 <td>${escapeHtml(t.title || 'N/A')}</td>
                                 <td><span class="badge ${t.status}">${t.status || 'N/A'}</span></td>
                                 <td><span class="badge ${t.priority}">${t.priority || 'N/A'}</span></td>
-                                <td>${t.deadline ? formatDate(t.deadline) : 'N/A'}</td>
-                                <td>${t.currentWorkers || 0}/${t.totalWorkers || 0}</td>
+                                <td>${t.deadline ? formatDate(t.deadline) : 'N/A'}${t.deadlineTime ? ' ' + escapeHtml(t.deadlineTime) : ''}</td>
+                                <td>${Array.isArray(t.assignees) && t.assignees.length ? t.assignees.map(w => escapeHtml(w.name)).join(', ') : 'None'}</td>
                                 <td>
                                     ${t.status !== 'completed' && t.status !== 'cancelled' ? `
                                         <button class="btn btn-primary" onclick="updateTaskStatus(${t.id}, 'completed')">Complete</button>
@@ -701,8 +862,7 @@
                     body: JSON.stringify({ status })
                 });
                 if (res.ok) {
-                    loadTasks();
-                    loadStats();
+                    await Promise.all([loadTasks(), loadStats()]);
                 } else {
                     alert('Failed to update task');
                 }
@@ -714,12 +874,20 @@
         async function loadRequests() {
             const container = document.getElementById('requestsList');
             container.innerHTML = '<div class="loading">Loading...</div>';
-            
+
             try {
                 const res = await fetch(`${API}/operations/requests`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const data = await res.json();
-                allRequests = Array.isArray(data) ? data : (data.data || []);
+                const data = unwrapData(await res.json());
+                let flat = [];
+                if (Array.isArray(data)) {
+                    flat = data;
+                } else if (data && typeof data === 'object') {
+                    const sup = Array.isArray(data.supervisionRequests) ? data.supervisionRequests : [];
+                    const wf = Array.isArray(data.workerFarmerRequests) ? data.workerFarmerRequests : [];
+                    flat = [...sup, ...wf];
+                }
+                allRequests = flat;
                 renderRequests();
             } catch (e) {
                 container.innerHTML = '<div class="empty-state"><p>Failed to load requests</p></div>';
@@ -730,44 +898,37 @@
             const container = document.getElementById('requestsList');
             const typeFilter = document.getElementById('requestTypeFilter').value;
             const statusFilter = document.getElementById('requestStatusFilter').value;
-            
+
             const filtered = allRequests.filter(r => {
                 const matchType = !typeFilter || r.type === typeFilter;
                 const matchStatus = !statusFilter || r.status === statusFilter;
                 return matchType && matchStatus;
             });
-            
+
             if (filtered.length === 0) {
                 container.innerHTML = '<div class="empty-state"><p>No requests found</p></div>';
                 return;
             }
-            
+
             container.innerHTML = `
                 <table>
                     <thead>
                         <tr>
                             <th>Type</th>
-                            <th>Requester</th>
-                            <th>Related To</th>
+                            <th>Farmer</th>
+                            <th>Supervisor</th>
                             <th>Status</th>
                             <th>Date</th>
-                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${filtered.map(r => `
                             <tr>
                                 <td><span class="badge">${r.type || 'N/A'}</span></td>
-                                <td>${escapeHtml(r.requesterName || 'N/A')}</td>
-                                <td>${escapeHtml(r.relatedTo || 'N/A')}</td>
+                                <td>${escapeHtml(r.farmerName || 'N/A')}</td>
+                                <td>${escapeHtml(r.supervisorName || r.farmerName || 'N/A')}</td>
                                 <td><span class="badge ${r.status}">${r.status || 'N/A'}</span></td>
                                 <td>${r.createdAt ? formatDate(r.createdAt) : 'N/A'}</td>
-                                <td>
-                                    ${r.status === 'pending' ? `
-                                        <button class="btn btn-approve" onclick="respondRequest(${r.id}, '${r.type}', 'accepted')">Accept</button>
-                                        <button class="btn btn-reject" onclick="respondRequest(${r.id}, '${r.type}', 'rejected')">Reject</button>
-                                    ` : ''}
-                                </td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -777,92 +938,88 @@
 
         function filterRequests() { renderRequests(); }
 
-        async function respondRequest(id, type, status) {
+        async function loadWorkforce() {
+            const summaryEl = document.getElementById('presenceSummary');
+            const container = document.getElementById('workforceList');
+            summaryEl.innerHTML = '<div class="loading">Loading...</div>';
+            container.innerHTML = '';
+
             try {
-                const res = await fetch(`${API}/operations/requests/${id}/respond`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-                    body: JSON.stringify({ type, status, responseNotes: '' })
-                });
-                if (res.ok) {
-                    loadRequests();
-                    loadStats();
-                } else {
-                    alert('Failed to respond to request');
+                if (!allUsers.length) await loadUsers();
+                const presenceRes = await fetch(`${API}/presence/online`, { headers: getAuthHeaders() });
+                let onlineIds = [];
+                let onlineUsers = [];
+                if (presenceRes.ok) {
+                    const pd = unwrapData(await presenceRes.json());
+                    onlineUsers = Array.isArray(pd) ? pd : (pd && Array.isArray(pd.users) ? pd.users : []);
+                    onlineIds = onlineUsers.map(u => u.id ?? u.userId).filter(Boolean);
                 }
-            } catch (e) {
-                alert('Error responding to request');
-            }
-        }
 
-        async function loadInspections() {
-            const container = document.getElementById('inspectionsList');
-            container.innerHTML = '<div class="loading">Loading...</div>';
-            
-            try {
-                const res = await fetch(`${API}/operations/inspections`, { headers: getAuthHeaders() });
-                if (!res.ok) throw new Error();
-                const data = await res.json();
-                allInspections = Array.isArray(data) ? data : (data.data || []);
-                renderInspections();
-            } catch (e) {
-                container.innerHTML = '<div class="empty-state"><p>Failed to load inspections</p></div>';
-            }
-        }
+                const workers = allUsers.filter(u => u.role === 'Worker');
+                const supervisors = allUsers.filter(u => u.role === 'Supervisor');
+                const farmers = allUsers.filter(u => u.role === 'Farmer');
 
-        function renderInspections() {
-            const container = document.getElementById('inspectionsList');
-            const statusFilter = document.getElementById('inspectionStatusFilter').value;
-            
-            const filtered = allInspections.filter(i => {
-                const matchStatus = !statusFilter || i.status === statusFilter;
-                return matchStatus;
-            });
-            
-            if (filtered.length === 0) {
-                container.innerHTML = '<div class="empty-state"><p>No inspections found</p></div>';
-                return;
-            }
-            
-            container.innerHTML = `
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Farm</th>
-                            <th>Inspector</th>
-                            <th>Date</th>
-                            <th>Score</th>
-                            <th>Status</th>
-                            <th>Priority</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${filtered.map(i => `
+                const onlineCount = onlineIds.length;
+                const workforce = [
+                    ...workers.map(w => ({ ...w, kind: 'Worker' })),
+                    ...supervisors.map(s => ({ ...s, kind: 'Supervisor' })),
+                    ...farmers.map(f => ({ ...f, kind: 'Farmer' }))
+                ];
+
+                const rows = workforce.length ? workforce : [];
+                const online = new Set(onlineIds);
+
+                summaryEl.innerHTML = `
+                    <div class="presence-chip"><span class="dot ${onlineCount > 0 ? 'online' : 'offline'}"></span><strong>${onlineCount}</strong>&nbsp;Online now</div>
+                    <div class="presence-chip"><span class="dot offline"></span><strong>${workers.length}</strong>&nbsp;Workers</div>
+                    <div class="presence-chip"><span class="dot offline"></span><strong>${supervisors.length}</strong>&nbsp;Supervisors</div>
+                    <div class="presence-chip"><span class="dot offline"></span><strong>${farmers.length}</strong>&nbsp;Farmers</div>
+                `;
+
+                if (rows.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><p>No workforce data found</p></div>';
+                    return;
+                }
+
+                container.innerHTML = `
+                    <table>
+                        <thead>
                             <tr>
-                                <td>${escapeHtml(i.farmName || 'N/A')}</td>
-                                <td>${escapeHtml(i.inspectorName || 'N/A')}</td>
-                                <td>${i.inspectionDate ? formatDate(i.inspectionDate) : 'N/A'}</td>
-                                <td>${i.score || 'N/A'}</td>
-                                <td><span class="badge ${i.status}">${i.status || 'N/A'}</span></td>
-                                <td><span class="badge ${i.priority?.toLowerCase() || ''}">${i.priority || 'N/A'}</span></td>
+                                <th>Name</th>
+                                <th>Role</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Presence</th>
                             </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            `;
+                        </thead>
+                        <tbody>
+                            ${rows.map(u => `
+                                <tr>
+                                    <td>${escapeHtml(u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'N/A')}</td>
+                                    <td><span class="badge">${u.kind}</span></td>
+                                    <td>${escapeHtml(u.email || 'N/A')}</td>
+                                    <td><span class="badge ${u.status === 'active' ? 'active' : ''}">${u.status || 'N/A'}</span></td>
+                                    <td><span class="badge ${online.has(u.id) ? 'status-online' : 'status-offline'}">${online.has(u.id) ? 'Online' : 'Offline'}</span></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (e) {
+                summaryEl.innerHTML = '';
+                container.innerHTML = '<div class="empty-state"><p>Failed to load workforce</p></div>';
+            }
         }
-
-        function filterInspections() { renderInspections(); }
 
         async function loadIssues() {
             const container = document.getElementById('issuesList');
             container.innerHTML = '<div class="loading">Loading...</div>';
-            
+
             try {
                 const res = await fetch(`${API}/operations/issues`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const data = await res.json();
-                allIssues = Array.isArray(data) ? data : (data.data || []);
+                const data = unwrapData(await res.json());
+                allIssues = Array.isArray(data) ? data : [];
                 renderIssues();
             } catch (e) {
                 container.innerHTML = '<div class="empty-state"><p>Failed to load issues</p></div>';
@@ -874,19 +1031,19 @@
             const statusFilter = document.getElementById('issueStatusFilter').value;
             const priorityFilter = document.getElementById('issuePriorityFilter').value;
             const categoryFilter = document.getElementById('issueCategoryFilter').value;
-            
+
             const filtered = allIssues.filter(i => {
                 const matchStatus = !statusFilter || i.status === statusFilter;
                 const matchPriority = !priorityFilter || i.priority === priorityFilter;
                 const matchCategory = !categoryFilter || i.category === categoryFilter;
                 return matchStatus && matchPriority && matchCategory;
             });
-            
+
             if (filtered.length === 0) {
                 container.innerHTML = '<div class="empty-state"><p>No issues found</p></div>';
                 return;
             }
-            
+
             container.innerHTML = `
                 <table>
                     <thead>
@@ -906,7 +1063,7 @@
                                 <td>${escapeHtml(i.category || 'N/A')}</td>
                                 <td><span class="badge ${i.priority?.toLowerCase() || ''}">${i.priority || 'N/A'}</span></td>
                                 <td><span class="badge ${i.status}">${i.status || 'N/A'}</span></td>
-                                <td>${escapeHtml(i.reporter?.name || 'N/A')}</td>
+                                <td>${escapeHtml(userName(i.reporterId))}</td>
                                 <td>
                                     ${i.status !== 'resolved' && i.status !== 'closed' ? `
                                         <button class="btn btn-primary" onclick="updateIssueStatus(${i.id}, 'resolved')">Resolve</button>
@@ -929,8 +1086,7 @@
                     body: JSON.stringify({ status, notes: '' })
                 });
                 if (res.ok) {
-                    loadIssues();
-                    loadStats();
+                    await Promise.all([loadIssues(), loadStats()]);
                 } else {
                     alert('Failed to update issue');
                 }
@@ -942,53 +1098,81 @@
         async function loadReports() {
             const container = document.getElementById('reportsContent');
             container.innerHTML = '<div class="loading">Loading...</div>';
-            
+
             try {
                 const res = await fetch(`${API}/operations/reports/operations`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const data = await res.json();
-                
+                const data = unwrapData(await res.json());
+
+                const summary = data?.summary || {};
+                const perf = data?.performance || {};
+                const taskStatus = data?.taskBreakdown?.byStatus || {};
+                const issueStatus = data?.issueBreakdown?.byStatus || {};
+                const completionRate = perf.taskCompletionRate ?? 0;
+                const issueRate = perf.issueResolutionRate ?? 0;
+                const pendingSupervision = data?.requestBreakdown?.supervisionRequests?.pending || 0;
+
                 container.innerHTML = `
                     <div class="stats-grid">
                         <div class="stat-card">
-                            <div class="stat-value">${data.totalTasks || 0}</div>
+                            <div class="stat-value">${summary.totalFarms || 0}</div>
+                            <div class="stat-label">Total Farms</div>
+                        </div>
+                        <div class="stat-card success">
+                            <div class="stat-value">${summary.totalWorkers || 0}</div>
+                            <div class="stat-label">Total Workers</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${summary.totalSupervisors || 0}</div>
+                            <div class="stat-label">Total Supervisors</div>
+                        </div>
+                        <div class="stat-card warning">
+                            <div class="stat-value">${summary.totalTasks || 0}</div>
                             <div class="stat-label">Total Tasks</div>
                         </div>
                         <div class="stat-card success">
-                            <div class="stat-value">${data.completedTasks || 0}</div>
+                            <div class="stat-value">${taskStatus.completed || 0}</div>
                             <div class="stat-label">Completed Tasks</div>
                         </div>
                         <div class="stat-card warning">
-                            <div class="stat-value">${data.pendingTasks || 0}</div>
-                            <div class="stat-label">Pending Tasks</div>
+                            <div class="stat-value">${(taskStatus.pending || 0) + (taskStatus.inProgress || 0)}</div>
+                            <div class="stat-label">Open Tasks</div>
                         </div>
                         <div class="stat-card danger">
-                            <div class="stat-value">${data.overdueTasks || 0}</div>
-                            <div class="stat-label">Overdue Tasks</div>
-                        </div>
-                        <div class="stat-card">
-                            <div class="stat-value">${data.totalIssues || 0}</div>
+                            <div class="stat-value">${summary.totalIssues || 0}</div>
                             <div class="stat-label">Total Issues</div>
                         </div>
                         <div class="stat-card success">
-                            <div class="stat-value">${data.resolvedIssues || 0}</div>
+                            <div class="stat-value">${(issueStatus.resolved || 0) + (issueStatus.closed || 0)}</div>
                             <div class="stat-label">Resolved Issues</div>
                         </div>
-                        <div class="stat-card">
-                            <div class="stat-value">${data.totalInspections || 0}</div>
-                            <div class="stat-label">Total Inspections</div>
+                        <div class="stat-card warning">
+                            <div class="stat-value">${summary.totalSupervisions || 0}</div>
+                            <div class="stat-label">Total Supervisions</div>
                         </div>
-                        <div class="stat-card success">
-                            <div class="stat-value">${data.completedInspections || 0}</div>
-                            <div class="stat-label">Completed Inspections</div>
+                        <div class="stat-card warning">
+                            <div class="stat-value">${pendingSupervision}</div>
+                            <div class="stat-label">Pending Supervisions</div>
+                        </div>
+                        <div class="stat-card warning">
+                            <div class="stat-value">${perf.averageTasksPerFarm ?? 0}</div>
+                            <div class="stat-label">Avg Tasks / Farm</div>
                         </div>
                     </div>
+
                     <div style="margin-top: 24px;">
-                        <h3 style="margin-bottom: 16px;">Task Completion Rate</h3>
+                        <h3 style="margin-bottom: 8px;">Task Completion Rate</h3>
                         <div style="background: #E5E7EB; border-radius: 8px; height: 24px; width: 100%;">
-                            <div style="background: #059669; height: 100%; border-radius: 8px; width: ${data.completionRate || 0}%;"></div>
+                            <div style="background: #059669; height: 100%; border-radius: 8px; width: ${completionRate}%;"></div>
                         </div>
-                        <p style="margin-top: 8px; color: #6B7280;">${data.completionRate || 0}% completed</p>
+                        <p style="margin-top: 8px; color: #6B7280;">${completionRate}% completed</p>
+                    </div>
+                    <div style="margin-top: 20px;">
+                        <h3 style="margin-bottom: 8px;">Issue Resolution Rate</h3>
+                        <div style="background: #E5E7EB; border-radius: 8px; height: 24px; width: 100%;">
+                            <div style="background: #4F46E5; height: 100%; border-radius: 8px; width: ${issueRate}%;"></div>
+                        </div>
+                        <p style="margin-top: 8px; color: #6B7280;">${issueRate}% resolved</p>
                     </div>
                 `;
             } catch (e) {
@@ -1000,11 +1184,16 @@
             tab.addEventListener('click', () => {
                 const section = tab.dataset.section;
                 switchTab(section);
-                
+
+                if (section === 'overview') {
+                    loadStats();
+                    loadRecentActivity();
+                }
                 if (section === 'farms' && allFarms.length === 0) loadFarms();
+                if (section === 'crops') loadCrops();
                 if (section === 'tasks' && allTasks.length === 0) loadTasks();
                 if (section === 'requests' && allRequests.length === 0) loadRequests();
-                if (section === 'inspections' && allInspections.length === 0) loadInspections();
+                if (section === 'workforce') loadWorkforce();
                 if (section === 'issues' && allIssues.length === 0) loadIssues();
                 if (section === 'reports') loadReports();
             });
@@ -1020,6 +1209,7 @@
         function formatDate(dateStr) {
             if (!dateStr) return 'N/A';
             const date = new Date(dateStr);
+            if (isNaN(date.getTime())) return dateStr;
             return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
         }
 

@@ -7,6 +7,20 @@ import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class CropsRepository {
+  private isAdminRole(role?: UserRole): boolean {
+    return (
+      role === UserRole.ADMIN ||
+      role === UserRole.ADMIN1 ||
+      role === UserRole.ADMIN2 ||
+      role === UserRole.ADMIN3 ||
+      role === UserRole.MASTER ||
+      role === UserRole.SUPERUSER ||
+      role === UserRole.TECHNICAL_ADMIN ||
+      role === UserRole.SUPERVISOR_VERIFICATION_ADMIN ||
+      role === UserRole.OPERATIONS_ADMIN
+    );
+  }
+
   private filterByOwnership(
     crops: Crop[],
     userId?: number,
@@ -15,7 +29,7 @@ export class CropsRepository {
     if (!userId) return [];
     let filtered: Crop[] = [];
 
-    if (role === UserRole.ADMIN) {
+    if (this.isAdminRole(role)) {
       filtered = crops;
     } else if (role === UserRole.FARMER) {
       filtered = crops.filter((c) => c.createdBy === userId);
@@ -52,7 +66,7 @@ export class CropsRepository {
   async findAll(userId?: number, role?: UserRole): Promise<Crop[]> {
     let crops: Crop[] = [];
 
-    if (role === UserRole.ADMIN) {
+    if (this.isAdminRole(role)) {
       crops = [...inMemoryStore.crops];
     } else if (role === UserRole.SUPERVISOR && userId) {
       const assignedFarmers = inMemoryStore.users
@@ -95,7 +109,7 @@ export class CropsRepository {
       (inMemoryStore.crops as any[]).find((c) => c.id === id) || null;
     if (!crop) return null;
     if (!userId) return null;
-    if (role === UserRole.ADMIN) {
+    if (this.isAdminRole(role)) {
       const farmer = inMemoryStore.users.find(
         (u: any) => u.id === crop.createdBy,
       );
