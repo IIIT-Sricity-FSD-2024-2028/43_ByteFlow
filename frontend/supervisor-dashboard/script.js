@@ -301,26 +301,8 @@ if (farmsList && overviewData.farmers) {
                             <span class="meta-item ${needsInspection ? 'urgent-date' : ''}">Last Insp: ${escapeHtml(farm.lastInspection || 'N/A')}</span>
                         </div>
                     </div>
-                    <div class="farm-actions" style="display:flex; gap:8px; margin-top:12px;">
-                        <button class="chat-btn" data-farmer-id="${farm.id}" data-farmer-name="${escapeHtml(farm.ownerName || '')}" style="flex:1; padding:8px 16px; border:none; border-radius:8px; background:#F1F5F9; color:#475569; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                            </svg>
-                            Chat
-                        </button>
-                    </div>
                 </div>
             `}).join('');
-
-            document.querySelectorAll('.chat-btn').forEach(btn => {
-                btn.addEventListener('click', function() {
-                    const farmerId = this.dataset.farmerId;
-                    const farmerName = this.dataset.farmerName || 'Farmer';
-                    localStorage.setItem('chatWithUserId', farmerId);
-                    localStorage.setItem('chatWithUserName', farmerName);
-                    window.location.href = '../chat-with-farmer/index.html';
-                });
-            });
         }
     }
 

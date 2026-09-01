@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const fetchPromise = api.discoverSupervisors({});
             const timeoutPromise = new Promise((_, reject) =>
-                setTimeout(() => reject(new Error('Request timed out while contacting server')), 6000)
+                setTimeout(() => reject(new Error('Request timed out while contacting server')), 30000)
             );
             cachedSupervisors = await Promise.race([fetchPromise, timeoutPromise]);
             applyFiltersAndRender();

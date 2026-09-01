@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Patch,
   Delete,
   Body,
@@ -34,14 +35,71 @@ class CreateAdminDto {
 
   @IsString()
   @IsNotEmpty()
-  @IsIn(["TechnicalAdmin", "SupervisorVerificationAdmin", "OperationsAdmin"])
+  @IsIn([
+    "TechnicalAdmin",
+    "SupervisorVerificationAdmin",
+    "OperationsAdmin",
+    "MasterAdmin",
+    "Admin",
+    "Admin1",
+    "Admin2",
+    "Admin3"
+  ])
   role: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(["active", "disabled"])
+  status?: string;
+}
+
+class UpdateAdminDto {
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(6)
+  password?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn([
+    "TechnicalAdmin",
+    "SupervisorVerificationAdmin",
+    "OperationsAdmin",
+    "MasterAdmin",
+    "Admin",
+    "Admin1",
+    "Admin2",
+    "Admin3"
+  ])
+  role?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(["active", "disabled"])
+  status?: string;
 }
 
 class UpdateRoleDto {
   @IsString()
   @IsNotEmpty()
-  @IsIn(["TechnicalAdmin", "SupervisorVerificationAdmin", "OperationsAdmin"])
+  @IsIn([
+    "TechnicalAdmin",
+    "SupervisorVerificationAdmin",
+    "OperationsAdmin",
+    "MasterAdmin",
+    "Admin",
+    "Admin1",
+    "Admin2",
+    "Admin3"
+  ])
   role: string;
 }
 
@@ -120,6 +178,30 @@ export class AdminController {
         password: dto.password,
         name: dto.name,
         role: dto.role as UserRole,
+        status: dto.status,
+      },
+      req.user.id,
+      req.user.role as UserRole,
+    );
+  }
+
+  @Put("accounts/:id")
+  @Roles(UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Update admin account (Superuser only)" })
+  @ApiResponse({ status: 200, description: "Admin account updated" })
+  async updateAccount(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() dto: UpdateAdminDto,
+    @Request() req: any,
+  ) {
+    return this.adminService.updateAccount(
+      id,
+      {
+        name: dto.name,
+        email: dto.email,
+        password: dto.password,
+        role: dto.role as UserRole,
+        status: dto.status,
       },
       req.user.id,
       req.user.role as UserRole,

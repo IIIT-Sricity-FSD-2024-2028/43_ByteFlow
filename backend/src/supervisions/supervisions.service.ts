@@ -15,6 +15,10 @@ import {
   isSupervisorVisibleToFarmers,
 } from "../common/supervisors/supervisor-approval";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import {
+  buildSupervisorPlanId,
+  getSystemPlanByCode,
+} from "../plans/system-plans";
 
 export interface RequestSupervisionDto {
   /** Encoded plan id (`supervisorId * 10 + planNumber`). */
@@ -136,8 +140,58 @@ export class SupervisionsService {
   async discoverSupervisors(filters: DiscoverFilters = {}) {
     this.ensureStore();
 
-    const result = getApprovedSupervisors().map((sup: any) =>
-      this.buildSupervisorView(sup),
+    const approvedSupervisors = getApprovedSupervisors();
+
+    if (approvedSupervisors.length === 0) {
+      return [];
+    }
+
+    const systemPlanTemplates = this.plansService.getSystemPlans();
+
+    const farmerCountCache = new Map<string, number>();
+    const acceptedSupervisions = (inMemoryStore.supervisions || []).filter(
+      (s: any) => s && s.status === "accepted",
+    );
+    for (const sup of approvedSupervisors) {
+      for (const template of systemPlanTemplates) {
+        const planId = buildSupervisorPlanId(
+          Number(sup.id),
+          template.planNumber,
+        );
+        const count = acceptedSupervisions.filter((s: any) => {
+          if (Number(s.supervisorId) !== Number(sup.id)) return false;
+          if (s.planCode) return s.planCode === template.code;
+          return Number(s.planId) === planId;
+        }).length;
+        farmerCountCache.set(`${sup.id}:${template.code}`, count);
+      }
+    }
+
+    const filteredSupervisors = approvedSupervisors.filter((sup: any) => {
+      if (filters.location) {
+        const loc = (sup.serviceArea || sup.location || sup.district || "")
+          .toLowerCase()
+          .includes(filters.location.toLowerCase());
+        if (!loc) return false;
+      }
+      if (filters.experience) {
+        const verification = (inMemoryStore.supervisorVerifications || []).find(
+          (v: any) => Number(v.userId) === Number(sup.id),
+        );
+        const years = parseInt(
+          String((verification?.experience?.yearsOfExperience) ?? sup.experience ?? ""),
+          10,
+        );
+        const required = parseInt(String(filters.experience), 10);
+        if (Number.isFinite(required) && (!Number.isFinite(years) || years < required)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const result = filteredSupervisors.map((sup: any) =>
+      this.buildSupervisorViewWithCache(sup, farmerCountCache),
     );
 
     return result.filter((sup) => {
@@ -170,28 +224,6 @@ export class SupervisionsService {
         if (!inExpertise && !inPlans) return false;
       }
 
-      if (
-        filters.location &&
-        !(sup.serviceArea || "")
-          .toLowerCase()
-          .includes(filters.location.toLowerCase())
-      ) {
-        return false;
-      }
-
-      if (filters.qualification) {
-        const qual = (sup.qualification || "").toLowerCase();
-        if (!qual.includes(filters.qualification.toLowerCase())) return false;
-      }
-
-      if (filters.experience) {
-        const years = parseInt(String(sup.experience ?? ""), 10);
-        const required = parseInt(String(filters.experience), 10);
-        if (Number.isFinite(required)) {
-          if (!Number.isFinite(years) || years < required) return false;
-        }
-      }
-
       if (filters.minPrice !== undefined && sup.minPrice !== null) {
         if (sup.minPrice < Number(filters.minPrice)) return false;
       }
@@ -199,8 +231,96 @@ export class SupervisionsService {
         if (sup.minPrice > Number(filters.maxPrice)) return false;
       }
 
+      if (filters.qualification) {
+        const qual = (sup.qualification || "").toLowerCase();
+        if (!qual.includes(filters.qualification.toLowerCase())) return false;
+      }
+
       return true;
     });
+  }
+
+  private buildSupervisorViewWithCache(
+    user: any,
+    farmerCountCache: Map<string, number>,
+  ) {
+    const verification = (inMemoryStore.supervisorVerifications || []).find(
+      (v: any) => Number(v.userId) === Number(user.id),
+    );
+
+    const systemPlanTemplates = this.plansService.getSystemPlans();
+    const plans = systemPlanTemplates.map((template) => {
+      const count =
+        farmerCountCache.get(`${user.id}:${template.code}`) || 0;
+      const availableSlots = Math.max(0, MAX_FARMERS_PER_PLAN - count);
+      return {
+        ...template,
+        services: [...template.services],
+        targetCrops: [...template.targetCrops],
+        id: buildSupervisorPlanId(Number(user.id), template.planNumber),
+        supervisorId: Number(user.id),
+        isActive: true,
+        isSystemPlan: true,
+        capacity: MAX_FARMERS_PER_PLAN,
+        currentFarmers: count,
+        availableSlots,
+        isFull: count >= MAX_FARMERS_PER_PLAN,
+        availability: count >= MAX_FARMERS_PER_PLAN ? "Full" : "Available",
+      };
+    });
+
+    const currentFarmers = plans.reduce((sum, p) => sum + p.currentFarmers, 0);
+    const maxCapacity = MAX_TOTAL_FARMERS_PER_SUPERVISOR;
+    const capacity = {
+      currentFarmers,
+      maxCapacity,
+      availableSlots: Math.max(0, maxCapacity - currentFarmers),
+      isFull: plans.every((p) => p.isFull),
+    };
+
+    const availablePlans = plans.filter((p) => !p.isFull);
+
+    const profileName =
+      user.name ||
+      `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+      null;
+
+    return {
+      id: user.id,
+      name: profileName,
+      email: user.email || null,
+      phone: user.phone || null,
+      status: user.status || null,
+      isVerified: true,
+      isApproved: true,
+
+      qualification:
+        verification?.education?.highestQualification ||
+        user.qualification ||
+        null,
+      fieldOfStudy: verification?.education?.fieldOfStudy || null,
+      institution: verification?.education?.institution || null,
+      experience:
+        verification?.experience?.yearsOfExperience || user.experience || null,
+      expertise: verification?.experience?.skills || user.expertise || null,
+      previousEmployers: verification?.experience?.previousEmployers || null,
+      certifications: verification?.certifications || user.certifications || [],
+      serviceArea: user.serviceArea || user.location || user.district || null,
+      bio: user.bio || null,
+
+      rating: user.rating ?? null,
+      reviewCount: user.reviewCount ?? null,
+
+      totalFarmersCount: capacity.currentFarmers,
+      maxCapacity: MAX_TOTAL_FARMERS_PER_SUPERVISOR,
+      availableSlots: capacity.availableSlots,
+      isFullyBooked: capacity.isFull,
+      plansCount: plans.length,
+      availablePlansCount: availablePlans.length,
+      plans,
+      minPrice: plans.length ? Math.min(...plans.map((p) => p.price)) : null,
+      approvedAt: verification?.updatedAt || null,
+    };
   }
 
   /**

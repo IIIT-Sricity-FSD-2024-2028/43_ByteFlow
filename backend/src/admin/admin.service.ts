@@ -51,7 +51,7 @@ export class AdminService {
   }
 
   async createAccount(
-    data: { email: string; password: string; name: string; role: UserRole },
+    data: { email: string; password: string; name: string; role: UserRole; status?: string },
     createdBy: number,
     requesterRole: UserRole,
   ): Promise<any> {
@@ -59,9 +59,19 @@ export class AdminService {
       throw new ForbiddenException("Only Superuser can create admin accounts");
     }
 
-    if (![UserRole.TECHNICAL_ADMIN, UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.OPERATIONS_ADMIN].includes(data.role)) {
+    const allowedRoles = [
+      UserRole.TECHNICAL_ADMIN,
+      UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+      UserRole.OPERATIONS_ADMIN,
+      UserRole.MASTER,
+      UserRole.ADMIN,
+      UserRole.ADMIN1,
+      UserRole.ADMIN2,
+      UserRole.ADMIN3,
+    ];
+    if (!allowedRoles.includes(data.role)) {
       throw new BadRequestException(
-        "Can only create TechnicalAdmin, SupervisorVerificationAdmin, or OperationsAdmin accounts",
+        "Can only create these admin roles: TechnicalAdmin, SupervisorVerificationAdmin, OperationsAdmin, MasterAdmin, Admin, Admin1, Admin2, Admin3",
       );
     }
 
@@ -79,7 +89,7 @@ export class AdminService {
       password: hashedPassword,
       name: data.name,
       role: data.role,
-      status: "active",
+      status: data.status || "active",
       createdAt: new Date(),
       createdBy,
     };
@@ -104,6 +114,77 @@ export class AdminService {
       role: newUser.role,
       status: newUser.status,
       createdAt: newUser.createdAt,
+    };
+  }
+
+  async updateAccount(
+    adminId: number,
+    data: { name?: string; email?: string; password?: string; role?: UserRole; status?: string },
+    updatedBy: number,
+    requesterRole: UserRole,
+  ): Promise<any> {
+    if (requesterRole !== UserRole.SUPERUSER) {
+      throw new ForbiddenException("Only Superuser can update admin accounts");
+    }
+
+    const admin = inMemoryStore.users.find((u: any) => u.id === adminId);
+    if (!admin) {
+      throw new NotFoundException("Admin account not found");
+    }
+
+    if (admin.role === UserRole.SUPERUSER) {
+      throw new BadRequestException("Cannot update Superuser account");
+    }
+
+    if (data.email && data.email !== admin.email) {
+      const existing = inMemoryStore.users.find(
+        (u: any) => u.email?.toLowerCase() === data.email.toLowerCase() && u.id !== adminId,
+      );
+      if (existing) {
+        throw new BadRequestException("Email already exists");
+      }
+    }
+
+    if (data.role && data.role !== admin.role) {
+      const allowedRoles = [
+        UserRole.TECHNICAL_ADMIN,
+        UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+        UserRole.OPERATIONS_ADMIN,
+        UserRole.MASTER,
+        UserRole.ADMIN,
+        UserRole.ADMIN1,
+        UserRole.ADMIN2,
+        UserRole.ADMIN3,
+      ];
+      if (!allowedRoles.includes(data.role)) {
+        throw new BadRequestException("Invalid admin role");
+      }
+    }
+
+    if (data.name) admin.name = data.name;
+    if (data.email) admin.email = data.email;
+    if (data.password) admin.password = await bcrypt.hash(data.password, 10);
+    if (data.role) admin.role = data.role;
+    if (data.status) admin.status = data.status;
+    admin.updatedAt = new Date();
+    await saveStore();
+
+    await this.logAudit({
+      actorId: updatedBy,
+      actorRole: requesterRole,
+      action: "ADMIN_UPDATED",
+      targetType: "AdminAccount",
+      targetId: adminId.toString(),
+      result: "SUCCESS",
+      metadata: { changes: Object.keys(data) },
+    });
+
+    return {
+      id: admin.id,
+      email: admin.email,
+      name: admin.name,
+      role: admin.role,
+      status: admin.status,
     };
   }
 
