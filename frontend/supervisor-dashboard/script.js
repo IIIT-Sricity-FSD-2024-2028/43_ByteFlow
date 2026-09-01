@@ -5,7 +5,6 @@
 
 let overviewData = null;
 let tasksData = [];
-let inspectionRequestsData = [];
 let supervisorId = null;
 let isLoading = false;
 let cropTimelineRequests = [];
@@ -21,7 +20,6 @@ document.addEventListener('DOMContentLoaded', async function() {
     
     await loadOverview();
     await loadTasks();
-    await loadInspectionRequests();
     await loadCropTimelineRequests();
     await loadPlans();
     await loadSupervisions();
@@ -40,18 +38,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             renderHardcodedFallback();
         } finally {
             isLoading = false;
-        }
-    }
-
-    async function loadInspectionRequests() {
-        try {
-            const requests = await api.getInspectionRequests();
-            inspectionRequestsData = requests || [];
-            renderFarmsWithRequests(); // Render requests in the farms list
-            renderTodoList(); // Unified render for the to-do list
-            renderRequestStats();
-        } catch (error) {
-            console.error('Failed to load inspection requests:', error);
         }
     }
 
@@ -92,62 +78,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                     </button>
                 </div>`;
         }).join('');
-    }
-
-    function renderRequestStats() {
-        const pendingCount = inspectionRequestsData.filter(r => r.status === 'pending').length;
-        const pendingInspectionsEl = document.getElementById('stat-pending-inspections');
-        const pendingSidebarEl = document.getElementById('stat-pending-sidebar');
-        
-        const currentPending = parseInt(pendingInspectionsEl?.textContent || '0');
-        if (pendingInspectionsEl) {
-            pendingInspectionsEl.textContent = currentPending + pendingCount;
-        }
-        if (pendingSidebarEl) {
-            pendingSidebarEl.textContent = currentPending + pendingCount;
-        }
-    }
-
-    function renderFarmsWithRequests() {
-        const farmsList = document.getElementById('farms-list');
-        const pendingRequests = inspectionRequestsData.filter(r => r.status === 'pending');
-        
-        if (farmsList && pendingRequests.length) {
-            pendingRequests.forEach(request => {
-                const existingFarmItem = farmsList.querySelector(`[data-request-id="${request.id}"]`);
-                if (existingFarmItem) return;
-
-                const isInspection = request.requestType === 'inspection';
-                const requestItem = document.createElement('div');
-                requestItem.className = 'farm-item urgent request-item';
-                requestItem.dataset.requestId = request.id;
-                requestItem.innerHTML = `
-                    <div class="farm-icon">
-                        <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
-                            <rect width="48" height="48" rx="10" fill="#FEF3C7"/>
-                            <path d="M24 14L14 22l10 8 10-8-10-8zM14 30l10 8 10-8M14 26l10 8 10-8" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </div>
-                    <div class="farm-details">
-                        <div class="farm-info-row">
-                            <span class="farm-name">${escapeHtml(request.farmName || request.farmerName)}'s Farm</span>
-                            <span class="status-badge pending">Request Pending</span>
-                        </div>
-                        <span class="farm-owner">Farmer: ${escapeHtml(request.farmerName || 'Farmer')}</span>
-                        <div class="farm-meta">
-                            <span class="meta-item">${isInspection ? 'Inspection Request' : 'Overview Request'}</span>
-                            <span class="meta-item urgent-date">${escapeHtml(request.preferredDate || 'No preferred date')}</span>
-                        </div>
-                        ${request.message ? `<p class="request-message">"${escapeHtml(request.message)}"</p>` : ''}
-                    </div>
-                    <div class="request-actions" style="display: flex; gap: 8px; align-items: center;">
-                        <button class="inspect-btn accept-btn" onclick="handleRequestResponse(${request.id}, 'accepted')">Accept</button>
-                        <button class="inspect-btn urgent reject-btn" onclick="handleRequestResponse(${request.id}, 'rejected')">Reject</button>
-                    </div>
-                `;
-                farmsList.insertBefore(requestItem, farmsList.firstChild);
-            });
-        }
     }
 
     window.openInspectModal = async function(taskId) {
@@ -204,59 +134,16 @@ document.addEventListener('DOMContentLoaded', async function() {
         const todoList = document.getElementById('todo-list');
         if (!todoList) return;
 
-        const pendingInspectionRequests = inspectionRequestsData.filter(r => r.status === 'pending');
-        const pendingSupervisionRequests = cachedSupervisions.filter(s => s.status === 'pending');
-        
-        if (pendingInspectionRequests.length === 0 && pendingSupervisionRequests.length === 0 && tasksData.length === 0) {
-            todoList.innerHTML = '<div class="no-data">No pending tasks or requests</div>';
+        // To-Do List contains only actual tasks
+        // Supervision workflow actions are in the "Supervision Requests" section ONLY
+        if (tasksData.length === 0) {
+            todoList.innerHTML = '<div class="no-data">No pending tasks</div>';
             return;
         }
 
         todoList.innerHTML = '';
 
-        // Render Supervision Requests first (High Priority - Farmer Allocation)
-        pendingSupervisionRequests.forEach(request => {
-            const snap = request.planSnapshot || {};
-            const todoItem = document.createElement('div');
-            todoItem.className = 'todo-item supervision-request-todo-item';
-            todoItem.dataset.requestId = request.id;
-            todoItem.dataset.requestType = 'supervision';
-            todoItem.innerHTML = `
-                <div class="todo-content">
-                    <h4>👨‍🌾 Supervision Request - ${escapeHtml(request.farmerName)}</h4>
-                    <span class="todo-time">Plan: ${escapeHtml(snap.title || 'Supervision Plan')} • ${escapeHtml(request.requestedStartDate || 'ASAP')}</span>
-                </div>
-                <span class="todo-tag badge-purple">Supervision</span>
-                <div class="request-actions" style="display:flex; gap:4px; align-items:center;">
-                    <button class="todo-action-btn accept-btn" onclick="handleSupervisionResponse(${request.id}, 'accepted')" style="padding:4px 10px; border-radius:4px; border:none; background:#10B981; color:white; cursor:pointer; font-weight:600;">Accept</button>
-                    <button class="todo-action-btn reject-btn" onclick="handleSupervisionResponse(${request.id}, 'rejected')" style="padding:4px 10px; border-radius:4px; border:none; background:#EF4444; color:white; cursor:pointer; font-weight:600;">Decline</button>
-                </div>
-            `;
-            todoList.appendChild(todoItem);
-        });
-
-        // Render Inspection Requests (Urgent)
-        pendingInspectionRequests.forEach(request => {
-            const todoItem = document.createElement('div');
-            todoItem.className = 'todo-item request-todo-item';
-            todoItem.dataset.requestId = request.id;
-            todoItem.dataset.requestType = 'inspection';
-            const requestType = request.requestType === 'inspection' ? 'Inspection' : 'Overview';
-            todoItem.innerHTML = `
-                <div class="todo-content">
-                    <h4>${escapeHtml(requestType)} Request - ${escapeHtml(request.farmName || request.farmerName)}'s Farm</h4>
-                    <span class="todo-time">Preferred: ${escapeHtml(request.preferredDate || 'No date')}</span>
-                </div>
-                <span class="todo-tag">${escapeHtml(requestType)} Request</span>
-                <div class="request-actions" style="display:flex; gap:4px; align-items:center;">
-                    <button class="todo-action-btn accept-btn" onclick="handleRequestResponse(${request.id}, 'accepted')" style="padding:4px 10px; border-radius:4px; border:none; background:#10B981; color:white; cursor:pointer; font-weight:600;">Accept</button>
-                    <button class="todo-action-btn reject-btn" onclick="handleRequestResponse(${request.id}, 'rejected')" style="padding:4px 10px; border-radius:4px; border:none; background:#EF4444; color:white; cursor:pointer; font-weight:600;">Reject</button>
-                </div>
-            `;
-            todoList.appendChild(todoItem);
-        });
-
-        // Render Tasks
+        // Render Tasks (actual work tasks)
         tasksData.forEach(task => {
             const todoItem = document.createElement('div');
             todoItem.className = `todo-item ${task.description?.toLowerCase() || 'followup'}`;
@@ -284,44 +171,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             todoList.appendChild(todoItem);
         });
     }
-
-    window.handleRequestResponse = async function(requestId, status) {
-        // Immediate UI feedback on all instances of this request
-        const requestItems = document.querySelectorAll(`[data-request-id="${requestId}"]`);
-        requestItems.forEach(item => {
-            const actions = item.querySelector('.request-actions');
-            const badge = item.querySelector('.status-badge') || item.querySelector('.badge');
-            if (status === 'accepted') {
-                if (badge) {
-                    badge.className = 'status-badge approved';
-                    badge.textContent = 'Approved';
-                }
-                if (actions) {
-                    actions.innerHTML = `<span class="badge badge-green" style="padding:4px 10px; font-size:12px; font-weight:600;">✓ Verification Approved</span>`;
-                }
-            } else {
-                if (badge) {
-                    badge.className = 'status-badge rejected';
-                    badge.textContent = 'Declined';
-                }
-                if (actions) {
-                    actions.innerHTML = `<span class="badge badge-red" style="padding:4px 10px; font-size:12px; font-weight:600;">Declined</span>`;
-                }
-            }
-        });
-
-        try {
-            await api.respondToInspectionRequest(requestId, { status, responseNote: `Request ${status}` });
-            showToast(status === 'accepted' ? 'Request approved successfully!' : 'Request declined.', 'success');
-            await loadInspectionRequests();
-            await loadOverview();
-        } catch (error) {
-            console.error('Failed to respond to request:', error);
-            showToast('Failed to respond to request: ' + (error.message || 'Unknown error'), 'error');
-            await loadInspectionRequests();
-            await loadOverview();
-        }
-    };
 
     window.handleSupervisionResponse = async function(requestId, status) {
         const requestItems = document.querySelectorAll(`[data-request-id="${requestId}"]`);
@@ -453,7 +302,6 @@ if (farmsList && overviewData.farmers) {
                         </div>
                     </div>
                     <div class="farm-actions" style="display:flex; gap:8px; margin-top:12px;">
-                        <button class="inspect-btn ${needsInspection ? 'urgent' : ''}" data-farm-id="${farm.id}" style="flex:1;">${needsInspection ? 'Schedule Inspection' : 'Inspect'}</button>
                         <button class="chat-btn" data-farmer-id="${farm.id}" data-farmer-name="${escapeHtml(farm.ownerName || '')}" style="flex:1; padding:8px 16px; border:none; border-radius:8px; background:#F1F5F9; color:#475569; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -463,13 +311,6 @@ if (farmsList && overviewData.farmers) {
                     </div>
                 </div>
             `}).join('');
-
-            document.querySelectorAll('.inspect-btn').forEach(btn => {
-                btn.addEventListener('click', function() {
-                    const farmId = this.dataset.farmId;
-                    window.location.href = `../inspect-supervisor/index.html?farm=${farmId}`;
-                });
-            });
 
             document.querySelectorAll('.chat-btn').forEach(btn => {
                 btn.addEventListener('click', function() {
@@ -898,9 +739,14 @@ if (farmsList && overviewData.farmers) {
                                     <div><strong>Frequency:</strong> ${escapeHtml(snap.frequency || 'Weekly')}</div>
                                     ${item.farmerLocation ? `<div><strong>Location:</strong> ${escapeHtml(item.farmerLocation)}</div>` : ''}
                                 </div>
-                                <button onclick="openChatWithFarmer(${item.farmerId}, '${escapeHtml(item.farmerName)}', '${escapeHtml(snap.title || 'Supervision Plan')}')" style="width: 100%; padding: 8px; font-size: 13px; font-weight: 600; background: #00A955; color: white; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                                    💬 Open Chat with Farmer
-                                </button>
+                                <div class="request-actions-row" style="display: flex; gap: 8px; margin-top: 8px;">
+                                    <button onclick="openChatWithFarmer(${item.farmerId}, '${escapeHtml(item.farmerName)}', '${escapeHtml(snap.title || 'Supervision Plan')}')" style="flex: 1; padding: 8px; font-size: 13px; font-weight: 600; background: #00A955; color: white; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                        💬 Chat
+                                    </button>
+                                    <button onclick="window.location.href='../inspect-supervisor/index.html?farm=${item.farmId || item.farmerId}'" style="flex: 1; padding: 8px; font-size: 13px; font-weight: 600; background: #7C3AED; color: white; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                        📋 Schedule Inspection
+                                    </button>
+                                </div>
                             </div>
                         `;
                     }).join('');
@@ -1149,12 +995,6 @@ if (farmsList && overviewData.farmers) {
         loadOverview();
     });
     api.on('messages:change', () => loadRecentActivity());
-    
-    // Listen for new inspection requests from farmers
-    api.on('inspectionRequests:change', () => {
-        loadInspectionRequests();
-        loadOverview();
-    });
 
     setInterval(() => {
         loadOverview();

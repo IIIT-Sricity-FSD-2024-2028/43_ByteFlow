@@ -411,6 +411,198 @@
             font-size: 14px;
             color: #111827;
         }
+
+        .approval-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.25s ease;
+        }
+        .approval-modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .approval-modal {
+            background: white;
+            border-radius: 16px;
+            padding: 40px 32px 32px;
+            max-width: 420px;
+            width: 90%;
+            text-align: center;
+            transform: scale(0.9) translateY(10px);
+            transition: transform 0.25s ease;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        .approval-modal-overlay.active .approval-modal {
+            transform: scale(1) translateY(0);
+        }
+        .approval-icon-wrapper {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, #DCFCE7 0%, #BBF7D0 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+        .approval-icon-wrapper svg {
+            width: 32px;
+            height: 32px;
+            color: #15803D;
+        }
+        .approval-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 12px;
+        }
+        .approval-message {
+            font-size: 14px;
+            color: #6B7280;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+        .approval-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        .approval-btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+        }
+        .approval-btn-cancel {
+            background: white;
+            color: #374151;
+            border: 1px solid #E5E7EB;
+        }
+        .approval-btn-cancel:hover {
+            background: #F9FAFB;
+            border-color: #D1D5DB;
+        }
+        .approval-btn-confirm {
+            background: #15803D;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .approval-btn-confirm:hover:not(:disabled) {
+            background: #14532D;
+        }
+        .approval-btn-confirm:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .approval-btn-confirm .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .success-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.25s ease;
+        }
+        .success-modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .success-modal {
+            background: white;
+            border-radius: 16px;
+            padding: 48px 32px 36px;
+            max-width: 380px;
+            width: 90%;
+            text-align: center;
+            transform: scale(0.9) translateY(10px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        .success-modal-overlay.active .success-modal {
+            transform: scale(1) translateY(0);
+        }
+        .success-icon-wrapper {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, #15803D 0%, #22C55E 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            animation: successPop 0.4s ease 0.1s both;
+        }
+        @keyframes successPop {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .success-icon-wrapper svg {
+            width: 36px;
+            height: 36px;
+            color: white;
+        }
+        .success-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 10px;
+        }
+        .success-message {
+            font-size: 14px;
+            color: #6B7280;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+        .success-btn {
+            padding: 12px 32px;
+            background: #15803D;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .success-btn:hover {
+            background: #14532D;
+        }
     </style>
 </head>
 <body>
@@ -558,6 +750,37 @@
                 <button class="btn btn-secondary" onclick="closeRejectModal()">Cancel</button>
                 <button class="btn btn-reject" id="confirmRejectBtn">Reject Supervisor</button>
             </div>
+        </div>
+    </div>
+
+    <div id="approvalModal" class="approval-modal-overlay">
+        <div class="approval-modal">
+            <div class="approval-icon-wrapper">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6L9 17l-5-5"/>
+                </svg>
+            </div>
+            <h3 class="approval-title">Approve Supervisor Verification?</h3>
+            <p class="approval-message">You are about to approve this supervisor's verification request. Make sure you have reviewed the submitted information and documents before continuing.</p>
+            <div class="approval-actions">
+                <button class="approval-btn approval-btn-cancel" id="approvalCancelBtn">Cancel</button>
+                <button class="approval-btn approval-btn-confirm" id="approvalConfirmBtn">
+                    <span class="btn-text">Approve Supervisor</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="successModal" class="success-modal-overlay">
+        <div class="success-modal">
+            <div class="success-icon-wrapper">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6L9 17l-5-5"/>
+                </svg>
+            </div>
+            <h3 class="success-title">Supervisor Approved!</h3>
+            <p class="success-message">The supervisor verification request has been successfully approved.</p>
+            <button class="success-btn" id="successDoneBtn">Done</button>
         </div>
     </div>
 
@@ -865,16 +1088,24 @@
 
                 document.getElementById('modalTitle').textContent = 'Supervisor Verification Details';
 
+                // Helper to create document view button with proper URL handling
+                function createDocViewBtn(url, name) {
+                    if (!url) return '';
+                    const encodedUrl = btoa(unescape(encodeURIComponent(url)));
+                    const encodedName = btoa(unescape(encodeURIComponent(name || 'document')));
+                    return `<button class="doc-btn doc-btn-view" onclick="viewDocumentFromBase64('${encodedUrl}', '${encodedName}')">View</button>`;
+                }
+
                 let docsHtml = '';
                 if (data.documents && data.documents.length > 0) {
-                    docsHtml = data.documents.map(doc => `
+                    docsHtml = data.documents.map((doc, idx) => `
                         <div class="doc-card">
                             <div class="doc-card-header">
-                                <span class="doc-type">${escapeHtml(doc.type || 'Document')}</span>
+                                <span class="doc-type">${escapeHtml(doc.typeLabel || doc.type || 'Document')}</span>
                             </div>
                             <div class="doc-name">${escapeHtml(doc.name || 'Unnamed Document')}</div>
                             <div class="doc-actions" style="margin-top:8px;">
-                                ${doc.url ? `<button class="doc-btn doc-btn-view" onclick="viewDocument('${escapeHtml(doc.url)}', '${escapeHtml(doc.name)}')">View</button>` : ''}
+                                ${createDocViewBtn(doc.url, doc.name)}
                             </div>
                         </div>
                     `).join('');
@@ -884,11 +1115,11 @@
 
                 let certsHtml = '';
                 if (data.certifications && data.certifications.length > 0) {
-                    certsHtml = data.certifications.map(cert => `
+                    certsHtml = data.certifications.map((cert, idx) => `
                         <div class="cert-card">
                             <div class="cert-name">${escapeHtml(cert.name || 'Unnamed Certification')}</div>
                             <div class="cert-desc">${escapeHtml(cert.description || 'No description provided')}</div>
-                            ${cert.documentUrl ? `<button class="doc-btn doc-btn-view" onclick="viewDocument('${escapeHtml(cert.documentUrl)}', '${escapeHtml(cert.documentName || cert.name)}')">View Document</button>` : ''}
+                            ${cert.documentUrl ? createDocViewBtn(cert.documentUrl, cert.documentName || cert.name || 'Certificate Document') : '<span style="font-size:12px;color:#9ca3af;">No document attached</span>'}
                         </div>
                     `).join('');
                 } else {
@@ -896,24 +1127,24 @@
                 }
 
                 let eduHtml = '';
-                if (data.education) {
+                if (data.education && Object.keys(data.education).some(k => data.education[k])) {
                     eduHtml = `
                         <div class="detail-grid">
                             <div class="detail-grid-item">
                                 <span class="detail-label">Highest Qualification</span>
-                                <span class="detail-value">${escapeHtml(data.education.highestQualification || 'N/A')}</span>
+                                <span class="detail-value">${escapeHtml(data.education.highestQualification || '—')}</span>
                             </div>
                             <div class="detail-grid-item">
                                 <span class="detail-label">Institution</span>
-                                <span class="detail-value">${escapeHtml(data.education.institution || 'N/A')}</span>
+                                <span class="detail-value">${escapeHtml(data.education.institution || '—')}</span>
                             </div>
                             <div class="detail-grid-item">
                                 <span class="detail-label">Field of Study</span>
-                                <span class="detail-value">${escapeHtml(data.education.fieldOfStudy || 'N/A')}</span>
+                                <span class="detail-value">${escapeHtml(data.education.fieldOfStudy || '—')}</span>
                             </div>
                             <div class="detail-grid-item">
                                 <span class="detail-label">Graduation Year</span>
-                                <span class="detail-value">${escapeHtml(data.education.graduationYear || 'N/A')}</span>
+                                <span class="detail-value">${escapeHtml(data.education.graduationYear || '—')}</span>
                             </div>
                         </div>
                     `;
@@ -922,20 +1153,20 @@
                 }
 
                 let expHtml = '';
-                if (data.experience) {
+                if (data.experience && Object.keys(data.experience).some(k => data.experience[k])) {
                     expHtml = `
                         <div class="detail-grid">
                             <div class="detail-grid-item detail-full">
                                 <span class="detail-label">Previous Employers</span>
-                                <span class="detail-value">${escapeHtml(data.experience.previousEmployers || 'N/A')}</span>
+                                <span class="detail-value">${escapeHtml(data.experience.previousEmployers || '—')}</span>
                             </div>
                             <div class="detail-grid-item">
                                 <span class="detail-label">Years of Experience</span>
-                                <span class="detail-value">${escapeHtml(data.experience.yearsOfExperience || 'N/A')}</span>
+                                <span class="detail-value">${escapeHtml(data.experience.yearsOfExperience || '—')}</span>
                             </div>
                             <div class="detail-grid-item detail-full">
                                 <span class="detail-label">Skills</span>
-                                <span class="detail-value">${escapeHtml(data.experience.skills || 'N/A')}</span>
+                                <span class="detail-value">${escapeHtml(data.experience.skills || '—')}</span>
                             </div>
                         </div>
                     `;
@@ -1073,19 +1304,51 @@
             }
         }
 
+        function viewDocumentFromBase64(encodedUrl, encodedName) {
+            try {
+                const url = decodeURIComponent(escape(atob(encodedUrl)));
+                const name = decodeURIComponent(escape(atob(encodedName)));
+                viewDocument(url, name);
+            } catch (e) {
+                console.error('Failed to decode document URL:', e);
+                alert('Unable to open document. The document data may be corrupted.');
+            }
+        }
+
         function viewDocument(url, name) {
+            if (!url) {
+                alert('No document URL available.');
+                return;
+            }
             if (url.startsWith('data:')) {
                 const win = window.open();
                 if (win) {
                     if (url.startsWith('data:image')) {
-                        win.document.write('<html><body style="margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;background:#f3f4f6;"><img src="' + url + '" style="max-width:90%;max-height:90%;"/></body></html>');
+                        const imgType = url.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+                        win.document.write('<html><head><title>' + escapeHtml(name || 'Document') + '</title></head><body style="margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;background:#f3f4f6;"><img src="' + url + '" style="max-width:90%;max-height:90%;"/></body></html>');
+                    } else if (url.startsWith('data:application/pdf')) {
+                        win.document.write('<html><head><title>' + escapeHtml(name || 'Document') + '</title></head><body style="margin:20px;font-family:system-ui;"><embed src="' + url + '" width="100%" height="90vh" type="application/pdf"/></body></html>');
                     } else {
-                        win.document.write('<html><body style="margin:20px;font-family:system-ui;"><embed src="' + url + '" width="100%" height="90vh" type="application/pdf"/></body></html>');
+                        const blob = dataURLtoBlob(url);
+                        const blobUrl = URL.createObjectURL(blob);
+                        win.location.href = blobUrl;
                     }
                 }
             } else {
                 window.open(url, '_blank');
             }
+        }
+
+        function dataURLtoBlob(dataurl) {
+            const arr = dataurl.split(',');
+            const mime = arr[0].match(/:(.*?);/)?.[1] || 'application/octet-stream';
+            const bstr = atob(arr[1]);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) {
+                u8arr[n] = bstr.charCodeAt(n);
+            }
+            return new Blob([u8arr], { type: mime });
         }
 
         function closeModal() {
@@ -1119,20 +1382,76 @@
             }
         }
 
-        async function approveSupervisor(id) {
-            if (!confirm('Approve this supervisor?')) return;
+        let currentApprovalId = null;
+
+        function openApprovalModal(id) {
+            currentApprovalId = id;
+            const modal = document.getElementById('approvalModal');
+            const confirmBtn = document.getElementById('approvalConfirmBtn');
+            const btnText = confirmBtn.querySelector('.btn-text');
+            confirmBtn.disabled = false;
+            btnText.textContent = 'Approve Supervisor';
+            confirmBtn.innerHTML = '<span class="btn-text">Approve Supervisor</span>';
+            modal.classList.add('active');
+        }
+
+        function closeApprovalModal() {
+            document.getElementById('approvalModal').classList.remove('active');
+            currentApprovalId = null;
+        }
+
+        function showSuccessModal() {
+            document.getElementById('successModal').classList.add('active');
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('successModal').classList.remove('active');
+        }
+
+        document.getElementById('approvalCancelBtn').addEventListener('click', closeApprovalModal);
+        document.getElementById('approvalConfirmBtn').addEventListener('click', async function() {
+            if (!currentApprovalId) return;
+            const confirmBtn = this;
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = '<span class="spinner"></span>';
+
             try {
-                const res = await fetch(`${API}/verification-admin/supervisors/${id}/approve`, { 
-                    method: 'PATCH', 
-                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() } 
+                const res = await fetch(`${API}/verification-admin/supervisors/${currentApprovalId}/approve`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }
                 });
-                if (res.ok) { 
-                    alert('Supervisor approved!'); 
+                closeApprovalModal();
+                if (res.ok) {
+                    showSuccessModal();
                     loadSupervisors();
                     loadStats();
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    alert(data.message || 'Failed to approve supervisor');
                 }
-                else { alert('Failed to approve'); }
-            } catch { alert('Error'); }
+            } catch {
+                closeApprovalModal();
+                alert('Error approving supervisor. Please try again.');
+            }
+        });
+
+        document.getElementById('successDoneBtn').addEventListener('click', closeSuccessModal);
+        document.getElementById('approvalModal').addEventListener('click', function(e) {
+            if (e.target === this) closeApprovalModal();
+        });
+        document.getElementById('successModal').addEventListener('click', function(e) {
+            if (e.target === this) closeSuccessModal();
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeApprovalModal();
+                closeSuccessModal();
+            }
+        });
+
+        async function approveSupervisor(id) {
+            openApprovalModal(id);
         }
 
         async function rejectSupervisor(id) {
