@@ -70,7 +70,7 @@ body {
     border-radius: 12px;
     box-shadow: 0 10px 40px rgba(0,0,0,0.12);
     z-index: 1000;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .chat-dropdown-header {
@@ -1767,4 +1767,24 @@ body {
 
 .conv-chat-btn:hover {
     background: #059669;
+}
+
+/* Dashboard chat wrapper - match other bottom-action-btn sizing */
+.bottom-chat-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.bottom-chat-wrapper .bottom-action-btn {
+    width: 100%;
+    flex: 1;
+}
+
+/* Mobile: chat wrapper full width */
+@media (max-width: 1200px) {
+    .bottom-chat-wrapper {
+        width: 100%;
+    }
 }

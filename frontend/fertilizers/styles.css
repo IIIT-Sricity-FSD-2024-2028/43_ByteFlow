@@ -179,118 +179,6 @@ body {
     letter-spacing: -0.5px;
 }
 
-.filter-section {
-    padding: 16px 24px;
-    border-bottom: 1px solid #E5E7EB;
-}
-
-.filter-label {
-    font-size: 14px;
-    font-weight: 500;
-    color: #9CA3AF;
-    margin-bottom: 12px;
-}
-
-.filter-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.filter-button {
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 500;
-    color: #374151;
-    background: #FFFFFF;
-    border: 1px solid #E5E7EB;
-    border-radius: 9999px;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.filter-button:hover {
-    border-color: #7C3AED;
-    background: #F5F3FF;
-    color: #7C3AED;
-}
-
-.filter-button.active {
-    background: #7C3AED;
-    color: #FFFFFF;
-    border-color: #7C3AED;
-}
-
-.filter-button.nitrogen.active {
-    background: #7C3AED;
-    color: #FFFFFF;
-}
-
-.filter-button.phosphorus.active {
-    background: #7C3AED;
-    color: #FFFFFF;
-}
-
-.filter-button.potassium.active {
-    background: #7C3AED;
-    color: #FFFFFF;
-}
-
-.filter-button.complex.active {
-    background: #7C3AED;
-    color: #FFFFFF;
-}
-
-.filter-button.micronutrient.active {
-    background: #7C3AED;
-    color: #FFFFFF;
-}
-
-.filter-button.organic.active {
-    background: #7C3AED;
-    color: #FFFFFF;
-}
-
-.filter-button:hover {
-    border-color: #D1D5DB;
-    background: #F9FAFB;
-}
-
-.filter-button.active {
-    color: #FFFFFF;
-    border-color: transparent;
-}
-
-.filter-button.nitrogen.active {
-    background: #EDE9FE;
-    color: #5B21B6;
-}
-
-.filter-button.phosphorus.active {
-    background: #EDE9FE;
-    color: #5B21B6;
-}
-
-.filter-button.potassium.active {
-    background: #EDE9FE;
-    color: #5B21B6;
-}
-
-.filter-button.complex.active {
-    background: #EDE9FE;
-    color: #5B21B6;
-}
-
-.filter-button.micronutrient.active {
-    background: #EDE9FE;
-    color: #5B21B6;
-}
-
-.filter-button.organic.active {
-    background: #EDE9FE;
-    color: #5B21B6;
-}
-
 .fertilizer-categories {
     padding: 24px;
     display: flex;
@@ -498,15 +386,6 @@ body {
         flex: 1;
         text-align: center;
         min-width: 80px;
-    }
-
-    .filter-buttons {
-        justify-content: flex-start;
-    }
-
-    .filter-button {
-        font-size: 12px;
-        padding: 6px 12px;
     }
 
     .fertilizer-name-row {

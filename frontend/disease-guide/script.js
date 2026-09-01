@@ -1,18 +1,12 @@
 document.addEventListener('DOMContentLoaded', function() {
     const tabButtons = document.querySelectorAll('.tab-button');
-    const actionButtons = document.querySelectorAll('.action-button');
+    const viewGuideButtons = document.querySelectorAll('.view-guide-btn');
 
-    tabButtons.forEach(button => {
+    tabButtons.forEach(function(button) {
         button.addEventListener('click', function() {
-            const tabName = this.textContent.toLowerCase();
-            
-            if (tabName === 'diseases') {
-                return;
-            }
-            
-            tabButtons.forEach(btn => btn.classList.remove('active'));
+            tabButtons.forEach(function(btn) { btn.classList.remove('active'); });
             this.classList.add('active');
-            
+            var tabName = this.textContent.toLowerCase();
             if (tabName === 'pesticides') {
                 window.location.href = '../pesticides/index.html';
             } else if (tabName === 'fertilizers') {
@@ -23,30 +17,18 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    actionButtons.forEach(button => {
+    viewGuideButtons.forEach(function(button) {
         button.addEventListener('click', function() {
-            const buttonText = this.textContent;
-            const diseaseCard = this.closest('.disease-card');
-            const diseaseName = diseaseCard.querySelector('.disease-name').textContent;
-            
-            if (buttonText === 'View Full Guide') {
-                let url;
-                if (diseaseName === 'Leaf Rust') {
-                    url = '../disease-leaf-rust/index.html';
-                } else if (diseaseName === 'Bacterial Blight') {
-                    url = '../disease-bacterial-blight/index.html';
-                } else if (diseaseName === 'Corn Smut') {
-                    url = '../disease-corn-smut/index.html';
-                }
-                window.location.href = url;
-            }
+            var diseaseName = this.closest('.disease-card').querySelector('.disease-name').textContent;
+            console.log('View full guide for: ' + diseaseName);
+            viewDiseaseDetail(diseaseName);
         });
     });
 
-    const backButton = document.querySelector('.back-button');
+    var backButton = document.querySelector('.back-button');
     if (backButton) {
         backButton.addEventListener('click', function() {
-            const source = sessionStorage.getItem('userSource');
+            var source = sessionStorage.getItem('userSource');
             if (source === 'supervisor') {
                 window.location.href = '../supervisor-dashboard/index.html';
             } else {
@@ -55,3 +37,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 });
+
+function viewDiseaseDetail(diseaseName) {
+    var slug = diseaseName.toLowerCase().replace(/\s+/g, '-');
+    window.location.href = '../disease-' + slug + '/index.html';
+}

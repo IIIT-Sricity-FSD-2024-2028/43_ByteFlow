@@ -4,7 +4,6 @@ document.addEventListener('DOMContentLoaded', async function() {
     await loadPesticides();
 
     const tabButtons = document.querySelectorAll('.tab-button');
-    const filterButtons = document.querySelectorAll('.filter-button');
 
     tabButtons.forEach(button => {
         button.addEventListener('click', function() {
@@ -19,14 +18,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             } else if (tabName === 'weeds') {
                 window.location.href = '../view-guide-weeds/index.html';
             }
-        });
-    });
-
-    filterButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            filterButtons.forEach(btn => btn.classList.remove('active'));
-            this.classList.add('active');
-            renderPesticides();
         });
     });
 
@@ -64,13 +55,7 @@ function renderPesticides() {
     const pesticideList = document.querySelector('.pesticide-list');
     if (!pesticideList) return;
 
-    const activeFilter = document.querySelector('.filter-button.active')?.dataset.filter || 'all';
-    
     let filtered = pesticides;
-    
-    if (activeFilter !== 'all') {
-        filtered = filtered.filter(p => p.modeOfAction?.toLowerCase().includes(activeFilter));
-    }
 
     if (filtered.length === 0) {
         pesticideList.innerHTML = `

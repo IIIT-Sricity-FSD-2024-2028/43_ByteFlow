@@ -4,7 +4,6 @@ document.addEventListener('DOMContentLoaded', async function() {
     await loadFertilizers();
 
     const tabButtons = document.querySelectorAll('.tab-button');
-    const filterButtons = document.querySelectorAll('.filter-button');
 
     tabButtons.forEach(button => {
         button.addEventListener('click', function() {
@@ -19,14 +18,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             } else if (tabName === 'weeds') {
                 window.location.href = '../view-guide-weeds/index.html';
             }
-        });
-    });
-
-    filterButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            filterButtons.forEach(btn => btn.classList.remove('active'));
-            this.classList.add('active');
-            renderFertilizers();
         });
     });
 
@@ -64,7 +55,7 @@ function renderFertilizers() {
     const categoriesContainer = document.querySelector('.fertilizer-categories');
     if (!categoriesContainer) return;
 
-    const activeFilter = document.querySelector('.filter-button.active')?.dataset.filter || 'all';
+    const activeFilter = 'all';
     
     let filtered = fertilizers;
 
