@@ -90,6 +90,9 @@ export class BroadcastGateway
     this.server
       .to("role:Admin")
       .emit("users:change", { action, data: user });
+    this.server
+      .to("role:MasterAdmin")
+      .emit("users:change", { action, data: user });
   }
 
   broadcastTaskChange(action: "created" | "updated" | "deleted", task: any) {
@@ -297,5 +300,17 @@ export class BroadcastGateway
     this.server
       .to("role:Farmer")
       .emit("workerFarmerRequests:change", { action, data: request });
+  }
+
+  broadcastAuditLogChange(action: "created", log: any) {
+    this.server
+      .to("role:Superuser")
+      .emit("audit:change", { action, data: log });
+    this.server
+      .to("role:Admin")
+      .emit("audit:change", { action, data: log });
+    this.server
+      .to("role:MasterAdmin")
+      .emit("audit:change", { action, data: log });
   }
 }

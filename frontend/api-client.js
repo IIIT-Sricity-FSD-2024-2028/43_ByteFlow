@@ -447,6 +447,11 @@ class ApiClient {
   async approveUser(id) { return this.request(`/users/${id}/approve`, { method: 'PATCH' }); }
   async rejectUser(id) { return this.request(`/users/${id}/reject`, { method: 'PATCH' }); }
   async getUserStats() { return this.request('/users/stats'); }
+  async getAdminAccounts() { return this.request('/admin/accounts'); }
+  async createAdminAccount(data) { return this.request('/admin/accounts', { method: 'POST', body: JSON.stringify(data) }); }
+  async updateAdminAccount(id, data) { return this.request(`/admin/accounts/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }
+  async updateAdminStatus(id, status) { return this.request(`/admin/accounts/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); }
+  async deleteAdminAccount(id) { return this.request(`/admin/accounts/${id}`, { method: 'DELETE' }); }
 
   // SUPERVISOR APPROVAL (admin only)
   // Workflow: register -> PENDING_VERIFICATION -> admin approves -> visible to farmers

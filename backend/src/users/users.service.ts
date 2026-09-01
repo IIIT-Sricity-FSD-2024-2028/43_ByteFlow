@@ -140,8 +140,11 @@ export class UsersService {
   ): Promise<boolean> {
     const user = await this.usersRepository.findById(id);
     if (!user) throw new NotFoundException(`User #${id} not found`);
+    const isSuperuser = role === UserRole.SUPERUSER;
+    const isAdmin = role === UserRole.ADMIN;
     if (
-      role !== UserRole.ADMIN &&
+      !isSuperuser &&
+      !isAdmin &&
       user.createdBy &&
       user.createdBy !== deletedBy
     ) {

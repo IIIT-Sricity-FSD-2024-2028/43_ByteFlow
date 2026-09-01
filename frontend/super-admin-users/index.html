@@ -6,6 +6,9 @@
     <title>All Users - ByteFlow</title>
     <link rel="stylesheet" href="../common/global.css">
     <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="dashboard-wrapper">
@@ -13,13 +16,13 @@
             <div class="header-left">
                 <div class="logo">
                     <svg viewBox="0 0 32 32" fill="none" width="40" height="40">
-                        <rect width="32" height="32" rx="6" fill="#D97706"/>
+                        <rect width="32" height="32" rx="6" fill="#266210"/>
                         <path d="M16 6L18.5 11L24 12L20 16L21 22L16 19L11 22L12 16L8 12L13.5 11L16 6Z" fill="white"/>
                     </svg>
                 </div>
                 <div class="header-title-group">
                     <h1>All Users</h1>
-                    <p>Super Admin</p>
+                    <p id="welcomeMsg">Super Admin</p>
                 </div>
             </div>
             <div class="header-actions">
@@ -40,7 +43,99 @@
             <div id="contentArea" class="content-area"></div>
         </main>
     </div>
-    
+
+    <!-- Create User Modal -->
+    <div id="createUserModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Create New User</h2><button class="modal-close" onclick="closeModal('createUserModal')">&times;</button></div>
+            <form id="createUserForm" class="modal-form">
+                <div class="form-row">
+                    <div class="form-group"><label>First Name *</label><input type="text" name="firstName" placeholder="First name" required></div>
+                    <div class="form-group"><label>Last Name</label><input type="text" name="lastName" placeholder="Last name"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Email *</label><input type="email" name="email" placeholder="user@example.com" required></div>
+                    <div class="form-group"><label>Phone</label><input type="tel" name="phone" placeholder="10-digit phone"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Password *</label><input type="password" name="password" placeholder="Min 6 characters" minlength="6" required></div>
+                    <div class="form-group"><label>Role *</label>
+                        <select name="role" required>
+                            <option value="">Select role...</option>
+                            <option value="Farmer">Farmer</option>
+                            <option value="Worker">Worker</option>
+                            <option value="Supervisor">Supervisor</option>
+                            <option value="Admin">Admin</option>
+                            <option value="TechnicalAdmin">Technical Admin</option>
+                            <option value="OperationsAdmin">Operations Admin</option>
+                            <option value="SupervisorVerificationAdmin">Verification Admin</option>
+                            <option value="MasterAdmin">Master Admin</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group"><label>Status</label>
+                    <div class="radio-group">
+                        <label class="radio-label"><input type="radio" name="status" value="active" checked><span>Active</span></label>
+                        <label class="radio-label"><input type="radio" name="status" value="pending"><span>Pending</span></label>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('createUserModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="createUserSubmitBtn">Create User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="editUserModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Edit User</h2><button class="modal-close" onclick="closeModal('editUserModal')">&times;</button></div>
+            <form id="editUserForm" class="modal-form">
+                <input type="hidden" name="id" id="editUserId">
+                <div class="form-row">
+                    <div class="form-group"><label>Full Name *</label><input type="text" name="name" id="editUserName" required></div>
+                    <div class="form-group"><label>Email *</label><input type="email" name="email" id="editUserEmail" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Phone</label><input type="tel" name="phone" id="editUserPhone"></div>
+                    <div class="form-group"><label>Role *</label>
+                        <select name="role" id="editUserRole" required>
+                            <option value="Farmer">Farmer</option><option value="Worker">Worker</option>
+                            <option value="Supervisor">Supervisor</option><option value="Admin">Admin</option>
+                            <option value="TechnicalAdmin">Technical Admin</option><option value="OperationsAdmin">Operations Admin</option>
+                            <option value="SupervisorVerificationAdmin">Verification Admin</option>
+                            <option value="MasterAdmin">Master Admin</option><option value="Superuser">Super Admin</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Status</label>
+                        <select name="status" id="editUserStatus">
+                            <option value="active">Active</option><option value="pending">Pending</option>
+                            <option value="disabled">Disabled</option><option value="blocked">Blocked</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>New Password</label><input type="password" name="password" id="editUserPassword" placeholder="Leave blank to keep current"></div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('editUserModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="editUserSubmitBtn">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- View User Modal -->
+    <div id="viewUserModal" class="modal">
+        <div class="modal-content modal-narrow">
+            <div class="modal-header"><h2>User Details</h2><button class="modal-close" onclick="closeModal('viewUserModal')">&times;</button></div>
+            <div id="viewUserContent"></div>
+            <div class="modal-actions" style="padding:0 20px 20px;"><button class="btn btn-secondary" onclick="closeModal('viewUserModal')">Close</button></div>
+        </div>
+    </div>
+
+    <script src="../api-client.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

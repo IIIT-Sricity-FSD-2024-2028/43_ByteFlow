@@ -8,9 +8,11 @@ import { UserRole } from "../common/enums/role.enum";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { AuditLogEntry } from "./admin.entity";
 import * as bcrypt from "bcryptjs";
+import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 
 @Injectable()
 export class AdminService {
+  constructor(private readonly broadcastGateway: BroadcastGateway) {}
   private getAdminAccounts() {
     const adminRoles = [
       UserRole.SUPERUSER,
@@ -365,11 +367,12 @@ export class AdminService {
 
   async logAudit(entry: Omit<AuditLogEntry, "id" | "timestamp">): Promise<void> {
     const logs = this.getAuditLogsStore();
-    logs.push({
+    const newLog: AuditLogEntry = {
       ...entry,
       id: `audit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       timestamp: new Date().toISOString(),
-    } as AuditLogEntry);
+    } as AuditLogEntry;
+    logs.push(newLog);
 
     if (logs.length > 10000) {
       logs.splice(0, logs.length - 10000);
@@ -377,6 +380,7 @@ export class AdminService {
 
     try {
       await saveStore();
+      this.broadcastGateway.broadcastAuditLogChange("created", newLog);
     } catch {
       // Audit logging should not fail the main operation
     }

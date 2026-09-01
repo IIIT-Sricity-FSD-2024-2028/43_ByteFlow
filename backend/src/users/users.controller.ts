@@ -45,6 +45,7 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.MASTER)
   @ApiOperation({ summary: "Get all users" })
   @ApiResponse({ status: 200, description: "Users retrieved successfully" })
   async findAll(
@@ -107,7 +108,7 @@ export class UsersController {
   }
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Create new user" })
   @ApiResponse({ status: 201, description: "User created successfully" })
@@ -124,7 +125,7 @@ export class UsersController {
   }
 
   @Put(":id")
-  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Update user" })
   @ApiResponse({ status: 200, description: "User updated successfully" })
@@ -142,7 +143,7 @@ export class UsersController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.ADMIN, UserRole.FARMER)
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.FARMER)
   @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Delete user" })
   @ApiResponse({ status: 200, description: "User deleted successfully" })

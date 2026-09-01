@@ -453,8 +453,25 @@ export function getStoreForSave(): any {
   return snapshot;
 }
 
+// ponytail: debounce rapid writes — one write in flight, others mark dirty
+let savePending = false;
+let saveDirty = false;
+
 export async function saveStore(): Promise<void> {
-  await saveData(getStoreForSave());
+  if (savePending) {
+    saveDirty = true;
+    return;
+  }
+  savePending = true;
+  try {
+    await saveData(getStoreForSave());
+  } finally {
+    savePending = false;
+    if (saveDirty) {
+      saveDirty = false;
+      await saveData(getStoreForSave());
+    }
+  }
 }
 
 /**

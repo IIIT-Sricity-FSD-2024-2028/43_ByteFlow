@@ -58,7 +58,11 @@ document.addEventListener('DOMContentLoaded', async function() {
         }, 300);
     }
 
-    // Load supervisor status immediately - this drives dashboard state and unlocking
+    // ponytail: dashboard data doesn't depend on supervisor status — fire immediately
+    loadDashboardData();
+    loadSuggestions();
+    loadInspectionRequests();
+    loadOnlineUsers();
     loadMySupervisor();
 
     window.addEventListener('storage', function(e) {
@@ -305,7 +309,12 @@ document.addEventListener('DOMContentLoaded', async function() {
                 issues: results[3].status === 'fulfilled' ? results[3].value : []
             };
             
-            renderDashboard();
+            // ponytail: fullAccess may not be set yet (supervisor API still loading)
+            if (fullAccess) {
+                renderDashboard();
+            } else if (farmerState && farmerState !== 'no_supervisor') {
+                renderRestrictedDashboard(farmerState);
+            }
         } catch (error) {
             console.error('Failed to load dashboard data:', error);
             showErrorState();
@@ -814,6 +823,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                         confirmText: 'Logout',
                         onConfirm: () => {
                             localStorage.clear();
+                            sessionStorage.removeItem('supervisorStatus');
                             window.location.href = '../global/index.html';
                         }
                     });
@@ -837,6 +847,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                         confirmText: 'Logout',
                         onConfirm: () => {
                             localStorage.clear();
+                            sessionStorage.removeItem('supervisorStatus');
                             window.location.href = '../global/index.html';
                         }
                     });
@@ -855,6 +866,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (confirmLogout) {
                 confirmLogout.addEventListener('click', function() {
                     localStorage.clear();
+                    sessionStorage.removeItem('supervisorStatus');
                     window.location.href = '../global/index.html';
                 });
             }
@@ -891,77 +903,92 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (mySupervisorLoading) return;
         mySupervisorLoading = true;
 
-        if (cardLoading) cardLoading.style.display = 'flex';
-        if (cardBody) cardBody.style.display = 'none';
+        // ponytail: render from cache instantly, refresh in background
+        const cached = sessionStorage.getItem('supervisorStatus');
+        if (cached) {
+            try {
+                const c = JSON.parse(cached);
+                applySupervisorStatus(c, false);
+                if (cardLoading) cardLoading.style.display = 'none';
+                if (cardBody) cardBody.style.display = 'block';
+            } catch (e) { /* ignore corrupt cache */ }
+        }
+
+        if (!cached) {
+            if (cardLoading) cardLoading.style.display = 'flex';
+            if (cardBody) cardBody.style.display = 'none';
+        }
 
         try {
-            // Direct single fetch — no timeout race needed; api-client handles errors cleanly
             const status = await api.getMySupervisionStatus();
-            currentSupervisorStatus = status;
-
-            // If profile is not complete, redirect to completion page
-            if (status.profileCompleted === false) {
-                localStorage.setItem('farmerProfileCompleted', 'false');
-                window.location.href = '../complete-farmer-profile/index.html';
-                return;
-            } else {
-                localStorage.setItem('farmerProfileCompleted', 'true');
-            }
-
-            farmerState = status.state || 'no_supervisor';
-            stateMessage = status.message || '';
-            supervisorSelected = !!status.assigned || status.hasRequest;
-            fullAccess = !status.locked;
-
-            if (cardLoading) cardLoading.style.display = 'none';
-            if (cardBody) cardBody.style.display = 'block';
-
-            renderMySupervisorCard(status);
-            renderOnboardingStatus(status);
-
-            // Banner is redundant — supervisor card has the action; always hide it
-            const banner = document.getElementById('chooseSupervisorBanner');
-            if (banner) banner.style.display = 'none';
-
-            if (fullAccess) {
-                loadDashboardData();
-                loadSuggestions();
-                loadInspectionRequests();
-                loadOnlineUsers();
-            } else {
-                renderRestrictedDashboard(farmerState);
-            }
+            sessionStorage.setItem('supervisorStatus', JSON.stringify(status));
+            applySupervisorStatus(status, true);
         } catch (error) {
             console.error('Failed to load my supervisor status:', error);
-            if (cardLoading) cardLoading.style.display = 'none';
-            if (cardBody) {
-                cardBody.style.display = 'block';
-                cardBody.innerHTML = `
-                    <div class="my-supervisor-error">
-                        <div style="display:flex;align-items:center;gap:12px;">
-                            <span style="font-size:22px;">⚠️</span>
-                            <div>
-                                <div style="font-weight:700;color:#991B1B;font-size:15px;">Unable to load supervisor status</div>
-                                <div style="font-size:13px;color:#7F1D1D;margin-top:2px;">${escapeHtml(error.message || 'Please check your connection and try again.')}</div>
+            if (!cached) {
+                if (cardLoading) cardLoading.style.display = 'none';
+                if (cardBody) {
+                    cardBody.style.display = 'block';
+                    cardBody.innerHTML = `
+                        <div class="my-supervisor-error">
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <span style="font-size:22px;">⚠️</span>
+                                <div>
+                                    <div style="font-weight:700;color:#991B1B;font-size:15px;">Unable to load supervisor status</div>
+                                    <div style="font-size:13px;color:#7F1D1D;margin-top:2px;">${escapeHtml(error.message || 'Please check your connection and try again.')}</div>
+                                </div>
                             </div>
-                        </div>
-                        <div style="display:flex;gap:10px;align-items:center;">
-                            <button class="action-btn" onclick="loadMySupervisor()" style="padding:8px 16px;font-size:13px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;cursor:pointer;font-weight:600;">↺ Retry</button>
-                            <a class="my-supervisor-action" href="../find-supervisors/index.html" style="padding:8px 16px;font-size:13px;">Find a Supervisor &rarr;</a>
-                        </div>
-                    </div>`;
+                            <div style="display:flex;gap:10px;align-items:center;">
+                                <button class="action-btn" onclick="loadMySupervisor()" style="padding:8px 16px;font-size:13px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;cursor:pointer;font-weight:600;">↺ Retry</button>
+                                <a class="my-supervisor-action" href="../find-supervisors/index.html" style="padding:8px 16px;font-size:13px;">Find a Supervisor &rarr;</a>
+                            </div>
+                        </div>`;
+                }
+                if (container) {
+                    container.innerHTML = `
+                        <div class="my-supervisor-error" style="margin-top:12px;">
+                            <span style="font-size:14px;color:#7F1D1D;">Unable to load supervision requests.</span>
+                            <button class="action-btn" onclick="loadMySupervisor()" style="padding:6px 12px;font-size:12px;background:#fff;border:1px solid #CBD5E1;border-radius:6px;cursor:pointer;">↺ Retry</button>
+                        </div>`;
+                }
             }
-            if (container) {
-                container.innerHTML = `
-                    <div class="my-supervisor-error" style="margin-top:12px;">
-                        <span style="font-size:14px;color:#7F1D1D;">Unable to load supervision requests.</span>
-                        <button class="action-btn" onclick="loadMySupervisor()" style="padding:6px 12px;font-size:12px;background:#fff;border:1px solid #CBD5E1;border-radius:6px;cursor:pointer;">↺ Retry</button>
-                    </div>`;
-            }
-            // In error state, keep dashboard safe in restricted state (no fullAccess)
             fullAccess = false;
         } finally {
             mySupervisorLoading = false;
+        }
+    }
+
+    function applySupervisorStatus(status, isFresh) {
+        currentSupervisorStatus = status;
+
+        if (status.profileCompleted === false) {
+            localStorage.setItem('farmerProfileCompleted', 'false');
+            if (isFresh) window.location.href = '../complete-farmer-profile/index.html';
+            return;
+        } else {
+            localStorage.setItem('farmerProfileCompleted', 'true');
+        }
+
+        farmerState = status.state || 'no_supervisor';
+        stateMessage = status.message || '';
+        supervisorSelected = !!status.assigned || status.hasRequest;
+        fullAccess = !status.locked;
+
+        const cardLoading = document.getElementById('mySupervisorLoading');
+        const cardBody = document.getElementById('mySupervisorBody');
+        if (cardLoading) cardLoading.style.display = 'none';
+        if (cardBody) cardBody.style.display = 'block';
+
+        renderMySupervisorCard(status);
+        renderOnboardingStatus(status);
+
+        const banner = document.getElementById('chooseSupervisorBanner');
+        if (banner) banner.style.display = 'none';
+
+        if (fullAccess) {
+            renderDashboard();
+        } else {
+            renderRestrictedDashboard(farmerState);
         }
     }
     window.loadMySupervisor = loadMySupervisor;

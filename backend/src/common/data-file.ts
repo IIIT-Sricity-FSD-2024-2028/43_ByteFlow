@@ -5,6 +5,9 @@ import { FileLoggerService } from "./logging/file-logger.service";
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "byteflow-data.json");
 
+// ponytail: serialize writes — async prevents event-loop block, queue prevents corruption
+let writeQueue: Promise<void> = Promise.resolve();
+
 export async function ensureDataDir(): Promise<void> {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -33,7 +36,10 @@ export async function loadData(): Promise<any | null> {
 export async function saveData(data: any): Promise<void> {
   try {
     await ensureDataDir();
-    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
+    writeQueue = writeQueue.then(() =>
+      fs.promises.writeFile(DATA_FILE, JSON.stringify(data), "utf-8")
+    );
+    await writeQueue;
   } catch (error) {
     console.error("Error saving data file:", error);
     FileLoggerService.writeToErrorLog({
