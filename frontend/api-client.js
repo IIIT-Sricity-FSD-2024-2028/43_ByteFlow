@@ -802,6 +802,20 @@ class ApiClient {
     async confirmPayment(paymentId) {
       return this.request(`/payments/${paymentId}/confirm`, { method: 'POST', body: '{}' });
     }
+    async getSupervisorConnectedFarmers() {
+      return this.request('/payments/supervisor/farmers');
+    }
+    async getSupervisorPayments(supervisorId) {
+      return supervisorId
+        ? this.request(`/payments/supervisor/${supervisorId}`)
+        : this.request('/payments/supervisor');
+    }
+    async getAdminPaymentTransactions() {
+      return this.request('/payments/transactions');
+    }
+    async getAdminPaymentTransaction(id) {
+      return this.request(`/payments/transactions/${id}`);
+    }
 
     // PERMISSIONS
     async getPermissionMatrix() { return this.request('/permissions/matrix'); }
@@ -948,7 +962,12 @@ class ApiClient {
         'supervisor-crop-timelines': 'Supervisor',
         'settings-supervisor': 'Supervisor',
         'inspect-supervisor': 'Supervisor',
-        'super-admin-dashboard': 'Superuser',
+        'super-admin-dashboard': ['Superuser', 'Admin', 'MasterAdmin'],
+        'super-admin-accounts': ['Superuser', 'Admin', 'MasterAdmin'],
+        'super-admin-users': ['Superuser', 'Admin', 'MasterAdmin'],
+        'super-admin-permissions': ['Superuser', 'Admin', 'MasterAdmin'],
+        'super-admin-audit': ['Superuser', 'Admin', 'MasterAdmin'],
+        'super-admin-escalations': ['Superuser', 'Admin', 'MasterAdmin'],
         'admin-dashboard': 'Admin',
         'admin3-dashboard': 'Admin3',
         'user-management': 'Admin',
@@ -970,9 +989,12 @@ class ApiClient {
         'OperationsAdmin': 'operations-admin-dashboard',
       };
       
+      const currentSegments = currentPath.split('/').filter(Boolean);
       for (const [route, allowedRole] of Object.entries(dashboardRoles)) {
-        if (currentPath.includes(route) && userRole !== allowedRole) {
-          console.warn(`Access denied: ${userRole} attempting to access ${allowedRole} dashboard`);
+        const allowedRoles = Array.isArray(allowedRole) ? allowedRole : [allowedRole];
+        const isOnRoute = currentSegments.some(seg => seg === route || seg.startsWith(route + '-'));
+        if (isOnRoute && !allowedRoles.includes(userRole)) {
+          console.warn(`Access denied: ${userRole} attempting to access ${allowedRoles.join('/')} dashboard`);
           
           const pathParts = currentPath.split('/').filter(p => p && p !== '..');
           const frontendIndex = pathParts.indexOf('frontend');

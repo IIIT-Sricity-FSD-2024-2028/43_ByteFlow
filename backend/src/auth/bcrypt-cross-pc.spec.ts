@@ -99,15 +99,16 @@ describe("Bcrypt Cross-PC Password Verification & Hash Inconsistency", () => {
     const testEmail = "newuser_crosspc@test.com";
     const testPassword = "securePassword456";
 
+    const testPhone = "9988112233";
     // Clean up if already exists
-    const existingIndex = inMemoryStore.users.findIndex(
-      (u: any) => u.email === testEmail,
+    inMemoryStore.users = inMemoryStore.users.filter(
+      (u: any) => u.email !== testEmail && u.phone !== testPhone,
     );
-    if (existingIndex !== -1) inMemoryStore.users.splice(existingIndex, 1);
 
     const regResult = await authService.register({
       name: "New User",
       email: testEmail,
+      phone: testPhone,
       password: testPassword,
       role: UserRole.FARMER,
     });

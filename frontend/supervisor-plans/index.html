@@ -44,7 +44,7 @@
         </header>
 
         <main class="plans-content">
-            <!-- Capacity Summary Bar -->
+            <!-- Supervisor Capacity Bar -->
             <div class="capacity-bar" id="capacityBar">
                 <div class="capacity-bar-label">Supervisor Capacity</div>
                 <div class="capacity-bar-track">
@@ -53,24 +53,45 @@
                 <div class="capacity-bar-stats" id="capacityBarStats">Loading...</div>
             </div>
 
-            <!-- Plans Grid -->
-            <div class="plans-grid" id="plansGrid">
-                <div class="loading">Loading service plans...</div>
-            </div>
+            <!-- Connected Farmers & Subscriptions Section (Placed between Capacity and Plans) -->
+            <section class="connected-farmers-section" id="connectedFarmersSection">
+                <div class="section-header-row">
+                    <div>
+                        <h2 class="section-title">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                            Connected Farmers & Subscriptions
+                        </h2>
+                        <p class="section-subtitle">Active farmer allocations, subscriptions, and payment distribution (90% Supervisor Credit / 10% Org Share)</p>
+                    </div>
+                    <div class="total-earnings-pill" id="totalEarningsPill" style="display: none;">
+                        <span>Total Credited: </span>
+                        <strong id="totalCreditedAmount">₹0</strong>
+                    </div>
+                </div>
 
-            <!-- Farmers per Plan Section -->
-            <div class="farmers-per-plan-section" id="farmersPerPlanSection" style="display:none;">
+                <div class="connected-farmers-list" id="connectedFarmersList">
+                    <div class="loading">Loading connected farmers and payment data...</div>
+                </div>
+            </section>
+
+            <!-- Plans Grid (The Three Predefined Plans) -->
+            <section class="plans-overview-section">
                 <h2 class="section-title">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
                     </svg>
-                    Farmers by Plan
+                    Service Plans & Offerings
                 </h2>
-                <div class="farmers-per-plan-grid" id="farmersPerPlanGrid"></div>
-            </div>
+                <div class="plans-grid" id="plansGrid">
+                    <div class="loading">Loading service plans...</div>
+                </div>
+            </section>
         </main>
 
         <footer class="main-footer">

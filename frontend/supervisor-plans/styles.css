@@ -144,6 +144,308 @@ body {
     margin-top: 8px;
 }
 
+/* Connected Farmers Section */
+.connected-farmers-section {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.section-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.section-subtitle {
+    font-size: 13px;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+.total-earnings-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 10px;
+    font-size: 13px;
+    color: #166534;
+}
+
+.total-earnings-pill strong {
+    font-size: 16px;
+    color: #15803D;
+}
+
+.connected-farmers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.connected-farmer-card {
+    display: grid;
+    grid-template-columns: 2fr 1.3fr 1.8fr auto;
+    gap: 16px;
+    align-items: center;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.connected-farmer-card:hover {
+    border-color: #7C3AED;
+    box-shadow: 0 4px 16px rgba(124, 58, 237, 0.08);
+    transform: translateY(-1px);
+}
+
+.farmer-card-main {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.farmer-avatar-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #EDE9FE 0%, #DDD6FE 100%);
+    color: #6D28D9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.farmer-info-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.farmer-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.farmer-name-text {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.farmer-id-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748B;
+    background: #F1F5F9;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.farmer-type-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: #0369A1;
+    background: #E0F2FE;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.farmer-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #64748B;
+}
+
+.farmer-plan-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.col-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94A3B8;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.plan-badge-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #7C3AED;
+}
+
+.col-subtext {
+    font-size: 12px;
+    color: #64748B;
+}
+
+.farmer-payment-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.gross-amount-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gross-val {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.status-badge {
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.status-badge.paid {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.status-badge.pending {
+    background: #FEF3C7;
+    color: #B45309;
+}
+
+.split-pills-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+
+.supervisor-share-pill {
+    font-size: 11px;
+    color: #047857;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.supervisor-share-pill strong {
+    color: #065F46;
+}
+
+.org-share-pill {
+    font-size: 11px;
+    color: #475569;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.txn-ref-text {
+    font-size: 11px;
+    color: #64748B;
+    font-family: monospace;
+    margin-top: 2px;
+}
+
+.farmer-card-arrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #7C3AED;
+    font-size: 13px;
+    font-weight: 600;
+    padding-left: 8px;
+}
+
+.view-details-cta {
+    display: inline-block;
+}
+
+.empty-farmers-state {
+    padding: 40px 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.empty-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #F1F5F9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+.empty-farmers-state h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.empty-farmers-state p {
+    font-size: 13px;
+    color: #64748B;
+    max-width: 480px;
+    line-height: 1.5;
+}
+
+/* Plans Overview Section */
+.plans-overview-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.plans-overview-section .section-title {
+    margin-bottom: 4px;
+}
+
 /* Plans Grid */
 .plans-grid {
     display: grid;
@@ -202,6 +504,14 @@ body {
     color: #0F172A;
 }
 
+.plan-tier-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
 .plan-price {
     text-align: right;
 }
@@ -216,6 +526,18 @@ body {
     font-size: 13px;
     font-weight: 500;
     color: #64748B;
+}
+
+.plan-payout-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px;
+    background: #F0FDF4;
+    border: 1px solid #DCFCE7;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #166534;
 }
 
 .plan-description {
@@ -342,141 +664,6 @@ body {
     margin-top: 6px;
 }
 
-/* Farmers per Plan */
-.farmers-per-plan-section {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 16px;
-    padding: 24px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-.farmers-per-plan-section .section-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 18px;
-    font-weight: 600;
-    color: #0F172A;
-    margin-bottom: 20px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #E2E8F0;
-}
-
-.farmers-per-plan-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 20px;
-}
-
-.farmer-plan-group {
-    border: 1px solid #E2E8F0;
-    border-radius: 12px;
-    overflow: hidden;
-}
-
-.farmer-plan-group-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 14px 18px;
-    background: #F8FAFC;
-    border-bottom: 1px solid #E2E8F0;
-}
-
-.farmer-plan-group-name {
-    font-size: 15px;
-    font-weight: 700;
-    color: #0F172A;
-}
-
-.farmer-plan-group-count {
-    font-size: 13px;
-    font-weight: 600;
-    color: #7C3AED;
-    background: #EDE9FE;
-    padding: 3px 10px;
-    border-radius: 20px;
-}
-
-.farmer-list {
-    display: flex;
-    flex-direction: column;
-}
-
-.farmer-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 18px;
-    border-bottom: 1px solid #F1F5F9;
-    transition: background 0.15s;
-}
-
-.farmer-item:last-child {
-    border-bottom: none;
-}
-
-.farmer-item:hover {
-    background: #F8FAFC;
-}
-
-.farmer-item-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.farmer-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: #EDE9FE;
-    color: #7C3AED;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    font-weight: 600;
-    flex-shrink: 0;
-}
-
-.farmer-name {
-    font-size: 14px;
-    font-weight: 600;
-    color: #0F172A;
-}
-
-.farmer-email {
-    font-size: 12px;
-    color: #94A3B8;
-    margin-top: 1px;
-}
-
-.farmer-status {
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-.farmer-status.active {
-    background: #D1FAE5;
-    color: #059669;
-}
-
-.farmer-status.pending {
-    background: #FEF3C7;
-    color: #D97706;
-}
-
-.no-farmers-msg {
-    padding: 24px;
-    text-align: center;
-    color: #94A3B8;
-    font-size: 14px;
-}
-
 .loading, .no-data {
     text-align: center;
     padding: 20px;
@@ -497,6 +684,17 @@ body {
 }
 
 /* Responsive */
+@media (max-width: 900px) {
+    .connected-farmer-card {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .farmer-card-arrow {
+        justify-content: flex-end;
+    }
+}
+
 @media (max-width: 768px) {
     .main-header {
         flex-direction: column;
@@ -508,12 +706,16 @@ body {
         justify-content: center;
     }
 
-    .plans-grid,
-    .farmers-per-plan-grid {
+    .plans-grid {
         grid-template-columns: 1fr;
     }
 
     .plan-info-grid {
         grid-template-columns: 1fr;
+    }
+
+    .section-header-row {
+        flex-direction: column;
+        gap: 12px;
     }
 }

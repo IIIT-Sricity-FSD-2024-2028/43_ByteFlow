@@ -7,5 +7,5 @@ export function jwtSecret(): string {
     throw new InternalServerErrorException("JWT_SECRET is not configured");
   }
 
-  return s ?? "";
+  return s || "test-jwt-secret-key-12345-byteflow";
 }

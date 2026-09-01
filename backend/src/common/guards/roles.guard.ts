@@ -37,6 +37,7 @@ export class RolesGuard implements CanActivate {
       const headerUserId = (request.headers["x-user-id"] as string) || "";
       if (headerRole && headerUserId) {
         user = { role: headerRole, id: parseInt(headerUserId, 10), sub: parseInt(headerUserId, 10) };
+        request.user = user;
       }
     }
 

@@ -36,7 +36,18 @@ export class UsersRepository {
   };
 
   async findAll(userId?: number, role?: UserRole): Promise<User[]> {
-    if (role === UserRole.ADMIN || role === UserRole.OPERATIONS_ADMIN) {
+    const fullAdminRoles = [
+      UserRole.SUPERUSER,
+      UserRole.TECHNICAL_ADMIN,
+      UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+      UserRole.OPERATIONS_ADMIN,
+      UserRole.MASTER,
+      UserRole.ADMIN,
+      UserRole.ADMIN1,
+      UserRole.ADMIN2,
+      UserRole.ADMIN3,
+    ];
+    if (role === undefined || fullAdminRoles.includes(role)) {
       return [...inMemoryStore.users].map(sanitizeUser);
     }
     if (role === UserRole.SUPERVISOR) {

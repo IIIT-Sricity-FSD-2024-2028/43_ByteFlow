@@ -355,4 +355,20 @@ export class AdminController {
   async exportUsers(@Request() req: any) {
     return this.adminService.exportUsers(req.user.role as UserRole);
   }
+
+  @Get("transactions")
+  @Roles(UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Get all payment transactions with 10% org / 90% supervisor breakdown" })
+  @ApiResponse({ status: 200, description: "List of transactions" })
+  async getTransactions(@Request() req: any) {
+    return this.adminService.getTransactions(req.user.role as UserRole);
+  }
+
+  @Get("transactions/:id")
+  @Roles(UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Get transaction details by ID or TxnId" })
+  @ApiResponse({ status: 200, description: "Transaction details" })
+  async getTransactionDetails(@Param("id") id: string, @Request() req: any) {
+    return this.adminService.getTransactionById(id, req.user.role as UserRole);
+  }
 }

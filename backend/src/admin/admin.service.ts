@@ -411,6 +411,15 @@ export class AdminService {
 
     const escalations = (inMemoryStore.escalations || []).filter((e: any) => !e.resolvedAt).length;
 
+    const allPayments = inMemoryStore.payments || [];
+    const completedPayments = allPayments.filter((p: any) => p.status === "paid");
+    const totalGrossRevenue = completedPayments.reduce(
+      (sum: number, p: any) => sum + Number(p.grossAmount || p.amount || 0),
+      0,
+    );
+    const totalOrgShare = Math.round(totalGrossRevenue * 0.10 * 100) / 100;
+    const totalSupervisorShare = Math.round((totalGrossRevenue - totalOrgShare) * 100) / 100;
+
     return {
       usersByRole,
       totalUsers: allUsers.length,
@@ -419,16 +428,112 @@ export class AdminService {
       pendingVerifications,
       openIssues,
       openEscalations: escalations,
+      financials: {
+        totalGrossRevenue,
+        totalOrgShare,
+        totalSupervisorShare,
+        totalPaymentsCount: allPayments.length,
+        completedPaymentsCount: completedPayments.length,
+      },
       systemHealth: {
         totalCrops: (inMemoryStore.crops || []).length,
         totalTasks: (inMemoryStore.tasks || []).length,
         totalResources: (inMemoryStore.resources || []).length,
         totalInspections: (inMemoryStore.inspections || []).length,
-        totalPayments: (inMemoryStore.payments || []).length,
+        totalPayments: allPayments.length,
         technicalErrors: (inMemoryStore.technicalErrors || []).filter(
           (e: any) => e.status === "open",
         ).length,
       },
+    };
+  }
+
+  async getTransactions(requesterRole: UserRole): Promise<any> {
+    if (requesterRole !== UserRole.SUPERUSER && requesterRole !== UserRole.ADMIN) {
+      throw new ForbiddenException("Only Super Admin can view transactions");
+    }
+
+    const payments = inMemoryStore.payments || [];
+    return payments
+      .map((p: any) => {
+        const gross = Number(p.grossAmount || p.amount || 0);
+        const orgShare = p.organizationAmount !== undefined ? Number(p.organizationAmount) : Math.round(gross * 0.10 * 100) / 100;
+        const supShare = p.supervisorAmount !== undefined ? Number(p.supervisorAmount) : Math.round((gross - orgShare) * 100) / 100;
+
+        const farmer = (inMemoryStore.users || []).find((u: any) => Number(u.id) === Number(p.farmerId));
+        const supervisor = (inMemoryStore.users || []).find((u: any) => Number(u.id) === Number(p.supervisorId));
+
+        return {
+          id: p.id,
+          farmerId: p.farmerId,
+          farmerName: farmer?.name || `Farmer #${p.farmerId}`,
+          farmerEmail: farmer?.email || null,
+          farmerPhone: farmer?.phone || null,
+          supervisorId: p.supervisorId,
+          supervisorName: supervisor?.name || `Supervisor #${p.supervisorId}`,
+          supervisorEmail: supervisor?.email || null,
+          supervisorPhone: supervisor?.phone || null,
+          planId: p.planId,
+          planCode: p.planCode,
+          planTitle: p.planTitle || "Supervision Plan",
+          amount: gross,
+          grossAmount: gross,
+          organizationAmount: orgShare,
+          supervisorAmount: supShare,
+          organizationDeduction: orgShare,
+          currency: p.currency || "INR",
+          status: p.status || "pending",
+          txnId: p.txnId,
+          createdAt: p.createdAt,
+          paidAt: p.paidAt,
+        };
+      })
+      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getTransactionById(id: string | number, requesterRole: UserRole): Promise<any> {
+    if (requesterRole !== UserRole.SUPERUSER && requesterRole !== UserRole.ADMIN) {
+      throw new ForbiddenException("Only Super Admin can view transaction details");
+    }
+
+    const payments = inMemoryStore.payments || [];
+    const p = payments.find(
+      (item: any) => String(item.id) === String(id) || String(item.txnId).toLowerCase() === String(id).toLowerCase(),
+    );
+    if (!p) {
+      throw new NotFoundException(`Transaction ${id} not found`);
+    }
+
+    const gross = Number(p.grossAmount || p.amount || 0);
+    const orgShare = p.organizationAmount !== undefined ? Number(p.organizationAmount) : Math.round(gross * 0.10 * 100) / 100;
+    const supShare = p.supervisorAmount !== undefined ? Number(p.supervisorAmount) : Math.round((gross - orgShare) * 100) / 100;
+
+    const farmer = (inMemoryStore.users || []).find((u: any) => Number(u.id) === Number(p.farmerId));
+    const supervisor = (inMemoryStore.users || []).find((u: any) => Number(u.id) === Number(p.supervisorId));
+
+    return {
+      id: p.id,
+      farmerId: p.farmerId,
+      farmerName: farmer?.name || `Farmer #${p.farmerId}`,
+      farmerEmail: farmer?.email || null,
+      farmerPhone: farmer?.phone || null,
+      supervisorId: p.supervisorId,
+      supervisorName: supervisor?.name || `Supervisor #${p.supervisorId}`,
+      supervisorEmail: supervisor?.email || null,
+      supervisorPhone: supervisor?.phone || null,
+      planId: p.planId,
+      planCode: p.planCode,
+      planTitle: p.planTitle || "Supervision Plan",
+      amount: gross,
+      grossAmount: gross,
+      organizationAmount: orgShare,
+      supervisorAmount: supShare,
+      organizationDeduction: orgShare,
+      currency: p.currency || "INR",
+      status: p.status || "pending",
+      txnId: p.txnId,
+      createdAt: p.createdAt,
+      paidAt: p.paidAt,
     };
   }
 

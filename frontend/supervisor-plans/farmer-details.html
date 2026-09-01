@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer Details - FarmOps</title>
+    <link rel="stylesheet" href="../global/global.css">
+    <link rel="stylesheet" href="farmer-details.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="farmer-details-wrapper">
+        <header class="main-header">
+            <div class="header-left">
+                <button class="back-btn" onclick="window.location.href='index.html'" title="Back to Plans">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div class="logo">
+                    <svg width="40" height="40" viewBox="0 0 56 56" fill="none">
+                        <rect width="56" height="56" rx="10" fill="#EDE9FE"/>
+                        <path d="M28 12L12 22l16 10 16-10-16-10zM12 34l16 10 16-10M12 28l16 10 16-10" stroke="#7C3AED" stroke-width="2.67" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="header-title-group">
+                    <h1 id="farmerHeaderName">Farmer Details</h1>
+                    <p id="farmerHeaderMeta">Loading farmer information...</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span class="status-pill" id="paymentStatusPill">Loading...</span>
+            </div>
+        </header>
+
+        <main class="details-content" id="detailsContent">
+            <div class="loading-box">
+                <div class="spinner"></div>
+                <p>Loading farmer details from backend...</p>
+            </div>
+        </main>
+
+        <footer class="main-footer">
+            <p>&copy; 2024 FarmOps. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script src="../api-client.js"></script>
+    <script src="farmer-details.js"></script>
+</body>
+</html>

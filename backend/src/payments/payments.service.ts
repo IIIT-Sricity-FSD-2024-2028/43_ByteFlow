@@ -18,7 +18,11 @@ export interface PaymentRecord {
   planId: number;
   planCode: string;
   planTitle: string;
-  amount: number;
+  amount: number; // Gross payment amount (100%)
+  grossAmount: number; // Gross payment amount (100%)
+  organizationAmount: number; // 10% Organization deduction/share
+  supervisorAmount: number; // 90% Supervisor credit/share
+  organizationDeduction: number; // 10% Organization deduction
   currency: string;
   status: "pending" | "paid";
   txnId: string;
@@ -38,6 +42,74 @@ export class PaymentsService {
       (s: any) =>
         Number(s.farmerId) === Number(farmerId) && s.status === "accepted",
     );
+  }
+
+  /** Calculate organization (10%) and supervisor (90%) split */
+  private calculateDistribution(grossAmount: number) {
+    const gross = Number(grossAmount) || 0;
+    const orgAmount = Math.round(gross * 0.10 * 100) / 100;
+    const supAmount = Math.round((gross - orgAmount) * 100) / 100;
+    return {
+      grossAmount: gross,
+      organizationAmount: orgAmount,
+      supervisorAmount: supAmount,
+      organizationDeduction: orgAmount,
+    };
+  }
+
+  /** Enriches a raw payment object with distribution fields and related entities */
+  enrichPayment(payment: any) {
+    if (!payment) return null;
+    const gross = Number(payment.grossAmount || payment.amount || 0);
+    const dist = this.calculateDistribution(gross);
+
+    const farmer = (inMemoryStore.users || []).find(
+      (u: any) => Number(u.id) === Number(payment.farmerId),
+    );
+    const supervisor = (inMemoryStore.users || []).find(
+      (u: any) => Number(u.id) === Number(payment.supervisorId),
+    );
+    const supervision = (inMemoryStore.supervisions || []).find(
+      (s: any) =>
+        Number(s.farmerId) === Number(payment.farmerId) &&
+        Number(s.supervisorId) === Number(payment.supervisorId),
+    );
+
+    const farmerLocation =
+      farmer?.farmerProfile?.location
+        ? [
+            farmer.farmerProfile.location.villageTown,
+            farmer.farmerProfile.location.district,
+            farmer.farmerProfile.location.state,
+          ]
+            .filter(Boolean)
+            .join(", ")
+        : farmer?.location || supervision?.farmerLocation || "N/A";
+
+    const farmerType =
+      farmer?.farmerProfile?.farmerType ||
+      farmer?.farmerProfile?.landDetails?.ownershipType ||
+      farmer?.farmerType ||
+      "Standard Farmer";
+
+    return {
+      ...payment,
+      amount: gross,
+      grossAmount: gross,
+      organizationAmount: payment.organizationAmount !== undefined ? Number(payment.organizationAmount) : dist.organizationAmount,
+      supervisorAmount: payment.supervisorAmount !== undefined ? Number(payment.supervisorAmount) : dist.supervisorAmount,
+      organizationDeduction: payment.organizationDeduction !== undefined ? Number(payment.organizationDeduction) : dist.organizationDeduction,
+      farmerName: farmer?.name || `${farmer?.firstName || ""} ${farmer?.lastName || ""}`.trim() || supervision?.farmerName || `Farmer #${payment.farmerId}`,
+      farmerEmail: farmer?.email || supervision?.farmerEmail || null,
+      farmerPhone: farmer?.phone || supervision?.farmerPhone || null,
+      farmerLocation,
+      farmerType,
+      supervisorName: supervisor?.name || `${supervisor?.firstName || ""} ${supervisor?.lastName || ""}`.trim() || supervision?.supervisorName || `Supervisor #${payment.supervisorId}`,
+      supervisorEmail: supervisor?.email || supervision?.supervisorEmail || null,
+      supervisorPhone: supervisor?.phone || supervision?.supervisorPhone || null,
+      planTitle: payment.planTitle || supervision?.planSnapshot?.title || "Supervision Plan",
+      planCode: payment.planCode || supervision?.planCode || "standard",
+    };
   }
 
   async getStatusForFarmer(farmerId: number) {
@@ -64,16 +136,18 @@ export class PaymentsService {
     const payments = (inMemoryStore.payments || []).filter(
       (p: any) => Number(p.farmerId) === Number(farmerId),
     );
-    const payment =
+    const rawPayment =
       payments.sort(
         (a: any, b: any) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       )[0] || null;
 
+    const payment = rawPayment ? this.enrichPayment(rawPayment) : null;
+
     return {
       allocationAccepted: true,
       hasPayment: !!payment,
-      paymentStatus: payment?.status || "unpaid",
+      paymentStatus: payment?.status || user?.paymentStatus || "unpaid",
       amount,
       planTitle: allocation.planSnapshot?.title || null,
       supervisorName: allocation.supervisorName || null,
@@ -97,6 +171,7 @@ export class PaymentsService {
     const amount = Number(
       allocation.totalPrice || allocation.planSnapshot?.price || 0,
     );
+    const dist = this.calculateDistribution(amount);
 
     // Reuse an existing payment row for this farmer (pending or paid).
     let payment = (inMemoryStore.payments || []).find(
@@ -114,6 +189,10 @@ export class PaymentsService {
         planCode: allocation.planCode,
         planTitle: allocation.planSnapshot?.title || "Supervision Plan",
         amount,
+        grossAmount: dist.grossAmount,
+        organizationAmount: dist.organizationAmount,
+        supervisorAmount: dist.supervisorAmount,
+        organizationDeduction: dist.organizationDeduction,
         currency: "INR",
         status: "pending",
         txnId,
@@ -125,6 +204,12 @@ export class PaymentsService {
       inMemoryStore.payments.push(payment);
       await saveStore();
       this.broadcastGateway.broadcastPaymentChange("created", payment);
+    } else {
+      // Ensure distribution fields exist on the existing record
+      if (payment.grossAmount === undefined || payment.organizationAmount === undefined) {
+        Object.assign(payment, dist);
+        await saveStore();
+      }
     }
 
     const qrPayload = this.buildUpiString(payment);
@@ -134,7 +219,7 @@ export class PaymentsService {
     });
 
     return {
-      ...payment,
+      ...this.enrichPayment(payment),
       qrPayload,
       qrImage,
     };
@@ -152,8 +237,13 @@ export class PaymentsService {
       throw new BadRequestException("This payment does not belong to you.");
     }
 
+    const dist = this.calculateDistribution(payment.amount);
     payment.status = "paid";
     payment.paidAt = new Date().toISOString();
+    payment.grossAmount = dist.grossAmount;
+    payment.organizationAmount = dist.organizationAmount;
+    payment.supervisorAmount = dist.supervisorAmount;
+    payment.organizationDeduction = dist.organizationDeduction;
 
     const user = (inMemoryStore.users || []).find(
       (u: any) => Number(u.id) === Number(farmerId),
@@ -163,11 +253,129 @@ export class PaymentsService {
     }
 
     await saveStore();
-    this.broadcastGateway.broadcastPaymentChange("confirmed", payment);
+    const enriched = this.enrichPayment(payment);
+    this.broadcastGateway.broadcastPaymentChange("confirmed", enriched);
     if (user) {
       this.broadcastGateway.broadcastUserChange("updated", user);
     }
-    return payment;
+    return enriched;
+  }
+
+  /** Get payments received by a supervisor */
+  async getPaymentsForSupervisor(supervisorId: number) {
+    const payments = (inMemoryStore.payments || []).filter(
+      (p: any) => Number(p.supervisorId) === Number(supervisorId),
+    );
+    return payments
+      .map((p: any) => this.enrichPayment(p))
+      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  /**
+   * Get connected farmers for supervisor with their subscription plan & payment details.
+   */
+  async getSupervisorConnectedFarmers(supervisorId: number) {
+    const acceptedSupervisions = (inMemoryStore.supervisions || []).filter(
+      (s: any) => Number(s.supervisorId) === Number(supervisorId) && s.status === "accepted",
+    );
+
+    const result = [];
+    for (const sup of acceptedSupervisions) {
+      const farmerUser = (inMemoryStore.users || []).find(
+        (u: any) => Number(u.id) === Number(sup.farmerId),
+      );
+      const farmerCrops = (inMemoryStore.crops || []).filter(
+        (c: any) => Number(c.createdBy) === Number(sup.farmerId),
+      );
+
+      const payments = (inMemoryStore.payments || []).filter(
+        (p: any) => Number(p.farmerId) === Number(sup.farmerId),
+      );
+      const latestPayment = payments.sort(
+        (a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      )[0] || null;
+
+      const enrichedPayment = latestPayment ? this.enrichPayment(latestPayment) : null;
+      const planGrossAmount = Number(sup.totalPrice || sup.planSnapshot?.price || 0);
+      const dist = this.calculateDistribution(planGrossAmount);
+
+      const farmerLocation =
+        farmerUser?.farmerProfile?.location
+          ? [
+              farmerUser.farmerProfile.location.villageTown,
+              farmerUser.farmerProfile.location.district,
+              farmerUser.farmerProfile.location.state,
+            ]
+              .filter(Boolean)
+              .join(", ")
+          : farmerUser?.location || sup.farmerLocation || "N/A";
+
+      const farmerType =
+        farmerUser?.farmerProfile?.farmerType ||
+        farmerUser?.farmerProfile?.landDetails?.ownershipType ||
+        farmerUser?.farmerType ||
+        "Standard Farmer";
+
+      result.push({
+        supervisionId: sup.id,
+        farmerId: sup.farmerId,
+        farmerName: farmerUser?.name || sup.farmerName || `Farmer #${sup.farmerId}`,
+        farmerEmail: farmerUser?.email || sup.farmerEmail || null,
+        farmerPhone: farmerUser?.phone || sup.farmerPhone || null,
+        farmerLocation,
+        farmerType,
+        farmDetails: farmerUser?.farmerProfile?.farmDetails || farmerUser?.farmerProfile?.landDetails || null,
+        planId: sup.planId,
+        planCode: sup.planCode,
+        planTitle: sup.planSnapshot?.title || "Supervision Plan",
+        planDuration: sup.planSnapshot?.duration || "3 Months",
+        planFrequency: sup.planSnapshot?.frequency || "Weekly",
+        planServices: sup.planSnapshot?.services || [],
+        planPrice: planGrossAmount,
+        startDate: sup.startDate || sup.requestedStartDate || null,
+        endDate: sup.endDate || null,
+        billingCycle: sup.billingCycle || "monthly",
+        status: sup.status,
+        paymentStatus: enrichedPayment?.status || farmerUser?.paymentStatus || "unpaid",
+        paymentAmount: enrichedPayment ? enrichedPayment.amount : planGrossAmount,
+        grossAmount: enrichedPayment ? enrichedPayment.grossAmount : dist.grossAmount,
+        supervisorAmount: enrichedPayment ? enrichedPayment.supervisorAmount : dist.supervisorAmount,
+        organizationAmount: enrichedPayment ? enrichedPayment.organizationAmount : dist.organizationAmount,
+        organizationDeduction: enrichedPayment ? enrichedPayment.organizationDeduction : dist.organizationDeduction,
+        txnId: enrichedPayment?.txnId || null,
+        paidAt: enrichedPayment?.paidAt || null,
+        createdAt: enrichedPayment?.createdAt || sup.createdAt,
+        cropsCount: farmerCrops.length,
+      });
+    }
+
+    return result;
+  }
+
+  /**
+   * Get all transactions across the system for Super Admin tracking
+   */
+  async getAllTransactions() {
+    const payments = inMemoryStore.payments || [];
+    return payments
+      .map((p: any) => this.enrichPayment(p))
+      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  /**
+   * Get single transaction details by ID or TxnId for Super Admin
+   */
+  async getTransactionById(idOrTxnId: string | number) {
+    const payments = inMemoryStore.payments || [];
+    const payment = payments.find(
+      (p: any) =>
+        String(p.id) === String(idOrTxnId) ||
+        String(p.txnId).toLowerCase() === String(idOrTxnId).toLowerCase(),
+    );
+    if (!payment) {
+      throw new NotFoundException(`Transaction ${idOrTxnId} not found`);
+    }
+    return this.enrichPayment(payment);
   }
 
   private buildUpiString(payment: any): string {
