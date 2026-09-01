@@ -1,0 +1,19 @@
+/* Shared login-style background for all admin dashboards.
+   Loaded AFTER the dashboard's own styles so the !important rules win. */
+body {
+  background-image: url("../global/login-bg.svg") !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+  background-color: #0b3d22 !important;
+}
+
+/* Keep cards/headers readable over the photographic background. */
+.header,
+.nav-tabs,
+.stat-card,
+.card,
+.table-container {
+  backdrop-filter: saturate(1.1);
+}

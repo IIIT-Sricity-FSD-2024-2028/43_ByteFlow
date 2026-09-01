@@ -82,8 +82,22 @@ export class VerificationAdminController {
   @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN)
   @ApiOperation({ summary: "Get full verification queue with all types" })
   @ApiResponse({ status: 200, description: "Verification queue retrieved" })
-  async getQueue() {
+  async getQueue(@Query('status') status?: string) {
+    if (status) {
+      return this.verificationAdminService.getQueueByStatus(status);
+    }
     return this.verificationAdminService.getQueue();
+  }
+
+  @Get("supervisors")
+  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN)
+  @ApiOperation({ summary: "Get all supervisors with approval status" })
+  @ApiResponse({ status: 200, description: "Supervisors retrieved" })
+  async getAllSupervisors(@Query('status') status?: string) {
+    if (status) {
+      return this.verificationAdminService.getSupervisorsByStatus(status);
+    }
+    return this.verificationAdminService.getAllSupervisorsWithStatus();
   }
 
   @Get("verification/:id")

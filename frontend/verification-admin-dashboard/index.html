@@ -175,10 +175,14 @@
             font-size: 12px;
             font-weight: 500;
         }
-        .badge.pending { background: #FEF3C7; color: #92400E; }
+        .badge.pending, .badge.PENDING_VERIFICATION { background: #FEF3C7; color: #92400E; }
         .badge.approved, .badge.VERIFIED, .badge.active { background: #DCFCE7; color: #15803D; }
         .badge.rejected, .badge.REJECTED { background: #FEE2E2; color: #DC2626; }
         .badge.request_info { background: #DBEAFE; color: #1D4ED8; }
+        .badge.APPROVED { background: #DCFCE7; color: #15803D; }
+        .badge.REQUEST_INFO { background: #DBEAFE; color: #1D4ED8; }
+        .badge.SUPERVISOR_APPROVED { background: #DCFCE7; color: #15803D; }
+        .badge.SUPERVISOR_REJECTED { background: #FEE2E2; color: #DC2626; }
         
         .btn { 
             padding: 8px 16px; 
@@ -622,7 +626,7 @@
 
     <nav class="nav-tabs">
         <button class="nav-tab active" data-section="dashboard">Dashboard</button>
-        <button class="nav-tab" data-section="queue">Verification Queue</button>
+        <button class="nav-tab" data-section="queue">All Requests</button>
         <button class="nav-tab" data-section="supervisors">Supervisors</button>
         <button class="nav-tab" data-section="history">History</button>
     </nav>
@@ -635,9 +639,25 @@
             </div>
 
             <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalCount">0</div>
+                    <div class="stat-label">Total Requests</div>
+                </div>
                 <div class="stat-card warning">
                     <div class="stat-value" id="pendingCount">0</div>
-                    <div class="stat-label">Pending Verifications</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-value" id="totalApproved">0</div>
+                    <div class="stat-label">Approved</div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="stat-value" id="totalRejected">0</div>
+                    <div class="stat-label">Rejected</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="todayTotal">0</div>
+                    <div class="stat-label">Today's Requests</div>
                 </div>
                 <div class="stat-card success">
                     <div class="stat-value" id="approvedToday">0</div>
@@ -646,10 +666,6 @@
                 <div class="stat-card danger">
                     <div class="stat-value" id="rejectedToday">0</div>
                     <div class="stat-label">Rejected Today</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value" id="totalApproved">0</div>
-                    <div class="stat-label">Total Approved</div>
                 </div>
             </div>
 
@@ -666,13 +682,12 @@
         <div id="section-queue" class="section">
             <div class="card">
                 <div class="card-header">
-                    <h2>Verification Queue</h2>
+                    <h2>All Requests</h2>
                     <input type="text" class="search-input" placeholder="Search by name, email, phone..." id="queueSearch" oninput="filterQueue()">
                 </div>
                 <div class="filters">
                     <select class="filter-select" id="queueTypeFilter" onchange="filterQueue()">
                         <option value="">All Types</option>
-                        <option value="user">User Verification</option>
                         <option value="supervisor">Supervisor Verification</option>
                         <option value="certification">Certification</option>
                         <option value="document">Document Review</option>
@@ -682,7 +697,6 @@
                         <option value="pending">Pending</option>
                         <option value="approved">Approved</option>
                         <option value="rejected">Rejected</option>
-                        <option value="request_info">Need More Info</option>
                     </select>
                 </div>
                 <div id="queueList" class="table-container">
@@ -694,7 +708,7 @@
         <div id="section-supervisors" class="section">
             <div class="card">
                 <div class="card-header">
-                    <h2>Supervisor Verification</h2>
+                    <h2>All Supervisors</h2>
                 </div>
                 <div class="filters">
                     <select class="filter-select" id="supervisorStatusFilter" onchange="filterSupervisors()">
@@ -720,6 +734,8 @@
                         <option value="">All Actions</option>
                         <option value="APPROVED">Approved</option>
                         <option value="REJECTED">Rejected</option>
+                        <option value="SUPERVISOR_APPROVED">Supervisor Approved</option>
+                        <option value="SUPERVISOR_REJECTED">Supervisor Rejected</option>
                         <option value="REQUEST_INFO">Requested Info</option>
                     </select>
                 </div>
@@ -806,6 +822,7 @@
             if (section === 'queue') loadQueue();
             if (section === 'supervisors') loadSupervisors();
             if (section === 'history') loadHistory();
+            if (section === 'dashboard') loadDashboard();
         }
 
         document.querySelectorAll('.nav-tab').forEach(tab => {
@@ -834,12 +851,22 @@
             try {
                 const res = await fetch(`${API}/verification-admin/stats`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const stats = await res.json();
+                const response = await res.json();
+                const stats = response.data || response;
                 
                 document.getElementById('pendingCount').textContent = stats.pending || 0;
                 document.getElementById('approvedToday').textContent = stats.approvedToday || 0;
                 document.getElementById('rejectedToday').textContent = stats.rejectedToday || 0;
                 document.getElementById('totalApproved').textContent = stats.totalApproved || 0;
+                
+                const totalEl = document.getElementById('totalCount');
+                if (totalEl) totalEl.textContent = stats.totalVerifications || 0;
+                
+                const todayEl = document.getElementById('todayTotal');
+                if (todayEl) todayEl.textContent = stats.todayTotal || 0;
+                
+                const totalRejectedEl = document.getElementById('totalRejected');
+                if (totalRejectedEl) totalRejectedEl.textContent = stats.totalRejected || 0;
             } catch (e) {
                 console.error('Failed to load stats:', e);
             }
@@ -850,8 +877,9 @@
             try {
                 const res = await fetch(`${API}/verification-admin/queue`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const data = await res.json();
-                const queue = Array.isArray(data) ? data : (data.data || []);
+                const response = await res.json();
+                const data = response.data || response;
+                const queue = Array.isArray(data) ? data : [];
                 
                 if (queue.length === 0) {
                     container.innerHTML = `
@@ -874,6 +902,7 @@
                                 <th>Name</th>
                                 <th>Email</th>
                                 <th>Type</th>
+                                <th>Status</th>
                                 <th>Submitted</th>
                                 <th>Actions</th>
                             </tr>
@@ -881,12 +910,13 @@
                         <tbody>
                             ${queue.slice(0, 10).map(item => `
                                 <tr>
-                                    <td>${escapeHtml(item.name || 'N/A')}</td>
-                                    <td>${escapeHtml(item.email || item.phone || 'N/A')}</td>
-                                    <td><span class="badge">${item.type || 'verification'}</span></td>
+                                    <td>${escapeHtml(getDisplayName(item))}</td>
+                                    <td>${escapeHtml(item.email || item.user?.email || item.phone || item.user?.phone || 'N/A')}</td>
+                                    <td><span class="badge">${item.type || 'supervisor'}</span></td>
+                                    <td><span class="badge ${normalizeStatus(item.status)}">${normalizeStatus(item.status)}</span></td>
                                     <td>${item.createdAt ? formatDate(item.createdAt) : 'N/A'}</td>
                                     <td>
-                                        <button class="btn btn-approve" onclick="viewDetail(${item.id}, '${item.type}')">Review</button>
+                                        <button class="btn btn-approve" onclick="viewDetail(${item.id}, '${item.type || 'supervisor'}')">Review</button>
                                     </td>
                                 </tr>
                             `).join('')}
@@ -894,6 +924,7 @@
                     </table>
                 `;
             } catch (e) {
+                console.error('Failed to load dashboard queue:', e);
                 container.innerHTML = '<div class="empty-state"><p>Failed to load queue</p></div>';
             }
         }
@@ -905,10 +936,12 @@
             try {
                 const res = await fetch(`${API}/verification-admin/queue`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const data = await res.json();
-                allQueue = Array.isArray(data) ? data : (data.data || []);
+                const response = await res.json();
+                const data = response.data || response;
+                allQueue = Array.isArray(data) ? data : [];
                 filterQueue();
             } catch (e) {
+                console.error('Failed to load queue:', e);
                 container.innerHTML = '<div class="empty-state"><p>Failed to load queue</p></div>';
             }
         }
@@ -920,12 +953,16 @@
             const statusFilter = document.getElementById('queueStatusFilter').value;
             
             const filtered = allQueue.filter(item => {
+                const displayName = getDisplayName(item).toLowerCase();
+                const email = (item.email || item.user?.email || '').toLowerCase();
+                const phone = (item.phone || item.user?.phone || '').toLowerCase();
                 const matchSearch = !search || 
-                    item.name?.toLowerCase().includes(search) ||
-                    item.email?.toLowerCase().includes(search) ||
-                    item.phone?.includes(search);
-                const matchType = !typeFilter || item.type === typeFilter;
-                const matchStatus = !statusFilter || item.status === statusFilter;
+                    displayName.includes(search) ||
+                    email.includes(search) ||
+                    phone.includes(search);
+                const matchType = !typeFilter || (item.type || 'supervisor') === typeFilter;
+                const itemStatus = normalizeStatus(item.status);
+                const matchStatus = !statusFilter || itemStatus === statusFilter;
                 return matchSearch && matchType && matchStatus;
             });
             
@@ -949,13 +986,13 @@
                     <tbody>
                         ${filtered.map(item => `
                             <tr>
-                                <td>${escapeHtml(item.name || 'N/A')}</td>
-                                <td>${escapeHtml(item.email || item.phone || 'N/A')}</td>
-                                <td><span class="badge">${item.type || 'verification'}</span></td>
-                                <td><span class="badge ${item.status}">${item.status || 'pending'}</span></td>
+                                <td>${escapeHtml(getDisplayName(item))}</td>
+                                <td>${escapeHtml(item.email || item.user?.email || item.phone || item.user?.phone || 'N/A')}</td>
+                                <td><span class="badge">${item.type || 'supervisor'}</span></td>
+                                <td><span class="badge ${normalizeStatus(item.status)}">${normalizeStatus(item.status)}</span></td>
                                 <td>${item.createdAt ? formatDate(item.createdAt) : 'N/A'}</td>
                                 <td>
-                                    <button class="btn btn-approve" onclick="viewDetail(${item.id}, '${item.type}')">Review</button>
+                                    <button class="btn btn-approve" onclick="viewDetail(${item.id}, '${item.type || 'supervisor'}')">Review</button>
                                 </td>
                             </tr>
                         `).join('')}
@@ -969,12 +1006,14 @@
             container.innerHTML = '<div class="empty-state"><p>Loading...</p></div>';
             
             try {
-                const res = await fetch(`${API}/verification-admin/supervisors/pending`, { headers: getAuthHeaders() });
+                const res = await fetch(`${API}/verification-admin/supervisors`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const data = await res.json();
-                allSupervisors = data.data || [];
+                const response = await res.json();
+                const data = response.data || response;
+                allSupervisors = Array.isArray(data) ? data : [];
                 filterSupervisors();
             } catch (e) {
+                console.error('Failed to load supervisors:', e);
                 container.innerHTML = '<div class="empty-state"><p>Failed to load supervisors</p></div>';
             }
         }
@@ -984,7 +1023,8 @@
             const statusFilter = document.getElementById('supervisorStatusFilter').value;
             
             const filtered = allSupervisors.filter(s => {
-                const matchStatus = !statusFilter || s.status === statusFilter;
+                const approvalState = s.approvalState || normalizeStatus(s.status);
+                const matchStatus = !statusFilter || approvalState === statusFilter;
                 return matchStatus;
             });
             
@@ -1005,20 +1045,24 @@
                         </tr>
                     </thead>
                     <tbody>
-                        ${filtered.map(s => `
+                        ${filtered.map(s => {
+                            const approvalState = s.approvalState || normalizeStatus(s.status);
+                            const isPending = approvalState === 'pending';
+                            return `
                             <tr>
-                                <td>${escapeHtml(s.name || 'N/A')}</td>
-                                <td>${escapeHtml(s.email || 'N/A')}</td>
-                                <td>${escapeHtml(s.phone || 'N/A')}</td>
-                                <td><span class="badge ${s.status}">${s.status || 'pending'}</span></td>
+                                <td>${escapeHtml(getDisplayName(s))}</td>
+                                <td>${escapeHtml(s.email || s.user?.email || 'N/A')}</td>
+                                <td>${escapeHtml(s.phone || s.user?.phone || 'N/A')}</td>
+                                <td><span class="badge ${approvalState}">${approvalState}</span></td>
                                 <td>
-                                    ${s.status === 'pending' || s.status === 'PENDING_VERIFICATION' ? `
+                                    ${isPending ? `
                                         <button class="btn btn-approve" onclick="approveSupervisor(${s.userId})">Approve</button>
                                         <button class="btn btn-reject" onclick="rejectSupervisor(${s.userId})">Reject</button>
-                                    ` : ''}
+                                    ` : '<span style="color:#6B7280;font-size:12px;">Processed</span>'}
                                 </td>
                             </tr>
-                        `).join('')}
+                            `;
+                        }).join('')}
                     </tbody>
                 </table>
             `;
@@ -1031,10 +1075,12 @@
             try {
                 const res = await fetch(`${API}/verification-admin/history?limit=100`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const data = await res.json();
-                allHistory = Array.isArray(data) ? data : (data.data || []);
+                const response = await res.json();
+                const data = response.data || response;
+                allHistory = data.entries || [];
                 filterHistory();
             } catch (e) {
+                console.error('Failed to load history:', e);
                 container.innerHTML = '<div class="empty-state"><p>Failed to load history</p></div>';
             }
         }
@@ -1057,21 +1103,23 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>User</th>
+                            <th>Supervisor</th>
+                            <th>Email</th>
                             <th>Action</th>
-                            <th>Performed By</th>
+                            <th>Processed By</th>
                             <th>Date</th>
-                            <th>Notes</th>
+                            <th>Details</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${filtered.map(h => `
                             <tr>
                                 <td>${escapeHtml(h.userName || 'N/A')}</td>
-                                <td><span class="badge ${h.action.toLowerCase()}">${h.action}</span></td>
-                                <td>${escapeHtml(h.performedBy || 'N/A')}</td>
+                                <td>${escapeHtml(h.userEmail || 'N/A')}</td>
+                                <td><span class="badge ${h.action?.toLowerCase()}">${h.action || 'N/A'}</span></td>
+                                <td>${escapeHtml(h.performedByName || 'System')}</td>
                                 <td>${h.timestamp ? formatDate(h.timestamp) : 'N/A'}</td>
-                                <td>${escapeHtml(h.notes || '-')}</td>
+                                <td>${escapeHtml(h.details || '-')}</td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -1083,7 +1131,8 @@
             try {
                 const res = await fetch(`${API}/verification-admin/verification/${id}`, { headers: getAuthHeaders() });
                 if (!res.ok) throw new Error();
-                const data = await res.json();
+                const response = await res.json();
+                const data = response.data || response;
                 currentDetail = data;
 
                 document.getElementById('modalTitle').textContent = 'Supervisor Verification Details';
@@ -1192,19 +1241,19 @@
                         <div class="detail-grid">
                             <div class="detail-grid-item">
                                 <span class="detail-label">Full Name</span>
-                                <span class="detail-value">${escapeHtml(data.name || 'N/A')}</span>
+                                <span class="detail-value">${escapeHtml(data.name || data.user?.name || 'N/A')}</span>
                             </div>
                             <div class="detail-grid-item">
                                 <span class="detail-label">Email</span>
-                                <span class="detail-value">${escapeHtml(data.email || 'N/A')}</span>
+                                <span class="detail-value">${escapeHtml(data.email || data.user?.email || 'N/A')}</span>
                             </div>
                             <div class="detail-grid-item">
                                 <span class="detail-label">Phone</span>
-                                <span class="detail-value">${escapeHtml(data.phone || 'N/A')}</span>
+                                <span class="detail-value">${escapeHtml(data.phone || data.user?.phone || 'N/A')}</span>
                             </div>
                             <div class="detail-grid-item">
                                 <span class="detail-label">Status</span>
-                                <span class="detail-value"><span class="badge ${data.status}">${data.status || 'N/A'}</span></span>
+                                <span class="detail-value"><span class="badge ${normalizeStatus(data.status)}">${normalizeStatus(data.status)}</span></span>
                             </div>
                             <div class="detail-grid-item">
                                 <span class="detail-label">Submitted Date</span>
@@ -1238,14 +1287,15 @@
                     </div>
                 `;
 
-                if (data.status === 'pending' || data.status === 'PENDING_VERIFICATION') {
+                const normalizedStatus = normalizeStatus(data.status);
+                if (normalizedStatus === 'pending') {
                     document.getElementById('modalActions').innerHTML = `
                         <button class="btn btn-approve" onclick="processVerification(${id}, 'APPROVED')">Approve Supervisor</button>
                         <button class="btn btn-secondary" onclick="processVerification(${id}, 'REQUEST_INFO')">Request More Info</button>
                         <button class="btn btn-reject" onclick="openRejectModal(${id})">Reject</button>
                     `;
                 } else {
-                    document.getElementById('modalActions').innerHTML = '<button class="btn btn-secondary" onclick="closeModal()">Close</button>';
+                    document.getElementById('modalActions').innerHTML = `<button class="btn btn-secondary" onclick="closeModal()">Close</button>`;
                 }
 
                 document.getElementById('detailModal').classList.remove('hidden');
@@ -1296,11 +1346,18 @@
                     });
                     if (res.ok) {
                         alert('Supervisor rejected');
-                        loadSupervisors();
-                        loadStats();
+                        await loadSupervisors();
+                        await loadStats();
+                        await loadQueue();
+                        await loadHistory();
+                    } else {
+                        const errorData = await res.json().catch(() => ({}));
+                        alert(errorData.message || 'Failed to reject supervisor');
                     }
-                    else { alert('Failed to reject supervisor'); }
-                } catch { alert('Error rejecting supervisor'); }
+                } catch (e) {
+                    console.error('Error rejecting supervisor:', e);
+                    alert('Error rejecting supervisor. Please try again.');
+                }
             }
         }
 
@@ -1370,15 +1427,22 @@
                 });
 
                 if (res.ok) {
-                    alert(`Verification ${action === 'APPROVED' ? 'approved' : action === 'REJECTED' ? 'rejected' : 'updated'} successfully`);
+                    const result = await res.json();
+                    const actionText = action === 'APPROVED' ? 'approved' : action === 'REJECTED' ? 'rejected' : 'updated';
+                    alert(`Supervisor ${actionText} successfully`);
                     closeModal();
-                    loadDashboard();
-                    loadStats();
+                    await loadDashboard();
+                    await loadStats();
+                    await loadQueue();
+                    await loadSupervisors();
+                    await loadHistory();
                 } else {
-                    alert('Failed to process verification');
+                    const errorData = await res.json().catch(() => ({}));
+                    alert(errorData.message || 'Failed to process verification');
                 }
             } catch (e) {
-                alert('Error processing verification');
+                console.error('Error processing verification:', e);
+                alert('Error processing verification. Please try again.');
             }
         }
 
@@ -1423,14 +1487,17 @@
                 closeApprovalModal();
                 if (res.ok) {
                     showSuccessModal();
-                    loadSupervisors();
-                    loadStats();
+                    await loadSupervisors();
+                    await loadStats();
+                    await loadQueue();
+                    await loadHistory();
                 } else {
                     const data = await res.json().catch(() => ({}));
                     alert(data.message || 'Failed to approve supervisor');
                 }
-            } catch {
+            } catch (e) {
                 closeApprovalModal();
+                console.error('Error approving supervisor:', e);
                 alert('Error approving supervisor. Please try again.');
             }
         });
@@ -1461,10 +1528,32 @@
             document.getElementById('rejectModal').classList.remove('hidden');
         }
 
+        function getDisplayName(item) {
+            if (item.name && item.name !== 'N/A') return item.name;
+            if (item.user?.name && item.user.name !== 'N/A') return item.user.name;
+            const firstName = item.firstName || item.user?.firstName || '';
+            const lastName = item.lastName || item.user?.lastName || '';
+            if (firstName && lastName) return `${firstName} ${lastName}`;
+            if (firstName) return firstName;
+            if (item.email) return item.email;
+            if (item.user?.email) return item.user.email;
+            if (item.userId) return `User #${item.userId}`;
+            return 'N/A';
+        }
+
+        function normalizeStatus(status) {
+            if (!status) return 'pending';
+            const s = status.toUpperCase();
+            if (s === 'PENDING_VERIFICATION' || s === 'PENDING') return 'pending';
+            if (s === 'VERIFIED' || s === 'APPROVED' || s === 'ACTIVE') return 'approved';
+            if (s === 'REJECTED') return 'rejected';
+            return s.toLowerCase();
+        }
+
         function escapeHtml(text) {
-            if (!text) return '';
+            if (!text && text !== 0) return '';
             const div = document.createElement('div');
-            div.textContent = text;
+            div.textContent = String(text);
             return div.innerHTML;
         }
 

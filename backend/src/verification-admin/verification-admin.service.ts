@@ -31,53 +31,103 @@ export class VerificationAdminService {
     approvedToday: number;
     rejectedToday: number;
     totalApproved: number;
+    totalRejected: number;
     totalVerifications: number;
+    todayTotal: number;
     byType: Record<string, number>;
   }> {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayEnd = new Date(todayStart.getTime() + 86400000 - 1);
 
     const allVerifications = inMemoryStore.supervisorVerifications || [];
+
     const pending = allVerifications.filter(
       (v: SupervisorVerificationRecord) => v.status === "PENDING_VERIFICATION",
+    ).length;
+
+    const totalApproved = allVerifications.filter(
+      (v: SupervisorVerificationRecord) => v.status === "VERIFIED",
+    ).length;
+
+    const totalRejected = allVerifications.filter(
+      (v: SupervisorVerificationRecord) => v.status === "REJECTED",
     ).length;
 
     const approvedToday = allVerifications.filter((v: SupervisorVerificationRecord) => {
       if (v.status !== "VERIFIED") return false;
       const updatedAt = new Date(v.updatedAt);
-      return updatedAt >= today;
+      return updatedAt >= todayStart && updatedAt <= todayEnd;
     }).length;
 
     const rejectedToday = allVerifications.filter((v: SupervisorVerificationRecord) => {
       if (v.status !== "REJECTED") return false;
       const updatedAt = new Date(v.updatedAt);
-      return updatedAt >= today;
+      return updatedAt >= todayStart && updatedAt <= todayEnd;
+    }).length;
+
+    const todayTotal = allVerifications.filter((v: SupervisorVerificationRecord) => {
+      const createdAt = new Date(v.createdAt);
+      return createdAt >= todayStart && createdAt <= todayEnd;
     }).length;
 
     const byType: Record<string, number> = {
       PENDING_VERIFICATION: allVerifications.filter(
         (v: SupervisorVerificationRecord) => v.status === "PENDING_VERIFICATION",
       ).length,
-      APPROVED: allVerifications.filter(
-        (v: SupervisorVerificationRecord) => v.status === "VERIFIED",
-      ).length,
-      REJECTED: allVerifications.filter(
-        (v: SupervisorVerificationRecord) => v.status === "REJECTED",
-      ).length,
+      APPROVED: totalApproved,
+      REJECTED: totalRejected,
     };
 
     return {
       pending,
       approvedToday,
       rejectedToday,
-      totalApproved: allVerifications.filter((v: SupervisorVerificationRecord) => v.status === "VERIFIED").length,
+      totalApproved,
+      totalRejected,
       totalVerifications: allVerifications.length,
+      todayTotal,
       byType,
     };
   }
 
   async getQueue(): Promise<any[]> {
-    return this.verificationsService.getPendingVerifications();
+    return this.verificationsService.getAllVerifications();
+  }
+
+  async getQueueByStatus(status?: string): Promise<any[]> {
+    const all = await this.verificationsService.getAllVerifications();
+    if (!status || status === 'all') return all;
+
+    const statusMap: Record<string, string> = {
+      'pending': 'PENDING_VERIFICATION',
+      'approved': 'VERIFIED',
+      'rejected': 'REJECTED',
+    };
+
+    const targetStatus = statusMap[status.toLowerCase()] || status;
+    return all.filter((v: any) => v.status === targetStatus);
+  }
+
+  async getAllSupervisorsWithStatus(): Promise<any[]> {
+    return this.verificationsService.getAllSupervisors();
+  }
+
+  async getSupervisorsByStatus(status?: string): Promise<any[]> {
+    const all = await this.verificationsService.getAllSupervisors();
+    if (!status || status === 'all') return all;
+
+    const statusMap: Record<string, string> = {
+      'pending': 'pending',
+      'approved': 'approved',
+      'rejected': 'rejected',
+    };
+
+    const targetStatus = statusMap[status.toLowerCase()] || status;
+    return all.filter((s: any) => {
+      const approvalState = s.approvalState || 'pending';
+      return approvalState === targetStatus;
+    });
   }
 
   async getVerificationDetails(id: number): Promise<any> {
@@ -89,6 +139,7 @@ export class VerificationAdminService {
     }
 
     const user = await this.usersService.getUserById(record.userId).catch(() => null);
+    const displayName = user ? (user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`) : null;
 
     return {
       id: record.id,
@@ -97,15 +148,19 @@ export class VerificationAdminService {
       rejectionReason: record.rejectionReason,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
-      name: user?.name || null,
+      name: displayName,
       email: user?.email || null,
       phone: user?.phone || null,
+      firstName: user?.firstName || null,
+      lastName: user?.lastName || null,
       user: user
         ? {
             id: user.id,
-            name: user.name,
+            name: displayName,
             email: user.email,
             phone: user.phone,
+            firstName: user.firstName,
+            lastName: user.lastName,
             createdAt: user.createdAt,
           }
         : null,
@@ -163,13 +218,17 @@ export class VerificationAdminService {
       .filter((v: SupervisorVerificationRecord) => v.certifications && v.certifications.length > 0)
       .map((v: SupervisorVerificationRecord) => {
         const user = inMemoryStore.users?.find((u: any) => u.id === v.userId);
+        const displayName = user ? (user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`) : null;
         return {
           ...v,
+          name: displayName,
           user: user
             ? {
                 id: user.id,
-                name: user.name,
+                name: displayName,
                 email: user.email,
+                firstName: user.firstName,
+                lastName: user.lastName,
               }
             : null,
         };
@@ -182,13 +241,17 @@ export class VerificationAdminService {
       .filter((v: SupervisorVerificationRecord) => v.documents && v.documents.length > 0)
       .map((v: SupervisorVerificationRecord) => {
         const user = inMemoryStore.users?.find((u: any) => u.id === v.userId);
+        const displayName = user ? (user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`) : null;
         return {
           ...v,
+          name: displayName,
           user: user
             ? {
                 id: user.id,
-                name: user.name,
+                name: displayName,
                 email: user.email,
+                firstName: user.firstName,
+                lastName: user.lastName,
               }
             : null,
         };
@@ -202,7 +265,7 @@ export class VerificationAdminService {
     to?: string;
     limit?: number;
     offset?: number;
-  }): Promise<{ entries: VerificationAuditEntry[]; total: number }> {
+  }): Promise<{ entries: any[]; total: number }> {
     let entries = inMemoryStore.verificationAuditLog || [];
 
     if (filters.userId) {
@@ -225,14 +288,36 @@ export class VerificationAdminService {
     });
 
     const total = entries.length;
+    let paginated = entries;
     if (filters.offset) {
-      entries = entries.slice(filters.offset);
+      paginated = paginated.slice(filters.offset);
     }
     if (filters.limit) {
-      entries = entries.slice(0, filters.limit);
+      paginated = paginated.slice(0, filters.limit);
     }
 
-    return { entries, total };
+    const enrichedEntries = [];
+    for (const entry of paginated) {
+      const user = inMemoryStore.users?.find((u: any) => Number(u.id) === Number(entry.userId));
+      const performedByUser = inMemoryStore.users?.find((u: any) => Number(u.id) === Number(entry.performedBy));
+      const userName = user?.name || (user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}`.trim() : null) || user?.email || `User #${entry.userId}`;
+      enrichedEntries.push({
+        id: entry.id,
+        verificationId: entry.verificationId,
+        userId: entry.userId,
+        action: entry.action,
+        performedBy: entry.performedBy,
+        performedByName: performedByUser?.name || performedByUser?.email || 'System',
+        performedByRole: performedByUser?.role || entry.performedByRole || 'System',
+        details: entry.details,
+        timestamp: entry.timestamp,
+        userName: userName,
+        userEmail: user?.email || '',
+        userPhone: user?.phone || '',
+      });
+    }
+
+    return { entries: enrichedEntries, total };
   }
 
   async getPendingSupervisors(): Promise<any[]> {

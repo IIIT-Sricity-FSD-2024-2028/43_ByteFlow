@@ -15,6 +15,17 @@ import {
   getVerificationRecordForUser,
 } from "../common/supervisors/supervisor-approval";
 
+function buildUserName(user: any): string {
+  if (!user) return '';
+  if (user.name) return user.name;
+  const first = (user.firstName || '').trim();
+  const last = (user.lastName || '').trim();
+  if (first && last) return `${first} ${last}`;
+  if (first) return first;
+  if (user.email) return user.email;
+  return '';
+}
+
 export interface VerificationDocument {
   name: string;
   type: string; // e.g. 'gov_id', 'education', 'experience', 'other'
@@ -159,17 +170,22 @@ export class VerificationsService {
         .getUserById(record.userId)
         .catch(() => null);
       if (user) {
+        const displayName = buildUserName(user);
         result.push({
           ...record,
-          name: user.name,
+          name: displayName,
           email: user.email,
           phone: user.phone,
+          firstName: user.firstName,
+          lastName: user.lastName,
           type: "supervisor",
           user: {
             id: user.id,
-            name: user.name,
+            name: displayName,
             email: user.email,
             phone: user.phone,
+            firstName: user.firstName,
+            lastName: user.lastName,
             createdAt: user.createdAt,
           },
         });
@@ -186,17 +202,22 @@ export class VerificationsService {
         .getUserById(record.userId)
         .catch(() => null);
       if (user) {
+        const displayName = buildUserName(user);
         result.push({
           ...record,
-          name: user.name,
+          name: displayName,
           email: user.email,
           phone: user.phone,
+          firstName: user.firstName,
+          lastName: user.lastName,
           type: "supervisor",
           user: {
             id: user.id,
-            name: user.name,
+            name: displayName,
             email: user.email,
             phone: user.phone,
+            firstName: user.firstName,
+            lastName: user.lastName,
             createdAt: user.createdAt,
           },
         });
@@ -238,6 +259,7 @@ export class VerificationsService {
   /** Shape a supervisor + optional verification record for admin screens. */
   private toAdminSupervisorView(user: any) {
     const record = getVerificationRecordForUser(user.id);
+    const displayName = user.name || buildUserName(user);
 
     return {
       userId: user.id,
@@ -252,14 +274,18 @@ export class VerificationsService {
       certifications: record?.certifications || [],
       education: record?.education || null,
       experience: record?.experience || null,
-      name: user.name || null,
+      name: displayName,
       email: user.email || null,
       phone: user.phone || null,
+      firstName: user.firstName || null,
+      lastName: user.lastName || null,
       user: {
         id: user.id,
-        name: user.name || null,
+        name: displayName,
         email: user.email || null,
         phone: user.phone || null,
+        firstName: user.firstName || null,
+        lastName: user.lastName || null,
         createdAt: user.createdAt || null,
       },
     };
