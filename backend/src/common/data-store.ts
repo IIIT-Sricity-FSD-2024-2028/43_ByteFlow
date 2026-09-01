@@ -394,6 +394,10 @@ export function getSeedData() {
 
     securityEvents: [],
 
+    // Audit log entries recorded for admin actions (shown in the Super
+    // Admin dashboard's Audit Logs page). Persisted with the rest of the store.
+    adminAuditLogs: [],
+
     idCounters: {
       users: 9,
       farmers: 0,
@@ -593,6 +597,7 @@ export async function initStore(): Promise<void> {
     inMemoryStore.userPermissions = loadedData.userPermissions || [];
     inMemoryStore.technicalErrors = loadedData.technicalErrors || [];
     inMemoryStore.securityEvents = loadedData.securityEvents || [];
+    inMemoryStore.adminAuditLogs = loadedData.adminAuditLogs || [];
     inMemoryStore.idCounters = {
       ...getSeedData().idCounters,
       ...(loadedData.idCounters || {}),
@@ -651,6 +656,7 @@ export async function initStore(): Promise<void> {
       if (!exists) {
         (inMemoryStore.users as any[]).push({
           ...seedUser,
+          id: getNextId("users"),
           password: bcrypt.hashSync(seedUser.password, 10),
         });
         addedAdmins = true;

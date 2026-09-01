@@ -22,13 +22,14 @@ import {
 import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionsService } from "./permissions.service";
 import { PermissionModule, PermissionAction } from "./entities/permission.entity";
 import { UpdateRolePermissionDto, BulkUpdateRolePermissionsDto, UserPermissionDto } from "./dto/update-role-permission.dto";
 
 @ApiTags("Permissions")
 @Controller("permissions")
-@UseGuards(RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",

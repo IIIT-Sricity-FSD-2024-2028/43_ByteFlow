@@ -5,6 +5,13 @@ function getAuthHeaders() {
     return token ? { 'Authorization': `Bearer ${token}` } : {};
 }
 
+// The backend wraps all responses in { success, data, message }.
+// Unwrap to the actual payload returned by the controller/service.
+function unwrapData(json) {
+    if (json && typeof json === 'object' && 'data' in json) return json.data;
+    return json;
+}
+
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
@@ -113,12 +120,20 @@ async function loadOverview() {
 
     try {
         const res = await fetch(`${API_BASE}/admin/overview`, { headers: getAuthHeaders() });
-        let stats = { totalUsers: 0, farmers: 0, supervisors: 0, workers: 0, openIssues: 0, pendingVerifications: 0, totalFarms: 0, activeAdmins: 0 };
-        
+        let stats = { totalUsers: 0, usersByRole: {}, openIssues: 0, pendingVerifications: 0, totalFarms: 0, activeFarms: 0, openEscalations: 0, systemHealth: {} };
+
         if (res.ok) {
-            const data = await res.json();
+            const json = await res.json();
+            const data = unwrapData(json);
             stats = { ...stats, ...data };
         }
+
+        const byRole = stats.usersByRole || {};
+        const adminRoleKeys = ['Superuser', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'OperationsAdmin', 'MasterAdmin', 'Admin', 'Admin1', 'Admin2', 'Admin3'];
+        stats.farmers = byRole['Farmer'] || 0;
+        stats.supervisors = byRole['Supervisor'] || 0;
+        stats.workers = byRole['Worker'] || 0;
+        stats.activeAdmins = adminRoleKeys.reduce((sum, key) => sum + (byRole[key] || 0), 0);
 
         const criticalAlerts = [];
         if (stats.openIssues > 5) criticalAlerts.push({ type: 'danger', message: `${stats.openIssues} open issues need attention` });
@@ -188,15 +203,21 @@ async function loadAdminAccounts() {
 
     try {
         const response = await fetch(`${API_BASE}/admin/accounts`, { headers: getAuthHeaders() });
-        if (!response.ok) throw new Error('Failed to load');
+        if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
 
-        const admins = await response.json();
+        const json = await response.json();
+        const admins = unwrapData(json) || [];
 
-        if (!admins || admins.length === 0) {
+        if (!Array.isArray(admins) || admins.length === 0) {
             contentArea.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-state-icon">👥</div>
-                    <p>No admin accounts found</p>
+                <div style="margin-bottom: 16px;">
+                    <button class="btn btn-primary" onclick="openModal('createAdminModal')">+ Create New Admin</button>
+                </div>
+                <div class="card">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">👥</div>
+                        <p>No admin accounts found</p>
+                    </div>
                 </div>
             `;
             return;
@@ -255,15 +276,17 @@ async function loadAllUsers() {
         const response = await fetch(`${API_BASE}/users`, { headers: getAuthHeaders() });
         if (!response.ok) throw new Error('Failed to load');
 
-        const users = await response.json();
+        const json = await response.json();
+        const users = unwrapData(json) || [];
 
-        if (!users || users.length === 0) {
+        if (!Array.isArray(users) || users.length === 0) {
             contentArea.innerHTML = `<div class="empty-state"><div class="empty-state-icon">👥</div><p>No users found</p></div>`;
             return;
         }
 
         const roleCounts = {};
         users.forEach(u => { roleCounts[u.role] = (roleCounts[u.role] || 0) + 1; });
+        window.allUsers = users;
 
         contentArea.innerHTML = `
             <div class="card" style="margin-bottom: 20px;">
@@ -317,44 +340,41 @@ async function loadAllUsers() {
                     </table>
                 </div>
             </div>
-            
-            <script>
-                window.allUsers = ${JSON.stringify(users)};
-                
-                function filterUsers() {
-                    const search = document.getElementById('userSearch').value.toLowerCase();
-                    const roleFilter = document.getElementById('userRoleFilter').value;
-                    const statusFilter = document.getElementById('userStatusFilter').value;
-                    
-                    const filtered = window.allUsers.filter(u => {
-                        const matchSearch = !search || 
-                            u.name?.toLowerCase().includes(search) ||
-                            u.email?.toLowerCase().includes(search) ||
-                            u.phone?.includes(search);
-                        const matchRole = !roleFilter || u.role === roleFilter;
-                        const matchStatus = !statusFilter || u.status === statusFilter;
-                        return matchSearch && matchRole && matchStatus;
-                    });
-                    
-                    document.getElementById('usersTableBody').innerHTML = renderUserRows(filtered);
-                }
-                
-                function renderUserRows(users) {
-                    return users.map(user => \`
-                        <tr>
-                            <td>\${user.id}</td>
-                            <td>\${escapeHtml(user.name || '-')}</td>
-                            <td>\${escapeHtml(user.email || user.phone || '-')}</td>
-                            <td>\${formatRole(user.role)}</td>
-                            <td><span class="badge \${user.status === 'active' ? 'active' : user.status === 'pending' ? 'pending' : 'disabled'}">\${user.status || 'N/A'}</span></td>
-                        </tr>
-                    \`).join('');
-                }
-            </script>
         `;
     } catch (error) {
         contentArea.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠️</div><p>Failed to load users</p></div>`;
     }
+}
+
+function renderUserRows(users) {
+    return (users || []).map(user => `
+        <tr>
+            <td>${user.id}</td>
+            <td>${escapeHtml(user.name || '-')}</td>
+            <td>${escapeHtml(user.email || user.phone || '-')}</td>
+            <td>${formatRole(user.role)}</td>
+            <td><span class="badge ${user.status === 'active' ? 'active' : user.status === 'pending' ? 'pending' : 'disabled'}">${user.status || 'N/A'}</span></td>
+        </tr>
+    `).join('');
+}
+
+function filterUsers() {
+    const search = document.getElementById('userSearch').value.toLowerCase();
+    const roleFilter = document.getElementById('userRoleFilter').value;
+    const statusFilter = document.getElementById('userStatusFilter').value;
+
+    const allUsers = window.allUsers || [];
+    const filtered = allUsers.filter(u => {
+        const matchSearch = !search ||
+            (u.name && u.name.toLowerCase().includes(search)) ||
+            (u.email && u.email.toLowerCase().includes(search)) ||
+            (u.phone && String(u.phone).includes(search));
+        const matchRole = !roleFilter || u.role === roleFilter;
+        const matchStatus = !statusFilter || u.status === statusFilter;
+        return matchSearch && matchRole && matchStatus;
+    });
+
+    document.getElementById('usersTableBody').innerHTML = renderUserRows(filtered);
 }
 
 async function loadPermissions() {
@@ -365,10 +385,16 @@ async function loadPermissions() {
         const response = await fetch(`${API_BASE}/permissions/matrix`, { headers: getAuthHeaders() });
         if (!response.ok) throw new Error('Failed to load');
 
-        const matrix = await response.json();
+        const json = await response.json();
+        const matrix = unwrapData(json) || {};
 
-        const roles = ['OPERATIONS_ADMIN', 'TECHNICAL_ADMIN', 'SUPERVISOR_VERIFICATION_ADMIN', 'SUPERUSER'];
-        const modules = ['USER_MANAGEMENT', 'TASK_MANAGEMENT', 'CROP_MANAGEMENT', 'ISSUE_MANAGEMENT', 'INSPECTION_MANAGEMENT', 'FINANCE_MANAGEMENT', 'REPORTS_ANALYTICS', 'AUDIT_LOGS', 'SYSTEM_SETTINGS'];
+        const roles = [
+            { key: 'OperationsAdmin', label: 'Operations Admin' },
+            { key: 'TechnicalAdmin', label: 'Technical Admin' },
+            { key: 'SupervisorVerificationAdmin', label: 'Verification Admin' },
+            { key: 'Superuser', label: 'Super Admin' },
+        ];
+        const modules = ['user_management', 'task_management', 'crop_management', 'issue_management', 'inspection_management', 'finance_management', 'reports_analytics', 'audit_logs', 'system_settings'];
 
         let html = `
             <div class="card">
@@ -380,7 +406,7 @@ async function loadPermissions() {
                         <thead>
                             <tr>
                                 <th>Module</th>
-                                ${roles.map(r => `<th>${formatRole(r)}</th>`).join('')}
+                                ${roles.map(r => `<th>${r.label}</th>`).join('')}
                             </tr>
                         </thead>
                         <tbody>
@@ -388,7 +414,7 @@ async function loadPermissions() {
                                 <tr>
                                     <td>${module.replace(/_/g, ' ')}</td>
                                     ${roles.map(role => {
-                                        const roleData = matrix[role] || {};
+                                        const roleData = matrix[role.key] || {};
                                         const modData = roleData[module] || {};
                                         const hasView = modData.VIEW || modData.view;
                                         const hasEdit = modData.EDIT || modData.edit;
@@ -445,7 +471,8 @@ async function loadAuditLogs() {
         const response = await fetch(`${API_BASE}/admin/audit-logs?limit=100`, { headers: getAuthHeaders() });
         if (!response.ok) throw new Error('Failed to load');
 
-        const { logs } = await response.json();
+        const json = await response.json();
+        const { logs } = unwrapData(json) || {};
 
         if (!logs || logs.length === 0) {
             contentArea.innerHTML = `
@@ -500,9 +527,11 @@ async function loadEscalations() {
         const response = await fetch(`${API_BASE}/admin/escalations`, { headers: getAuthHeaders() });
         if (!response.ok) throw new Error('Failed to load');
 
-        const escalations = await response.json();
+        const json = await response.json();
+        const esData = unwrapData(json) || {};
+        const escalations = esData.escalations || [];
 
-        if (!escalations || escalations.length === 0) {
+        if (!Array.isArray(escalations) || escalations.length === 0) {
             contentArea.innerHTML = `
                 <div class="empty-state">
                     <div class="empty-state-icon">✅</div>
@@ -562,11 +591,15 @@ async function loadReports() {
             fetch(`${API_BASE}/users`, { headers: getAuthHeaders() })
         ]);
 
-        const overview = overviewRes.ok ? await overviewRes.json() : {};
-        const users = usersRes.ok ? await usersRes.json() : [];
+        const overview = overviewRes.ok ? unwrapData(await overviewRes.json()) : {};
+        const users = usersRes.ok ? (unwrapData(await usersRes.json()) || []) : [];
 
         const roleCounts = {};
         users.forEach(u => { roleCounts[u.role] = (roleCounts[u.role] || 0) + 1; });
+
+        const activeUsers = users.filter(u => u.status === 'active' || u.status === 'VERIFIED').length;
+        const pendingUsers = users.filter(u => u.status === 'pending' || u.status === 'PENDING_VERIFICATION').length;
+        const systemHealth = overview.systemHealth || {};
 
         contentArea.innerHTML = `
             <div class="stats-grid">
@@ -575,11 +608,11 @@ async function loadReports() {
                     <div class="stat-label">Total Users</div>
                 </div>
                 <div class="stat-card success">
-                    <div class="stat-value">${overview.activeUsers || 0}</div>
+                    <div class="stat-value">${activeUsers}</div>
                     <div class="stat-label">Active Users</div>
                 </div>
                 <div class="stat-card warning">
-                    <div class="stat-value">${overview.pendingUsers || 0}</div>
+                    <div class="stat-value">${pendingUsers}</div>
                     <div class="stat-label">Pending Users</div>
                 </div>
                 <div class="stat-card">
@@ -624,8 +657,8 @@ async function loadReports() {
                         <div style="font-size: 13px; color: #1E40AF;">Pending Verifications</div>
                     </div>
                     <div style="padding: 16px; background: #FEF3C7; border-radius: 8px;">
-                        <div style="font-size: 24px; font-weight: 700; color: #D97706;">${overview.activeTasks || 0}</div>
-                        <div style="font-size: 13px; color: #92400E;">Active Tasks</div>
+                        <div style="font-size: 24px; font-weight: 700; color: #D97706;">${systemHealth.totalTasks || overview.systemHealth?.totalTasks || 0}</div>
+                        <div style="font-size: 13px; color: #92400E;">Total Tasks</div>
                     </div>
                 </div>
             </div>

@@ -268,8 +268,16 @@ export class AdminService {
     const offset = filters.offset || 0;
     const limit = filters.limit || 50;
 
+    const enrichedLogs = logs.slice(offset, offset + limit).map((l: AuditLogEntry) => {
+      if (l.actorEmail || !l.actorId) {
+        return l;
+      }
+      const actor = inMemoryStore.users.find((u: any) => u.id === l.actorId);
+      return actor ? { ...l, actorEmail: actor.email } : l;
+    });
+
     return {
-      logs: logs.slice(offset, offset + limit),
+      logs: enrichedLogs,
       total,
     };
   }
