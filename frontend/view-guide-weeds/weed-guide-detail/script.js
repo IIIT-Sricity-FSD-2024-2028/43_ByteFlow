@@ -298,7 +298,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (backButton) {
         backButton.addEventListener('click', function() {
-            window.location.href = '../../weeds-guide/index.html';
+            window.location.href = '../../view-guide-weeds/index.html';
         });
     }
 });
