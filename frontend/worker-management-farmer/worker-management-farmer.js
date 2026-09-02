@@ -16,7 +16,14 @@ async function refreshWorkers() {
     showWorkersLoading(true);
     try {
         await renderWorkers();
+    } catch (error) {
+        console.error('Failed to render workers:', error);
+    }
+    try {
         await loadPendingRequests();
+    } catch (error) {
+        console.error('Failed to load pending requests:', error);
+        showPendingRequestsError('Failed to load pending requests');
     } finally {
         isLoadingWorkers = false;
         showWorkersLoading(false);
@@ -24,11 +31,28 @@ async function refreshWorkers() {
 }
 
 async function loadPendingRequests() {
+    const container = document.getElementById('pendingRequestsList');
+    const section = document.getElementById('pendingRequestsSection');
+    if (container) {
+        container.innerHTML = '<div class="loading"><p>Loading pending requests...</p></div>';
+    }
     try {
         const pendingRequests = await api.getFarmerPendingRequests();
         renderPendingRequests(pendingRequests || []);
     } catch (error) {
         console.error('Failed to load pending requests:', error);
+        throw error;
+    }
+}
+
+function showPendingRequestsError(message) {
+    const container = document.getElementById('pendingRequestsList');
+    const section = document.getElementById('pendingRequestsSection');
+    if (container) {
+        container.innerHTML = `<div class="error"><p>${message}</p><button onclick="loadPendingRequests()">Retry</button></div>`;
+    }
+    if (section) {
+        section.style.display = 'block';
     }
 }
 
@@ -41,6 +65,7 @@ function renderPendingRequests(requests) {
 
     if (requests.length === 0) {
         section.style.display = 'none';
+        container.innerHTML = '';
         return;
     }
 
@@ -93,6 +118,13 @@ function showWorkersError(message) {
     if (grid) {
         grid.innerHTML = `<div class="error"><p>${message}</p><button onclick="refreshWorkers()">Retry</button></div>`;
     }
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
 }
 
 function handleWorkersApiError(error, operation = 'fetch') {
