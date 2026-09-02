@@ -64,7 +64,7 @@ async function loadWorkers() {
             u.assignedFarmerId === userId
         );
 
-        renderWorkers(allWorkers);
+        renderPaymentWorkers(allWorkers);
     } catch (error) {
         console.error('Failed to load workers:', error);
         document.getElementById('workersList').innerHTML = `
@@ -75,9 +75,10 @@ async function loadWorkers() {
     }
 }
 
-// Render workers list
-function renderWorkers(workers) {
+// Render payment workers list (selectable for payment)
+function renderPaymentWorkers(workers) {
     const container = document.getElementById('workersList');
+    if (!container) return;
     
     if (workers.length === 0) {
         container.innerHTML = `
@@ -121,7 +122,7 @@ function filterWorkers() {
         (w.name && w.name.toLowerCase().includes(searchTerm)) ||
         (w.phone && w.phone.includes(searchTerm))
     );
-    renderWorkers(filtered);
+    renderPaymentWorkers(filtered);
 }
 
 // Select a worker
@@ -253,7 +254,7 @@ async function createPayment() {
         });
 
         selectedWorkerPayment = payment;
-        showToast('Payment record created!', 'success');
+        showToast(`Payment of ₹${Number(payment.calculatedAmount).toLocaleString()} created for ${selectedWorker.name || 'Worker'}!`, 'success');
         
         // Immediately show confirmation modal
         showConfirmModal(payment);
@@ -314,7 +315,9 @@ async function confirmPayment() {
             notes
         });
 
-        showToast('Payment confirmed successfully!', 'success');
+        const workerName = selectedWorker?.name || 'Worker';
+        const amount = Number(confirmed.calculatedAmount || confirmed.actualAmount || 0).toLocaleString();
+        showToast(`Payment of ₹${amount} to ${workerName} completed successfully!`, 'success');
         closeConfirmModal();
         
         // Reset UI
@@ -484,16 +487,11 @@ function formatDate(dateStr) {
     });
 }
 
-// Helper: Show toast
+// Helper: Show toast - use global showToast from toast.js if available
 function showToast(message, type = 'info') {
-    const toast = document.getElementById('toast');
-    const toastMessage = document.getElementById('toastMessage');
-    
-    toast.className = `toast ${type}`;
-    toastMessage.textContent = message;
-    toast.classList.add('show');
-    
-    setTimeout(() => {
-        toast.classList.remove('show');
-    }, 3000);
+    if (typeof window.showToast === 'function') {
+        window.showToast(message, type);
+    } else {
+        alert(message);
+    }
 }
