@@ -1,47 +1,44 @@
+/**
+ * Worker Wages - Payment History
+ * Shows the current worker's payment history and attendance stats
+ */
+
 document.addEventListener('DOMContentLoaded', function() {
     loadWorkerWages();
 });
 
 async function loadWorkerWages() {
+    const workerId = parseInt(localStorage.getItem('userId'));
+    if (!workerId) return;
+
     try {
-        const users = await api.getUsers();
-        const workers = users.filter(u => u.role === 'Worker' && u.status === 'Active');
-
-        if (workers.length === 0) {
-            return;
-        }
-
-        const workerId = workers[0].id;
-        const [wages, attendance] = await Promise.all([
-            api.getWages(workerId),
-            api.getAttendance(workerId)
+        // Load payment history and attendance in parallel
+        const [payments, attendance, worker] = await Promise.all([
+            api.getMyWorkerPayments().catch(() => []),
+            api.getAttendance(workerId).catch(() => []),
+            api.getUser(workerId).catch(() => null)
         ]);
 
         const now = new Date();
-        const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
-                          'July', 'August', 'September', 'October', 'November', 'December'];
 
-        const currentMonthWage = wages.find(w => w.month === currentMonth);
-        
         // Calculate attendance for current month
         const currentMonthAttendance = attendance.filter(a => {
             const date = new Date(a.date);
             return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
         });
-        
-        const daysWorked = currentMonthAttendance.filter(a => a.checkIn).length;
+
+        const daysWorked = currentMonthAttendance.filter(a => a.status === 'present' || a.status === 'approved' || a.checkIn).length;
         const totalHours = daysWorked * 8;
-        
-        // Get working days in current month (Mon-Fri)
+
+        // Get working days in current month (Mon-Sat)
         const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
         const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
         let workingDays = 0;
         for (let d = new Date(firstDay); d <= lastDay; d.setDate(d.getDate() + 1)) {
             const dayOfWeek = d.getDay();
-            if (dayOfWeek >= 1 && dayOfWeek <= 5) workingDays++;
+            if (dayOfWeek >= 1 && dayOfWeek <= 6) workingDays++;
         }
-        
+
         const attendancePercent = workingDays > 0 ? Math.round((daysWorked / workingDays) * 100) : 0;
 
         document.getElementById('current-month-title').textContent = `Current Month Overview`;
@@ -49,100 +46,73 @@ async function loadWorkerWages() {
         document.getElementById('total-hours').textContent = `${totalHours} hrs`;
         document.getElementById('attendance-percent').textContent = `${attendancePercent}%`;
 
-        // Payment History - Last 7 days
+        // Payment History from worker-payments
         const historyList = document.getElementById('payment-history-list');
         historyList.innerHTML = '';
 
-        // Get last 7 days
-        const last7Days = [];
-        for (let i = 6; i >= 0; i--) {
-            const date = new Date(now);
-            date.setDate(date.getDate() - i);
-            last7Days.push(date);
+        if (payments.length === 0) {
+            historyList.innerHTML = '<div class="history-card"><div class="history-info"><span class="history-month">No payments yet</span><span class="history-date">Payments from your farmer will appear here</span></div></div>';
+        } else {
+            const sorted = [...payments].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            sorted.forEach(payment => {
+                const amount = payment.actualAmount || payment.calculatedAmount || 0;
+                const date = payment.paymentDate || payment.createdAt;
+                const dateStr = date ? new Date(date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+                const timeStr = date ? new Date(date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
+                const periodStr = payment.periodStart && payment.periodEnd
+                    ? `${formatDateShort(payment.periodStart)} - ${formatDateShort(payment.periodEnd)}`
+                    : '-';
+                const statusClass = payment.status === 'paid' ? 'paid' : 'pending';
+
+                historyList.innerHTML += `
+                    <div class="history-card">
+                        <div class="history-info">
+                            <span class="history-month">${periodStr}</span>
+                            <span class="history-date">${dateStr} ${timeStr}</span>
+                        </div>
+                        <div class="history-right">
+                            <span class="history-amount">₹${Number(amount).toLocaleString('en-IN')}</span>
+                            <span class="history-status ${statusClass}">${payment.status}</span>
+                        </div>
+                    </div>
+                `;
+            });
         }
 
-        last7Days.forEach(date => {
-            const dateStr = date.toISOString().split('T')[0];
-            const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
-            const monthName = date.toLocaleDateString('en-US', { month: 'short' });
-            const dayNum = date.getDate();
-            
-            const dayAttendance = currentMonthAttendance.find(a => a.date === dateStr);
-            const isWorkingDay = date.getDay() >= 1 && date.getDay() <= 5;
-            const isToday = date.toDateString() === now.toDateString();
-            
-            let statusHtml = '';
-            let statusClass = '';
-            let statusText = '';
-            
-            if (!isWorkingDay) {
-                statusClass = 'pending';
-                statusText = 'Weekend';
-            } else if (dayAttendance?.checkIn) {
-                statusClass = 'present';
-                statusText = 'Present';
-            } else if (isToday) {
-                statusClass = 'pending';
-                statusText = 'Pending';
-            } else {
-                statusClass = 'absent';
-                statusText = 'Absent';
-            }
-            
-            const amount = dayAttendance?.checkIn ? (currentMonthWage?.dailyRate || 500) : 0;
-            
-            historyList.innerHTML += `
-                <div class="history-card weekly-day">
-                    <div class="history-info">
-                        <span class="history-month">${dayName}, ${monthName} ${dayNum}</span>
-                        <span class="history-date">${isWorkingDay ? 'Working Day' : 'Weekend'}</span>
-                        <span class="history-day-status ${statusClass}">${statusText}</span>
-                    </div>
-                    <div class="history-right">
-                        <span class="history-amount">₹${amount.toLocaleString('en-IN')}</span>
-                    </div>
-                </div>
-            `;
-        });
+        // Earnings Summary - Sum from confirmed payments
+        const totalPaid = payments.filter(p => p.status === 'paid').reduce((sum, p) => sum + Number(p.actualAmount || p.calculatedAmount || 0), 0);
+        const totalPending = payments.filter(p => p.status === 'pending').reduce((sum, p) => sum + Number(p.calculatedAmount || 0), 0);
+        const dailyRate = worker?.dailyRate || 500;
+        const baseWage = dailyRate * daysWorked;
 
-        // Earnings Summary - This month
-        if (currentMonthWage) {
-            const baseWage = currentMonthWage.dailyRate * daysWorked;
-            const overtimeHours = Math.max(0, currentMonthWage.hoursWorked - totalHours);
-            const overtimeAmount = (overtimeHours * currentMonthWage.dailyRate / 8) || 0;
-            const bonus = currentMonthWage.totalAmount - baseWage - overtimeAmount || 0;
-
-            document.getElementById('earnings-list').innerHTML = `
-                <div class="earning-item">
-                    <span class="earning-label">Base Wage (${daysWorked} days)</span>
-                    <span class="earning-value">₹${baseWage.toLocaleString('en-IN')}</span>
-                </div>
-                <div class="earning-item">
-                    <span class="earning-label">Overtime (${overtimeHours} hrs)</span>
-                    <span class="earning-value">₹${Math.round(overtimeAmount).toLocaleString('en-IN')}</span>
-                </div>
-                <div class="earning-item">
-                    <span class="earning-label">Bonus</span>
-                    <span class="earning-value">₹${Math.round(bonus).toLocaleString('en-IN')}</span>
-                </div>
-                <div class="earning-item total">
-                    <span class="earning-label">Total This Month</span>
-                    <span class="earning-value">₹${currentMonthWage.totalAmount.toLocaleString('en-IN')}</span>
-                </div>
-            `;
-        }
+        document.getElementById('earnings-list').innerHTML = `
+            <div class="earning-item">
+                <span class="earning-label">Base Wage (${daysWorked} days)</span>
+                <span class="earning-value">₹${baseWage.toLocaleString('en-IN')}</span>
+            </div>
+            <div class="earning-item">
+                <span class="earning-label">Total Received</span>
+                <span class="earning-value">₹${totalPaid.toLocaleString('en-IN')}</span>
+            </div>
+            <div class="earning-item">
+                <span class="earning-label">Pending</span>
+                <span class="earning-value">₹${totalPending.toLocaleString('en-IN')}</span>
+            </div>
+            <div class="earning-item total">
+                <span class="earning-label">Total Earnings</span>
+                <span class="earning-value">₹${(totalPaid + totalPending).toLocaleString('en-IN')}</span>
+            </div>
+        `;
 
         // Performance Tracking - Attendance & Punctuality
         const perfGrid = document.getElementById('performance-grid');
         if (perfGrid) {
-            // Calculate punctuality: percentage of days checked in on time (assuming 9 AM as cutoff)
             let onTimeDays = 0;
             currentMonthAttendance.forEach(a => {
                 if (a.checkIn) {
-                    const checkInTime = new Date(a.checkIn);
-                    if (checkInTime.getHours() < 9 || (checkInTime.getHours() === 9 && checkInTime.getMinutes() <= 0)) {
-                        onTimeDays++;
-                    }
+                    const parts = a.checkIn.split(':');
+                    const hours = parseInt(parts[0]);
+                    if (hours < 9) onTimeDays++;
                 }
             });
             const punctualityPercent = daysWorked > 0 ? Math.round((onTimeDays / daysWorked) * 100) : 0;
@@ -171,4 +141,9 @@ async function loadWorkerWages() {
         console.error('Failed to load worker wages:', error);
         document.getElementById('current-month-title').textContent = 'Error Loading Data';
     }
+}
+
+function formatDateShort(dateStr) {
+    if (!dateStr) return '-';
+    return new Date(dateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
 }

@@ -1,39 +1,34 @@
 /**
- * Farmer Wage Management - Payment Processing
- * Uses backend API for wage calculations
+ * Worker Wages - Payment History
+ * Shows the worker's own payment history from the worker-payments system
  */
 
-let wagesData = [];
+let paymentData = [];
 let isLoading = false;
 
 document.addEventListener('DOMContentLoaded', async function() {
-    await loadWages();
+    const workerId = parseInt(localStorage.getItem('userId'));
+    if (!workerId) {
+        window.location.href = '../global/index.html';
+        return;
+    }
+
+    await loadPaymentHistory();
     attachEventHandlers();
 
-    async function loadWages() {
+    async function loadPaymentHistory() {
         if (isLoading) return;
         isLoading = true;
-        
+
         try {
-            const users = await api.getUsers();
-            const workers = users.filter(u => u.role === 'WORKER');
-            
-            const wagesPromises = workers.map(async worker => {
-                try {
-                    const wages = await api.getWages(worker.id);
-                    return { worker, wages: wages || [] };
-                } catch {
-                    return { worker, wages: [] };
-                }
-            });
-            
-            const results = await Promise.all(wagesPromises);
-            wagesData = results;
-            
+            paymentData = await api.getMyWorkerPayments();
             renderPaymentHistory();
-            renderEarnings();
+            renderSummary();
         } catch (error) {
-            console.error('Failed to load wages:', error);
+            console.error('Failed to load payment history:', error);
+            paymentData = [];
+            renderPaymentHistory();
+            renderSummary();
         } finally {
             isLoading = false;
         }
@@ -43,131 +38,84 @@ document.addEventListener('DOMContentLoaded', async function() {
         const list = document.getElementById('historyList');
         if (!list) return;
 
-        if (wagesData.length === 0) {
-            list.innerHTML = '<div class="no-data">No payment history</div>';
+        if (paymentData.length === 0) {
+            list.innerHTML = '<div class="no-data">No payment history yet</div>';
             return;
         }
 
-        list.innerHTML = wagesData.slice(0, 10).map((item, index) => {
-            const totalAmount = item.wages.reduce((sum, w) => sum + (w.amount || 0), 0);
-            const month = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-            
+        const sorted = [...paymentData].sort((a, b) =>
+            new Date(b.createdAt) - new Date(a.createdAt)
+        );
+
+        list.innerHTML = sorted.map((payment, index) => {
+            const amount = payment.actualAmount || payment.calculatedAmount || 0;
+            const date = payment.paymentDate || payment.createdAt;
+            const dateStr = date ? new Date(date).toLocaleDateString('en-IN', {
+                day: '2-digit', month: 'short', year: 'numeric'
+            }) : '-';
+            const timeStr = date ? new Date(date).toLocaleTimeString('en-IN', {
+                hour: '2-digit', minute: '2-digit'
+            }) : '';
+            const periodStr = payment.periodStart && payment.periodEnd
+                ? `${formatDate(payment.periodStart)} - ${formatDate(payment.periodEnd)}`
+                : '-';
+            const statusClass = payment.status === 'paid' ? 'paid' : payment.status === 'pending' ? 'pending' : payment.status;
+            const method = payment.paymentMethod || '-';
+
             return `
                 <div class="history-card ${index === 0 ? 'latest' : ''}">
                     <div class="history-info">
-                        <span class="history-month">${month}</span>
-                        <span class="history-date">${new Date().toLocaleDateString()} • ${item.wages.length} workers</span>
+                        <span class="history-month">${periodStr}</span>
+                        <span class="history-date">${dateStr} ${timeStr}</span>
+                        ${method !== '-' ? `<span class="history-method">${method}</span>` : ''}
                     </div>
                     <div style="text-align: right;">
-                        <div class="history-amount">₹${totalAmount.toLocaleString()}</div>
-                        <span class="history-status paid">paid</span>
+                        <div class="history-amount">₹${Number(amount).toLocaleString()}</div>
+                        <span class="history-status ${statusClass}">${payment.status}</span>
                     </div>
                 </div>
             `;
         }).join('');
     }
 
-    function renderEarnings() {
-        const list = document.getElementById('earningsList');
-        if (!list) return;
-
-        const totalWages = wagesData.reduce((sum, w) => sum + (w.wages?.length || 0), 0);
-        const totalAmount = wagesData.reduce((sum, w) => 
-            sum + w.wages?.reduce((s, wage) => s + (wage.amount || 0), 0) || 0, 0);
+    function renderSummary() {
+        const totalPaid = paymentData
+            .filter(p => p.status === 'paid')
+            .reduce((sum, p) => sum + Number(p.actualAmount || p.calculatedAmount || 0), 0);
+        const totalPending = paymentData
+            .filter(p => p.status === 'pending')
+            .reduce((sum, p) => sum + Number(p.calculatedAmount || 0), 0);
+        const totalTransactions = paymentData.length;
+        const paidTransactions = paymentData.filter(p => p.status === 'paid').length;
 
         const earningsData = [
-            { label: "Base Salary", value: `₹${(totalAmount * 0.7).toLocaleString()}` },
-            { label: "Overtime", value: `₹${(totalAmount * 0.15).toLocaleString()}` },
-            { label: "Bonuses", value: `₹${(totalAmount * 0.1).toLocaleString()}` },
-            { label: "Deductions", value: `-₹${(totalAmount * 0.05).toLocaleString()}`, positive: false },
-            { label: "Total Payout", value: `₹${totalAmount.toLocaleString()}`, positive: true }
+            { label: "Total Received", value: `₹${totalPaid.toLocaleString()}`, positive: true },
+            { label: "Pending", value: `₹${totalPending.toLocaleString()}` },
+            { label: "Total Payments", value: `${paidTransactions} of ${totalTransactions}` },
         ];
 
-        list.innerHTML = earningsData.map(item => `
-            <div class="earning-item">
-                <span class="earning-label">${item.label}</span>
-                <span class="earning-value ${item.positive ? 'positive' : ''}">${item.value}</span>
-            </div>
-        `).join('');
+        const earningsList = document.getElementById('earningsList');
+        if (earningsList) {
+            earningsList.innerHTML = earningsData.map(item => `
+                <div class="earning-item">
+                    <span class="earning-label">${item.label}</span>
+                    <span class="earning-value ${item.positive ? 'positive' : ''}">${item.value}</span>
+                </div>
+            `).join('');
+        }
+    }
+
+    function formatDate(dateStr) {
+        if (!dateStr) return '-';
+        return new Date(dateStr).toLocaleDateString('en-IN', {
+            day: '2-digit', month: 'short', year: 'numeric'
+        });
     }
 
     function attachEventHandlers() {
-        const paymentForm = document.getElementById('paymentForm');
-        
-        if (paymentForm) {
-            paymentForm.addEventListener('submit', async function(e) {
-                e.preventDefault();
-                
-                const month = document.getElementById('paymentMonth')?.value;
-                const type = document.getElementById('paymentType')?.value;
-                const amount = document.getElementById('totalAmount')?.value;
-                const method = document.getElementById('paymentMethod')?.value;
-
-                if (!month || !amount) {
-                    showToast('Please fill in all fields', 'error');
-                    return;
-                }
-
-                try {
-                    const calculateData = {
-                        month,
-                        type,
-                        amount: parseFloat(amount),
-                        method
-                    };
-
-                    await api.calculateWage(calculateData);
-                    showToast('Payment processed successfully!');
-                    
-                    const modal = document.getElementById('paymentModal');
-                    if (modal) modal.classList.remove('show');
-                    
-                    paymentForm.reset();
-                    await loadWages();
-                } catch (error) {
-                    console.error('Failed to process payment:', error);
-                    showToast('Failed to process payment', 'error');
-                }
-            });
-        }
-
-        const paymentModal = document.getElementById('paymentModal');
-        if (paymentModal) {
-            paymentModal.addEventListener('click', function(e) {
-                if (e.target === this) {
-                    closePaymentModal();
-                }
-            });
-        }
+        api.on('worker-payment:created', () => loadPaymentHistory());
+        api.on('worker-payment:confirmed', () => loadPaymentHistory());
+        api.registerSocket('Worker', parseInt(localStorage.getItem('userId')));
+        setInterval(loadPaymentHistory, 30000);
     }
-
-    function openPaymentModal() {
-        const modal = document.getElementById('paymentModal');
-        if (modal) modal.classList.add('show');
-    }
-
-    function closePaymentModal() {
-        const modal = document.getElementById('paymentModal');
-        const form = document.getElementById('paymentForm');
-        
-        if (modal) modal.classList.remove('show');
-        if (form) form.reset();
-    }
-
-    function showToast(message, type = 'success') {
-        const toast = document.getElementById('successToast');
-        if (toast) {
-            if (type === 'error') toast.classList.add('error');
-            toast.classList.add('show');
-            setTimeout(() => {
-                toast.classList.remove('show');
-                if (type === 'error') toast.classList.remove('error');
-            }, 3000);
-        }
-    }
-
-    api.on('wages:change', () => loadWages());
-    api.registerSocket('Farmer');
-    
-    setInterval(loadWages, 30000);
 });

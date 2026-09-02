@@ -87,6 +87,16 @@ export class WorkerPaymentsController {
     );
   }
 
+  @Get("my-payments")
+  @Roles(UserRole.WORKER)
+  @ApiOperation({ summary: "Get worker's own payment history" })
+  @ApiResponse({ status: 200, description: "Returns worker's payments" })
+  async getMyPayments(@Headers("x-user-id") userId: string) {
+    return this.workerPaymentsService.getWorkerOwnPayments(
+      parseInt(userId, 10),
+    );
+  }
+
   @Get(":id")
   @Roles(UserRole.FARMER)
   @ApiOperation({ summary: "Get a specific payment" })

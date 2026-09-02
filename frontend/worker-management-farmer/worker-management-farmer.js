@@ -2,6 +2,7 @@ let isLoadingWorkers = false;
 
 async function getWorkers() {
     try {
+        api.invalidateCacheFor('/users');
         const workers = await api.getUsersByRole('Worker');
         return workers || [];
     } catch (error) {

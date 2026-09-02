@@ -85,14 +85,30 @@ export class UsersRepository {
     userId?: number,
     roleType?: UserRole,
   ): Promise<User[]> {
-    if (roleType === UserRole.ADMIN || roleType === UserRole.SUPERVISOR) {
+    if (
+      roleType === UserRole.ADMIN ||
+      roleType === UserRole.SUPERVISOR ||
+      roleType === UserRole.MASTER
+    ) {
       return inMemoryStore.users
         .filter((u) => u.role === role)
         .map(sanitizeUser);
     }
     if (roleType === UserRole.WORKER) {
+      // Workers discovering farmers: return ALL farmers (for discovery)
+      // Workers seeing other workers: return workers assigned to same farmer
+      if (role === UserRole.FARMER) {
+        return inMemoryStore.users
+          .filter((u) => u.role === UserRole.FARMER)
+          .map(sanitizeUser);
+      }
       return inMemoryStore.users
-        .filter((u) => u.role === role)
+        .filter(
+          (u) =>
+            u.role === role &&
+            userId &&
+            (u.assignedFarmerId === userId || u.createdBy === userId),
+        )
         .map(sanitizeUser);
     }
     if (roleType === UserRole.FARMER && userId) {

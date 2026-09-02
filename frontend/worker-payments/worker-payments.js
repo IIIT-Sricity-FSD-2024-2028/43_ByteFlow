@@ -54,6 +54,7 @@ async function loadSummary() {
 // Load workers assigned to this farmer
 async function loadWorkers() {
     try {
+        api.invalidateCacheFor('/users');
         const users = await api.getUsers();
         const userId = parseInt(localStorage.getItem('userId'));
         

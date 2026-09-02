@@ -45,7 +45,12 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.MASTER)
+  @Roles(
+    UserRole.SUPERUSER,
+    UserRole.ADMIN,
+    UserRole.MASTER,
+    UserRole.FARMER,
+  )
   @ApiOperation({ summary: "Get all users" })
   @ApiResponse({ status: 200, description: "Users retrieved successfully" })
   async findAll(
@@ -67,6 +72,12 @@ export class UsersController {
   }
 
   @Get("role/:role")
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SUPERVISOR,
+    UserRole.FARMER,
+    UserRole.WORKER,
+  )
   @ApiOperation({ summary: "Get users by role" })
   @ApiResponse({ status: 200, description: "Users retrieved by role" })
   async findByRole(

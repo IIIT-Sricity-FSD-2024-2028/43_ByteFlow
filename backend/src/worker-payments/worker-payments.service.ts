@@ -292,6 +292,10 @@ export class WorkerPaymentsService {
     return this.repository.findByFarmerAndWorker(farmerId, workerId);
   }
 
+  async getWorkerOwnPayments(workerId: number): Promise<WorkerPayment[]> {
+    return this.repository.findByWorker(workerId);
+  }
+
   async getPendingPayments(farmerId: number): Promise<WorkerPayment[]> {
     return this.repository.findPending(farmerId);
   }

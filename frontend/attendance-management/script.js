@@ -72,6 +72,10 @@ document.addEventListener('DOMContentLoaded', async function() {
         isLoading = true;
         
         try {
+            // Invalidate cached data for fresh results
+            api.invalidateCacheFor('/users');
+            api.invalidateCacheFor('/attendance');
+            
             const users = await api.getUsers();
             const workers = users.filter(u => u.role === 'Worker');
             const today = new Date().toISOString().split('T')[0];
@@ -208,6 +212,9 @@ document.addEventListener('DOMContentLoaded', async function() {
             btn.textContent = 'Approving...';
             
             await api.approveAttendance(workerId);
+            
+            // Invalidate cached attendance data so fresh data is fetched
+            api.invalidateCacheFor('/attendance/');
             
             // Immediately reload to show updated status and buttons
             await loadAttendance();
