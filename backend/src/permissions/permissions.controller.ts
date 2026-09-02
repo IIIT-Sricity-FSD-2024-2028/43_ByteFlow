@@ -24,8 +24,15 @@ import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionsService } from "./permissions.service";
-import { PermissionModule, PermissionAction } from "./entities/permission.entity";
-import { UpdateRolePermissionDto, BulkUpdateRolePermissionsDto, UserPermissionDto } from "./dto/update-role-permission.dto";
+import {
+  PermissionModule,
+  PermissionAction,
+} from "./entities/permission.entity";
+import {
+  UpdateRolePermissionDto,
+  BulkUpdateRolePermissionsDto,
+  UserPermissionDto,
+} from "./dto/update-role-permission.dto";
 
 @ApiTags("Permissions")
 @Controller("permissions")
@@ -33,7 +40,8 @@ import { UpdateRolePermissionDto, BulkUpdateRolePermissionsDto, UserPermissionDt
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description: "User role: Superuser, Admin1, Admin2, Admin3, Supervisor, Farmer, Worker",
+  description:
+    "User role: Superuser, Admin1, Admin2, Admin3, Supervisor, Farmer, Worker",
   required: true,
 })
 @ApiHeader({

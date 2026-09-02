@@ -458,38 +458,56 @@ document.addEventListener('DOMContentLoaded', async function() {
         const logoutModal = document.getElementById('logoutModal');
         const cancelLogout = document.getElementById('cancelLogout');
         const confirmLogout = document.getElementById('confirmLogout');
-        const logoutIconBtn = document.querySelector('.icon-btn[title="Logout"]');
+        const logoutBtn = document.getElementById('logoutBtn');
 
-        if (logoutIconBtn) {
-            logoutIconBtn.addEventListener('click', function() {
-                if (logoutModal) logoutModal.classList.add('active');
-            });
+        function performLogout() {
+            localStorage.clear();
+            window.location.href = '../global/index.html';
+        }
+
+        function openLogoutModal() {
+            if (logoutModal) {
+                logoutModal.classList.add('active');
+            } else if (typeof dialog !== 'undefined' && dialog.confirm) {
+                dialog.confirm('Are you sure you want to logout?', {
+                    title: 'Logout',
+                    confirmText: 'Logout',
+                    onConfirm: performLogout
+                });
+            } else {
+                performLogout();
+            }
+        }
+
+        function closeLogoutModal() {
+            if (logoutModal) {
+                logoutModal.classList.remove('active');
+            }
+        }
+
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', openLogoutModal);
+        }
+
+        if (cancelLogout) {
+            cancelLogout.addEventListener('click', closeLogoutModal);
+        }
+
+        if (confirmLogout) {
+            confirmLogout.addEventListener('click', performLogout);
         }
 
         if (logoutModal) {
-            if (cancelLogout) {
-                cancelLogout.addEventListener('click', function() {
-                    logoutModal.classList.remove('active');
-                });
-            }
-
-            if (confirmLogout) {
-                confirmLogout.addEventListener('click', function() {
-                    localStorage.clear();
-                    window.location.href = '../global/index.html';
-                });
-            }
-
             logoutModal.addEventListener('click', function(e) {
                 if (e.target === logoutModal) {
-                    logoutModal.classList.remove('active');
+                    closeLogoutModal();
                 }
             });
         }
 
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape' && logoutModal && logoutModal.classList.contains('active')) {
-                logoutModal.classList.remove('active');
+                closeLogoutModal();
             }
         });
     }

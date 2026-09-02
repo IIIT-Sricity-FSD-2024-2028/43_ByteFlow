@@ -147,28 +147,61 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Render Tasks (actual work tasks)
         tasksData.forEach(task => {
             const todoItem = document.createElement('div');
-            todoItem.className = `todo-item ${task.description?.toLowerCase() || 'followup'}`;
+            const isInspectionTask = task.title === 'Farm Inspection';
+            todoItem.className = `todo-item ${isInspectionTask ? 'inspection' : (task.description?.toLowerCase() || 'followup')}`;
             todoItem.dataset.taskId = task.id;
-            todoItem.innerHTML = `
-                <div class="todo-content">
-                    <h4>${escapeHtml(task.title || 'Task')}</h4>
-                    <span class="todo-time">${escapeHtml(formatTaskTime(task))}</span>
-                </div>
-                <span class="todo-tag">${escapeHtml(task.description || 'Task')}</span>
-                <div class="todo-actions" style="display: flex; gap: 8px;">
-                    <button class="inspect-btn-todo" title="Inspect & Suggest" onclick="openInspectModal(${task.id})">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                            <circle cx="12" cy="12" r="3"/>
-                        </svg>
-                    </button>
-                    <button class="complete-btn" title="Mark as Complete" onclick="completeTask(${task.id})">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polyline points="20 6 9 17 4 12"/>
-                        </svg>
-                    </button>
-                </div>
-            `;
+
+            if (isInspectionTask) {
+                const parts = (task.description || '').split(' | ');
+                const farmerPart = parts.find(p => p.startsWith('Farmer:'));
+                const farmPart = parts.find(p => p.startsWith('Farm:'));
+                const datePart = parts.find(p => p.startsWith('Inspection Date:'));
+                const farmer = farmerPart ? farmerPart.replace('Farmer:', '').trim() : '';
+                const farm = farmPart ? farmPart.replace('Farm:', '').trim() : '';
+                const inspectionDate = datePart ? datePart.replace('Inspection Date:', '').trim() : '';
+
+                todoItem.innerHTML = `
+                    <div class="todo-content">
+                        <h4>${escapeHtml(task.title || 'Task')}</h4>
+                        <span class="todo-time">${escapeHtml(formatTaskTime(task))}</span>
+                    </div>
+                    <div class="inspection-task-details">
+                        ${farmer ? `<div class="inspection-detail"><strong>Farmer:</strong> ${escapeHtml(farmer)}</div>` : ''}
+                        ${farm ? `<div class="inspection-detail"><strong>Farm:</strong> ${escapeHtml(farm)}</div>` : ''}
+                        ${inspectionDate ? `<div class="inspection-detail"><strong>Date:</strong> ${escapeHtml(inspectionDate)}</div>` : ''}
+                        <div class="inspection-detail"><strong>Status:</strong> <span class="todo-tag">Upcoming</span></div>
+                        <div class="inspection-detail"><strong>Action:</strong> Go to the farm and conduct the inspection</div>
+                    </div>
+                    <div class="todo-actions" style="display: flex; gap: 8px;">
+                        <button class="complete-btn" title="Mark as Complete" onclick="completeTask(${task.id})">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            } else {
+                todoItem.innerHTML = `
+                    <div class="todo-content">
+                        <h4>${escapeHtml(task.title || 'Task')}</h4>
+                        <span class="todo-time">${escapeHtml(formatTaskTime(task))}</span>
+                    </div>
+                    <span class="todo-tag">${escapeHtml(task.description || 'Task')}</span>
+                    <div class="todo-actions" style="display: flex; gap: 8px;">
+                        <button class="inspect-btn-todo" title="Inspect & Suggest" onclick="openInspectModal(${task.id})">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                        <button class="complete-btn" title="Mark as Complete" onclick="completeTask(${task.id})">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            }
             todoList.appendChild(todoItem);
         });
     }
@@ -806,31 +839,49 @@ if (farmsList && overviewData.farmers) {
     const cancelLogout = document.getElementById('cancelLogout');
     const confirmLogout = document.getElementById('confirmLogout');
 
-    if (logoutBtn && logoutModal) {
-        logoutBtn.addEventListener('click', function() {
+    function performLogout() {
+        localStorage.clear();
+        window.location.href = '../global/index.html';
+    }
+
+    function openLogoutModal() {
+        if (logoutModal) {
             logoutModal.classList.add('active');
             document.body.style.overflow = 'hidden';
-        });
-
-        if (cancelLogout) {
-            cancelLogout.addEventListener('click', function() {
-                logoutModal.classList.remove('active');
-                document.body.style.overflow = '';
+        } else if (typeof dialog !== 'undefined' && dialog.confirm) {
+            dialog.confirm('Are you sure you want to logout?', {
+                title: 'Logout',
+                confirmText: 'Logout',
+                onConfirm: performLogout
             });
+        } else {
+            performLogout();
         }
+    }
 
-        if (confirmLogout) {
-            confirmLogout.addEventListener('click', function() {
-                localStorage.clear();
-                window.location.href = '../global/index.html';
-            });
+    function closeLogoutModal() {
+        if (logoutModal) {
+            logoutModal.classList.remove('active');
+            document.body.style.overflow = '';
         }
+    }
 
-        // Close on overlay click
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', openLogoutModal);
+    }
+
+    if (cancelLogout) {
+        cancelLogout.addEventListener('click', closeLogoutModal);
+    }
+
+    if (confirmLogout) {
+        confirmLogout.addEventListener('click', performLogout);
+    }
+
+    if (logoutModal) {
         logoutModal.addEventListener('click', function(e) {
             if (e.target === logoutModal) {
-                logoutModal.classList.remove('active');
-                document.body.style.overflow = '';
+                closeLogoutModal();
             }
         });
     }
@@ -838,8 +889,7 @@ if (farmsList && overviewData.farmers) {
     // Close on Escape key
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape' && logoutModal && logoutModal.classList.contains('active')) {
-            logoutModal.classList.remove('active');
-            document.body.style.overflow = '';
+            closeLogoutModal();
         }
     });
 
@@ -1111,6 +1161,7 @@ if (farmsList && overviewData.farmers) {
             await api.respondToInspectionRequest(requestId, { status });
             showToast(status === 'accepted' ? 'Inspection request accepted!' : 'Inspection request rejected.');
             await loadInspectionRequests();
+            await loadTasks();
         } catch (error) {
             console.error('Failed to respond to inspection request:', error);
             showToast('Failed to respond: ' + (error.message || 'Unknown error'), 'error');

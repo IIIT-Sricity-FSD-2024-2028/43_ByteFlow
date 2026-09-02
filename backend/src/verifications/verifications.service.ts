@@ -16,14 +16,14 @@ import {
 } from "../common/supervisors/supervisor-approval";
 
 function buildUserName(user: any): string {
-  if (!user) return '';
+  if (!user) return "";
   if (user.name) return user.name;
-  const first = (user.firstName || '').trim();
-  const last = (user.lastName || '').trim();
+  const first = (user.firstName || "").trim();
+  const last = (user.lastName || "").trim();
   if (first && last) return `${first} ${last}`;
   if (first) return first;
   if (user.email) return user.email;
-  return '';
+  return "";
 }
 
 export interface VerificationDocument {

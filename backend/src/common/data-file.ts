@@ -37,7 +37,7 @@ export async function saveData(data: any): Promise<void> {
   try {
     await ensureDataDir();
     writeQueue = writeQueue.then(() =>
-      fs.promises.writeFile(DATA_FILE, JSON.stringify(data), "utf-8")
+      fs.promises.writeFile(DATA_FILE, JSON.stringify(data), "utf-8"),
     );
     await writeQueue;
   } catch (error) {

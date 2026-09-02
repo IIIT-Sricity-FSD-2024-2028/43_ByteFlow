@@ -1,5 +1,17 @@
-import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from "@nestjs/common";
-import { RolePermission, UserPermission, UserRole, PermissionModule, PermissionAction } from "./entities/permission.entity";
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  Inject,
+  forwardRef,
+} from "@nestjs/common";
+import {
+  RolePermission,
+  UserPermission,
+  UserRole,
+  PermissionModule,
+  PermissionAction,
+} from "./entities/permission.entity";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { UsersService } from "../users/users.service";
 
@@ -23,7 +35,10 @@ export class PermissionsService {
     const defaultPermissions = this.getDefaultPermissions();
     defaultPermissions.forEach((perm) => {
       const exists = inMemoryStore.rolePermissions!.find(
-        (p) => p.role === perm.role && p.module === perm.module && p.action === perm.action,
+        (p) =>
+          p.role === perm.role &&
+          p.module === perm.module &&
+          p.action === perm.action,
       );
       if (!exists) {
         inMemoryStore.rolePermissions!.push({
@@ -42,109 +57,428 @@ export class PermissionsService {
     const modules = Object.values(PermissionModule);
     const actions = Object.values(PermissionAction);
 
-    const rolePermissions: Record<UserRole, Partial<Record<PermissionModule, PermissionAction[]>>> = {
+    const rolePermissions: Record<
+      UserRole,
+      Partial<Record<PermissionModule, PermissionAction[]>>
+    > = {
       [UserRole.SUPERUSER]: {
-        [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT, PermissionAction.APPROVE, PermissionAction.REJECT],
-        [PermissionModule.TASK_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT, PermissionAction.ASSIGN],
-        [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.EXPORT],
-        [PermissionModule.SYSTEM_SETTINGS]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CONFIGURE, PermissionAction.RESET],
-        [PermissionModule.AUDIT_LOGS]: [PermissionAction.VIEW, PermissionAction.EXPORT, PermissionAction.FILTER, PermissionAction.DELETE],
-        [PermissionModule.CROP_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT],
-        [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT],
-        [PermissionModule.FINANCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT],
-        [PermissionModule.ATTENDANCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.APPROVE],
-        [PermissionModule.LEAVE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.APPROVE, PermissionAction.REJECT],
-        [PermissionModule.WAGE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT],
-        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.ASSIGN, PermissionAction.APPROVE],
-        [PermissionModule.INSPECTION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.APPROVE, PermissionAction.REJECT],
-        [PermissionModule.SUPERVISION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.APPROVE, PermissionAction.REJECT],
-        [PermissionModule.MESSAGE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE],
-        [PermissionModule.PAYMENT_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE],
-        [PermissionModule.AGRIBAZAAR]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE],
-        [PermissionModule.ONBOARDING]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.APPROVE],
-        [PermissionModule.VERIFICATION]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.APPROVE, PermissionAction.REJECT],
-        [PermissionModule.PLANS]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE],
+        [PermissionModule.USER_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
+        [PermissionModule.TASK_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+          PermissionAction.ASSIGN,
+        ],
+        [PermissionModule.REPORTS_ANALYTICS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.SYSTEM_SETTINGS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CONFIGURE,
+          PermissionAction.RESET,
+        ],
+        [PermissionModule.AUDIT_LOGS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+          PermissionAction.FILTER,
+          PermissionAction.DELETE,
+        ],
+        [PermissionModule.CROP_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.RESOURCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.FINANCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.ATTENDANCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.LEAVE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
+        [PermissionModule.WAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.ISSUE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.ASSIGN,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.INSPECTION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
+        [PermissionModule.SUPERVISION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
+        [PermissionModule.MESSAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+        ],
+        [PermissionModule.PAYMENT_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+        ],
+        [PermissionModule.AGRIBAZAAR]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+        ],
+        [PermissionModule.ONBOARDING]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.VERIFICATION]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
+        [PermissionModule.PLANS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+        ],
         [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
-        [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE],
+        [PermissionModule.SUGGESTIONS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+        ],
       },
       [UserRole.ADMIN1]: {
-        [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT, PermissionAction.APPROVE, PermissionAction.REJECT],
-        [PermissionModule.TASK_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT, PermissionAction.ASSIGN],
-        [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW, PermissionAction.EXPORT],
-        [PermissionModule.SYSTEM_SETTINGS]: [PermissionAction.VIEW, PermissionAction.EDIT],
-        [PermissionModule.AUDIT_LOGS]: [PermissionAction.VIEW, PermissionAction.EXPORT, PermissionAction.FILTER],
-        [PermissionModule.CROP_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE],
-        [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE],
-        [PermissionModule.FINANCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
-        [PermissionModule.ATTENDANCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.APPROVE],
-        [PermissionModule.LEAVE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.APPROVE, PermissionAction.REJECT],
-        [PermissionModule.WAGE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EXPORT],
-        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.ASSIGN],
-        [PermissionModule.INSPECTION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.APPROVE],
-        [PermissionModule.SUPERVISION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.APPROVE],
-        [PermissionModule.MESSAGE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.USER_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
+        [PermissionModule.TASK_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+          PermissionAction.ASSIGN,
+        ],
+        [PermissionModule.REPORTS_ANALYTICS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.SYSTEM_SETTINGS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
+        [PermissionModule.AUDIT_LOGS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+          PermissionAction.FILTER,
+        ],
+        [PermissionModule.CROP_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+        ],
+        [PermissionModule.RESOURCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+        ],
+        [PermissionModule.FINANCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
+        [PermissionModule.ATTENDANCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.LEAVE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
+        [PermissionModule.WAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.ISSUE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.ASSIGN,
+        ],
+        [PermissionModule.INSPECTION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.SUPERVISION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.MESSAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.PAYMENT_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.AGRIBAZAAR]: [PermissionAction.VIEW],
-        [PermissionModule.ONBOARDING]: [PermissionAction.VIEW, PermissionAction.APPROVE],
-        [PermissionModule.VERIFICATION]: [PermissionAction.VIEW, PermissionAction.APPROVE],
+        [PermissionModule.ONBOARDING]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.VERIFICATION]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+        ],
         [PermissionModule.PLANS]: [PermissionAction.VIEW],
         [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
-        [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.SUGGESTIONS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
       },
       [UserRole.ADMIN2]: {
-        [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT, PermissionAction.APPROVE, PermissionAction.REJECT],
-        [PermissionModule.TASK_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.ASSIGN],
-        [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW, PermissionAction.EXPORT],
+        [PermissionModule.USER_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
+        [PermissionModule.TASK_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.ASSIGN,
+        ],
+        [PermissionModule.REPORTS_ANALYTICS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+        ],
         [PermissionModule.SYSTEM_SETTINGS]: [PermissionAction.VIEW],
-        [PermissionModule.AUDIT_LOGS]: [PermissionAction.VIEW, PermissionAction.EXPORT],
-        [PermissionModule.CROP_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE],
-        [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE],
+        [PermissionModule.AUDIT_LOGS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.CROP_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.RESOURCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.FINANCE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ATTENDANCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.APPROVE],
-        [PermissionModule.LEAVE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.APPROVE, PermissionAction.REJECT],
+        [PermissionModule.ATTENDANCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.LEAVE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
         [PermissionModule.WAGE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.ASSIGN],
-        [PermissionModule.INSPECTION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.APPROVE],
-        [PermissionModule.SUPERVISION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.APPROVE],
-        [PermissionModule.MESSAGE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.ISSUE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.ASSIGN,
+        ],
+        [PermissionModule.INSPECTION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.SUPERVISION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.MESSAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.PAYMENT_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.AGRIBAZAAR]: [PermissionAction.VIEW],
         [PermissionModule.ONBOARDING]: [PermissionAction.VIEW],
-        [PermissionModule.VERIFICATION]: [PermissionAction.VIEW, PermissionAction.APPROVE],
+        [PermissionModule.VERIFICATION]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+        ],
         [PermissionModule.PLANS]: [PermissionAction.VIEW],
         [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
         [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW],
       },
       [UserRole.ADMIN3]: {
-        [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT, PermissionAction.APPROVE, PermissionAction.REJECT, PermissionAction.MANAGE],
-        [PermissionModule.TASK_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.ASSIGN],
-        [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW, PermissionAction.EXPORT],
-        [PermissionModule.SYSTEM_SETTINGS]: [PermissionAction.VIEW, PermissionAction.CONFIGURE],
-        [PermissionModule.AUDIT_LOGS]: [PermissionAction.VIEW, PermissionAction.EXPORT],
-        [PermissionModule.CROP_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
-        [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.USER_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+          PermissionAction.MANAGE,
+        ],
+        [PermissionModule.TASK_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.ASSIGN,
+        ],
+        [PermissionModule.REPORTS_ANALYTICS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.SYSTEM_SETTINGS]: [
+          PermissionAction.VIEW,
+          PermissionAction.CONFIGURE,
+        ],
+        [PermissionModule.AUDIT_LOGS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.CROP_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
+        [PermissionModule.RESOURCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
         [PermissionModule.FINANCE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ATTENDANCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.APPROVE],
-        [PermissionModule.LEAVE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.APPROVE, PermissionAction.REJECT],
+        [PermissionModule.ATTENDANCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.LEAVE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
         [PermissionModule.WAGE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.ASSIGN],
-        [PermissionModule.INSPECTION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.APPROVE],
-        [PermissionModule.SUPERVISION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.APPROVE],
-        [PermissionModule.MESSAGE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.ISSUE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.ASSIGN,
+        ],
+        [PermissionModule.INSPECTION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.SUPERVISION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.MESSAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.PAYMENT_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.AGRIBAZAAR]: [PermissionAction.VIEW],
         [PermissionModule.ONBOARDING]: [PermissionAction.VIEW],
-        [PermissionModule.VERIFICATION]: [PermissionAction.VIEW, PermissionAction.APPROVE],
+        [PermissionModule.VERIFICATION]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+        ],
         [PermissionModule.PLANS]: [PermissionAction.VIEW],
         [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
         [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW],
       },
       [UserRole.MASTER]: {
-        [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.DELETE, PermissionAction.EXPORT],
-        [PermissionModule.TASK_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE],
-        [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW, PermissionAction.EXPORT],
+        [PermissionModule.USER_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.DELETE,
+          PermissionAction.EXPORT,
+        ],
+        [PermissionModule.TASK_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.REPORTS_ANALYTICS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+        ],
         [PermissionModule.SYSTEM_SETTINGS]: [PermissionAction.VIEW],
-        [PermissionModule.AUDIT_LOGS]: [PermissionAction.VIEW, PermissionAction.EXPORT],
+        [PermissionModule.AUDIT_LOGS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+        ],
         [PermissionModule.CROP_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.FINANCE_MANAGEMENT]: [PermissionAction.VIEW],
@@ -154,7 +488,10 @@ export class PermissionsService {
         [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.INSPECTION_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.SUPERVISION_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.MESSAGE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.MESSAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.PAYMENT_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.AGRIBAZAAR]: [PermissionAction.VIEW],
         [PermissionModule.ONBOARDING]: [PermissionAction.VIEW],
@@ -165,79 +502,193 @@ export class PermissionsService {
       },
       [UserRole.SUPERVISOR]: {
         [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.TASK_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE, PermissionAction.ASSIGN],
+        [PermissionModule.TASK_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+          PermissionAction.ASSIGN,
+        ],
         [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW],
-        [PermissionModule.CROP_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.CROP_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
         [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.FINANCE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ATTENDANCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.APPROVE],
-        [PermissionModule.LEAVE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.APPROVE, PermissionAction.REJECT],
+        [PermissionModule.ATTENDANCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.LEAVE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
         [PermissionModule.WAGE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE, PermissionAction.ASSIGN],
-        [PermissionModule.INSPECTION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE, PermissionAction.APPROVE],
-        [PermissionModule.SUPERVISION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
-        [PermissionModule.MESSAGE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.ISSUE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+          PermissionAction.ASSIGN,
+        ],
+        [PermissionModule.INSPECTION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+          PermissionAction.APPROVE,
+        ],
+        [PermissionModule.SUPERVISION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.MESSAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.PAYMENT_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.AGRIBAZAAR]: [PermissionAction.VIEW],
         [PermissionModule.ONBOARDING]: [PermissionAction.VIEW],
         [PermissionModule.VERIFICATION]: [PermissionAction.VIEW],
         [PermissionModule.PLANS]: [PermissionAction.VIEW],
         [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
-        [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.SUGGESTIONS]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
       },
       [UserRole.FARMER]: {
         [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.TASK_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.CROP_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE],
-        [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.CROP_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.RESOURCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.FINANCE_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.ATTENDANCE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.LEAVE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.LEAVE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.WAGE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
-        [PermissionModule.INSPECTION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
-        [PermissionModule.SUPERVISION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
-        [PermissionModule.MESSAGE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
-        [PermissionModule.PAYMENT_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.ISSUE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.INSPECTION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.SUPERVISION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.MESSAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.PAYMENT_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.AGRIBAZAAR]: [PermissionAction.VIEW],
-        [PermissionModule.ONBOARDING]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.ONBOARDING]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.VERIFICATION]: [PermissionAction.VIEW],
         [PermissionModule.PLANS]: [PermissionAction.VIEW],
         [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
-        [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.SUGGESTIONS]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
       },
       [UserRole.WORKER]: {
         [PermissionModule.TASK_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ATTENDANCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
-        [PermissionModule.LEAVE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.ATTENDANCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.LEAVE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.WAGE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
-        [PermissionModule.MESSAGE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.ISSUE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.MESSAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
         [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
-        [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW, PermissionAction.CREATE],
+        [PermissionModule.SUGGESTIONS]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
       },
       [UserRole.TECHNICAL_ADMIN]: {
-        [PermissionModule.SYSTEM_SETTINGS]: [PermissionAction.VIEW, PermissionAction.CONFIGURE],
+        [PermissionModule.SYSTEM_SETTINGS]: [
+          PermissionAction.VIEW,
+          PermissionAction.CONFIGURE,
+        ],
         [PermissionModule.AUDIT_LOGS]: [PermissionAction.VIEW],
-        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.ISSUE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
       },
       [UserRole.SUPERVISOR_VERIFICATION_ADMIN]: {
-        [PermissionModule.VERIFICATION]: [PermissionAction.VIEW, PermissionAction.APPROVE, PermissionAction.REJECT],
+        [PermissionModule.VERIFICATION]: [
+          PermissionAction.VIEW,
+          PermissionAction.APPROVE,
+          PermissionAction.REJECT,
+        ],
         [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW],
       },
       [UserRole.OPERATIONS_ADMIN]: {
-        [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
-        [PermissionModule.TASK_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT, PermissionAction.CREATE],
-        [PermissionModule.CROP_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
-        [PermissionModule.ATTENDANCE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
-        [PermissionModule.LEAVE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
-        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
-        [PermissionModule.INSPECTION_MANAGEMENT]: [PermissionAction.VIEW, PermissionAction.EDIT],
+        [PermissionModule.USER_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
+        [PermissionModule.TASK_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.CROP_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
+        [PermissionModule.ATTENDANCE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
+        [PermissionModule.LEAVE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
+        [PermissionModule.ISSUE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
+        [PermissionModule.INSPECTION_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.EDIT,
+        ],
         [PermissionModule.SUPERVISION_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.FINANCE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW, PermissionAction.EXPORT],
+        [PermissionModule.REPORTS_ANALYTICS]: [
+          PermissionAction.VIEW,
+          PermissionAction.EXPORT,
+        ],
         [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW],
       },
       [UserRole.ADMIN]: {},
@@ -268,10 +719,16 @@ export class PermissionsService {
     return [...inMemoryStore.rolePermissions!];
   }
 
-  async getPermission(role: UserRole, module: PermissionModule, action: PermissionAction): Promise<RolePermission | null> {
-    return inMemoryStore.rolePermissions!.find(
-      (p) => p.role === role && p.module === module && p.action === action,
-    ) || null;
+  async getPermission(
+    role: UserRole,
+    module: PermissionModule,
+    action: PermissionAction,
+  ): Promise<RolePermission | null> {
+    return (
+      inMemoryStore.rolePermissions!.find(
+        (p) => p.role === role && p.module === module && p.action === action,
+      ) || null
+    );
   }
 
   async updateRolePermission(
@@ -282,8 +739,16 @@ export class PermissionsService {
     description?: string,
     updatedBy?: number,
   ): Promise<RolePermission> {
-    const user = updatedBy ? await this.usersService.getUserById(updatedBy) : null;
-    if (user && user.role !== UserRole.SUPERUSER && user.role !== UserRole.ADMIN1 && user.role !== UserRole.ADMIN2 && user.role !== UserRole.ADMIN3) {
+    const user = updatedBy
+      ? await this.usersService.getUserById(updatedBy)
+      : null;
+    if (
+      user &&
+      user.role !== UserRole.SUPERUSER &&
+      user.role !== UserRole.ADMIN1 &&
+      user.role !== UserRole.ADMIN2 &&
+      user.role !== UserRole.ADMIN3
+    ) {
       throw new ForbiddenException("Only admins can update role permissions");
     }
 
@@ -311,12 +776,24 @@ export class PermissionsService {
 
   async bulkUpdateRolePermissions(
     role: UserRole,
-    permissions: Array<{ module: PermissionModule; action: PermissionAction; enabled: boolean; description?: string }>,
+    permissions: Array<{
+      module: PermissionModule;
+      action: PermissionAction;
+      enabled: boolean;
+      description?: string;
+    }>,
     updatedBy?: number,
   ): Promise<RolePermission[]> {
     const results: RolePermission[] = [];
     for (const perm of permissions) {
-      const result = await this.updateRolePermission(role, perm.module, perm.action, perm.enabled, perm.description, updatedBy);
+      const result = await this.updateRolePermission(
+        role,
+        perm.module,
+        perm.action,
+        perm.enabled,
+        perm.description,
+        updatedBy,
+      );
       results.push(result);
     }
     return results;
@@ -326,10 +803,17 @@ export class PermissionsService {
     return inMemoryStore.userPermissions!.filter((p) => p.userId === userId);
   }
 
-  async getUserPermission(userId: number, module: PermissionModule, action: PermissionAction): Promise<UserPermission | null> {
-    return inMemoryStore.userPermissions!.find(
-      (p) => p.userId === userId && p.module === module && p.action === action,
-    ) || null;
+  async getUserPermission(
+    userId: number,
+    module: PermissionModule,
+    action: PermissionAction,
+  ): Promise<UserPermission | null> {
+    return (
+      inMemoryStore.userPermissions!.find(
+        (p) =>
+          p.userId === userId && p.module === module && p.action === action,
+      ) || null
+    );
   }
 
   async setUserPermission(
@@ -343,8 +827,16 @@ export class PermissionsService {
     const user = await this.usersService.getUserById(userId);
     if (!user) throw new NotFoundException(`User #${userId} not found`);
 
-    const granter = grantedBy ? await this.usersService.getUserById(grantedBy) : null;
-    if (granter && granter.role !== UserRole.SUPERUSER && granter.role !== UserRole.ADMIN1 && granter.role !== UserRole.ADMIN2 && granter.role !== UserRole.ADMIN3) {
+    const granter = grantedBy
+      ? await this.usersService.getUserById(grantedBy)
+      : null;
+    if (
+      granter &&
+      granter.role !== UserRole.SUPERUSER &&
+      granter.role !== UserRole.ADMIN1 &&
+      granter.role !== UserRole.ADMIN2 &&
+      granter.role !== UserRole.ADMIN3
+    ) {
       throw new ForbiddenException("Only admins can grant user permissions");
     }
 
@@ -372,7 +864,11 @@ export class PermissionsService {
     return permission;
   }
 
-  async removeUserPermission(userId: number, module: PermissionModule, action: PermissionAction): Promise<boolean> {
+  async removeUserPermission(
+    userId: number,
+    module: PermissionModule,
+    action: PermissionAction,
+  ): Promise<boolean> {
     const index = inMemoryStore.userPermissions!.findIndex(
       (p) => p.userId === userId && p.module === module && p.action === action,
     );
@@ -382,11 +878,19 @@ export class PermissionsService {
     return true;
   }
 
-  async checkPermission(userId: number, module: PermissionModule, action: PermissionAction): Promise<boolean> {
+  async checkPermission(
+    userId: number,
+    module: PermissionModule,
+    action: PermissionAction,
+  ): Promise<boolean> {
     const user = await this.usersService.getUserById(userId);
     if (!user) return false;
 
-    if (user.status === "blocked" || user.status === "pending" || user.status === "PENDING_VERIFICATION") {
+    if (
+      user.status === "blocked" ||
+      user.status === "pending" ||
+      user.status === "PENDING_VERIFICATION"
+    ) {
       return false;
     }
 
@@ -421,7 +925,9 @@ export class PermissionsService {
     return matrix;
   }
 
-  async getModulesWithActions(): Promise<Array<{ module: PermissionModule; actions: PermissionAction[] }>> {
+  async getModulesWithActions(): Promise<
+    Array<{ module: PermissionModule; actions: PermissionAction[] }>
+  > {
     const modules = Object.values(PermissionModule);
     const allActions = Object.values(PermissionAction);
 
@@ -434,7 +940,10 @@ export class PermissionsService {
       });
       return {
         module,
-        actions: Array.from(usedActions).length > 0 ? Array.from(usedActions) : allActions,
+        actions:
+          Array.from(usedActions).length > 0
+            ? Array.from(usedActions)
+            : allActions,
       };
     });
   }

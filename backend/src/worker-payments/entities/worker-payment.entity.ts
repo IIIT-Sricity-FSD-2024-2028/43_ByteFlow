@@ -45,7 +45,11 @@ export class WorkerPayment {
   @Column({ type: "decimal", precision: 10, scale: 2, nullable: true })
   actualAmount: number;
 
-  @Column({ type: "enum", enum: WorkerPaymentStatus, default: WorkerPaymentStatus.PENDING })
+  @Column({
+    type: "enum",
+    enum: WorkerPaymentStatus,
+    default: WorkerPaymentStatus.PENDING,
+  })
   status: WorkerPaymentStatus;
 
   @Column({ nullable: true })

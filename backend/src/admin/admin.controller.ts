@@ -12,8 +12,19 @@ import {
   Request,
   ParseIntPipe,
 } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from "@nestjs/swagger";
-import { IsString, IsNotEmpty, IsOptional, IsIn, MinLength } from "class-validator";
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from "@nestjs/swagger";
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsIn,
+  MinLength,
+} from "class-validator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
@@ -43,7 +54,7 @@ class CreateAdminDto {
     "Admin",
     "Admin1",
     "Admin2",
-    "Admin3"
+    "Admin3",
   ])
   role: string;
 
@@ -77,7 +88,7 @@ class UpdateAdminDto {
     "Admin",
     "Admin1",
     "Admin2",
-    "Admin3"
+    "Admin3",
   ])
   role?: string;
 
@@ -98,7 +109,7 @@ class UpdateRoleDto {
     "Admin",
     "Admin1",
     "Admin2",
-    "Admin3"
+    "Admin3",
   ])
   role: string;
 }
@@ -250,7 +261,11 @@ export class AdminController {
     @Param("id", ParseIntPipe) id: number,
     @Request() req: any,
   ) {
-    return this.adminService.deleteAccount(id, req.user.id, req.user.role as UserRole);
+    return this.adminService.deleteAccount(
+      id,
+      req.user.id,
+      req.user.role as UserRole,
+    );
   }
 
   @Get("audit-logs")
@@ -281,7 +296,9 @@ export class AdminController {
 
   @Get("overview")
   @Roles(UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Get platform-wide overview stats (Superuser only)" })
+  @ApiOperation({
+    summary: "Get platform-wide overview stats (Superuser only)",
+  })
   @ApiResponse({ status: 200, description: "Platform overview statistics" })
   async getOverview(@Request() req: any) {
     return this.adminService.getOverviewStats(req.user.role as UserRole);
@@ -289,7 +306,9 @@ export class AdminController {
 
   @Get("escalations")
   @Roles(UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Get escalated items from all admins (Superuser only)" })
+  @ApiOperation({
+    summary: "Get escalated items from all admins (Superuser only)",
+  })
   @ApiResponse({ status: 200, description: "List of escalated items" })
   async getEscalations(@Request() req: any) {
     return this.adminService.getEscalations(req.user.role as UserRole);
@@ -331,10 +350,7 @@ export class AdminController {
   @Roles(UserRole.SUPERUSER)
   @ApiOperation({ summary: "Search users with filters (Superuser only)" })
   @ApiResponse({ status: 200, description: "Search results" })
-  async searchUsers(
-    @Query() dto: SearchUsersDto,
-    @Request() req: any,
-  ) {
+  async searchUsers(@Query() dto: SearchUsersDto, @Request() req: any) {
     return this.adminService.searchUsers(
       {
         query: dto.query,
@@ -358,7 +374,10 @@ export class AdminController {
 
   @Get("transactions")
   @Roles(UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Get all payment transactions with 10% org / 90% supervisor breakdown" })
+  @ApiOperation({
+    summary:
+      "Get all payment transactions with 10% org / 90% supervisor breakdown",
+  })
   @ApiResponse({ status: 200, description: "List of transactions" })
   async getTransactions(@Request() req: any) {
     return this.adminService.getTransactions(req.user.role as UserRole);

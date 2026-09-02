@@ -96,17 +96,19 @@ export class WorkerPaymentsController {
     @Headers("x-user-id") userId: string,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    return this.workerPaymentsService.getPayment(
-      id,
-      parseInt(userId, 10),
-    );
+    return this.workerPaymentsService.getPayment(id, parseInt(userId, 10));
   }
 
   @Post("calculate")
   @Roles(UserRole.FARMER)
-  @ApiOperation({ summary: "Calculate payment for a worker without creating a record" })
+  @ApiOperation({
+    summary: "Calculate payment for a worker without creating a record",
+  })
   @ApiBody({ type: CalculatePaymentDto })
-  @ApiResponse({ status: 200, description: "Returns calculated payment details" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns calculated payment details",
+  })
   async calculatePayment(
     @Headers("x-user-id") userId: string,
     @Body() dto: CalculatePaymentDto,
@@ -127,10 +129,7 @@ export class WorkerPaymentsController {
     @Headers("x-user-id") userId: string,
     @Body() dto: CreateWorkerPaymentDto,
   ) {
-    return this.workerPaymentsService.createPayment(
-      dto,
-      parseInt(userId, 10),
-    );
+    return this.workerPaymentsService.createPayment(dto, parseInt(userId, 10));
   }
 
   @Post(":id/confirm")
@@ -160,9 +159,6 @@ export class WorkerPaymentsController {
     @Headers("x-user-id") userId: string,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    return this.workerPaymentsService.cancelPayment(
-      id,
-      parseInt(userId, 10),
-    );
+    return this.workerPaymentsService.cancelPayment(id, parseInt(userId, 10));
   }
 }

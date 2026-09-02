@@ -23,7 +23,7 @@
       <div class="header-right">
         <button class="btn-checkin" id="checkinBtn">Check In</button>
         <button class="btn-checkout" id="checkoutBtn" disabled>Check Out</button>
-        <button class="icon-btn" title="Logout" onclick="document.getElementById('logoutModal').classList.add('active');">
+        <button class="icon-btn" title="Logout" id="logoutBtn">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
             <polyline points="16 17 21 12 16 7"/>
@@ -46,8 +46,8 @@
         <h3 class="modal-title">Logout</h3>
         <p class="modal-desc">Are you sure you want to logout from your account?</p>
         <div class="modal-actions">
-          <button class="modal-btn cancel" id="cancelLogout" onclick="document.getElementById('logoutModal').classList.remove('active');">Cancel</button>
-          <button class="modal-btn confirm" id="confirmLogout" onclick="localStorage.clear(); window.location.href='../global/index.html';">Logout</button>
+          <button class="modal-btn cancel" id="cancelLogout">Cancel</button>
+          <button class="modal-btn confirm" id="confirmLogout">Logout</button>
         </div>
       </div>
     </div>

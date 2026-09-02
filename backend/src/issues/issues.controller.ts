@@ -120,12 +120,7 @@ export class IssuesController {
   }
 
   @Post()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SUPERVISOR,
-    UserRole.FARMER,
-    UserRole.WORKER,
-  )
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Report a new issue" })
   @ApiResponse({ status: 201, description: "Issue reported successfully" })
   create(@Body() dto: CreateIssueDto, @Headers("x-user-id") userId: string) {

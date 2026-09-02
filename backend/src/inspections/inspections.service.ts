@@ -56,10 +56,7 @@ export class InspectionsService {
     if (!existingInspection)
       throw new NotFoundException(`Inspection #${id} not found`);
 
-    if (
-      role !== UserRole.ADMIN &&
-      existingInspection.createdBy !== userId
-    ) {
+    if (role !== UserRole.ADMIN && existingInspection.createdBy !== userId) {
       throw new ForbiddenException("You can only update your own inspections");
     }
 
@@ -76,10 +73,7 @@ export class InspectionsService {
     if (!existingInspection)
       throw new NotFoundException(`Inspection #${id} not found`);
 
-    if (
-      role !== UserRole.ADMIN &&
-      existingInspection.createdBy !== userId
-    ) {
+    if (role !== UserRole.ADMIN && existingInspection.createdBy !== userId) {
       throw new ForbiddenException("You can only delete your own inspections");
     }
 

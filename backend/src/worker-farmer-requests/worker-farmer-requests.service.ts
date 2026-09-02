@@ -7,7 +7,10 @@ import {
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { UserRole } from "../common/enums/role.enum";
-import { CreateWorkerFarmerRequestDto, CreateFarmerInvitationDto } from "./dto/create-request.dto";
+import {
+  CreateWorkerFarmerRequestDto,
+  CreateFarmerInvitationDto,
+} from "./dto/create-request.dto";
 import { RespondRequestDto } from "./dto/respond-request.dto";
 
 @Injectable()
@@ -29,42 +32,55 @@ export class WorkerFarmerRequestsService {
     }
   }
 
-  async workerRequestsToFarmer(workerId: number, dto: CreateWorkerFarmerRequestDto) {
+  async workerRequestsToFarmer(
+    workerId: number,
+    dto: CreateWorkerFarmerRequestDto,
+  ) {
     this.ensureStore();
 
     const worker = inMemoryStore.users.find(
-      (u: any) => Number(u.id) === Number(workerId) && u.role === UserRole.WORKER
+      (u: any) =>
+        Number(u.id) === Number(workerId) && u.role === UserRole.WORKER,
     );
     if (!worker) {
       throw new NotFoundException("Worker not found");
     }
 
     const farmer = inMemoryStore.users.find(
-      (u: any) => Number(u.id) === Number(dto.farmerId) && u.role === UserRole.FARMER
+      (u: any) =>
+        Number(u.id) === Number(dto.farmerId) && u.role === UserRole.FARMER,
     );
     if (!farmer) {
       throw new NotFoundException("Farmer not found");
     }
 
-    if (worker.assignedFarmerId && Number(worker.assignedFarmerId) === Number(dto.farmerId)) {
+    if (
+      worker.assignedFarmerId &&
+      Number(worker.assignedFarmerId) === Number(dto.farmerId)
+    ) {
       throw new BadRequestException("You are already assigned to this farmer");
     }
 
-    if (worker.assignedFarmerId && Number(worker.assignedFarmerId) !== Number(dto.farmerId)) {
-      throw new BadRequestException("You are already assigned to another farmer");
+    if (
+      worker.assignedFarmerId &&
+      Number(worker.assignedFarmerId) !== Number(dto.farmerId)
+    ) {
+      throw new BadRequestException(
+        "You are already assigned to another farmer",
+      );
     }
 
     const existingRequest = inMemoryStore.workerFarmerRequests.find(
       (r: any) =>
         Number(r.workerId) === Number(workerId) &&
         Number(r.farmerId) === Number(dto.farmerId) &&
-        (r.status === "pending" || r.status === "accepted")
+        (r.status === "pending" || r.status === "accepted"),
     );
     if (existingRequest) {
       throw new BadRequestException(
         existingRequest.status === "accepted"
           ? "You already have an active relationship with this farmer"
-          : "You already have a pending request with this farmer"
+          : "You already have a pending request with this farmer",
       );
     }
 
@@ -72,11 +88,15 @@ export class WorkerFarmerRequestsService {
     const newRequest = {
       id: getNextId("workerFarmerRequests" as any),
       workerId: Number(workerId),
-      workerName: worker.name || `${worker.firstName || ""} ${worker.lastName || ""}`.trim(),
+      workerName:
+        worker.name ||
+        `${worker.firstName || ""} ${worker.lastName || ""}`.trim(),
       workerEmail: worker.email || null,
       workerPhone: worker.phone || null,
       farmerId: Number(dto.farmerId),
-      farmerName: farmer.name || `${farmer.firstName || ""} ${farmer.lastName || ""}`.trim(),
+      farmerName:
+        farmer.name ||
+        `${farmer.firstName || ""} ${farmer.lastName || ""}`.trim(),
       farmerLocation: farmer.farmerProfile?.location
         ? [
             farmer.farmerProfile.location.villageTown,
@@ -94,7 +114,10 @@ export class WorkerFarmerRequestsService {
 
     inMemoryStore.workerFarmerRequests.push(newRequest);
     await saveStore();
-    this.broadcastGateway.broadcastWorkerFarmerRequestChange("created", newRequest);
+    this.broadcastGateway.broadcastWorkerFarmerRequestChange(
+      "created",
+      newRequest,
+    );
     return newRequest;
   }
 
@@ -102,7 +125,8 @@ export class WorkerFarmerRequestsService {
     this.ensureStore();
 
     const farmer = inMemoryStore.users.find(
-      (u: any) => Number(u.id) === Number(farmerId) && u.role === UserRole.FARMER
+      (u: any) =>
+        Number(u.id) === Number(farmerId) && u.role === UserRole.FARMER,
     );
     if (!farmer) {
       throw new NotFoundException("Farmer not found");
@@ -114,35 +138,47 @@ export class WorkerFarmerRequestsService {
     const worker = inMemoryStore.users.find(
       (u: any) =>
         u.role === UserRole.WORKER &&
-        ((isEmail && u.email && u.email.toLowerCase() === identifier.toLowerCase()) ||
-          (!isEmail && u.phone === identifier))
+        ((isEmail &&
+          u.email &&
+          u.email.toLowerCase() === identifier.toLowerCase()) ||
+          (!isEmail && u.phone === identifier)),
     );
 
     if (!worker) {
       throw new NotFoundException(
-        "No worker found with that email or phone number. Please verify the worker's registration."
+        "No worker found with that email or phone number. Please verify the worker's registration.",
       );
     }
 
-    if (worker.assignedFarmerId && Number(worker.assignedFarmerId) === Number(farmerId)) {
-      throw new BadRequestException("This worker is already assigned to your farm");
+    if (
+      worker.assignedFarmerId &&
+      Number(worker.assignedFarmerId) === Number(farmerId)
+    ) {
+      throw new BadRequestException(
+        "This worker is already assigned to your farm",
+      );
     }
 
-    if (worker.assignedFarmerId && Number(worker.assignedFarmerId) !== Number(farmerId)) {
-      throw new BadRequestException("This worker is already assigned to another farmer");
+    if (
+      worker.assignedFarmerId &&
+      Number(worker.assignedFarmerId) !== Number(farmerId)
+    ) {
+      throw new BadRequestException(
+        "This worker is already assigned to another farmer",
+      );
     }
 
     const existingRequest = inMemoryStore.workerFarmerRequests.find(
       (r: any) =>
         Number(r.farmerId) === Number(farmerId) &&
         Number(r.workerId) === Number(worker.id) &&
-        (r.status === "pending" || r.status === "accepted")
+        (r.status === "pending" || r.status === "accepted"),
     );
     if (existingRequest) {
       throw new BadRequestException(
         existingRequest.status === "accepted"
           ? "This worker is already assigned to your farm"
-          : "You already have a pending invitation/request with this worker"
+          : "You already have a pending invitation/request with this worker",
       );
     }
 
@@ -150,11 +186,15 @@ export class WorkerFarmerRequestsService {
     const newRequest = {
       id: getNextId("workerFarmerRequests" as any),
       workerId: Number(worker.id),
-      workerName: worker.name || `${worker.firstName || ""} ${worker.lastName || ""}`.trim(),
+      workerName:
+        worker.name ||
+        `${worker.firstName || ""} ${worker.lastName || ""}`.trim(),
       workerEmail: worker.email || null,
       workerPhone: worker.phone || null,
       farmerId: Number(farmerId),
-      farmerName: farmer.name || `${farmer.firstName || ""} ${farmer.lastName || ""}`.trim(),
+      farmerName:
+        farmer.name ||
+        `${farmer.firstName || ""} ${farmer.lastName || ""}`.trim(),
       farmerLocation: farmer.farmerProfile?.location
         ? [
             farmer.farmerProfile.location.villageTown,
@@ -172,14 +212,17 @@ export class WorkerFarmerRequestsService {
 
     inMemoryStore.workerFarmerRequests.push(newRequest);
     await saveStore();
-    this.broadcastGateway.broadcastWorkerFarmerRequestChange("created", newRequest);
+    this.broadcastGateway.broadcastWorkerFarmerRequestChange(
+      "created",
+      newRequest,
+    );
     return newRequest;
   }
 
   async getWorkerRequests(workerId: number) {
     this.ensureStore();
     return inMemoryStore.workerFarmerRequests.filter(
-      (r: any) => Number(r.workerId) === Number(workerId)
+      (r: any) => Number(r.workerId) === Number(workerId),
     );
   }
 
@@ -189,14 +232,14 @@ export class WorkerFarmerRequestsService {
       (r: any) =>
         Number(r.workerId) === Number(workerId) &&
         r.type === "farmer_invitation" &&
-        r.status === "pending"
+        r.status === "pending",
     );
   }
 
   async getFarmerRequests(farmerId: number) {
     this.ensureStore();
     return inMemoryStore.workerFarmerRequests.filter(
-      (r: any) => Number(r.farmerId) === Number(farmerId)
+      (r: any) => Number(r.farmerId) === Number(farmerId),
     );
   }
 
@@ -205,25 +248,28 @@ export class WorkerFarmerRequestsService {
     return inMemoryStore.workerFarmerRequests.filter(
       (r: any) =>
         Number(r.farmerId) === Number(farmerId) &&
-        r.status === "pending"
+        r.status === "pending" &&
+        r.type === "worker_request",
     );
   }
 
   async workerRespondToInvitation(
     requestId: number,
     workerId: number,
-    dto: RespondRequestDto
+    dto: RespondRequestDto,
   ) {
     this.ensureStore();
 
     const request = inMemoryStore.workerFarmerRequests.find(
-      (r: any) => Number(r.id) === Number(requestId)
+      (r: any) => Number(r.id) === Number(requestId),
     );
     if (!request) {
       throw new NotFoundException("Request not found");
     }
     if (Number(request.workerId) !== Number(workerId)) {
-      throw new ForbiddenException("You can only respond to your own invitations");
+      throw new ForbiddenException(
+        "You can only respond to your own invitations",
+      );
     }
     if (request.type !== "farmer_invitation") {
       throw new BadRequestException("This is not a farmer invitation");
@@ -234,7 +280,7 @@ export class WorkerFarmerRequestsService {
 
     const now = new Date().toISOString();
     const worker = inMemoryStore.users.find(
-      (u: any) => Number(u.id) === Number(workerId)
+      (u: any) => Number(u.id) === Number(workerId),
     );
 
     if (dto.status === "accepted") {
@@ -252,7 +298,10 @@ export class WorkerFarmerRequestsService {
     }
 
     await saveStore();
-    this.broadcastGateway.broadcastWorkerFarmerRequestChange("updated", request);
+    this.broadcastGateway.broadcastWorkerFarmerRequestChange(
+      "updated",
+      request,
+    );
     if (worker) {
       this.broadcastGateway.broadcastUserChange("updated", worker);
     }
@@ -262,18 +311,20 @@ export class WorkerFarmerRequestsService {
   async farmerRespondToRequest(
     requestId: number,
     farmerId: number,
-    dto: RespondRequestDto
+    dto: RespondRequestDto,
   ) {
     this.ensureStore();
 
     const request = inMemoryStore.workerFarmerRequests.find(
-      (r: any) => Number(r.id) === Number(requestId)
+      (r: any) => Number(r.id) === Number(requestId),
     );
     if (!request) {
       throw new NotFoundException("Request not found");
     }
     if (Number(request.farmerId) !== Number(farmerId)) {
-      throw new ForbiddenException("You can only respond to requests sent to you");
+      throw new ForbiddenException(
+        "You can only respond to requests sent to you",
+      );
     }
     if (request.status !== "pending") {
       throw new BadRequestException("This request has already been processed");
@@ -281,7 +332,7 @@ export class WorkerFarmerRequestsService {
 
     const now = new Date().toISOString();
     const worker = inMemoryStore.users.find(
-      (u: any) => Number(u.id) === Number(request.workerId)
+      (u: any) => Number(u.id) === Number(request.workerId),
     );
 
     if (dto.status === "accepted") {
@@ -299,7 +350,10 @@ export class WorkerFarmerRequestsService {
     }
 
     await saveStore();
-    this.broadcastGateway.broadcastWorkerFarmerRequestChange("updated", request);
+    this.broadcastGateway.broadcastWorkerFarmerRequestChange(
+      "updated",
+      request,
+    );
     if (worker) {
       this.broadcastGateway.broadcastUserChange("updated", worker);
     }
@@ -310,14 +364,18 @@ export class WorkerFarmerRequestsService {
     this.ensureStore();
 
     const request = inMemoryStore.workerFarmerRequests.find(
-      (r: any) => Number(r.id) === Number(requestId)
+      (r: any) => Number(r.id) === Number(requestId),
     );
     if (!request) {
       throw new NotFoundException("Request not found");
     }
 
-    const isWorker = Number(request.workerId) === Number(userId) && userRole === UserRole.WORKER;
-    const isFarmer = Number(request.farmerId) === Number(userId) && userRole === UserRole.FARMER;
+    const isWorker =
+      Number(request.workerId) === Number(userId) &&
+      userRole === UserRole.WORKER;
+    const isFarmer =
+      Number(request.farmerId) === Number(userId) &&
+      userRole === UserRole.FARMER;
 
     if (!isWorker && !isFarmer) {
       throw new ForbiddenException("Not authorized to cancel this request");
@@ -331,7 +389,10 @@ export class WorkerFarmerRequestsService {
     request.updatedAt = new Date().toISOString();
 
     await saveStore();
-    this.broadcastGateway.broadcastWorkerFarmerRequestChange("updated", request);
+    this.broadcastGateway.broadcastWorkerFarmerRequestChange(
+      "updated",
+      request,
+    );
     return request;
   }
 }

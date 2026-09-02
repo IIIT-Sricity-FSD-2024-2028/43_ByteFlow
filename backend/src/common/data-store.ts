@@ -652,7 +652,9 @@ export async function initStore(): Promise<void> {
         user.password = bcrypt.hashSync(plaintext, 10);
         // Verify the hash works by comparing back
         if (!bcrypt.compareSync(plaintext, user.password)) {
-          console.error(`Password hash verification failed for user ${user.id}`);
+          console.error(
+            `Password hash verification failed for user ${user.id}`,
+          );
         }
         hashedAny = true;
       }
@@ -668,7 +670,8 @@ export async function initStore(): Promise<void> {
     for (const seedUser of seedUsers) {
       if (!ADMIN_SEED_IDS.includes(seedUser.id)) continue;
       const exists = (inMemoryStore.users as any[]).some(
-        (u) => u.email && u.email.toLowerCase() === seedUser.email.toLowerCase(),
+        (u) =>
+          u.email && u.email.toLowerCase() === seedUser.email.toLowerCase(),
       );
       if (!exists) {
         (inMemoryStore.users as any[]).push({

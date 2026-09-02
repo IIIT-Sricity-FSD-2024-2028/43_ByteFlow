@@ -249,7 +249,9 @@ export class AuthService {
     }
   }
 
-  async forgotPassword(emailOrPhone: string): Promise<{ message: string; resetToken?: string }> {
+  async forgotPassword(
+    emailOrPhone: string,
+  ): Promise<{ message: string; resetToken?: string }> {
     const users = await this.usersService.getAllUsers();
     const user = users.find(
       (u) =>
@@ -258,26 +260,39 @@ export class AuthService {
     );
 
     if (!user) {
-      return { message: "If an account exists with this email/phone, a reset code has been sent." };
+      return {
+        message:
+          "If an account exists with this email/phone, a reset code has been sent.",
+      };
     }
 
-    const resetToken = Math.random().toString(36).substring(2, 10).toUpperCase();
+    const resetToken = Math.random()
+      .toString(36)
+      .substring(2, 10)
+      .toUpperCase();
     const resetExpiry = new Date(Date.now() + 15 * 60 * 1000);
 
-    const userIndex = inMemoryStore.users.findIndex((u: any) => u.id === user.id);
+    const userIndex = inMemoryStore.users.findIndex(
+      (u: any) => u.id === user.id,
+    );
     if (userIndex !== -1) {
       inMemoryStore.users[userIndex].resetToken = resetToken;
       inMemoryStore.users[userIndex].resetExpiry = resetExpiry.toISOString();
       await saveStore();
     }
 
-    return { 
-      message: "If an account exists with this email/phone, a reset code has been sent.",
-      resetToken: resetToken 
+    return {
+      message:
+        "If an account exists with this email/phone, a reset code has been sent.",
+      resetToken: resetToken,
     };
   }
 
-  async resetPassword(emailOrPhone: string, resetToken: string, newPassword: string): Promise<{ message: string }> {
+  async resetPassword(
+    emailOrPhone: string,
+    resetToken: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
     const users = await this.usersService.getAllUsers();
     const user = users.find(
       (u) =>
@@ -289,7 +304,9 @@ export class AuthService {
       throw new BadRequestException("Invalid account");
     }
 
-    const userIndex = inMemoryStore.users.findIndex((u: any) => u.id === user.id);
+    const userIndex = inMemoryStore.users.findIndex(
+      (u: any) => u.id === user.id,
+    );
     if (userIndex === -1) {
       throw new BadRequestException("User not found");
     }

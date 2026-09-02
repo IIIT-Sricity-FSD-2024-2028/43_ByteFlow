@@ -1,5 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { SecurityEvent, SecurityEventType } from "./entities/security-event.entity";
+import {
+  SecurityEvent,
+  SecurityEventType,
+} from "./entities/security-event.entity";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 @Injectable()

@@ -1,6 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import { inMemoryStore, saveStore } from "../common/data-store";
-import { VerificationsService, SupervisorVerificationRecord } from "../verifications/verifications.service";
+import {
+  VerificationsService,
+  SupervisorVerificationRecord,
+} from "../verifications/verifications.service";
 import { UsersService } from "../users/users.service";
 
 export interface VerificationAuditEntry {
@@ -37,7 +40,11 @@ export class VerificationAdminService {
     byType: Record<string, number>;
   }> {
     const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayStart = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    );
     const todayEnd = new Date(todayStart.getTime() + 86400000 - 1);
 
     const allVerifications = inMemoryStore.supervisorVerifications || [];
@@ -54,26 +61,33 @@ export class VerificationAdminService {
       (v: SupervisorVerificationRecord) => v.status === "REJECTED",
     ).length;
 
-    const approvedToday = allVerifications.filter((v: SupervisorVerificationRecord) => {
-      if (v.status !== "VERIFIED") return false;
-      const updatedAt = new Date(v.updatedAt);
-      return updatedAt >= todayStart && updatedAt <= todayEnd;
-    }).length;
+    const approvedToday = allVerifications.filter(
+      (v: SupervisorVerificationRecord) => {
+        if (v.status !== "VERIFIED") return false;
+        const updatedAt = new Date(v.updatedAt);
+        return updatedAt >= todayStart && updatedAt <= todayEnd;
+      },
+    ).length;
 
-    const rejectedToday = allVerifications.filter((v: SupervisorVerificationRecord) => {
-      if (v.status !== "REJECTED") return false;
-      const updatedAt = new Date(v.updatedAt);
-      return updatedAt >= todayStart && updatedAt <= todayEnd;
-    }).length;
+    const rejectedToday = allVerifications.filter(
+      (v: SupervisorVerificationRecord) => {
+        if (v.status !== "REJECTED") return false;
+        const updatedAt = new Date(v.updatedAt);
+        return updatedAt >= todayStart && updatedAt <= todayEnd;
+      },
+    ).length;
 
-    const todayTotal = allVerifications.filter((v: SupervisorVerificationRecord) => {
-      const createdAt = new Date(v.createdAt);
-      return createdAt >= todayStart && createdAt <= todayEnd;
-    }).length;
+    const todayTotal = allVerifications.filter(
+      (v: SupervisorVerificationRecord) => {
+        const createdAt = new Date(v.createdAt);
+        return createdAt >= todayStart && createdAt <= todayEnd;
+      },
+    ).length;
 
     const byType: Record<string, number> = {
       PENDING_VERIFICATION: allVerifications.filter(
-        (v: SupervisorVerificationRecord) => v.status === "PENDING_VERIFICATION",
+        (v: SupervisorVerificationRecord) =>
+          v.status === "PENDING_VERIFICATION",
       ).length,
       APPROVED: totalApproved,
       REJECTED: totalRejected,
@@ -97,12 +111,12 @@ export class VerificationAdminService {
 
   async getQueueByStatus(status?: string): Promise<any[]> {
     const all = await this.verificationsService.getAllVerifications();
-    if (!status || status === 'all') return all;
+    if (!status || status === "all") return all;
 
     const statusMap: Record<string, string> = {
-      'pending': 'PENDING_VERIFICATION',
-      'approved': 'VERIFIED',
-      'rejected': 'REJECTED',
+      pending: "PENDING_VERIFICATION",
+      approved: "VERIFIED",
+      rejected: "REJECTED",
     };
 
     const targetStatus = statusMap[status.toLowerCase()] || status;
@@ -115,17 +129,17 @@ export class VerificationAdminService {
 
   async getSupervisorsByStatus(status?: string): Promise<any[]> {
     const all = await this.verificationsService.getAllSupervisors();
-    if (!status || status === 'all') return all;
+    if (!status || status === "all") return all;
 
     const statusMap: Record<string, string> = {
-      'pending': 'pending',
-      'approved': 'approved',
-      'rejected': 'rejected',
+      pending: "pending",
+      approved: "approved",
+      rejected: "rejected",
     };
 
     const targetStatus = statusMap[status.toLowerCase()] || status;
     return all.filter((s: any) => {
-      const approvalState = s.approvalState || 'pending';
+      const approvalState = s.approvalState || "pending";
       return approvalState === targetStatus;
     });
   }
@@ -138,8 +152,15 @@ export class VerificationAdminService {
       throw new Error(`Verification record #${id} not found`);
     }
 
-    const user = await this.usersService.getUserById(record.userId).catch(() => null);
-    const displayName = user ? (user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`) : null;
+    const user = await this.usersService
+      .getUserById(record.userId)
+      .catch(() => null);
+    const displayName = user
+      ? user.name ||
+        `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+        user.email ||
+        `User #${user.id}`
+      : null;
 
     return {
       id: record.id,
@@ -194,7 +215,10 @@ export class VerificationAdminService {
       record.status = "REJECTED";
       record.rejectionReason = options.rejectionReason;
       record.updatedAt = now;
-      await this.verificationsService.rejectVerification(id, options.rejectionReason);
+      await this.verificationsService.rejectVerification(
+        id,
+        options.rejectionReason,
+      );
     } else if (action === "REQUEST_INFO") {
       record.status = "PENDING_VERIFICATION";
       record.updatedAt = now;
@@ -205,7 +229,10 @@ export class VerificationAdminService {
       userId: record.userId,
       action,
       performedBy,
-      details: action === "REJECTED" ? options.rejectionReason : options.infoRequestReason,
+      details:
+        action === "REJECTED"
+          ? options.rejectionReason
+          : options.infoRequestReason,
     });
 
     await saveStore();
@@ -215,10 +242,18 @@ export class VerificationAdminService {
   async getCertificationQueue(): Promise<any[]> {
     const allVerifications = inMemoryStore.supervisorVerifications || [];
     return allVerifications
-      .filter((v: SupervisorVerificationRecord) => v.certifications && v.certifications.length > 0)
+      .filter(
+        (v: SupervisorVerificationRecord) =>
+          v.certifications && v.certifications.length > 0,
+      )
       .map((v: SupervisorVerificationRecord) => {
         const user = inMemoryStore.users?.find((u: any) => u.id === v.userId);
-        const displayName = user ? (user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`) : null;
+        const displayName = user
+          ? user.name ||
+            `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+            user.email ||
+            `User #${user.id}`
+          : null;
         return {
           ...v,
           name: displayName,
@@ -238,10 +273,18 @@ export class VerificationAdminService {
   async getDocumentReviewQueue(): Promise<any[]> {
     const allVerifications = inMemoryStore.supervisorVerifications || [];
     return allVerifications
-      .filter((v: SupervisorVerificationRecord) => v.documents && v.documents.length > 0)
+      .filter(
+        (v: SupervisorVerificationRecord) =>
+          v.documents && v.documents.length > 0,
+      )
       .map((v: SupervisorVerificationRecord) => {
         const user = inMemoryStore.users?.find((u: any) => u.id === v.userId);
-        const displayName = user ? (user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`) : null;
+        const displayName = user
+          ? user.name ||
+            `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+            user.email ||
+            `User #${user.id}`
+          : null;
         return {
           ...v,
           name: displayName,
@@ -269,18 +312,26 @@ export class VerificationAdminService {
     let entries = inMemoryStore.verificationAuditLog || [];
 
     if (filters.userId) {
-      entries = entries.filter((e: VerificationAuditEntry) => e.userId === filters.userId);
+      entries = entries.filter(
+        (e: VerificationAuditEntry) => e.userId === filters.userId,
+      );
     }
     if (filters.action) {
-      entries = entries.filter((e: VerificationAuditEntry) => e.action === filters.action);
+      entries = entries.filter(
+        (e: VerificationAuditEntry) => e.action === filters.action,
+      );
     }
     if (filters.from) {
       const fromDate = new Date(filters.from);
-      entries = entries.filter((e: VerificationAuditEntry) => new Date(e.timestamp) >= fromDate);
+      entries = entries.filter(
+        (e: VerificationAuditEntry) => new Date(e.timestamp) >= fromDate,
+      );
     }
     if (filters.to) {
       const toDate = new Date(filters.to);
-      entries = entries.filter((e: VerificationAuditEntry) => new Date(e.timestamp) <= toDate);
+      entries = entries.filter(
+        (e: VerificationAuditEntry) => new Date(e.timestamp) <= toDate,
+      );
     }
 
     entries.sort((a: VerificationAuditEntry, b: VerificationAuditEntry) => {
@@ -298,22 +349,34 @@ export class VerificationAdminService {
 
     const enrichedEntries = [];
     for (const entry of paginated) {
-      const user = inMemoryStore.users?.find((u: any) => Number(u.id) === Number(entry.userId));
-      const performedByUser = inMemoryStore.users?.find((u: any) => Number(u.id) === Number(entry.performedBy));
-      const userName = user?.name || (user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}`.trim() : null) || user?.email || `User #${entry.userId}`;
+      const user = inMemoryStore.users?.find(
+        (u: any) => Number(u.id) === Number(entry.userId),
+      );
+      const performedByUser = inMemoryStore.users?.find(
+        (u: any) => Number(u.id) === Number(entry.performedBy),
+      );
+      const userName =
+        user?.name ||
+        (user?.firstName && user?.lastName
+          ? `${user.firstName} ${user.lastName}`.trim()
+          : null) ||
+        user?.email ||
+        `User #${entry.userId}`;
       enrichedEntries.push({
         id: entry.id,
         verificationId: entry.verificationId,
         userId: entry.userId,
         action: entry.action,
         performedBy: entry.performedBy,
-        performedByName: performedByUser?.name || performedByUser?.email || 'System',
-        performedByRole: performedByUser?.role || entry.performedByRole || 'System',
+        performedByName:
+          performedByUser?.name || performedByUser?.email || "System",
+        performedByRole:
+          performedByUser?.role || entry.performedByRole || "System",
         details: entry.details,
         timestamp: entry.timestamp,
         userName: userName,
-        userEmail: user?.email || '',
-        userPhone: user?.phone || '',
+        userEmail: user?.email || "",
+        userPhone: user?.phone || "",
       });
     }
 
@@ -334,7 +397,11 @@ export class VerificationAdminService {
     return this.verificationsService.approveSupervisor(userId);
   }
 
-  async rejectSupervisor(userId: number, rejectionReason: string | undefined, performedBy: number): Promise<any> {
+  async rejectSupervisor(
+    userId: number,
+    rejectionReason: string | undefined,
+    performedBy: number,
+  ): Promise<any> {
     this.logAudit({
       verificationId: 0,
       userId,
@@ -345,12 +412,14 @@ export class VerificationAdminService {
     return this.verificationsService.rejectSupervisor(userId, rejectionReason);
   }
 
-  private logAudit(entry: Omit<VerificationAuditEntry, "id" | "timestamp">): void {
+  private logAudit(
+    entry: Omit<VerificationAuditEntry, "id" | "timestamp">,
+  ): void {
     if (!inMemoryStore.verificationAuditLog) {
       inMemoryStore.verificationAuditLog = [];
     }
     inMemoryStore.verificationAuditLog.push({
-      id: (inMemoryStore.verificationAuditLog.length + 1),
+      id: inMemoryStore.verificationAuditLog.length + 1,
       timestamp: new Date(),
       ...entry,
     });

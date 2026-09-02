@@ -7,11 +7,13 @@ import { InspectionRequestRepository } from "./inspection-request.repository";
 import { CommonModule } from "../common/common.module";
 import { UsersModule } from "../users/users.module";
 import { OnboardingModule } from "../onboarding/onboarding.module";
+import { TasksModule } from "../tasks/tasks.module";
 
 @Module({
   imports: [
     forwardRef(() => CommonModule),
     forwardRef(() => UsersModule),
+    forwardRef(() => TasksModule),
     OnboardingModule,
   ],
   controllers: [InspectionsController],

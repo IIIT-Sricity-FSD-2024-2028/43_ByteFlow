@@ -5,7 +5,10 @@ import { VerificationsModule } from "../verifications/verifications.module";
 import { UsersModule } from "../users/users.module";
 
 @Module({
-  imports: [forwardRef(() => VerificationsModule), forwardRef(() => UsersModule)],
+  imports: [
+    forwardRef(() => VerificationsModule),
+    forwardRef(() => UsersModule),
+  ],
   controllers: [VerificationAdminController],
   providers: [VerificationAdminService],
   exports: [VerificationAdminService],

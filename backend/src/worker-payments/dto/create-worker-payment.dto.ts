@@ -1,4 +1,10 @@
-import { IsNumber, IsString, IsDateString, IsOptional, Min } from "class-validator";
+import {
+  IsNumber,
+  IsString,
+  IsDateString,
+  IsOptional,
+  Min,
+} from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class CreateWorkerPaymentDto {
@@ -14,7 +20,10 @@ export class CreateWorkerPaymentDto {
   @IsDateString()
   periodEnd: string;
 
-  @ApiPropertyOptional({ description: "Override wage rate (optional, uses worker's configured rate if not provided)" })
+  @ApiPropertyOptional({
+    description:
+      "Override wage rate (optional, uses worker's configured rate if not provided)",
+  })
   @IsNumber()
   @IsOptional()
   @Min(0)
@@ -57,7 +66,9 @@ export class ConfirmPaymentDto {
   @IsOptional()
   transactionRef?: string;
 
-  @ApiPropertyOptional({ description: "Actual amount paid (if different from calculated)" })
+  @ApiPropertyOptional({
+    description: "Actual amount paid (if different from calculated)",
+  })
   @IsNumber()
   @IsOptional()
   @Min(0)

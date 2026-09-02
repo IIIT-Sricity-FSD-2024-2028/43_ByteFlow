@@ -130,12 +130,7 @@ export class TasksController {
   }
 
   @Patch(":id/status")
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SUPERVISOR,
-    UserRole.FARMER,
-    UserRole.WORKER,
-  )
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Update task status" })
   @ApiResponse({ status: 200, description: "Task status updated" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })

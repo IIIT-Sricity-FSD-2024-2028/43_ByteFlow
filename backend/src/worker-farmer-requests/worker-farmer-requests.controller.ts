@@ -21,7 +21,10 @@ import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { WorkerFarmerRequestsService } from "./worker-farmer-requests.service";
-import { CreateWorkerFarmerRequestDto, CreateFarmerInvitationDto } from "./dto/create-request.dto";
+import {
+  CreateWorkerFarmerRequestDto,
+  CreateFarmerInvitationDto,
+} from "./dto/create-request.dto";
 import { RespondRequestDto } from "./dto/respond-request.dto";
 
 @ApiTags("Worker-Farmer Requests")
@@ -46,7 +49,7 @@ export class WorkerFarmerRequestsController {
   @ApiOperation({ summary: "Worker sends a request to join a farmer" })
   async workerRequestsFarmer(
     @Headers("x-user-id") userIdStr: string,
-    @Body() dto: CreateWorkerFarmerRequestDto
+    @Body() dto: CreateWorkerFarmerRequestDto,
   ) {
     const workerId = parseInt(userIdStr, 10);
     if (!workerId) {
@@ -60,7 +63,7 @@ export class WorkerFarmerRequestsController {
   @ApiOperation({ summary: "Farmer invites a worker by email or phone" })
   async farmerInvitesWorker(
     @Headers("x-user-id") userIdStr: string,
-    @Body() dto: CreateFarmerInvitationDto
+    @Body() dto: CreateFarmerInvitationDto,
   ) {
     const farmerId = parseInt(userIdStr, 10);
     if (!farmerId) {
@@ -97,7 +100,7 @@ export class WorkerFarmerRequestsController {
   async workerRespondsToInvitation(
     @Headers("x-user-id") userIdStr: string,
     @Param("id") requestIdStr: string,
-    @Body() dto: RespondRequestDto
+    @Body() dto: RespondRequestDto,
   ) {
     const workerId = parseInt(userIdStr, 10);
     const requestId = parseInt(requestIdStr, 10);
@@ -135,7 +138,7 @@ export class WorkerFarmerRequestsController {
   async farmerRespondsToRequest(
     @Headers("x-user-id") userIdStr: string,
     @Param("id") requestIdStr: string,
-    @Body() dto: RespondRequestDto
+    @Body() dto: RespondRequestDto,
   ) {
     const farmerId = parseInt(userIdStr, 10);
     const requestId = parseInt(requestIdStr, 10);
@@ -151,7 +154,7 @@ export class WorkerFarmerRequestsController {
   async cancelRequest(
     @Headers("x-user-id") userIdStr: string,
     @Headers("x-role") role: string,
-    @Param("id") requestIdStr: string
+    @Param("id") requestIdStr: string,
   ) {
     const userId = parseInt(userIdStr, 10);
     const requestId = parseInt(requestIdStr, 10);

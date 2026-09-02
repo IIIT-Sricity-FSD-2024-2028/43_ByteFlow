@@ -120,6 +120,12 @@ export class TasksService {
     return this.tasksRepository.findByAssignee(workerId);
   }
 
+  async getTaskByInspectionRequestId(
+    inspectionRequestId: number,
+  ): Promise<Task | null> {
+    return this.tasksRepository.findByInspectionRequestId(inspectionRequestId);
+  }
+
   async updateTask(
     id: number,
     dto: UpdateTaskDto,

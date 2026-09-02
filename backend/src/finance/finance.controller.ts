@@ -113,10 +113,25 @@ export class FinanceController {
 
   @Get("transactions")
   @Roles(UserRole.FARMER)
-  @ApiOperation({ summary: "Get financial transactions (worker payments + supervisor payments)" })
-  @ApiQuery({ name: "type", required: false, description: "Filter by type: worker, supervisor" })
-  @ApiQuery({ name: "fromDate", required: false, description: "Filter from date (YYYY-MM-DD)" })
-  @ApiQuery({ name: "toDate", required: false, description: "Filter to date (YYYY-MM-DD)" })
+  @ApiOperation({
+    summary:
+      "Get financial transactions (worker payments + supervisor payments)",
+  })
+  @ApiQuery({
+    name: "type",
+    required: false,
+    description: "Filter by type: worker, supervisor",
+  })
+  @ApiQuery({
+    name: "fromDate",
+    required: false,
+    description: "Filter from date (YYYY-MM-DD)",
+  })
+  @ApiQuery({
+    name: "toDate",
+    required: false,
+    description: "Filter to date (YYYY-MM-DD)",
+  })
   @ApiResponse({ status: 200, description: "Returns financial transactions" })
   async getTransactions(
     @Headers("x-user-id") userId: string,

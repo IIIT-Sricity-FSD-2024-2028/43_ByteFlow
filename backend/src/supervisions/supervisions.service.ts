@@ -179,11 +179,16 @@ export class SupervisionsService {
           (v: any) => Number(v.userId) === Number(sup.id),
         );
         const years = parseInt(
-          String((verification?.experience?.yearsOfExperience) ?? sup.experience ?? ""),
+          String(
+            verification?.experience?.yearsOfExperience ?? sup.experience ?? "",
+          ),
           10,
         );
         const required = parseInt(String(filters.experience), 10);
-        if (Number.isFinite(required) && (!Number.isFinite(years) || years < required)) {
+        if (
+          Number.isFinite(required) &&
+          (!Number.isFinite(years) || years < required)
+        ) {
           return false;
         }
       }
@@ -250,8 +255,7 @@ export class SupervisionsService {
 
     const systemPlanTemplates = this.plansService.getSystemPlans();
     const plans = systemPlanTemplates.map((template) => {
-      const count =
-        farmerCountCache.get(`${user.id}:${template.code}`) || 0;
+      const count = farmerCountCache.get(`${user.id}:${template.code}`) || 0;
       const availableSlots = Math.max(0, MAX_FARMERS_PER_PLAN - count);
       return {
         ...template,
@@ -530,13 +534,15 @@ export class SupervisionsService {
     const startTime = Date.now();
     const logSlow = (operation: string, ms: number) => {
       if (ms > 50) {
-        console.warn(`SLOW getMySupervisionStatus.${operation}: ${ms}ms farmerId=${farmerId}`);
+        console.warn(
+          `SLOW getMySupervisionStatus.${operation}: ${ms}ms farmerId=${farmerId}`,
+        );
       }
     };
 
     this.ensureStore();
     const requests = await this.getMySupervisionSummary(farmerId);
-    logSlow('getMySupervisionSummary', Date.now() - startTime);
+    logSlow("getMySupervisionSummary", Date.now() - startTime);
     const accepted = requests.find((r: any) => r.status === "accepted") || null;
     const pending = requests.filter((r: any) => r.status === "pending");
     const farmer = inMemoryStore.users.find(

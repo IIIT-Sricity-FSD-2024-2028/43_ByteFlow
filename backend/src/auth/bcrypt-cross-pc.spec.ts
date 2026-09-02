@@ -92,7 +92,9 @@ describe("Bcrypt Cross-PC Password Verification & Hash Inconsistency", () => {
       (u: any) => u.email === "verifyadmin@farmops.com",
     );
     expect(userAfter.password).toEqual(hashBefore);
-    expect(await bcrypt.compare("verifyadmin123", userAfter.password)).toBe(true);
+    expect(await bcrypt.compare("verifyadmin123", userAfter.password)).toBe(
+      true,
+    );
   });
 
   it("6. Newly registered user password works before and after backend restart", async () => {

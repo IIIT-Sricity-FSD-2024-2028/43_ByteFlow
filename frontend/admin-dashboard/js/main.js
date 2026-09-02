@@ -117,36 +117,60 @@ function initSystemControlCards() {
 }
 
 function initLogoutModal() {
+  const logoutBtn = document.getElementById('logoutBtn');
   const logoutModal = document.getElementById('logoutModal');
   const cancelLogout = document.getElementById('cancelLogout');
   const confirmLogout = document.getElementById('confirmLogout');
 
+  function openLogoutModal() {
+    if (logoutModal) {
+      logoutModal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    } else if (typeof dialog !== 'undefined' && dialog.confirm) {
+      dialog.confirm('Are you sure you want to logout?', {
+        title: 'Logout',
+        confirmText: 'Logout',
+        onConfirm: performLogout
+      });
+    } else {
+      performLogout();
+    }
+  }
+
+  function closeLogoutModal() {
+    if (logoutModal) {
+      logoutModal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+  }
+
+  function performLogout() {
+    localStorage.clear();
+    window.location.href = '../global/index.html';
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', openLogoutModal);
+  }
+
   if (logoutModal) {
     if (cancelLogout) {
-      cancelLogout.addEventListener('click', function() {
-        logoutModal.classList.remove('active');
-        document.body.style.overflow = '';
-      });
+      cancelLogout.addEventListener('click', closeLogoutModal);
     }
 
     if (confirmLogout) {
-      confirmLogout.addEventListener('click', function() {
-        localStorage.clear();
-        window.location.href = '../global/index.html';
-      });
+      confirmLogout.addEventListener('click', performLogout);
     }
 
     logoutModal.addEventListener('click', function(e) {
       if (e.target === logoutModal) {
-        logoutModal.classList.remove('active');
-        document.body.style.overflow = '';
+        closeLogoutModal();
       }
     });
 
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape' && logoutModal && logoutModal.classList.contains('active')) {
-        logoutModal.classList.remove('active');
-        document.body.style.overflow = '';
+        closeLogoutModal();
       }
     });
   }

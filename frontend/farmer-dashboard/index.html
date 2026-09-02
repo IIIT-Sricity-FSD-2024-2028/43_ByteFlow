@@ -384,13 +384,14 @@
             <h3 class="modal-title">Logout</h3>
             <p class="modal-desc">Are you sure you want to logout from your account?</p>
             <div class="modal-actions">
-                <button class="modal-btn modal-btn-cancel" id="cancelLogout" onclick="document.getElementById('logoutModal').classList.remove('active'); document.body.style.overflow='';">Cancel</button>
-                <button class="modal-btn modal-btn-confirm" id="confirmLogout" onclick="localStorage.clear(); sessionStorage.removeItem('supervisorStatus'); window.location.href='../global/index.html';">Logout</button>
+                <button class="modal-btn modal-btn-cancel" id="cancelLogout">Cancel</button>
+                <button class="modal-btn modal-btn-confirm" id="confirmLogout">Logout</button>
             </div>
         </div>
     </div>
 
     <script src="../api-client.js"></script>
+    <script src="../global/dialog.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

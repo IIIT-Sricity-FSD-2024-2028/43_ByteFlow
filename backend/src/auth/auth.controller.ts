@@ -59,7 +59,8 @@ class AdminLoginDto {
 
   @ApiProperty({
     example: "Superuser",
-    description: "The admin role being selected (Superuser, TechnicalAdmin, SupervisorVerificationAdmin, OperationsAdmin)",
+    description:
+      "The admin role being selected (Superuser, TechnicalAdmin, SupervisorVerificationAdmin, OperationsAdmin)",
   })
   @IsString()
   @IsNotEmpty()
@@ -187,15 +188,24 @@ export class AuthController {
   @ApiOperation({ summary: "Admin login with role verification" })
   @ApiResponse({
     status: 200,
-    description: "Returns JWT access token and admin user info after verifying role match",
+    description:
+      "Returns JWT access token and admin user info after verifying role match",
   })
   @ApiResponse({ status: 401, description: "Invalid credentials" })
-  @ApiResponse({ status: 403, description: "Role mismatch - cannot impersonate requested role" })
+  @ApiResponse({
+    status: 403,
+    description: "Role mismatch - cannot impersonate requested role",
+  })
   async adminLogin(@Body() dto: AdminLoginDto, @Request() req: any) {
     try {
-      return await this.authService.adminLogin(dto.email, dto.password, dto.requestedRole);
+      return await this.authService.adminLogin(
+        dto.email,
+        dto.password,
+        dto.requestedRole,
+      );
     } catch (error) {
-      const eventType = error.status === 403 ? "FORBIDDEN_ACCESS" : "FAILED_LOGIN";
+      const eventType =
+        error.status === 403 ? "FORBIDDEN_ACCESS" : "FAILED_LOGIN";
       await this.securityEventsService.record({
         eventType,
         endpoint: "/api/auth/admin-login",
@@ -219,7 +229,10 @@ export class AuthController {
 
   @Post("forgot-password")
   @ApiOperation({ summary: "Request password reset" })
-  @ApiResponse({ status: 200, description: "Reset code sent if account exists" })
+  @ApiResponse({
+    status: 200,
+    description: "Reset code sent if account exists",
+  })
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
     const result = await this.authService.forgotPassword(dto.identifier);
     return { success: true, data: result };
@@ -229,7 +242,11 @@ export class AuthController {
   @ApiOperation({ summary: "Reset password with token" })
   @ApiResponse({ status: 200, description: "Password reset successful" })
   async resetPassword(@Body() dto: ResetPasswordDto) {
-    const result = await this.authService.resetPassword(dto.identifier, dto.resetToken, dto.newPassword);
+    const result = await this.authService.resetPassword(
+      dto.identifier,
+      dto.resetToken,
+      dto.newPassword,
+    );
     return { success: true, data: result };
   }
 

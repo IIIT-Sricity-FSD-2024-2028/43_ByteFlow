@@ -68,12 +68,17 @@ class HistoryQueryDto {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller("verification-admin")
 export class VerificationAdminController {
-  constructor(private readonly verificationAdminService: VerificationAdminService) {}
+  constructor(
+    private readonly verificationAdminService: VerificationAdminService,
+  ) {}
 
   @Get("stats")
   @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN)
   @ApiOperation({ summary: "Get verification statistics" })
-  @ApiResponse({ status: 200, description: "Verification statistics retrieved" })
+  @ApiResponse({
+    status: 200,
+    description: "Verification statistics retrieved",
+  })
   async getStats() {
     return this.verificationAdminService.getStats();
   }
@@ -82,7 +87,7 @@ export class VerificationAdminController {
   @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN)
   @ApiOperation({ summary: "Get full verification queue with all types" })
   @ApiResponse({ status: 200, description: "Verification queue retrieved" })
-  async getQueue(@Query('status') status?: string) {
+  async getQueue(@Query("status") status?: string) {
     if (status) {
       return this.verificationAdminService.getQueueByStatus(status);
     }
@@ -93,7 +98,7 @@ export class VerificationAdminController {
   @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN)
   @ApiOperation({ summary: "Get all supervisors with approval status" })
   @ApiResponse({ status: 200, description: "Supervisors retrieved" })
-  async getAllSupervisors(@Query('status') status?: string) {
+  async getAllSupervisors(@Query("status") status?: string) {
     if (status) {
       return this.verificationAdminService.getSupervisorsByStatus(status);
     }
@@ -110,7 +115,9 @@ export class VerificationAdminController {
 
   @Patch("verification/:id/process")
   @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN)
-  @ApiOperation({ summary: "Process verification (approve/reject/request_info)" })
+  @ApiOperation({
+    summary: "Process verification (approve/reject/request_info)",
+  })
   @ApiResponse({ status: 200, description: "Verification processed" })
   async processVerification(
     @Param("id", ParseIntPipe) id: number,
@@ -187,6 +194,10 @@ export class VerificationAdminController {
     @Body() body: { rejectionReason?: string },
     @Request() req: any,
   ) {
-    return this.verificationAdminService.rejectSupervisor(id, body.rejectionReason, req.user.id);
+    return this.verificationAdminService.rejectSupervisor(
+      id,
+      body.rejectionReason,
+      req.user.id,
+    );
   }
 }

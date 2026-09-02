@@ -108,7 +108,12 @@ export class UsersController {
   }
 
   @Post()
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(
+    UserRole.SUPERUSER,
+    UserRole.ADMIN,
+    UserRole.SUPERVISOR,
+    UserRole.FARMER,
+  )
   @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Create new user" })
   @ApiResponse({ status: 201, description: "User created successfully" })
@@ -125,7 +130,12 @@ export class UsersController {
   }
 
   @Put(":id")
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(
+    UserRole.SUPERUSER,
+    UserRole.ADMIN,
+    UserRole.SUPERVISOR,
+    UserRole.FARMER,
+  )
   @UseGuards(FarmerOnboardingGuard)
   @ApiOperation({ summary: "Update user" })
   @ApiResponse({ status: 200, description: "User updated successfully" })

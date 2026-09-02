@@ -166,16 +166,23 @@ export class ValidationExceptionFilter implements ExceptionFilter {
       }
 
       // Skip login endpoints — already recorded by AuthController
-      if (endpoint.includes("/api/auth/login") || endpoint.includes("/api/auth/admin-login")) {
+      if (
+        endpoint.includes("/api/auth/login") ||
+        endpoint.includes("/api/auth/admin-login")
+      ) {
         return;
       }
 
       // Skip technical-admin API errors to avoid noise
-      if (endpoint.includes("/api/technical-errors") || endpoint.includes("/api/security-events")) {
+      if (
+        endpoint.includes("/api/technical-errors") ||
+        endpoint.includes("/api/security-events")
+      ) {
         return;
       }
 
-      const eventType = status === 403 ? "FORBIDDEN_ACCESS" : "UNAUTHORIZED_ACCESS";
+      const eventType =
+        status === 403 ? "FORBIDDEN_ACCESS" : "UNAUTHORIZED_ACCESS";
 
       this.securityEventsService.record({
         eventType,
@@ -204,7 +211,10 @@ export class ValidationExceptionFilter implements ExceptionFilter {
       if (isValidationErrorArray(exception)) {
         errorName = "ValidationError";
         errorMessage = exception
-          .map((e) => `${e.property}: ${Object.values(e.constraints || {}).join(", ")}`)
+          .map(
+            (e) =>
+              `${e.property}: ${Object.values(e.constraints || {}).join(", ")}`,
+          )
           .join(" | ");
       } else if (exception instanceof HttpException) {
         errorName = exception.constructor?.name ?? "HttpException";

@@ -12,9 +12,7 @@ export class FinanceService {
     return this.financeRepository.find(userId);
   }
 
-  async getSummary(
-    userId?: number,
-  ): Promise<{
+  async getSummary(userId?: number): Promise<{
     revenue: number;
     expenses: any;
     netIncome: number;
@@ -47,29 +45,40 @@ export class FinanceService {
     const netIncome = Number(finance.revenue) - totalExpenses;
 
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+      .toISOString()
+      .split("T")[0];
 
     // Calculate worker payments
     const workerPayments = (inMemoryStore.workerPayments || []).filter(
-      (p: any) => Number(p.farmerId) === Number(userId)
+      (p: any) => Number(p.farmerId) === Number(userId),
     );
-    const paidWorkerPayments = workerPayments.filter((p: any) => p.status === "paid");
-    const pendingWorkerPayments = workerPayments.filter((p: any) => p.status === "pending");
+    const paidWorkerPayments = workerPayments.filter(
+      (p: any) => p.status === "paid",
+    );
+    const pendingWorkerPayments = workerPayments.filter(
+      (p: any) => p.status === "pending",
+    );
     const totalWorkerPaid = paidWorkerPayments.reduce(
-      (sum: number, p: any) => sum + Number(p.actualAmount || p.calculatedAmount),
-      0
+      (sum: number, p: any) =>
+        sum + Number(p.actualAmount || p.calculatedAmount),
+      0,
     );
     const thisMonthWorkerPaid = paidWorkerPayments
       .filter((p: any) => p.paymentDate && p.paymentDate >= startOfMonth)
-      .reduce((sum: number, p: any) => sum + Number(p.actualAmount || p.calculatedAmount), 0);
+      .reduce(
+        (sum: number, p: any) =>
+          sum + Number(p.actualAmount || p.calculatedAmount),
+        0,
+      );
 
     // Calculate supervisor subscription payments
     const supervisorPayments = (inMemoryStore.payments || []).filter(
-      (p: any) => Number(p.farmerId) === Number(userId) && p.status === "paid"
+      (p: any) => Number(p.farmerId) === Number(userId) && p.status === "paid",
     );
     const totalSupervisorPaid = supervisorPayments.reduce(
       (sum: number, p: any) => sum + Number(p.amount),
-      0
+      0,
     );
     const thisMonthSupervisorPaid = supervisorPayments
       .filter((p: any) => p.paidAt && p.paidAt.split("T")[0] >= startOfMonth)
@@ -93,16 +102,18 @@ export class FinanceService {
 
   async getTransactions(
     userId?: number,
-    filter?: { type?: string; fromDate?: string; toDate?: string }
+    filter?: { type?: string; fromDate?: string; toDate?: string },
   ): Promise<any[]> {
     const farmerId = Number(userId);
     const transactions: any[] = [];
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+      .toISOString()
+      .split("T")[0];
 
     // Get worker payments
     const workerPayments = (inMemoryStore.workerPayments || []).filter(
-      (p: any) => Number(p.farmerId) === farmerId
+      (p: any) => Number(p.farmerId) === farmerId,
     );
     for (const p of workerPayments) {
       if (filter?.type && filter.type !== "worker") continue;
@@ -110,7 +121,7 @@ export class FinanceService {
       if (filter?.toDate && p.paymentDate > filter.toDate) continue;
 
       const worker = (inMemoryStore.users || []).find(
-        (u: any) => Number(u.id) === Number(p.workerId)
+        (u: any) => Number(u.id) === Number(p.workerId),
       );
 
       transactions.push({
@@ -132,22 +143,25 @@ export class FinanceService {
 
     // Get supervisor subscription payments
     const supervisorPayments = (inMemoryStore.payments || []).filter(
-      (p: any) => Number(p.farmerId) === farmerId
+      (p: any) => Number(p.farmerId) === farmerId,
     );
     for (const p of supervisorPayments) {
       if (filter?.type && filter.type !== "supervisor") continue;
-      if (filter?.fromDate && p.paidAt?.split("T")[0] < filter.fromDate) continue;
+      if (filter?.fromDate && p.paidAt?.split("T")[0] < filter.fromDate)
+        continue;
       if (filter?.toDate && p.paidAt?.split("T")[0] > filter.toDate) continue;
 
       const supervision = (inMemoryStore.supervisions || []).find(
-        (s: any) => Number(s.id) === Number(p.id) || s.supervisorId === p.supervisorId
+        (s: any) =>
+          Number(s.id) === Number(p.id) || s.supervisorId === p.supervisorId,
       );
 
       transactions.push({
         id: p.id,
         type: "supervisor_subscription",
         subtype: "Supervision Plan",
-        recipient: supervision?.supervisorName || p.supervisorName || "Supervisor",
+        recipient:
+          supervision?.supervisorName || p.supervisorName || "Supervisor",
         recipientId: p.supervisorId,
         amount: Number(p.amount),
         status: p.status,
@@ -158,7 +172,9 @@ export class FinanceService {
     }
 
     // Sort by date descending
-    transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    transactions.sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+    );
 
     return transactions;
   }

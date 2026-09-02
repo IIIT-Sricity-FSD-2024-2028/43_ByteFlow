@@ -1,9 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { TechnicalErrorsRepository } from "./technical-errors.repository";
-import {
-  TechnicalError,
-  ErrorStatus,
-} from "./entities/technical-error.entity";
+import { TechnicalError, ErrorStatus } from "./entities/technical-error.entity";
 
 @Injectable()
 export class TechnicalErrorsService {
@@ -39,7 +36,11 @@ export class TechnicalErrorsService {
     status: ErrorStatus,
     resolutionNote?: string,
   ): Promise<TechnicalError> {
-    const error = await this.repository.updateStatus(id, status, resolutionNote);
+    const error = await this.repository.updateStatus(
+      id,
+      status,
+      resolutionNote,
+    );
     if (!error) {
       throw new NotFoundException(`Technical error #${id} not found`);
     }

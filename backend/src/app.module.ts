@@ -114,8 +114,16 @@ import { ApiMetricsService } from "./technical-admin/api-metrics.service";
     {
       provide: APP_FILTER,
       useFactory: (fileLogger, technicalErrorsService, securityEventsService) =>
-        new ValidationExceptionFilter(fileLogger, technicalErrorsService, securityEventsService),
-      inject: [FileLoggerService, TechnicalErrorsService, SecurityEventsService],
+        new ValidationExceptionFilter(
+          fileLogger,
+          technicalErrorsService,
+          securityEventsService,
+        ),
+      inject: [
+        FileLoggerService,
+        TechnicalErrorsService,
+        SecurityEventsService,
+      ],
     },
   ],
 })

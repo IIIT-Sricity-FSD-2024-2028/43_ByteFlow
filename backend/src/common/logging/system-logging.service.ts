@@ -271,9 +271,8 @@ export class SystemLoggingService {
     const events = inMemoryStore.securityEvents || [];
     return {
       total: events.length,
-      failedLogins: events.filter(
-        (e: any) => e.eventType === "FAILED_LOGIN",
-      ).length,
+      failedLogins: events.filter((e: any) => e.eventType === "FAILED_LOGIN")
+        .length,
       unauthorizedAccess: events.filter(
         (e: any) => e.eventType === "UNAUTHORIZED_ACCESS",
       ).length,
@@ -415,9 +414,8 @@ export class SystemLoggingService {
 
     // Keep only last 5000 records
     if (inMemoryStore.apiHealthRecords.length > 5000) {
-      inMemoryStore.apiHealthRecords = inMemoryStore.apiHealthRecords.slice(
-        -5000,
-      );
+      inMemoryStore.apiHealthRecords =
+        inMemoryStore.apiHealthRecords.slice(-5000);
     }
 
     // Don't save to disk on every request - too frequent
@@ -441,9 +439,7 @@ export class SystemLoggingService {
   } {
     const records = inMemoryStore.apiHealthRecords || [];
     const totalRequests = records.length;
-    const successfulRequests = records.filter(
-      (r: any) => r.success,
-    ).length;
+    const successfulRequests = records.filter((r: any) => r.success).length;
     const failedRequests = totalRequests - successfulRequests;
     const errorRate =
       totalRequests > 0
@@ -485,7 +481,12 @@ export class SystemLoggingService {
     const endpoints = Array.from(endpointMap.values()).map((ep) => ({
       endpoint: ep.endpoint,
       method: ep.method,
-      health: ep.errorCount === 0 ? "healthy" : ep.errorCount / ep.totalRequests > 0.1 ? "degraded" : "warning",
+      health:
+        ep.errorCount === 0
+          ? "healthy"
+          : ep.errorCount / ep.totalRequests > 0.1
+            ? "degraded"
+            : "warning",
       totalRequests: ep.totalRequests,
       errorCount: ep.errorCount,
       avgResponseTime:

@@ -108,9 +108,12 @@ describe("Payment Distribution & Transaction Tracking Flow", () => {
     expect(confirmed.supervisorAmount).toBe(2250);
 
     // 6. Supervisor views connected farmers
-    const supervisorFarmers = await paymentsService.getSupervisorConnectedFarmers(supervisorId);
+    const supervisorFarmers =
+      await paymentsService.getSupervisorConnectedFarmers(supervisorId);
     expect(supervisorFarmers.length).toBeGreaterThan(0);
-    const connectedFarmer = supervisorFarmers.find((f: any) => f.farmerId === farmerId);
+    const connectedFarmer = supervisorFarmers.find(
+      (f: any) => f.farmerId === farmerId,
+    );
     expect(connectedFarmer).toBeDefined();
     expect(connectedFarmer.farmerName).toBe("Kiran Farmer");
     expect(connectedFarmer.paymentStatus).toBe("paid");
@@ -121,7 +124,9 @@ describe("Payment Distribution & Transaction Tracking Flow", () => {
 
     // 7. Super Admin views all transactions
     const allTransactions = await paymentsService.getAllTransactions();
-    const adminTxn = allTransactions.find((t: any) => t.txnId === payment.txnId);
+    const adminTxn = allTransactions.find(
+      (t: any) => t.txnId === payment.txnId,
+    );
     expect(adminTxn).toBeDefined();
     expect(adminTxn.farmerName).toBe("Kiran Farmer");
     expect(adminTxn.supervisorName).toBe("Supervisor Sharma");

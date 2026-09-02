@@ -29,7 +29,11 @@ export class PaymentsController {
     @Headers("x-role") role: string,
     @Headers("x-user-id") userIdStr: string,
   ) {
-    if (role !== UserRole.FARMER && role !== UserRole.ADMIN && role !== UserRole.SUPERUSER) {
+    if (
+      role !== UserRole.FARMER &&
+      role !== UserRole.ADMIN &&
+      role !== UserRole.SUPERUSER
+    ) {
       throw new ForbiddenException("Only farmers can view payment status.");
     }
     const farmerId = parseInt(userIdStr, 10);
@@ -66,10 +70,11 @@ export class PaymentsController {
 
   @Get("supervisor/farmers")
   @Roles(UserRole.SUPERVISOR, UserRole.ADMIN, UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Get connected farmers with subscription and payment details for supervisor" })
-  async getSupervisorConnectedFarmers(
-    @Headers("x-user-id") userIdStr: string,
-  ) {
+  @ApiOperation({
+    summary:
+      "Get connected farmers with subscription and payment details for supervisor",
+  })
+  async getSupervisorConnectedFarmers(@Headers("x-user-id") userIdStr: string) {
     const supervisorId = parseInt(userIdStr, 10);
     if (!supervisorId) {
       throw new BadRequestException("User ID is required in header x-user-id");
@@ -80,9 +85,7 @@ export class PaymentsController {
   @Get("supervisor")
   @Roles(UserRole.SUPERVISOR, UserRole.ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get payments received by logged-in supervisor" })
-  async getMySupervisorPayments(
-    @Headers("x-user-id") userIdStr: string,
-  ) {
+  async getMySupervisorPayments(@Headers("x-user-id") userIdStr: string) {
     const supervisorId = parseInt(userIdStr, 10);
     if (!supervisorId) {
       throw new BadRequestException("User ID is required in header x-user-id");
@@ -93,9 +96,7 @@ export class PaymentsController {
   @Get("supervisor/:supervisorId")
   @Roles(UserRole.SUPERVISOR, UserRole.ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get payments received by a specific supervisor" })
-  async getSupervisorPayments(
-    @Param("supervisorId") supervisorIdStr: string,
-  ) {
+  async getSupervisorPayments(@Param("supervisorId") supervisorIdStr: string) {
     const supervisorId = parseInt(supervisorIdStr, 10);
     if (!supervisorId) {
       throw new BadRequestException("Invalid supervisor ID");
@@ -115,7 +116,10 @@ export class PaymentsController {
     UserRole.ADMIN2,
     UserRole.ADMIN3,
   )
-  @ApiOperation({ summary: "Get all payment transactions with 10% organization / 90% supervisor distribution for Super Admin" })
+  @ApiOperation({
+    summary:
+      "Get all payment transactions with 10% organization / 90% supervisor distribution for Super Admin",
+  })
   async getAllTransactions() {
     return this.paymentsService.getAllTransactions();
   }
@@ -132,7 +136,9 @@ export class PaymentsController {
     UserRole.ADMIN2,
     UserRole.ADMIN3,
   )
-  @ApiOperation({ summary: "Get transaction details by ID or TxnId for Super Admin" })
+  @ApiOperation({
+    summary: "Get transaction details by ID or TxnId for Super Admin",
+  })
   async getTransactionDetails(@Param("id") id: string) {
     return this.paymentsService.getTransactionById(id);
   }

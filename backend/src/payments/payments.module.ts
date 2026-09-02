@@ -5,10 +5,7 @@ import { UsersModule } from "../users/users.module";
 import { CommonModule } from "../common/common.module";
 
 @Module({
-  imports: [
-    forwardRef(() => UsersModule),
-    forwardRef(() => CommonModule),
-  ],
+  imports: [forwardRef(() => UsersModule), forwardRef(() => CommonModule)],
   controllers: [PaymentsController],
   providers: [PaymentsService],
   exports: [PaymentsService],

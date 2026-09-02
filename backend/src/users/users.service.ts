@@ -112,13 +112,22 @@ export class UsersService {
     return this.usersRepository.search(query);
   }
 
-  async getUserStats(): Promise<{ total: number; active: number; blocked: number; pending: number }> {
+  async getUserStats(): Promise<{
+    total: number;
+    active: number;
+    blocked: number;
+    pending: number;
+  }> {
     const allUsers = await this.usersRepository.findAllUnfiltered();
     return {
       total: allUsers.length,
-      active: allUsers.filter(u => u.status === 'active' || u.status === 'VERIFIED').length,
-      blocked: allUsers.filter(u => u.status === 'blocked').length,
-      pending: allUsers.filter(u => u.status === 'pending' || u.status === 'PENDING_VERIFICATION').length,
+      active: allUsers.filter(
+        (u) => u.status === "active" || u.status === "VERIFIED",
+      ).length,
+      blocked: allUsers.filter((u) => u.status === "blocked").length,
+      pending: allUsers.filter(
+        (u) => u.status === "pending" || u.status === "PENDING_VERIFICATION",
+      ).length,
     };
   }
 

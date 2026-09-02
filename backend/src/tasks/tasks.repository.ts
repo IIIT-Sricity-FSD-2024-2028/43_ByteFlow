@@ -41,6 +41,16 @@ export class TasksRepository {
     );
   }
 
+  async findByInspectionRequestId(
+    inspectionRequestId: number,
+  ): Promise<Task | null> {
+    return (
+      inMemoryStore.tasks.find(
+        (t) => t.inspectionRequestId === inspectionRequestId,
+      ) || null
+    );
+  }
+
   async create(dto: CreateTaskDto, creatorId?: number): Promise<Task> {
     const id = getNextId("tasks");
     const task: any = {

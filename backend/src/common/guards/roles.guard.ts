@@ -36,7 +36,11 @@ export class RolesGuard implements CanActivate {
       const headerRole = (request.headers["x-role"] as string) || "";
       const headerUserId = (request.headers["x-user-id"] as string) || "";
       if (headerRole && headerUserId) {
-        user = { role: headerRole, id: parseInt(headerUserId, 10), sub: parseInt(headerUserId, 10) };
+        user = {
+          role: headerRole,
+          id: parseInt(headerUserId, 10),
+          sub: parseInt(headerUserId, 10),
+        };
         request.user = user;
       }
     }
@@ -89,7 +93,10 @@ export class RolesGuard implements CanActivate {
         UserRole.OPERATIONS_ADMIN,
       ];
       if (allAdminRoles.includes(userRole as any)) {
-        if (requiredRoles.includes(UserRole.SUPERUSER) || requiredRoles.includes(UserRole.ADMIN)) {
+        if (
+          requiredRoles.includes(UserRole.SUPERUSER) ||
+          requiredRoles.includes(UserRole.ADMIN)
+        ) {
           finalHasRole = true;
         }
       }

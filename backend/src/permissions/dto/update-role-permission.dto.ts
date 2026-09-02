@@ -1,14 +1,20 @@
 import { IsEnum, IsBoolean, IsOptional, IsString } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { UserRole } from "../../common/enums/role.enum";
-import { PermissionModule, PermissionAction } from "../entities/permission.entity";
+import {
+  PermissionModule,
+  PermissionAction,
+} from "../entities/permission.entity";
 
 export class UpdateRolePermissionDto {
   @ApiProperty({ enum: UserRole, example: UserRole.ADMIN3 })
   @IsEnum(UserRole)
   role: UserRole;
 
-  @ApiProperty({ enum: PermissionModule, example: PermissionModule.USER_MANAGEMENT })
+  @ApiProperty({
+    enum: PermissionModule,
+    example: PermissionModule.USER_MANAGEMENT,
+  })
   @IsEnum(PermissionModule)
   module: PermissionModule;
 
@@ -44,7 +50,10 @@ export class UserPermissionDto {
   @ApiProperty({ example: 1 })
   userId: number;
 
-  @ApiProperty({ enum: PermissionModule, example: PermissionModule.USER_MANAGEMENT })
+  @ApiProperty({
+    enum: PermissionModule,
+    example: PermissionModule.USER_MANAGEMENT,
+  })
   @IsEnum(PermissionModule)
   module: PermissionModule;
 

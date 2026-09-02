@@ -84,12 +84,7 @@ export class UploadController {
       required: ["file"],
     },
   })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SUPERVISOR,
-    UserRole.FARMER,
-    UserRole.WORKER,
-  )
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @Post()
   @UseInterceptors(FileInterceptor("file", multerOptions))
   upload(

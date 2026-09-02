@@ -10,7 +10,14 @@ import {
   ParseIntPipe,
 } from "@nestjs/common";
 import { IsString, IsIn, IsOptional, IsEnum } from "class-validator";
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiProperty,
+  ApiPropertyOptional,
+} from "@nestjs/swagger";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
@@ -104,11 +111,7 @@ export class OperationsController {
     @Body() dto: UpdateTaskStatusDto,
     @Request() req: any,
   ) {
-    return this.operationsService.updateTaskStatus(
-      id,
-      dto.status,
-      req.user.id,
-    );
+    return this.operationsService.updateTaskStatus(id, dto.status, req.user.id);
   }
 
   @Get("requests")

@@ -1,7 +1,20 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from "@nestjs/common";
 import { WorkerPaymentsRepository } from "./worker-payments.repository";
-import { CreateWorkerPaymentDto, CalculatePaymentDto, ConfirmPaymentDto, WorkerPaymentFilterDto } from "./dto/create-worker-payment.dto";
-import { WorkerPayment, WorkerPaymentStatus } from "./entities/worker-payment.entity";
+import {
+  CreateWorkerPaymentDto,
+  CalculatePaymentDto,
+  ConfirmPaymentDto,
+  WorkerPaymentFilterDto,
+} from "./dto/create-worker-payment.dto";
+import {
+  WorkerPayment,
+  WorkerPaymentStatus,
+} from "./entities/worker-payment.entity";
 import { inMemoryStore } from "../common/data-store";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 
@@ -12,7 +25,10 @@ export class WorkerPaymentsService {
     private readonly broadcastGateway: BroadcastGateway,
   ) {}
 
-  async calculatePayment(dto: CalculatePaymentDto, farmerId: number): Promise<{
+  async calculatePayment(
+    dto: CalculatePaymentDto,
+    farmerId: number,
+  ): Promise<{
     worker: any;
     wageRate: number;
     eligibleDays: number;
@@ -24,7 +40,7 @@ export class WorkerPaymentsService {
     periodEnd: string;
   }> {
     const worker = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(dto.workerId) && u.role === "Worker"
+      (u: any) => Number(u.id) === Number(dto.workerId) && u.role === "Worker",
     );
 
     if (!worker) {
@@ -36,17 +52,20 @@ export class WorkerPaymentsService {
     }
 
     const wageRecord = (inMemoryStore.wages || []).find(
-      (w: any) => Number(w.userId) === Number(dto.workerId)
+      (w: any) => Number(w.userId) === Number(dto.workerId),
     );
 
     const wageRate = wageRecord ? Number(wageRecord.dailyRate) || 500 : 500;
 
-    const attendanceRecords = (inMemoryStore.attendance || []).filter((a: any) => {
-      const inDateRange = a.date >= dto.periodStart && a.date <= dto.periodEnd;
-      const isCorrectWorker = Number(a.userId) === Number(dto.workerId);
-      const isPresent = a.status === "present" || a.status === "approved";
-      return inDateRange && isCorrectWorker && isPresent;
-    });
+    const attendanceRecords = (inMemoryStore.attendance || []).filter(
+      (a: any) => {
+        const inDateRange =
+          a.date >= dto.periodStart && a.date <= dto.periodEnd;
+        const isCorrectWorker = Number(a.userId) === Number(dto.workerId);
+        const isPresent = a.status === "present" || a.status === "approved";
+        return inDateRange && isCorrectWorker && isPresent;
+      },
+    );
 
     const eligibleDays = attendanceRecords.length;
 
@@ -55,7 +74,7 @@ export class WorkerPaymentsService {
       if (a.checkIn && a.checkOut) {
         const [inH, inM] = a.checkIn.split(":").map(Number);
         const [outH, outM] = a.checkOut.split(":").map(Number);
-        const hours = (outH * 60 + outM) - (inH * 60 + inM);
+        const hours = outH * 60 + outM - (inH * 60 + inM);
         totalHoursWorked += hours / 60;
       }
     });
@@ -87,23 +106,26 @@ export class WorkerPaymentsService {
     };
   }
 
-  async createPayment(dto: CreateWorkerPaymentDto, farmerId: number): Promise<WorkerPayment> {
+  async createPayment(
+    dto: CreateWorkerPaymentDto,
+    farmerId: number,
+  ): Promise<WorkerPayment> {
     const existingPayment = await this.repository.findByPeriod(
       farmerId,
       dto.workerId,
       dto.periodStart,
-      dto.periodEnd
+      dto.periodEnd,
     );
 
     if (existingPayment) {
       if (existingPayment.status === WorkerPaymentStatus.PAID) {
         throw new BadRequestException(
-          `Payment for this period (${dto.periodStart} to ${dto.periodEnd}) has already been processed. Please check the payment history.`
+          `Payment for this period (${dto.periodStart} to ${dto.periodEnd}) has already been processed. Please check the payment history.`,
         );
       }
       if (existingPayment.status === WorkerPaymentStatus.PENDING) {
         throw new BadRequestException(
-          `A pending payment already exists for this worker and period. Please complete or cancel it first.`
+          `A pending payment already exists for this worker and period. Please complete or cancel it first.`,
         );
       }
     }
@@ -114,12 +136,12 @@ export class WorkerPaymentsService {
         periodStart: dto.periodStart,
         periodEnd: dto.periodEnd,
       },
-      farmerId
+      farmerId,
     );
 
     if (calculation.eligibleDays === 0) {
       throw new BadRequestException(
-        "Worker has no eligible attendance days for the selected period. Cannot create a payment."
+        "Worker has no eligible attendance days for the selected period. Cannot create a payment.",
       );
     }
 
@@ -133,7 +155,12 @@ export class WorkerPaymentsService {
       overrideEligibleDays: dto.overrideEligibleDays,
     };
 
-    const payment = await this.repository.create(dto, farmerId, calculatedAmount, attendanceDetails);
+    const payment = await this.repository.create(
+      dto,
+      farmerId,
+      calculatedAmount,
+      attendanceDetails,
+    );
 
     this.broadcastGateway.notifyRole("Farmer", "worker-payment:created", {
       action: "created",
@@ -143,7 +170,11 @@ export class WorkerPaymentsService {
     return payment;
   }
 
-  async confirmPayment(paymentId: number, dto: ConfirmPaymentDto, farmerId: number): Promise<WorkerPayment> {
+  async confirmPayment(
+    paymentId: number,
+    dto: ConfirmPaymentDto,
+    farmerId: number,
+  ): Promise<WorkerPayment> {
     const payment = await this.repository.findById(paymentId);
 
     if (!payment) {
@@ -159,7 +190,9 @@ export class WorkerPaymentsService {
     }
 
     if (payment.status === WorkerPaymentStatus.CANCELLED) {
-      throw new BadRequestException("This payment has been cancelled and cannot be processed");
+      throw new BadRequestException(
+        "This payment has been cancelled and cannot be processed",
+      );
     }
 
     const actualAmount = dto.actualAmount || payment.calculatedAmount;
@@ -169,7 +202,7 @@ export class WorkerPaymentsService {
       actualAmount,
       dto.paymentMethod,
       dto.transactionRef,
-      dto.notes
+      dto.notes,
     );
 
     this.broadcastGateway.notifyRole("Farmer", "worker-payment:confirmed", {
@@ -180,7 +213,10 @@ export class WorkerPaymentsService {
     return updatedPayment;
   }
 
-  async cancelPayment(paymentId: number, farmerId: number): Promise<WorkerPayment> {
+  async cancelPayment(
+    paymentId: number,
+    farmerId: number,
+  ): Promise<WorkerPayment> {
     const payment = await this.repository.findById(paymentId);
 
     if (!payment) {
@@ -192,10 +228,15 @@ export class WorkerPaymentsService {
     }
 
     if (payment.status === WorkerPaymentStatus.PAID) {
-      throw new BadRequestException("Cannot cancel a payment that has already been completed");
+      throw new BadRequestException(
+        "Cannot cancel a payment that has already been completed",
+      );
     }
 
-    const updatedPayment = await this.repository.updateStatus(paymentId, WorkerPaymentStatus.CANCELLED);
+    const updatedPayment = await this.repository.updateStatus(
+      paymentId,
+      WorkerPaymentStatus.CANCELLED,
+    );
 
     this.broadcastGateway.notifyRole("Farmer", "worker-payment:cancelled", {
       action: "cancelled",
@@ -205,7 +246,10 @@ export class WorkerPaymentsService {
     return updatedPayment;
   }
 
-  async getPayment(paymentId: number, farmerId: number): Promise<WorkerPayment> {
+  async getPayment(
+    paymentId: number,
+    farmerId: number,
+  ): Promise<WorkerPayment> {
     const payment = await this.repository.findById(paymentId);
 
     if (!payment) {
@@ -219,16 +263,22 @@ export class WorkerPaymentsService {
     return payment;
   }
 
-  async getPaymentsByFarmer(farmerId: number, filter?: WorkerPaymentFilterDto): Promise<WorkerPayment[]> {
+  async getPaymentsByFarmer(
+    farmerId: number,
+    filter?: WorkerPaymentFilterDto,
+  ): Promise<WorkerPayment[]> {
     if (filter) {
       return this.repository.findByFilter(filter, farmerId);
     }
     return this.repository.findByFarmer(farmerId);
   }
 
-  async getPaymentsByWorker(farmerId: number, workerId: number): Promise<WorkerPayment[]> {
+  async getPaymentsByWorker(
+    farmerId: number,
+    workerId: number,
+  ): Promise<WorkerPayment[]> {
     const worker = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(workerId) && u.role === "Worker"
+      (u: any) => Number(u.id) === Number(workerId) && u.role === "Worker",
     );
 
     if (!worker) {
@@ -257,7 +307,10 @@ export class WorkerPaymentsService {
     const summary = await this.repository.getSummary(farmerId);
     const allPayments = await this.repository.findByFarmer(farmerId);
     const recentPayments = allPayments
-      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .sort(
+        (a: any, b: any) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      )
       .slice(0, 10);
 
     return {

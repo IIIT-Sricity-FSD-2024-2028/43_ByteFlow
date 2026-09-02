@@ -42,12 +42,7 @@ export class AttendanceController {
   constructor(private readonly service: AttendanceService) {}
 
   @Post("check-in")
-  @Roles(
-    UserRole.WORKER,
-    UserRole.FARMER,
-    UserRole.SUPERVISOR,
-    UserRole.ADMIN,
-  )
+  @Roles(UserRole.WORKER, UserRole.FARMER, UserRole.SUPERVISOR, UserRole.ADMIN)
   @ApiOperation({ summary: "Worker check-in" })
   @ApiResponse({ status: 201, description: "Attendance record created" })
   checkIn(
@@ -91,12 +86,7 @@ export class AttendanceController {
   }
 
   @Get("user/:userId")
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SUPERVISOR,
-    UserRole.FARMER,
-    UserRole.WORKER,
-  )
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Get attendance by user" })
   @ApiResponse({
     status: 200,

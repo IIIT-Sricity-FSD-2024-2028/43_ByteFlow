@@ -33,8 +33,7 @@ import { UpdateCropTimelineDto } from "./dto/update-crop-timeline.dto";
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
-  description:
-    "User role for authorization (Admin/Supervisor/Farmer/Worker)",
+  description: "User role for authorization (Admin/Supervisor/Farmer/Worker)",
   required: true,
 })
 export class CropsController {

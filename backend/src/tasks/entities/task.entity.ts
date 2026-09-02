@@ -62,6 +62,9 @@ export class Task {
   @Column({ default: 1 })
   createdBy: number;
 
+  @Column({ nullable: true })
+  inspectionRequestId?: number;
+
   @CreateDateColumn()
   createdAt: Date;
 

@@ -1,5 +1,10 @@
 import { Controller, Get, UseGuards } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from "@nestjs/swagger";
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from "@nestjs/swagger";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
@@ -28,7 +33,10 @@ export class TechnicalAdminController {
   @Get("api-metrics")
   @Roles(UserRole.TECHNICAL_ADMIN)
   @ApiOperation({ summary: "Get API monitoring metrics" })
-  @ApiResponse({ status: 200, description: "Returns API request metrics and recent requests" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns API request metrics and recent requests",
+  })
   getApiMetrics() {
     return this.apiMetricsService.getMetrics();
   }
@@ -36,7 +44,10 @@ export class TechnicalAdminController {
   @Get("configuration")
   @Roles(UserRole.TECHNICAL_ADMIN)
   @ApiOperation({ summary: "Get read-only application configuration" })
-  @ApiResponse({ status: 200, description: "Returns safe, non-sensitive configuration" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns safe, non-sensitive configuration",
+  })
   getConfiguration() {
     return this.service.getConfiguration();
   }

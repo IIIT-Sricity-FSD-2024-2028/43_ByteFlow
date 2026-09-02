@@ -151,7 +151,10 @@ export class FileLoggerService implements LoggerService {
     if (this.pendingWrites.length >= this.MAX_PENDING_WRITES) {
       this.flushNow();
     } else if (!this.flushTimer) {
-      this.flushTimer = setTimeout(() => this.flushNow(), this.FLUSH_INTERVAL_MS);
+      this.flushTimer = setTimeout(
+        () => this.flushNow(),
+        this.FLUSH_INTERVAL_MS,
+      );
     }
   }
 
