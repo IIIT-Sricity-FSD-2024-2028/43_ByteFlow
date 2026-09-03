@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 showToast('success', editId ? 'Crop plan updated successfully!' : 'Crop plan created successfully!');
 
                 setTimeout(() => {
-                    window.location.href = '../farmer-dashboard/index.html';
+                    window.location.href = '../crop-planning/index.html';
                 }, 1500);
             } catch (error) {
                 console.error('Failed to save crop:', error);

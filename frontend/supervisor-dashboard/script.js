@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         isLoading = true;
         
         try {
+            api.invalidateCacheFor('/users/farmers/overview');
             overviewData = await api.getFarmersOverview(supervisorId);
             renderOverview();
         } catch (error) {
@@ -44,6 +45,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     async function loadCropTimelineRequests() {
         try {
+            api.invalidateCacheFor('/crops');
             const crops = await api.getCrops();
             cropTimelineRequests = (crops || []).filter(c => c.timelineStatus !== 'confirmed');
             renderCropTimelineRequests();
@@ -302,18 +304,10 @@ document.addEventListener('DOMContentLoaded', async function() {
         updateProgressBars();
 
 if (farmsList && overviewData.farmers) {
-            const activeFarmIds = (cachedSupervisions || [])
-                .filter(s => s.status === 'accepted')
-                .map(s => Number(s.farmerId));
-
-            const farmsToShow = overviewData.farmers.filter(farm => {
-                if (activeFarmIds.includes(Number(farm.id))) return false;
-                const needsInspection = farm.status === 'needs-inspection' || !farm.lastInspection;
-                return needsInspection;
-            });
+            const farmsToShow = overviewData.farmers;
             
             if (farmsToShow.length === 0) {
-                farmsList.innerHTML = '<div class="no-data">No farms need inspection currently.</div>';
+                farmsList.innerHTML = '<div class="no-data">No farmers assigned yet.</div>';
                 return;
             }
             
@@ -582,6 +576,7 @@ if (farmsList && overviewData.farmers) {
         const pendingBadge = document.getElementById('pendingRequestsCount');
 
         try {
+            api.invalidateCacheFor('/supervisions/incoming');
             const res = await api.getMySupervisorSupervisions();
             const rawSupervisions = Array.isArray(res) ? res : (res?.supervisions || []);
             const capacityStats = res?.capacityStats || null;
@@ -902,12 +897,18 @@ if (farmsList && overviewData.farmers) {
     api.on('issues:change', () => loadOverview());
     api.on('inspections:change', () => {
         loadOverview();
+        loadInspectionRequests();
         loadRecentActivity();
     });
     api.on('supervisions:change', () => {
         loadSupervisions();
         loadPlans();
         loadOverview();
+        loadCropTimelineRequests();
+    });
+    api.on('crops:change', () => {
+        loadOverview();
+        loadCropTimelineRequests();
     });
     api.on('messages:change', () => loadRecentActivity());
 
@@ -1123,6 +1124,7 @@ if (farmsList && overviewData.farmers) {
         if (!container) return;
 
         try {
+            api.invalidateCacheFor('/inspections/requests');
             const requests = await api.getInspectionRequests();
             const pendingRequests = requests.filter(r => r.status === 'pending');
             if (badge) badge.textContent = `${pendingRequests.length} Pending`;

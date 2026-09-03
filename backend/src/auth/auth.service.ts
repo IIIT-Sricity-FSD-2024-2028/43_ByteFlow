@@ -1,5 +1,7 @@
 import {
   Injectable,
+  Inject,
+  forwardRef,
   UnauthorizedException,
   BadRequestException,
   ForbiddenException,
@@ -9,6 +11,7 @@ import { User } from "../users/entities/user.entity";
 import { UserRole } from "../common/enums/role.enum";
 import { buildDisplayName } from "../users/name.utils";
 import { SecurityEventsService } from "../security-events/security-events.service";
+import { AdminService } from "../admin/admin.service";
 import * as bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
 import { jwtSecret } from "./jwt.config";
@@ -25,6 +28,8 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly securityEventsService: SecurityEventsService,
+    @Inject(forwardRef(() => AdminService))
+    private readonly adminService: AdminService,
   ) {}
 
   async validateUser(emailOrPhone: string, password: string): Promise<User> {
@@ -90,6 +95,19 @@ export class AuthService {
       expiresIn: "24h",
     });
 
+    // Fire-and-forget audit log for login
+    this.adminService
+      .logAudit({
+        actorId: user.id,
+        actorRole: user.role,
+        actorEmail: user.email,
+        action: "USER_LOGIN",
+        targetType: "Session",
+        targetId: String(user.id),
+        result: "SUCCESS",
+      })
+      .catch(() => {});
+
     return {
       accessToken,
       user: {
@@ -137,6 +155,19 @@ export class AuthService {
     const accessToken = jwt.sign(payload, jwtSecret(), {
       expiresIn: "24h",
     });
+
+    // Fire-and-forget audit log for admin login
+    this.adminService
+      .logAudit({
+        actorId: user.id,
+        actorRole: user.role,
+        actorEmail: user.email,
+        action: "ADMIN_LOGIN",
+        targetType: "Session",
+        targetId: String(user.id),
+        result: "SUCCESS",
+      })
+      .catch(() => {});
 
     return {
       accessToken,
@@ -226,6 +257,20 @@ export class AuthService {
       jwtSecret(),
       { expiresIn: "24h" },
     );
+
+    // Fire-and-forget audit log for registration
+    this.adminService
+      .logAudit({
+        actorId: user.id,
+        actorRole: user.role,
+        actorEmail: user.email,
+        action: "USER_REGISTERED",
+        targetType: "User",
+        targetId: String(user.id),
+        result: "SUCCESS",
+        metadata: { role: user.role },
+      })
+      .catch(() => {});
 
     return {
       user: {

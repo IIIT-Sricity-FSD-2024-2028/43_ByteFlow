@@ -249,6 +249,9 @@ export class UsersService {
         return {
           id: f.id,
           name: f.name,
+          ownerName: f.name,
+          ownerEmail: f.email || null,
+          ownerPhone: f.phone || null,
           field: f.field,
           status: lastInspection ? "active" : "needs-inspection",
           assignedSupervisorId: f.assignedSupervisorId,

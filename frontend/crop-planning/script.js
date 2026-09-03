@@ -44,16 +44,20 @@ async function renderCrops() {
     try {
         console.log('renderCrops - calling getCrops');
         grid.innerHTML = '<div class="loading"><p>Loading crops...</p></div>';
+        // Bust the GET cache so we always fetch fresh data from the backend
+        api.invalidateCacheFor('/crops');
         crops = await getCrops();
         console.log('renderCrops - crops length:', crops.length);
     } catch (error) {
         console.error('renderCrops failed:', error);
         grid.innerHTML = '<div class="error"><p>Failed to load crops. <button onclick="renderCrops()">Retry</button></p></div>';
+        updateStats();
         return;
     }
     
     if (crops.length === 0) {
         grid.innerHTML = '<div class="no-crops">No crops found. Add a new crop to get started.</div>';
+        updateStats();
         return;
     }
     
