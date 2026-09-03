@@ -185,6 +185,11 @@
 }
 
 .status-badge.pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-badge.rejected {
     background: #fde3e3;
     color: #9e2626;
 }

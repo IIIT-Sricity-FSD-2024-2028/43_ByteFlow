@@ -8,6 +8,9 @@ export class Attendance {
   @Column()
   userId: number;
 
+  @Column({ nullable: true })
+  farmerId?: number;
+
   @Column()
   date: string;
 
@@ -17,12 +20,14 @@ export class Attendance {
   @Column({ nullable: true })
   checkOut?: string;
 
-  @Column({ default: "present" })
+  @Column({ default: "pending_checkin" })
   status:
-    | "present"
-    | "absent"
-    | "leave"
     | "pending_checkin"
+    | "present"
+    | "rejected"
     | "pending_checkout"
     | "approved";
+
+  @Column({ nullable: true })
+  hoursWorked?: number;
 }

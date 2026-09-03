@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from "@nestjs/common";
 import { Attendance } from "./entities/attendance.entity";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 export interface MarkAttendanceDto {
   userId: number;
+  farmerId?: number;
   date?: string;
 }
 
@@ -23,23 +24,67 @@ export class AttendanceRepository {
     return records.length > 0 ? records[records.length - 1] : undefined;
   }
 
+  async findByUserAndFarmer(
+    userId: number,
+    farmerId: number,
+    date: string,
+  ): Promise<Attendance | undefined> {
+    const records = inMemoryStore.attendance.filter(
+      (a) =>
+        a.userId === userId &&
+        a.date === date &&
+        Number(a.farmerId) === Number(farmerId),
+    );
+    return records.length > 0 ? records[records.length - 1] : undefined;
+  }
+
+  async findActiveByUser(userId: number): Promise<Attendance | undefined> {
+    const today = new Date().toISOString().split("T")[0];
+    const records = inMemoryStore.attendance.filter(
+      (a) =>
+        a.userId === userId &&
+        a.date === today &&
+        a.status !== "approved" &&
+        a.status !== "rejected",
+    );
+    return records.length > 0 ? records[records.length - 1] : undefined;
+  }
+
   async checkIn(dto: MarkAttendanceDto, userId?: number): Promise<Attendance> {
     const targetUserId = userId || dto.userId;
     const date = dto.date || new Date().toISOString().split("T")[0];
-    const existing = await this.findByUserAndDate(targetUserId, date);
 
-    // If there is an active shift (not yet fully checked out and approved), return it
-    if (existing && !(existing.status === "approved" && existing.checkOut)) {
-      return existing;
+    // Prevent duplicate active check-in for same day+farmer
+    if (dto.farmerId) {
+      const existingSameFarmer = await this.findByUserAndFarmer(
+        targetUserId,
+        dto.farmerId,
+        date,
+      );
+      if (
+        existingSameFarmer &&
+        existingSameFarmer.status !== "approved" &&
+        existingSameFarmer.status !== "rejected"
+      ) {
+        return existingSameFarmer;
+      }
+    }
+
+    // Also check if there's any active (non-approved, non-rejected) record for today
+    const activeRecord = await this.findActiveByUser(targetUserId);
+    if (activeRecord) {
+      return activeRecord;
     }
 
     const id = getNextId("attendance");
     const attendance: any = {
       id,
       userId: targetUserId,
+      farmerId: dto.farmerId || null,
       date,
       checkIn: new Date().toTimeString().split(" ")[0],
       status: "pending_checkin",
+      hoursWorked: 0,
       createdAt: new Date(),
     };
     inMemoryStore.attendance.push(attendance);
@@ -49,36 +94,129 @@ export class AttendanceRepository {
 
   async checkOut(userId: number): Promise<Attendance> {
     const today = new Date().toISOString().split("T")[0];
-    const index = inMemoryStore.attendance.findLastIndex(
-      (a) => a.userId === userId && a.date === today,
-    );
-    if (index === -1) throw new NotFoundException("Attendance not found");
 
-    inMemoryStore.attendance[index].checkOut = new Date()
-      .toTimeString()
-      .split(" ")[0];
-    inMemoryStore.attendance[index].status = "pending_checkout";
+    // Find the active attendance record (pending_checkin or present)
+    const index = inMemoryStore.attendance.findLastIndex(
+      (a) =>
+        a.userId === userId &&
+        a.date === today &&
+        (a.status === "pending_checkin" || a.status === "present"),
+    );
+    if (index === -1)
+      throw new NotFoundException(
+        "No active attendance record found. Please check in first.",
+      );
+
+    const record = inMemoryStore.attendance[index];
+
+    // Must be accepted (present) before checkout
+    if (record.status === "pending_checkin") {
+      throw new BadRequestException(
+        "Cannot check out while check-in is still pending farmer approval.",
+      );
+    }
+
+    // Prevent double checkout
+    if (record.checkOut) {
+      throw new BadRequestException(
+        "Already checked out for this session.",
+      );
+    }
+
+    record.checkOut = new Date().toTimeString().split(" ")[0];
+    record.status = "pending_checkout";
     await saveStore();
-    return inMemoryStore.attendance[index];
+    return record;
   }
 
-  async approve(userId: number): Promise<Attendance> {
-    const today = new Date().toISOString().split("T")[0];
-    const index = inMemoryStore.attendance.findLastIndex(
-      (a) => a.userId === userId && a.date === today,
+  async approve(
+    attendanceId: number,
+    farmerId: number,
+  ): Promise<Attendance> {
+    const index = inMemoryStore.attendance.findIndex(
+      (a) => a.id === attendanceId,
     );
     if (index === -1) throw new NotFoundException("Attendance not found");
 
-    if (inMemoryStore.attendance[index].status === "pending_checkin") {
-      inMemoryStore.attendance[index].status = "present";
-    } else if (inMemoryStore.attendance[index].status === "pending_checkout") {
-      inMemoryStore.attendance[index].status = "approved";
-    } else {
-      inMemoryStore.attendance[index].status = "approved";
+    const record = inMemoryStore.attendance[index];
+
+    // Verify farmer ownership
+    if (record.farmerId && Number(record.farmerId) !== Number(farmerId)) {
+      throw new ForbiddenException(
+        "You can only approve attendance for your own workers.",
+      );
+    }
+
+    // Prevent double-approval
+    if (record.status === "present" || record.status === "approved") {
+      throw new BadRequestException("Attendance already approved.");
+    }
+
+    if (record.status === "rejected") {
+      throw new BadRequestException(
+        "Cannot approve a rejected attendance record.",
+      );
+    }
+
+    if (record.status === "pending_checkin") {
+      // Farmer accepts the check-in → mark as present, add 8 hours
+      record.status = "present";
+      record.hoursWorked = 8;
+    } else if (record.status === "pending_checkout") {
+      // Farmer approves the checkout → mark as approved
+      record.status = "approved";
     }
 
     await saveStore();
-    return inMemoryStore.attendance[index];
+    return record;
+  }
+
+  async reject(
+    attendanceId: number,
+    farmerId: number,
+  ): Promise<Attendance> {
+    const index = inMemoryStore.attendance.findIndex(
+      (a) => a.id === attendanceId,
+    );
+    if (index === -1) throw new NotFoundException("Attendance not found");
+
+    const record = inMemoryStore.attendance[index];
+
+    // Verify farmer ownership
+    if (record.farmerId && Number(record.farmerId) !== Number(farmerId)) {
+      throw new ForbiddenException(
+        "You can only reject attendance for your own workers.",
+      );
+    }
+
+    // Can only reject pending records
+    if (record.status !== "pending_checkin" && record.status !== "pending_checkout") {
+      throw new BadRequestException(
+        "Can only reject pending attendance records.",
+      );
+    }
+
+    record.status = "rejected";
+    record.hoursWorked = 0;
+    await saveStore();
+    return record;
+  }
+
+  async findByFarmerAndWorker(
+    farmerId: number,
+    workerId: number,
+  ): Promise<Attendance[]> {
+    return inMemoryStore.attendance.filter(
+      (a) =>
+        Number(a.farmerId) === Number(farmerId) &&
+        Number(a.userId) === Number(workerId),
+    );
+  }
+
+  async findByFarmer(farmerId: number): Promise<Attendance[]> {
+    return inMemoryStore.attendance.filter(
+      (a) => Number(a.farmerId) === Number(farmerId),
+    );
   }
 
   async update(id: number, dto: MarkAttendanceDto): Promise<Attendance> {
@@ -87,6 +225,7 @@ export class AttendanceRepository {
 
     if (dto.userId) inMemoryStore.attendance[index].userId = dto.userId;
     if (dto.date) inMemoryStore.attendance[index].date = dto.date;
+    if (dto.farmerId) inMemoryStore.attendance[index].farmerId = dto.farmerId;
     await saveStore();
     return inMemoryStore.attendance[index];
   }

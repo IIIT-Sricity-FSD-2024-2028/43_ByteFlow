@@ -162,7 +162,7 @@ export class BroadcastGateway
   }
 
   broadcastAttendanceChange(
-    action: "checkIn" | "checkOut" | "approve",
+    action: "checkIn" | "checkOut" | "approve" | "reject",
     record: any,
   ) {
     if (record?.userId) {

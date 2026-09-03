@@ -996,3 +996,62 @@ body.dark-mode .icon-moon { display: block; }
 .modal-btn.confirm:hover {
   background: #008F36;
 }
+
+/* ========================================
+   ATTENDANCE STATUS AREA
+   ======================================== */
+.attendance-status-area {
+  display: flex;
+  align-items: center;
+}
+
+.status-info {
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.5;
+  border: 1px solid;
+}
+
+.status-info .status-title {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.status-info .status-detail {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.status-badge-text {
+  font-weight: 600;
+}
+
+.status-badge-text.pending {
+  color: var(--color-warning);
+}
+
+.status-badge-text.accepted {
+  color: var(--color-success);
+}
+
+.status-info.status-pending {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning);
+}
+
+.status-info.status-accepted {
+  background: var(--color-success-bg);
+  border-color: var(--color-success);
+}
+
+.status-info.status-rejected {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+}
+
+.status-badge.rejected {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}

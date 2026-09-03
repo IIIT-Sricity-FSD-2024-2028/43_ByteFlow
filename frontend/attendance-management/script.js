@@ -72,12 +72,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         isLoading = true;
         
         try {
-            // Invalidate cached data for fresh results
             api.invalidateCacheFor('/users');
             api.invalidateCacheFor('/attendance');
             
             const users = await api.getUsers();
-            const workers = users.filter(u => u.role === 'Worker');
+            const userId = parseInt(localStorage.getItem('userId'));
+            const workers = users.filter(u => u.role === 'Worker' && (u.assignedFarmerId === userId || !u.assignedFarmerId));
             const today = new Date().toISOString().split('T')[0];
             
             const allAttendance = await api.getAttendanceByDate(today);
@@ -103,21 +103,44 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         tableBody.innerHTML = dataToRender.map(({ worker, attendance }) => {
             let buttonHtml = '';
-            let badgeText = attendance?.status === 'present' ? 'Present' : 
-                            attendance?.status === 'approved' ? 'Approved' : 'Absent';
-            let badgeClass = attendance?.checkIn ? 'present' : 'absent';
+            let badgeText = '';
+            let badgeClass = '';
 
-            if (attendance?.status === 'pending_checkin') {
-                buttonHtml = `<button class="btn btn-primary btn-sm" onclick="approveAttendance(${worker.id}, this)">Approve Check-In</button>`;
+            const status = attendance?.status;
+
+            if (status === 'pending_checkin') {
                 badgeText = 'Pending Check-In';
                 badgeClass = 'pending';
-            } else if (attendance?.status === 'pending_checkout') {
-                buttonHtml = `<button class="btn btn-primary btn-sm" onclick="approveAttendance(${worker.id}, this)">Approve Checkout</button>`;
+                buttonHtml = `
+                    <button class="btn btn-primary btn-sm" onclick="approveAttendanceById(${attendance.id}, this)">Accept</button>
+                    <button class="btn btn-danger btn-sm" onclick="rejectAttendanceById(${attendance.id}, this)">Reject</button>
+                `;
+            } else if (status === 'pending_checkout') {
                 badgeText = 'Pending Checkout';
                 badgeClass = 'pending';
+                buttonHtml = `
+                    <button class="btn btn-primary btn-sm" onclick="approveAttendanceById(${attendance.id}, this)">Accept Checkout</button>
+                    <button class="btn btn-danger btn-sm" onclick="rejectAttendanceById(${attendance.id}, this)">Reject</button>
+                `;
+            } else if (status === 'present') {
+                badgeText = 'Accepted (8h)';
+                badgeClass = 'present';
+                buttonHtml = `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`;
+            } else if (status === 'approved') {
+                badgeText = 'Completed';
+                badgeClass = 'present';
+                buttonHtml = `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`;
+            } else if (status === 'rejected') {
+                badgeText = 'Rejected';
+                badgeClass = 'rejected';
+                buttonHtml = `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`;
             } else {
+                badgeText = 'Absent';
+                badgeClass = 'absent';
                 buttonHtml = `<button class="btn btn-secondary btn-sm" onclick="viewAttendanceDetails(${worker.id})">View</button>`;
             }
+            
+            const hoursDisplay = (status === 'present' || status === 'approved') ? '8h' : '--';
             
             return `
             <tr class="attendance-row" data-worker-id="${worker.id}">
@@ -133,8 +156,9 @@ document.addEventListener('DOMContentLoaded', async function() {
                         ${badgeText}
                     </span>
                 </td>
-                <td class="check-in-time">${attendance?.checkIn || '--:--'}</td>
-                <td class="check-out-time">${attendance?.checkOut || '--:--'}</td>
+                <td class="check-in-time">${attendance?.checkIn ? formatTime(attendance.checkIn) : '--:--'}</td>
+                <td class="check-out-time">${attendance?.checkOut ? formatTime(attendance.checkOut) : '--:--'}</td>
+                <td class="hours-cell">${hoursDisplay}</td>
                 <td class="date">${formatDate(attendance?.date || new Date())}</td>
                 <td class="actions">
                     ${buttonHtml}
@@ -154,9 +178,32 @@ document.addEventListener('DOMContentLoaded', async function() {
         return new Date(date).toLocaleDateString();
     }
 
+    function formatTime(timeStr) {
+        if (!timeStr) return '--:--';
+        try {
+            const parts = timeStr.split(':');
+            let hours = parseInt(parts[0]);
+            const minutes = parts[1] || '00';
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12 || 12;
+            return `${hours}:${minutes} ${ampm}`;
+        } catch(e) {
+            return timeStr;
+        }
+    }
+
     function updateStats() {
-        const present = attendanceData.filter(a => a.attendance?.checkIn).length;
-        const absent = attendanceData.filter(a => !a.attendance?.checkIn).length;
+        const present = attendanceData.filter(a => 
+            a.attendance?.status === 'present' || 
+            a.attendance?.status === 'approved' ||
+            a.attendance?.status === 'pending_checkin' ||
+            a.attendance?.status === 'pending_checkout'
+        ).length;
+        const absent = attendanceData.filter(a => 
+            !a.attendance || 
+            a.attendance?.status === 'absent' || 
+            a.attendance?.status === 'rejected'
+        ).length;
         const total = attendanceData.length;
 
         const presentEl = document.getElementById('presentCount');
@@ -182,9 +229,16 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const filter = this.dataset.filter;
                 
                 if (filter === 'present') {
-                    renderAttendance(attendanceData.filter(a => a.attendance?.checkIn));
+                    renderAttendance(attendanceData.filter(a => 
+                        a.attendance?.status === 'present' || 
+                        a.attendance?.status === 'approved'
+                    ));
                 } else if (filter === 'absent') {
-                    renderAttendance(attendanceData.filter(a => !a.attendance?.checkIn));
+                    renderAttendance(attendanceData.filter(a => 
+                        !a.attendance || 
+                        a.attendance?.status === 'absent' || 
+                        a.attendance?.status === 'rejected'
+                    ));
                 } else {
                     renderAttendance(attendanceData);
                 }
@@ -192,51 +246,67 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
-    window.markAttendance = async function(workerId) {
-        try {
-            const btn = event.target;
-            btn.disabled = true;
-            btn.textContent = '...';
-            
-            await api.checkIn(workerId);
-            await loadAttendance();
-        } catch (error) {
-            console.error('Failed to mark attendance:', error);
-            dialog.error('Failed to mark attendance. Please try again.', { title: 'Error' });
-        }
-    };
-
-    window.approveAttendance = async function(workerId, btn) {
+    window.approveAttendanceById = async function(attendanceId, btn) {
         try {
             btn.disabled = true;
             btn.textContent = 'Approving...';
             
-            await api.approveAttendance(workerId);
+            await api.approveAttendanceById(attendanceId);
             
-            // Invalidate cached attendance data so fresh data is fetched
             api.invalidateCacheFor('/attendance/');
             
-            // Immediately reload to show updated status and buttons
             await loadAttendance();
             
-            showToast('Attendance approved!');
+            showToast('Attendance approved! Worker received 8 hours.');
         } catch (error) {
             console.error('Failed to approve attendance:', error);
             btn.disabled = false;
             btn.textContent = 'Approve';
-            showToast('Failed to approve attendance', 'error');
+            showToast(error.message || 'Failed to approve attendance', 'error');
+        }
+    };
+
+    window.rejectAttendanceById = async function(attendanceId, btn) {
+        try {
+            btn.disabled = true;
+            btn.textContent = 'Rejecting...';
+            
+            await api.rejectAttendance(attendanceId);
+            
+            api.invalidateCacheFor('/attendance/');
+            
+            await loadAttendance();
+            
+            showToast('Attendance rejected. Worker will receive 0 hours.');
+        } catch (error) {
+            console.error('Failed to reject attendance:', error);
+            btn.disabled = false;
+            btn.textContent = 'Reject';
+            showToast(error.message || 'Failed to reject attendance', 'error');
         }
     };
     
     window.viewAttendanceDetails = function(workerId) {
         const record = attendanceData.find(a => a.worker.id === workerId);
         if (record) {
+            const status = record.attendance?.status || 'No record';
+            const statusText = {
+                'pending_checkin': 'Pending Check-In (Waiting for approval)',
+                'present': 'Accepted (8 hours counted)',
+                'rejected': 'Rejected (0 hours)',
+                'pending_checkout': 'Pending Checkout (Waiting for approval)',
+                'approved': 'Completed (8 hours counted)',
+                'absent': 'Absent',
+            };
+            
             const details = [
                 `Worker: ${record.worker.name || (record.worker.firstName + ' ' + record.worker.lastName)}`,
-                `Check In: ${record.attendance?.checkIn ? new Date(record.attendance.checkIn).toLocaleString() : 'Not checked in'}`,
-                `Check Out: ${record.attendance?.checkOut ? new Date(record.attendance.checkOut).toLocaleString() : 'Not checked out'}`,
+                `Check In: ${record.attendance?.checkIn ? formatTime(record.attendance.checkIn) : 'Not checked in'}`,
+                `Check Out: ${record.attendance?.checkOut ? formatTime(record.attendance.checkOut) : 'Not checked out'}`,
                 `Date: ${formatDate(record.attendance?.date || new Date())}`,
-                `Status: ${record.attendance?.checkIn ? 'Present' : 'Absent'}`
+                `Status: ${statusText[status] || status}`,
+                `Hours: ${(status === 'present' || status === 'approved') ? '8 hours' : '0 hours'}`,
+                `Farmer ID: ${record.attendance?.farmerId || 'Not assigned'}`
             ].join('\n');
             dialog.info(details, { title: 'Attendance Details' });
         }

@@ -6,6 +6,11 @@ export class MarkAttendanceDto {
   @IsNumber()
   userId: number;
 
+  @ApiPropertyOptional({ example: 6 })
+  @IsNumber()
+  @IsOptional()
+  farmerId?: number;
+
   @ApiPropertyOptional({ example: "2026-04-26" })
   @IsString()
   @IsOptional()

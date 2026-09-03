@@ -678,8 +678,12 @@ class ApiClient {
         return this.request('/attendance/check-out', { method: 'PATCH' }); 
     }
     async approveAttendance(userId) { return this.request('/attendance/approve', { method: 'PATCH', body: JSON.stringify({ userId }) }); }
+    async approveAttendanceById(attendanceId) { return this.request('/attendance/approve', { method: 'PATCH', body: JSON.stringify({ attendanceId }) }); }
+    async rejectAttendance(attendanceId) { return this.request('/attendance/reject', { method: 'PATCH', body: JSON.stringify({ attendanceId }) }); }
+    async rejectAttendanceByWorkerId(workerId) { return this.request('/attendance/reject', { method: 'PATCH', body: JSON.stringify({ workerId }) }); }
     async getAttendance(userId) { return this.request(`/attendance/user/${userId}`); }
     async getAttendanceByDate(date) { return this.request(`/attendance/by-date/${date}`); }
+    async getAttendanceByFarmer(farmerId) { return this.request(`/attendance/farmer/${farmerId}`); }
     async requestCheckIn(workerId) { return this.checkIn(workerId); }
     async requestCheckOut(workerId) { return this.checkOut(workerId); }
 

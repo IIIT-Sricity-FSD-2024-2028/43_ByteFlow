@@ -9,6 +9,7 @@ import {
   Patch,
   Headers,
   ForbiddenException,
+  ParseIntPipe,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -52,7 +53,26 @@ export class AttendanceController {
   ) {
     const requesterId = userId ? parseInt(userId, 10) : undefined;
     const targetUserId = role === UserRole.WORKER ? requesterId : dto.userId;
-    return this.service.checkIn(dto, targetUserId);
+
+    // If worker is checking in, they need to provide farmerId
+    // If farmer/supervisor is checking in a worker, they provide both
+    const finalDto: MarkAttendanceDto = {
+      ...dto,
+      userId: targetUserId,
+    };
+
+    // For workers, try to get farmerId from the worker's assignedFarmerId
+    if (role === UserRole.WORKER) {
+      const { inMemoryStore } = require("../common/data-store");
+      const worker = (inMemoryStore.users || []).find(
+        (u) => Number(u.id) === Number(targetUserId),
+      );
+      if (worker && worker.assignedFarmerId) {
+        finalDto.farmerId = worker.assignedFarmerId;
+      }
+    }
+
+    return this.service.checkIn(finalDto, targetUserId);
   }
 
   @Patch("check-out")
@@ -70,8 +90,78 @@ export class AttendanceController {
   @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Approve attendance" })
   @ApiResponse({ status: 200, description: "Attendance approved" })
-  approve(@Body("userId") userId: number) {
-    return this.service.approve(userId);
+  approve(
+    @Headers("x-user-id") userId: string,
+    @Body("attendanceId") attendanceId: number,
+    @Body("workerId") workerId: number,
+  ) {
+    const farmerId = parseInt(userId, 10);
+
+    // If attendanceId is provided, use it directly
+    if (attendanceId) {
+      return this.service.approve(attendanceId, farmerId);
+    }
+
+    // Legacy: if only workerId is provided, find today's pending record
+    if (workerId) {
+      return this.service
+        .getByDate(new Date().toISOString().split("T")[0])
+        .then((records) => {
+          const record = records.find(
+            (r) =>
+              Number(r.userId) === Number(workerId) &&
+              (r.status === "pending_checkin" || r.status === "pending_checkout"),
+          );
+          if (!record) {
+            throw new ForbiddenException(
+              "No pending attendance found for this worker today.",
+            );
+          }
+          return this.service.approve(record.id, farmerId);
+        });
+    }
+
+    throw new ForbiddenException(
+      "Either attendanceId or workerId must be provided.",
+    );
+  }
+
+  @Patch("reject")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
+  @ApiOperation({ summary: "Reject attendance" })
+  @ApiResponse({ status: 200, description: "Attendance rejected" })
+  reject(
+    @Headers("x-user-id") userId: string,
+    @Body("attendanceId") attendanceId: number,
+    @Body("workerId") workerId: number,
+  ) {
+    const farmerId = parseInt(userId, 10);
+
+    if (attendanceId) {
+      return this.service.reject(attendanceId, farmerId);
+    }
+
+    if (workerId) {
+      return this.service
+        .getByDate(new Date().toISOString().split("T")[0])
+        .then((records) => {
+          const record = records.find(
+            (r) =>
+              Number(r.userId) === Number(workerId) &&
+              (r.status === "pending_checkin" || r.status === "pending_checkout"),
+          );
+          if (!record) {
+            throw new ForbiddenException(
+              "No pending attendance found for this worker today.",
+            );
+          }
+          return this.service.reject(record.id, farmerId);
+        });
+    }
+
+    throw new ForbiddenException(
+      "Either attendanceId or workerId must be provided.",
+    );
   }
 
   @Get("by-date/:date")
@@ -98,7 +188,9 @@ export class AttendanceController {
     @Param("userId") userId: string,
   ) {
     const targetUserId = +userId;
-    const requesterId = requestingUserId ? parseInt(requestingUserId, 10) : 0;
+    const requesterId = requestingUserId
+      ? parseInt(requestingUserId, 10)
+      : 0;
     const requesterRole = requestingUserRole as UserRole;
 
     // Workers can only view their own attendance
@@ -109,6 +201,17 @@ export class AttendanceController {
     }
 
     return this.service.getByUser(targetUserId);
+  }
+
+  @Get("farmer/:farmerId")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
+  @ApiOperation({ summary: "Get attendance by farmer" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns attendance records for the farmer",
+  })
+  getByFarmer(@Param("farmerId") farmerId: string) {
+    return this.service.getByFarmer(+farmerId);
   }
 
   @Put(":id")

@@ -55,38 +55,43 @@ export class WorkerPaymentsService {
       (w: any) => Number(w.userId) === Number(dto.workerId),
     );
 
-    const wageRate = wageRecord ? Number(wageRecord.dailyRate) || 500 : 500;
+    // Use dailyRate or default to 500 per day
+    const wageRate = wageRecord
+      ? Number(wageRecord.dailyRate || wageRecord.basicWage / 30) || 500
+      : 500;
 
+    // Only count attendance that is "present" (accepted by farmer) or "approved" (checked out and accepted)
+    // Do NOT count "pending_checkin" (not yet accepted), "rejected", or "pending_checkout"
     const attendanceRecords = (inMemoryStore.attendance || []).filter(
       (a: any) => {
         const inDateRange =
           a.date >= dto.periodStart && a.date <= dto.periodEnd;
         const isCorrectWorker = Number(a.userId) === Number(dto.workerId);
-        const isPresent = a.status === "present" || a.status === "approved";
-        return inDateRange && isCorrectWorker && isPresent;
+        const isCorrectFarmer = farmerId
+          ? !a.farmerId || Number(a.farmerId) === Number(farmerId)
+          : true;
+        // Only accepted attendance counts: "present" (accepted check-in) or "approved" (fully completed)
+        const isAccepted = a.status === "present" || a.status === "approved";
+        return inDateRange && isCorrectWorker && isCorrectFarmer && isAccepted;
       },
     );
 
     const eligibleDays = attendanceRecords.length;
 
-    let totalHoursWorked = 0;
-    attendanceRecords.forEach((a: any) => {
-      if (a.checkIn && a.checkOut) {
-        const [inH, inM] = a.checkIn.split(":").map(Number);
-        const [outH, outM] = a.checkOut.split(":").map(Number);
-        const hours = outH * 60 + outM - (inH * 60 + inM);
-        totalHoursWorked += hours / 60;
-      }
-    });
+    // Each accepted day = 8 hours (fixed per business requirement)
+    const HOURS_PER_DAY = 8;
+    const totalHoursWorked = eligibleDays * HOURS_PER_DAY;
 
+    // Payment = wage rate (per day) × eligible days
     const calculatedAmount = wageRate * eligibleDays;
 
     const attendanceDetails = {
       totalRecords: attendanceRecords.length,
-      totalHoursWorked: Math.round(totalHoursWorked * 100) / 100,
+      totalHoursWorked,
       presentDays: eligibleDays,
       wageRateUsed: wageRate,
-      calculation: `${wageRate} × ${eligibleDays} days = ₹${calculatedAmount}`,
+      hoursPerDay: HOURS_PER_DAY,
+      calculation: `${wageRate}/day × ${eligibleDays} days = ₹${calculatedAmount}`,
     };
 
     return {
