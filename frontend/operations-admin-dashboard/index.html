@@ -260,11 +260,8 @@
     <nav class="nav-tabs">
         <button class="nav-tab active" data-section="overview">Overview</button>
         <button class="nav-tab" data-section="farms">Farm Operations</button>
-        <button class="nav-tab" data-section="crops">Crops</button>
-        <button class="nav-tab" data-section="tasks">Task Management</button>
         <button class="nav-tab" data-section="requests">Requests</button>
         <button class="nav-tab" data-section="workforce">Workforce</button>
-        <button class="nav-tab" data-section="issues">Issues</button>
         <button class="nav-tab" data-section="reports">Reports</button>
     </nav>
 
@@ -287,21 +284,13 @@
                     <div class="stat-value" id="supervisorCount">-</div>
                     <div class="stat-label">Supervisors</div>
                 </div>
-                <div class="stat-card success" onclick="switchTab('crops')">
-                    <div class="stat-value" id="activeCrops">-</div>
-                    <div class="stat-label">Active Crops</div>
-                </div>
-                <div class="stat-card warning" onclick="switchTab('tasks')">
-                    <div class="stat-value" id="activeTasks">-</div>
-                    <div class="stat-label">Active Tasks</div>
-                </div>
-                <div class="stat-card danger" onclick="switchTab('issues')">
-                    <div class="stat-value" id="openIssues">-</div>
-                    <div class="stat-label">Open Issues</div>
-                </div>
                 <div class="stat-card warning" onclick="switchTab('requests')">
                     <div class="stat-value" id="pendingRequests">-</div>
                     <div class="stat-label">Pending Requests</div>
+                </div>
+                <div class="stat-card" onclick="switchTab('requests')">
+                    <div class="stat-value" id="totalInspections">-</div>
+                    <div class="stat-label">Inspections</div>
                 </div>
             </div>
 
@@ -331,57 +320,6 @@
                     </select>
                 </div>
                 <div id="farmsList" class="table-container">
-                    <div class="loading">Loading...</div>
-                </div>
-            </div>
-        </div>
-
-        <div id="section-crops" class="section">
-            <div class="card">
-                <div class="card-header">
-                    <h2>Crop Management</h2>
-                    <input type="text" class="search-input" placeholder="Search crops..." id="cropSearch" oninput="filterCrops()">
-                </div>
-                <div class="filters">
-                    <select class="filter-select" id="cropStatusFilter" onchange="filterCrops()">
-                        <option value="">All Status</option>
-                        <option value="planned">Planned</option>
-                        <option value="growing">Growing</option>
-                        <option value="harvested">Harvested</option>
-                    </select>
-                    <select class="filter-select" id="cropSeasonFilter" onchange="filterCrops()">
-                        <option value="">All Seasons</option>
-                        <option value="Rabi">Rabi</option>
-                        <option value="Kharif">Kharif</option>
-                    </select>
-                </div>
-                <div id="cropsList" class="table-container">
-                    <div class="loading">Loading...</div>
-                </div>
-            </div>
-        </div>
-
-        <div id="section-tasks" class="section">
-            <div class="card">
-                <div class="card-header">
-                    <h2>Task Management</h2>
-                </div>
-                <div class="filters">
-                    <select class="filter-select" id="taskStatusFilter" onchange="filterTasks()">
-                        <option value="">All Status</option>
-                        <option value="pending">Pending</option>
-                        <option value="in-progress">In Progress</option>
-                        <option value="completed">Completed</option>
-                        <option value="cancelled">Cancelled</option>
-                    </select>
-                    <select class="filter-select" id="taskPriorityFilter" onchange="filterTasks()">
-                        <option value="">All Priority</option>
-                        <option value="low">Low</option>
-                        <option value="medium">Medium</option>
-                        <option value="high">High</option>
-                    </select>
-                </div>
-                <div id="tasksList" class="table-container">
                     <div class="loading">Loading...</div>
                 </div>
             </div>
@@ -423,42 +361,6 @@
             </div>
         </div>
 
-        <div id="section-issues" class="section">
-            <div class="card">
-                <div class="card-header">
-                    <h2>Issue Management</h2>
-                </div>
-                <div class="filters">
-                    <select class="filter-select" id="issueStatusFilter" onchange="filterIssues()">
-                        <option value="">All Status</option>
-                        <option value="open">Open</option>
-                        <option value="in-progress">In Progress</option>
-                        <option value="resolved">Resolved</option>
-                        <option value="closed">Closed</option>
-                    </select>
-                    <select class="filter-select" id="issuePriorityFilter" onchange="filterIssues()">
-                        <option value="">All Priority</option>
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
-                        <option value="Critical">Critical</option>
-                    </select>
-                    <select class="filter-select" id="issueCategoryFilter" onchange="filterIssues()">
-                        <option value="">All Categories</option>
-                        <option value="equipment">Equipment</option>
-                        <option value="infrastructure">Infrastructure</option>
-                        <option value="water">Water</option>
-                        <option value="resources">Resources</option>
-                        <option value="crop">Crop</option>
-                        <option value="other">Other</option>
-                    </select>
-                </div>
-                <div id="issuesList" class="table-container">
-                    <div class="loading">Loading...</div>
-                </div>
-            </div>
-        </div>
-
         <div id="section-reports" class="section">
             <div class="card">
                 <div class="card-header">
@@ -476,11 +378,8 @@
         const ROLE = 'OperationsAdmin';
 
         let allFarms = [];
-        let allCrops = [];
-        let allTasks = [];
         let allRequests = [];
         let allUsers = [];
-        let allIssues = [];
 
         function getUserId() {
             return localStorage.getItem('userId') || null;
@@ -547,25 +446,21 @@
 
         async function loadStats() {
             try {
-                const [opsRes, usersRes, cropsRes] = await Promise.all([
+                const [opsRes, usersRes] = await Promise.all([
                     fetch(`${API}/operations/stats`, { headers: getAuthHeaders() }),
-                    fetch(`${API}/users`, { headers: getAuthHeaders() }),
-                    fetch(`${API}/crops`, { headers: getAuthHeaders() })
+                    fetch(`${API}/users`, { headers: getAuthHeaders() })
                 ]);
 
                 if (opsRes.ok) {
                     const stats = unwrapData(await opsRes.json());
-                    const tasksInProgress = stats?.tasks?.byStatus?.inProgress || 0;
-                    const tasksPending = stats?.tasks?.byStatus?.pending || 0;
-                    const openIssues = stats?.issues?.byStatus?.open || 0;
                     const pendingRequests =
                         (stats?.requests?.supervisionRequests?.pending || 0) +
-                        (stats?.requests?.workerFarmerRequests?.pending || 0);
+                        (stats?.requests?.workerFarmerRequests?.pending || 0) +
+                        (stats?.requests?.inspectionRequests?.pending || 0);
 
                     setVal('totalFarms', stats?.farms?.total || 0);
-                    setVal('activeTasks', (tasksInProgress + tasksPending));
-                    setVal('openIssues', openIssues);
                     setVal('pendingRequests', pendingRequests);
+                    setVal('totalInspections', stats?.inspections?.total || 0);
                 }
 
                 if (usersRes.ok) {
@@ -574,13 +469,6 @@
                     setVal('farmerCount', allUsers.filter(u => u.role === 'Farmer').length);
                     setVal('workerCount', allUsers.filter(u => u.role === 'Worker').length);
                     setVal('supervisorCount', allUsers.filter(u => u.role === 'Supervisor').length);
-                }
-
-                if (cropsRes.ok) {
-                    const crops = unwrapData(await cropsRes.json());
-                    allCrops = Array.isArray(crops) ? crops : [];
-                    const active = allCrops.filter(c => c.status === 'growing' || c.status === 'planned').length;
-                    setVal('activeCrops', active);
                 }
             } catch (e) {
                 console.error('Failed to load stats:', e);
@@ -607,21 +495,44 @@
         async function loadRecentActivity() {
             const container = document.getElementById('recentActivity');
             try {
-                const [tasksRes, issuesRes] = await Promise.all([
-                    fetch(`${API}/operations/tasks`, { headers: getAuthHeaders() }),
-                    fetch(`${API}/operations/issues`, { headers: getAuthHeaders() })
+                const [requestsRes, inspectionsRes] = await Promise.all([
+                    fetch(`${API}/operations/requests`, { headers: getAuthHeaders() }),
+                    fetch(`${API}/operations/inspections`, { headers: getAuthHeaders() }).catch(() => null)
                 ]);
 
-                const tasks = tasksRes.ok ? unwrapData(await tasksRes.json()) : [];
-                const issues = issuesRes.ok ? unwrapData(await issuesRes.json()) : [];
+                const activities = [];
 
-                const activities = [
-                    ...(Array.isArray(tasks) ? tasks : []).map(t => ({ type: 'Task', title: t.title, status: t.status, date: t.updatedAt || t.createdAt, id: t.id })),
-                    ...(Array.isArray(issues) ? issues : []).map(i => ({ type: 'Issue', title: i.title, status: i.status, date: i.updatedAt || i.createdAt, id: i.id }))
-                ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 20);
+                if (requestsRes.ok) {
+                    const reqData = unwrapData(await requestsRes.json());
+                    const reqs = Array.isArray(reqData) ? reqData :
+                        [...(reqData.supervisionRequests || []), ...(reqData.workerFarmerRequests || [])];
+                    reqs.forEach(r => {
+                        activities.push({
+                            type: 'Request',
+                            title: `${r.type || 'request'} - ${r.farmerName || 'N/A'}`,
+                            status: r.status,
+                            date: r.updatedAt || r.createdAt,
+                        });
+                    });
+                }
 
-                if (activities.length === 0) {
-                    container.innerHTML = `<div class="empty-state"><p>No recent activity</p></div>`;
+                if (inspectionsRes && inspectionsRes.ok) {
+                    const insp = unwrapData(await inspectionsRes.json());
+                    (Array.isArray(insp) ? insp : []).forEach(i => {
+                        activities.push({
+                            type: 'Inspection',
+                            title: i.farmName || i.inspectionType || 'Inspection',
+                            status: i.status,
+                            date: i.updatedAt || i.createdAt,
+                        });
+                    });
+                }
+
+                activities.sort((a, b) => new Date(b.date) - new Date(a.date));
+                const recent = activities.slice(0, 20);
+
+                if (recent.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><p>No recent activity</p></div>';
                     return;
                 }
 
@@ -636,11 +547,11 @@
                             </tr>
                         </thead>
                         <tbody>
-                            ${activities.map(a => `
+                            ${recent.map(a => `
                                 <tr>
-                                    <td><span class="badge">${a.type}</span></td>
+                                    <td><span class="badge">${escapeHtml(a.type)}</span></td>
                                     <td>${escapeHtml(a.title || 'N/A')}</td>
-                                    <td><span class="badge ${a.status}">${a.status || 'N/A'}</span></td>
+                                    <td><span class="badge ${a.status || ''}">${escapeHtml(a.status || 'N/A')}</span></td>
                                     <td>${formatDate(a.date)}</td>
                                 </tr>
                             `).join('')}
@@ -694,9 +605,6 @@
                             <th>Farm Name</th>
                             <th>Owner</th>
                             <th>Location</th>
-                            <th>Crops</th>
-                            <th>Tasks</th>
-                            <th>Issues</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -706,9 +614,6 @@
                                 <td>${escapeHtml(f.name || 'N/A')}</td>
                                 <td>${escapeHtml(f.email || 'N/A')}</td>
                                 <td>${escapeHtml(formatLocation(f.location))}</td>
-                                <td>${f.cropsCount || 0}</td>
-                                <td>${f.tasksCount || 0}</td>
-                                <td>${f.issuesCount || 0}</td>
                                 <td><span class="badge ${f.status === 'active' ? 'active' : ''}">${f.status || 'N/A'}</span></td>
                             </tr>
                         `).join('')}
@@ -718,158 +623,6 @@
         }
 
         function filterFarms() { renderFarms(); }
-
-        async function loadCrops() {
-            const container = document.getElementById('cropsList');
-            container.innerHTML = '<div class="loading">Loading...</div>';
-
-            try {
-                const res = await fetch(`${API}/crops`, { headers: getAuthHeaders() });
-                if (!res.ok) throw new Error();
-                const data = unwrapData(await res.json());
-                allCrops = Array.isArray(data) ? data : [];
-                renderCrops();
-            } catch (e) {
-                container.innerHTML = '<div class="empty-state"><p>Failed to load crops</p></div>';
-            }
-        }
-
-        function renderCrops() {
-            const container = document.getElementById('cropsList');
-            const search = document.getElementById('cropSearch').value.toLowerCase();
-            const statusFilter = document.getElementById('cropStatusFilter').value;
-            const seasonFilter = document.getElementById('cropSeasonFilter').value;
-
-            const filtered = allCrops.filter(c => {
-                const matchSearch = !search ||
-                    (c.name && c.name.toLowerCase().includes(search)) ||
-                    (c.variety && c.variety.toLowerCase().includes(search)) ||
-                    (c.field && c.field.toLowerCase().includes(search));
-                const matchStatus = !statusFilter || (c.status === statusFilter);
-                const matchSeason = !seasonFilter || (c.season === seasonFilter);
-                return matchSearch && matchStatus && matchSeason;
-            });
-
-            if (filtered.length === 0) {
-                container.innerHTML = '<div class="empty-state"><p>No crops found</p></div>';
-                return;
-            }
-
-            container.innerHTML = `
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Crop</th>
-                            <th>Variety</th>
-                            <th>Field</th>
-                            <th>Season</th>
-                            <th>Status</th>
-                            <th>Area (Acres)</th>
-                            <th>Health</th>
-                            <th>Farmer</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${filtered.map(c => `
-                            <tr>
-                                <td>${escapeHtml(c.name || 'N/A')}</td>
-                                <td>${escapeHtml(c.variety || 'N/A')}</td>
-                                <td>${escapeHtml(c.field || 'N/A')}</td>
-                                <td>${escapeHtml(c.season || 'N/A')}</td>
-                                <td><span class="badge ${c.status || ''}">${c.status || 'N/A'}</span></td>
-                                <td>${c.area ?? 'N/A'}</td>
-                                <td>${c.health ?? 'N/A'}</td>
-                                <td>${escapeHtml(c.farmerName || userName(c.createdBy))}</td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            `;
-        }
-
-        function filterCrops() { renderCrops(); }
-
-        async function loadTasks() {
-            const container = document.getElementById('tasksList');
-            container.innerHTML = '<div class="loading">Loading...</div>';
-
-            try {
-                const res = await fetch(`${API}/operations/tasks`, { headers: getAuthHeaders() });
-                if (!res.ok) throw new Error();
-                const data = unwrapData(await res.json());
-                allTasks = Array.isArray(data) ? data : [];
-                renderTasks();
-            } catch (e) {
-                container.innerHTML = '<div class="empty-state"><p>Failed to load tasks</p></div>';
-            }
-        }
-
-        function renderTasks() {
-            const container = document.getElementById('tasksList');
-            const statusFilter = document.getElementById('taskStatusFilter').value;
-            const priorityFilter = document.getElementById('taskPriorityFilter').value;
-
-            const filtered = allTasks.filter(t => {
-                const matchStatus = !statusFilter || t.status === statusFilter;
-                const matchPriority = !priorityFilter || t.priority === priorityFilter;
-                return matchStatus && matchPriority;
-            });
-
-            if (filtered.length === 0) {
-                container.innerHTML = '<div class="empty-state"><p>No tasks found</p></div>';
-                return;
-            }
-
-            container.innerHTML = `
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Title</th>
-                            <th>Status</th>
-                            <th>Priority</th>
-                            <th>Deadline</th>
-                            <th>Workers</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${filtered.map(t => `
-                            <tr>
-                                <td>${escapeHtml(t.title || 'N/A')}</td>
-                                <td><span class="badge ${t.status}">${t.status || 'N/A'}</span></td>
-                                <td><span class="badge ${t.priority}">${t.priority || 'N/A'}</span></td>
-                                <td>${t.deadline ? formatDate(t.deadline) : 'N/A'}${t.deadlineTime ? ' ' + escapeHtml(t.deadlineTime) : ''}</td>
-                                <td>${Array.isArray(t.assignees) && t.assignees.length ? t.assignees.map(w => escapeHtml(w.name)).join(', ') : 'None'}</td>
-                                <td>
-                                    ${t.status !== 'completed' && t.status !== 'cancelled' ? `
-                                        <button class="btn btn-primary" onclick="updateTaskStatus(${t.id}, 'completed')">Complete</button>
-                                    ` : ''}
-                                </td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            `;
-        }
-
-        function filterTasks() { renderTasks(); }
-
-        async function updateTaskStatus(id, status) {
-            try {
-                const res = await fetch(`${API}/operations/tasks/${id}/status`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-                    body: JSON.stringify({ status })
-                });
-                if (res.ok) {
-                    await Promise.all([loadTasks(), loadStats()]);
-                } else {
-                    alert('Failed to update task');
-                }
-            } catch (e) {
-                alert('Error updating task');
-            }
-        }
 
         async function loadRequests() {
             const container = document.getElementById('requestsList');
@@ -1011,90 +764,6 @@
             }
         }
 
-        async function loadIssues() {
-            const container = document.getElementById('issuesList');
-            container.innerHTML = '<div class="loading">Loading...</div>';
-
-            try {
-                const res = await fetch(`${API}/operations/issues`, { headers: getAuthHeaders() });
-                if (!res.ok) throw new Error();
-                const data = unwrapData(await res.json());
-                allIssues = Array.isArray(data) ? data : [];
-                renderIssues();
-            } catch (e) {
-                container.innerHTML = '<div class="empty-state"><p>Failed to load issues</p></div>';
-            }
-        }
-
-        function renderIssues() {
-            const container = document.getElementById('issuesList');
-            const statusFilter = document.getElementById('issueStatusFilter').value;
-            const priorityFilter = document.getElementById('issuePriorityFilter').value;
-            const categoryFilter = document.getElementById('issueCategoryFilter').value;
-
-            const filtered = allIssues.filter(i => {
-                const matchStatus = !statusFilter || i.status === statusFilter;
-                const matchPriority = !priorityFilter || i.priority === priorityFilter;
-                const matchCategory = !categoryFilter || i.category === categoryFilter;
-                return matchStatus && matchPriority && matchCategory;
-            });
-
-            if (filtered.length === 0) {
-                container.innerHTML = '<div class="empty-state"><p>No issues found</p></div>';
-                return;
-            }
-
-            container.innerHTML = `
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Title</th>
-                            <th>Category</th>
-                            <th>Priority</th>
-                            <th>Status</th>
-                            <th>Reporter</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${filtered.map(i => `
-                            <tr>
-                                <td>${escapeHtml(i.title || 'N/A')}</td>
-                                <td>${escapeHtml(i.category || 'N/A')}</td>
-                                <td><span class="badge ${i.priority?.toLowerCase() || ''}">${i.priority || 'N/A'}</span></td>
-                                <td><span class="badge ${i.status}">${i.status || 'N/A'}</span></td>
-                                <td>${escapeHtml(userName(i.reporterId))}</td>
-                                <td>
-                                    ${i.status !== 'resolved' && i.status !== 'closed' ? `
-                                        <button class="btn btn-primary" onclick="updateIssueStatus(${i.id}, 'resolved')">Resolve</button>
-                                    ` : ''}
-                                </td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            `;
-        }
-
-        function filterIssues() { renderIssues(); }
-
-        async function updateIssueStatus(id, status) {
-            try {
-                const res = await fetch(`${API}/operations/issues/${id}/status`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-                    body: JSON.stringify({ status, notes: '' })
-                });
-                if (res.ok) {
-                    await Promise.all([loadIssues(), loadStats()]);
-                } else {
-                    alert('Failed to update issue');
-                }
-            } catch (e) {
-                alert('Error updating issue');
-            }
-        }
-
         async function loadReports() {
             const container = document.getElementById('reportsContent');
             container.innerHTML = '<div class="loading">Loading...</div>';
@@ -1190,11 +859,8 @@
                     loadRecentActivity();
                 }
                 if (section === 'farms' && allFarms.length === 0) loadFarms();
-                if (section === 'crops') loadCrops();
-                if (section === 'tasks' && allTasks.length === 0) loadTasks();
                 if (section === 'requests' && allRequests.length === 0) loadRequests();
                 if (section === 'workforce') loadWorkforce();
-                if (section === 'issues' && allIssues.length === 0) loadIssues();
                 if (section === 'reports') loadReports();
             });
         });
