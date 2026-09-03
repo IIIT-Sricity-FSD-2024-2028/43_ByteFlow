@@ -455,12 +455,10 @@ function switchTab(tab) {
 
 async function loadFinanceData() {
   try {
-    const financeData = await api.getFinance();
     const summary = await api.getFinanceSummary();
     
     if (!summary) return;
 
-    // Update Summary Cards
     const totalExpenses = (summary.expenses ? Object.values(summary.expenses).reduce((a, b) => a + b, 0) : 0) +
                           (summary.workerPayments?.totalPaid || 0) +
                           (summary.supervisorPayments?.totalPaid || 0);
@@ -471,21 +469,22 @@ async function loadFinanceData() {
     document.getElementById('totalIncome').textContent = `₹${totalIncome.toLocaleString()}`;
     document.getElementById('netProfit').textContent = `₹${netProfit.toLocaleString()}`;
 
-    // Update Worker Payments
     document.getElementById('workerTotalPaid').textContent = `₹${(summary.workerPayments?.totalPaid || 0).toLocaleString()}`;
     document.getElementById('workerThisMonth').textContent = `₹${(summary.workerPayments?.thisMonthPaid || 0).toLocaleString()}`;
     document.getElementById('workerPending').textContent = summary.workerPayments?.pendingCount || 0;
 
-    // Update Supervisor Payments
     document.getElementById('supervisorTotalPaid').textContent = `₹${(summary.supervisorPayments?.totalPaid || 0).toLocaleString()}`;
     document.getElementById('supervisorThisMonth').textContent = `₹${(summary.supervisorPayments?.thisMonthPaid || 0).toLocaleString()}`;
 
-    // Update Chart
     updateChart(totalIncome, totalExpenses);
 
-    // Update Expenses
-    if (financeData?.expenses) {
-      updateExpenses(financeData.expenses);
+    try {
+      const financeData = await api.getFinance();
+      if (financeData?.expenses) {
+        updateExpenses(financeData.expenses);
+      }
+    } catch (e) {
+      console.error('Failed to load finance details:', e);
     }
 
   } catch (error) {
@@ -687,7 +686,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 (async function() {
   try {
     const userId = localStorage.getItem('userId');
+    const role = localStorage.getItem('role');
     if (!userId) return;
+
+    if (role === 'Supervisor') return;
+
     const user = await api.getUser(parseInt(userId, 10));
     const hasSupervisor = user.assignedSupervisorId || 
         (await api.getMyFarmerSupervisions()).some(s => s.status === 'accepted' || s.status === 'pending');
@@ -700,7 +703,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
             <h2 style="font-size:22px;font-weight:700;color:#111827;margin-bottom:8px;">Supervisor Required</h2>
             <p style="color:#6B7280;margin-bottom:24px;line-height:1.5;">You need to connect with a supervisor first to access Financial Management.</p>
-            <button onclick="window.location.href='../find-supervisors/index.html'" style="background:#266210;color:white;border:none;padding:12px 28px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:background 0.2s;" onmouseover="this.style.background='#063B00'" onmouseout="this.style.background='#266210'">Find Supervisor →</button>
+            <button onclick="window.location.href='../find-supervisors/index.html'" style="background:#266210;color:white;border:none;padding:12px 28px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:background 0.2s;" onmouseover="this.style.background='#063B00'" onmouseout="this.style.background='#266210'">Find Supervisor</button>
           </div>
         </div>
       `;

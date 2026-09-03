@@ -65,6 +65,7 @@ export class FinanceController {
     }
     return this.financeService.getFinance(
       userId ? parseInt(userId, 10) : undefined,
+      role,
     );
   }
 
@@ -89,6 +90,7 @@ export class FinanceController {
     }
     return this.financeService.getSummary(
       userId ? parseInt(userId, 10) : undefined,
+      role,
     );
   }
 
@@ -112,7 +114,7 @@ export class FinanceController {
   }
 
   @Get("transactions")
-  @Roles(UserRole.FARMER)
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR)
   @ApiOperation({
     summary:
       "Get financial transactions (worker payments + supervisor payments)",
@@ -134,6 +136,7 @@ export class FinanceController {
   })
   @ApiResponse({ status: 200, description: "Returns financial transactions" })
   async getTransactions(
+    @Headers("x-role") role: string,
     @Headers("x-user-id") userId: string,
     @Query("type") type?: string,
     @Query("fromDate") fromDate?: string,
@@ -141,12 +144,12 @@ export class FinanceController {
   ) {
     return this.financeService.getTransactions(
       userId ? parseInt(userId, 10) : undefined,
-      { type, fromDate, toDate },
+      { type, fromDate, toDate, role },
     );
   }
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.FARMER, UserRole.SUPERVISOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Save or create financial record" })
   @ApiBody({ type: CreateFinanceDto })
@@ -159,7 +162,7 @@ export class FinanceController {
   }
 
   @Put()
-  @Roles(UserRole.ADMIN, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.FARMER, UserRole.SUPERVISOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update financial record" })
   @ApiBody({ type: UpdateFinanceDto })
@@ -172,7 +175,7 @@ export class FinanceController {
   }
 
   @Put("expenses")
-  @Roles(UserRole.ADMIN, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.FARMER, UserRole.SUPERVISOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update expense categories" })
   @ApiBody({

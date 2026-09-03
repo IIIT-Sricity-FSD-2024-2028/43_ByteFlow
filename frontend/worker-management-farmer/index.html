@@ -354,22 +354,20 @@
     <script src="script.js"></script>
     <script src="../worker-payments/worker-payments.js"></script>
     <script>
-        // Toggle Worker Payments Section
         document.addEventListener('DOMContentLoaded', function() {
             const payWorkersHeaderBtn = document.getElementById('payWorkersHeaderBtn');
             const workerPaymentsSection = document.getElementById('workerPaymentsSection');
             const mainContent = document.getElementById('mainContent');
 
-            payWorkersHeaderBtn.addEventListener('click', function() {
+            payWorkersHeaderBtn.addEventListener('click', async function() {
                 if (workerPaymentsSection.style.display === 'none') {
                     workerPaymentsSection.style.display = 'block';
                     mainContent.style.display = 'none';
                     payWorkersHeaderBtn.classList.add('active');
 
-                    // Load payment data
-                    loadSummary();
-                    loadWorkers();
-                    loadPendingPayments();
+                    if (typeof loadSummary === 'function') await loadSummary();
+                    if (typeof loadWorkers === 'function') await loadWorkers();
+                    if (typeof loadPendingPayments === 'function') await loadPendingPayments();
                 } else {
                     workerPaymentsSection.style.display = 'none';
                     mainContent.style.display = 'block';

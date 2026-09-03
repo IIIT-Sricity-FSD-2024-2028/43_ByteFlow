@@ -8,11 +8,31 @@ import { inMemoryStore } from "../common/data-store";
 export class FinanceService {
   constructor(private readonly financeRepository: FinanceRepository) {}
 
-  async getFinance(userId?: number): Promise<Finance | null> {
+  async getFinance(userId?: number, role?: string): Promise<Finance | null> {
+    if (role === "Supervisor") {
+      const farmers = (inMemoryStore.users || []).filter(
+        (u: any) => Number(u.assignedSupervisorId) === Number(userId),
+      );
+      if (farmers.length === 0) {
+        return (
+          inMemoryStore.finance?.find((f: any) => f.createdBy === userId) ||
+          inMemoryStore.finance?.[0] ||
+          null
+        );
+      }
+      return (
+        inMemoryStore.finance?.find(
+          (f: any) => f.createdBy === farmers[0].id,
+        ) ||
+        inMemoryStore.finance?.find((f: any) => f.createdBy === userId) ||
+        inMemoryStore.finance?.[0] ||
+        null
+      );
+    }
     return this.financeRepository.find(userId);
   }
 
-  async getSummary(userId?: number): Promise<{
+  async getSummary(userId?: number, role?: string): Promise<{
     revenue: number;
     expenses: any;
     netIncome: number;
@@ -27,31 +47,29 @@ export class FinanceService {
     };
   }> {
     const finance = await this.financeRepository.find(userId);
-    if (!finance) {
-      return {
-        revenue: 0,
-        expenses: {},
-        netIncome: 0,
-        workerPayments: { totalPaid: 0, thisMonthPaid: 0, pendingCount: 0 },
-        supervisorPayments: { totalPaid: 0, thisMonthPaid: 0 },
-      };
-    }
-
-    const expenses = finance.expenses || {};
+    const expenses = finance?.expenses || {};
     const totalExpenses = Object.values(expenses).reduce<number>(
       (sum, val) => sum + (Number(val) || 0),
       0,
     );
-    const netIncome = Number(finance.revenue) - totalExpenses;
+    const netIncome = Number(finance?.revenue || 0) - totalExpenses;
 
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
       .toISOString()
       .split("T")[0];
 
-    // Calculate worker payments
+    let farmerIds: number[] = [];
+    if (role === "Supervisor") {
+      farmerIds = (inMemoryStore.users || [])
+        .filter((u: any) => Number(u.assignedSupervisorId) === Number(userId))
+        .map((u: any) => Number(u.id));
+    } else {
+      farmerIds = [Number(userId)];
+    }
+
     const workerPayments = (inMemoryStore.workerPayments || []).filter(
-      (p: any) => Number(p.farmerId) === Number(userId),
+      (p: any) => farmerIds.includes(Number(p.farmerId)),
     );
     const paidWorkerPayments = workerPayments.filter(
       (p: any) => p.status === "paid",
@@ -72,9 +90,8 @@ export class FinanceService {
         0,
       );
 
-    // Calculate supervisor subscription payments
     const supervisorPayments = (inMemoryStore.payments || []).filter(
-      (p: any) => Number(p.farmerId) === Number(userId) && p.status === "paid",
+      (p: any) => farmerIds.includes(Number(p.farmerId)) && p.status === "paid",
     );
     const totalSupervisorPaid = supervisorPayments.reduce(
       (sum: number, p: any) => sum + Number(p.amount),
@@ -85,7 +102,7 @@ export class FinanceService {
       .reduce((sum: number, p: any) => sum + Number(p.amount), 0);
 
     return {
-      revenue: finance.revenue,
+      revenue: finance?.revenue || 0,
       expenses,
       netIncome,
       workerPayments: {
@@ -102,76 +119,79 @@ export class FinanceService {
 
   async getTransactions(
     userId?: number,
-    filter?: { type?: string; fromDate?: string; toDate?: string },
+    filter?: { type?: string; fromDate?: string; toDate?: string; role?: string },
   ): Promise<any[]> {
-    const farmerId = Number(userId);
     const transactions: any[] = [];
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-      .toISOString()
-      .split("T")[0];
 
-    // Get worker payments
-    const workerPayments = (inMemoryStore.workerPayments || []).filter(
-      (p: any) => Number(p.farmerId) === farmerId,
-    );
-    for (const p of workerPayments) {
-      if (filter?.type && filter.type !== "worker") continue;
-      if (filter?.fromDate && p.paymentDate < filter.fromDate) continue;
-      if (filter?.toDate && p.paymentDate > filter.toDate) continue;
-
-      const worker = (inMemoryStore.users || []).find(
-        (u: any) => Number(u.id) === Number(p.workerId),
-      );
-
-      transactions.push({
-        id: p.id,
-        type: "worker_wage",
-        subtype: "Worker Wage",
-        recipient: worker?.name || "Unknown Worker",
-        recipientId: p.workerId,
-        amount: Number(p.actualAmount || p.calculatedAmount),
-        status: p.status,
-        date: p.paymentDate || p.createdAt,
-        periodStart: p.periodStart,
-        periodEnd: p.periodEnd,
-        paymentMethod: p.paymentMethod,
-        transactionRef: p.transactionRef,
-        notes: p.notes,
-      });
+    let farmerIds: number[] = [];
+    if (filter?.role === "Supervisor") {
+      farmerIds = (inMemoryStore.users || [])
+        .filter((u: any) => Number(u.assignedSupervisorId) === Number(userId))
+        .map((u: any) => Number(u.id));
+    } else {
+      farmerIds = [Number(userId)];
     }
 
-    // Get supervisor subscription payments
-    const supervisorPayments = (inMemoryStore.payments || []).filter(
-      (p: any) => Number(p.farmerId) === farmerId,
-    );
-    for (const p of supervisorPayments) {
-      if (filter?.type && filter.type !== "supervisor") continue;
-      if (filter?.fromDate && p.paidAt?.split("T")[0] < filter.fromDate)
-        continue;
-      if (filter?.toDate && p.paidAt?.split("T")[0] > filter.toDate) continue;
-
-      const supervision = (inMemoryStore.supervisions || []).find(
-        (s: any) =>
-          Number(s.id) === Number(p.id) || s.supervisorId === p.supervisorId,
+    for (const farmerId of farmerIds) {
+      const workerPayments = (inMemoryStore.workerPayments || []).filter(
+        (p: any) => Number(p.farmerId) === farmerId,
       );
+      for (const p of workerPayments) {
+        if (filter?.type && filter.type !== "worker") continue;
+        if (filter?.fromDate && p.paymentDate < filter.fromDate) continue;
+        if (filter?.toDate && p.paymentDate > filter.toDate) continue;
 
-      transactions.push({
-        id: p.id,
-        type: "supervisor_subscription",
-        subtype: "Supervision Plan",
-        recipient:
-          supervision?.supervisorName || p.supervisorName || "Supervisor",
-        recipientId: p.supervisorId,
-        amount: Number(p.amount),
-        status: p.status,
-        date: p.paidAt || p.createdAt,
-        planTitle: p.planTitle,
-        transactionRef: p.txnId,
-      });
+        const worker = (inMemoryStore.users || []).find(
+          (u: any) => Number(u.id) === Number(p.workerId),
+        );
+
+        transactions.push({
+          id: p.id,
+          type: "worker_wage",
+          subtype: "Worker Wage",
+          recipient: worker?.name || "Unknown Worker",
+          recipientId: p.workerId,
+          amount: Number(p.actualAmount || p.calculatedAmount),
+          status: p.status,
+          date: p.paymentDate || p.createdAt,
+          periodStart: p.periodStart,
+          periodEnd: p.periodEnd,
+          paymentMethod: p.paymentMethod,
+          transactionRef: p.transactionRef,
+          notes: p.notes,
+        });
+      }
+
+      const supervisorPayments = (inMemoryStore.payments || []).filter(
+        (p: any) => Number(p.farmerId) === farmerId,
+      );
+      for (const p of supervisorPayments) {
+        if (filter?.type && filter.type !== "supervisor") continue;
+        if (filter?.fromDate && p.paidAt?.split("T")[0] < filter.fromDate)
+          continue;
+        if (filter?.toDate && p.paidAt?.split("T")[0] > filter.toDate) continue;
+
+        const supervision = (inMemoryStore.supervisions || []).find(
+          (s: any) =>
+            Number(s.id) === Number(p.id) || s.supervisorId === p.supervisorId,
+        );
+
+        transactions.push({
+          id: p.id,
+          type: "supervisor_subscription",
+          subtype: "Supervision Plan",
+          recipient:
+            supervision?.supervisorName || p.supervisorName || "Supervisor",
+          recipientId: p.supervisorId,
+          amount: Number(p.amount),
+          status: p.status,
+          date: p.paidAt || p.createdAt,
+          planTitle: p.planTitle,
+          transactionRef: p.txnId,
+        });
+      }
     }
 
-    // Sort by date descending
     transactions.sort(
       (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
     );
