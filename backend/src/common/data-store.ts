@@ -394,6 +394,17 @@ export function getSeedData() {
 
     securityEvents: [],
 
+    systemErrors: [],
+
+    // Operational incidents managed by the Operational Admin. These are
+    // platform/incident-management records (e.g. "task assignment service
+    // failing") - deliberately separate from worker tasks or farm issues.
+    incidents: [],
+
+    // Operational alerts auto-generated from real system signals (repeated
+    // failures, critical errors). Deduplicated by an alert signature.
+    alerts: [],
+
     // Audit log entries recorded for admin actions (shown in the Super
     // Admin dashboard's Audit Logs page). Persisted with the rest of the store.
     adminAuditLogs: [],
@@ -418,6 +429,9 @@ export function getSeedData() {
       workerPayments: 0,
       technicalErrors: 0,
       securityEvents: 0,
+      systemErrors: 0,
+      incidents: 0,
+      alerts: 0,
     },
   };
 }
@@ -614,6 +628,9 @@ export async function initStore(): Promise<void> {
     inMemoryStore.userPermissions = loadedData.userPermissions || [];
     inMemoryStore.technicalErrors = loadedData.technicalErrors || [];
     inMemoryStore.securityEvents = loadedData.securityEvents || [];
+    inMemoryStore.systemErrors = loadedData.systemErrors || [];
+    inMemoryStore.incidents = loadedData.incidents || [];
+    inMemoryStore.alerts = loadedData.alerts || [];
     inMemoryStore.adminAuditLogs = loadedData.adminAuditLogs || [];
     inMemoryStore.idCounters = {
       ...getSeedData().idCounters,

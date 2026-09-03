@@ -37,6 +37,7 @@ import { WorkerFarmerRequestsModule } from "./worker-farmer-requests/worker-farm
 import { TechnicalErrorsModule } from "./technical-errors/technical-errors.module";
 import { AdminModule } from "./admin/admin.module";
 import { OperationsModule } from "./operations/operations.module";
+import { SystemErrorsRepository } from "./operations/system-errors.repository";
 import { VerificationAdminModule } from "./verification-admin/verification-admin.module";
 import { SystemMonitorModule } from "./system-monitor/system-monitor.module";
 import { TechnicalAdminModule } from "./technical-admin/technical-admin.module";
@@ -101,6 +102,7 @@ import { ApiMetricsService } from "./technical-admin/api-metrics.service";
   providers: [
     RequestLoggingMiddleware,
     BroadcastGateway,
+    SystemErrorsRepository,
     {
       provide: APP_INTERCEPTOR,
       useFactory: (metricsService: ApiMetricsService) =>
@@ -113,16 +115,23 @@ import { ApiMetricsService } from "./technical-admin/api-metrics.service";
     },
     {
       provide: APP_FILTER,
-      useFactory: (fileLogger, technicalErrorsService, securityEventsService) =>
+      useFactory: (
+        fileLogger,
+        technicalErrorsService,
+        securityEventsService,
+        systemErrorsRepository,
+      ) =>
         new ValidationExceptionFilter(
           fileLogger,
           technicalErrorsService,
           securityEventsService,
+          systemErrorsRepository,
         ),
       inject: [
         FileLoggerService,
         TechnicalErrorsService,
         SecurityEventsService,
+        SystemErrorsRepository,
       ],
     },
   ],

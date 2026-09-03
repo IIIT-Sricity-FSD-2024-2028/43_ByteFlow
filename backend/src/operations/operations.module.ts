@@ -1,6 +1,10 @@
 import { Module } from "@nestjs/common";
 import { OperationsController } from "./operations.controller";
 import { OperationsService } from "./operations.service";
+import { SystemErrorsRepository } from "./system-errors.repository";
+import { IncidentsRepository } from "./incidents.repository";
+import { AlertsRepository } from "./alerts.repository";
+import { OpsHealthService } from "./ops-health.service";
 import { TasksModule } from "../tasks/tasks.module";
 import { IssuesModule } from "../issues/issues.module";
 import { InspectionsModule } from "../inspections/inspections.module";
@@ -20,7 +24,19 @@ import { UsersModule } from "../users/users.module";
     UsersModule,
   ],
   controllers: [OperationsController],
-  providers: [OperationsService],
-  exports: [OperationsService],
+  providers: [
+    OperationsService,
+    SystemErrorsRepository,
+    IncidentsRepository,
+    AlertsRepository,
+    OpsHealthService,
+  ],
+  exports: [
+    OperationsService,
+    SystemErrorsRepository,
+    IncidentsRepository,
+    AlertsRepository,
+    OpsHealthService,
+  ],
 })
 export class OperationsModule {}

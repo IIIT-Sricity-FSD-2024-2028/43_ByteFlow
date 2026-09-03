@@ -10,6 +10,7 @@ import { ValidationError } from "class-validator";
 import { FileLoggerService } from "../logging/file-logger.service";
 import { TechnicalErrorsService } from "../../technical-errors/technical-errors.service";
 import { SecurityEventsService } from "../../security-events/security-events.service";
+import { SystemErrorsRepository } from "../../operations/system-errors.repository";
 
 function truncateMessage(message: string, max = 500): string {
   if (message.length <= max) return message;
@@ -55,6 +56,7 @@ export class ValidationExceptionFilter implements ExceptionFilter {
     private readonly fileLogger: FileLoggerService,
     private readonly technicalErrorsService?: TechnicalErrorsService,
     private readonly securityEventsService?: SecurityEventsService,
+    private readonly systemErrorsRepository?: SystemErrorsRepository,
   ) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
@@ -145,6 +147,7 @@ export class ValidationExceptionFilter implements ExceptionFilter {
 
     this.recordTechnicalError(req, status, exception);
     this.recordSecurityEvent(req, status, exception);
+    this.recordSystemError(req, status, exception);
   }
 
   private recordSecurityEvent(
@@ -243,6 +246,90 @@ export class ValidationExceptionFilter implements ExceptionFilter {
         errorMessage: truncateMessage(errorMessage),
         errorName,
         stack: truncateStack(stack),
+      });
+    } catch {
+      // Do not let recording errors break the original error flow
+    }
+  }
+
+  private recordSystemError(
+    req: Request,
+    status: number,
+    exception: unknown,
+  ): void {
+    if (!this.systemErrorsRepository) return;
+    try {
+      const endpoint = req?.originalUrl ?? req?.url ?? "unknown";
+      const method = req?.method ?? "UNKNOWN";
+
+      // Skip low-severity noise: 401, 404 on auth/login, and self-referential errors
+      if (status === 401) return;
+      if (endpoint.includes("/api/technical-errors")) return;
+      if (endpoint.includes("/api/system-errors")) return;
+      if (endpoint.includes("/api/auth/login") && status === 404) return;
+      if (endpoint.includes("/api/auth/admin-login") && status === 404) return;
+
+      // Only record 400+, skip routine validation on login/register
+      if (status < 400) return;
+      if (
+        (endpoint.includes("/api/auth/login") ||
+          endpoint.includes("/api/auth/admin-login") ||
+          endpoint.includes("/api/auth/register")) &&
+        status === 400
+      )
+        return;
+
+      let errorMessage = "Unknown error";
+      let errorName = "UnknownError";
+      let stack: string | undefined;
+      let title = `API Error ${status}`;
+
+      if (isValidationErrorArray(exception)) {
+        errorName = "ValidationError";
+        errorMessage = exception
+          .map(
+            (e) =>
+              `${e.property}: ${Object.values(e.constraints || {}).join(", ")}`,
+          )
+          .join(" | ");
+        title = "Validation Error";
+      } else if (exception instanceof HttpException) {
+        errorName = exception.constructor?.name ?? "HttpException";
+        errorMessage = extractHttpExceptionMessage(exception);
+        title = `HTTP ${status} Error`;
+      } else if (exception instanceof Error) {
+        errorName = exception.name || "Error";
+        errorMessage = exception.message;
+        stack = exception.stack;
+        title = `${errorName} - ${method} ${endpoint}`;
+      } else if (exception !== undefined && exception !== null) {
+        errorMessage = String(exception);
+      }
+
+      // Derive module from endpoint
+      const moduleParts = endpoint.replace("/api/", "").split("/");
+      const moduleName = moduleParts[0] || "unknown";
+
+      // Determine affected user from request
+      const affectedUser =
+        req?.headers?.["x-user-id"] || undefined;
+      const affectedUserRole =
+        req?.headers?.["x-role"] || undefined;
+
+      this.systemErrorsRepository.recordError({
+        title,
+        message: truncateMessage(errorMessage),
+        module: moduleName,
+        statusCode: status,
+        endpoint,
+        method,
+        stack: truncateStack(stack),
+        affectedUser: affectedUser
+          ? String(affectedUser)
+          : undefined,
+        affectedUserRole: affectedUserRole
+          ? String(affectedUserRole)
+          : undefined,
       });
     } catch {
       // Do not let recording errors break the original error flow
