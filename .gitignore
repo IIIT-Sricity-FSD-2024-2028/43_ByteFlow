@@ -1,14 +1,17 @@
 .run/
 43_ByteFlow/
 .omc/
+.commandcode/
 node_modules/
 dist/
 *.log
 .DS_Store
 .obsidian/
 *.zip
+lab-1/
 start.sh
 start.bat
+test.sh
 
 # Local data files (contain user/account data)
 # backend/data/byteflow-data.json
