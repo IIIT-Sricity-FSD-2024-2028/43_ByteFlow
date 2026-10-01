@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+
+<html>
+    <head>
+
+    </head>
+
+    <body>
+     const API = 'http://localhost:8000/api';
+
+
+
+
+
+        async function loadPaymentRecords() {
+            if (isFetching) return;
+            isFetching = true;
+
+            const container = document.getElementById('tableContainer');
+
+            try {
+                let transactions = null;
+                let lastError = null;
+
+                // Try /api/payments/transactions
+                try {
+                    const res = await fetch('/api/payments/transactions', { headers: getAuthHeaders() });
+                    if (res.ok) {
+                        const json = await res.json();
+                        const data = unwrapData(json);
+                        if (Array.isArray(data)) {
+                            transactions = data;
+                        } else if (data && typeof data === 'object') {
+                            transactions = data.transactions || data.payments || data.result || [];
+                        }
+                    } else {
+                        lastError = `API returned ${res.status}`;
+                    }
+                } catch (e) {
+                    lastError = e.message;
+                }
+
+    
+    </body>
+        
+</html>
