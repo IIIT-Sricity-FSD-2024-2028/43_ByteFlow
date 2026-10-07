@@ -15,3 +15,10 @@ export { default as LogEventInputForm } from './LogEventInputForm/LogEventInputF
 // Attendance Components
 export { default as AttendanceDisplay } from './AttendanceDisplay/AttendanceDisplay';
 export { default as WorkerAttendance } from './WorkerAttendance/WorkerAttendance';
+
+// Dashboard & UI Components
+export { default as Modal } from './Modal/Modal';
+export { default as StatCard } from './StatCard/StatCard';
+export { default as DashboardCard } from './DashboardCard/DashboardCard';
+export { default as ActionCard } from './ActionCard/ActionCard';
+export { default as QuickActionButton } from './QuickActionButton/QuickActionButton';
