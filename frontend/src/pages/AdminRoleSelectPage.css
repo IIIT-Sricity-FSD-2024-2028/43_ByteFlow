@@ -1,0 +1,169 @@
+.admin-role-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%);
+  padding: 48px 24px;
+  text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+}
+
+.admin-role-logo {
+  margin-bottom: 32px;
+}
+
+.admin-role-title {
+  font-size: 36px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 16px;
+  letter-spacing: -0.02em;
+}
+
+.admin-role-subtitle {
+  font-size: 18px;
+  color: #6B7280;
+  margin: 0 0 48px;
+  max-width: 500px;
+  line-height: 1.6;
+}
+
+.admin-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  justify-content: center;
+  max-width: 900px;
+  width: 100%;
+}
+
+.admin-role-card {
+  background: white;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  padding: 32px 24px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.admin-role-card:hover {
+  border-color: #15803D;
+  box-shadow: 0 8px 24px rgba(21, 128, 61, 0.12);
+  transform: translateY(-4px);
+}
+
+.admin-role-card:focus-visible {
+  outline: 2px solid #15803D;
+  outline-offset: 2px;
+}
+
+.admin-role-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  flex-shrink: 0;
+}
+
+.admin-role-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.admin-role-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 8px;
+}
+
+.admin-role-desc {
+  font-size: 14px;
+  color: #6B7280;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.back-link {
+  margin-top: 48px;
+}
+
+.back-link__anchor {
+  color: #15803D;
+  font-weight: 500;
+  text-decoration: none;
+  font-size: 14px;
+  transition: color 0.2s ease;
+}
+
+.back-link__anchor:hover {
+  color: #14532D;
+  text-decoration: underline;
+}
+
+.back-link__anchor:focus-visible {
+  outline: 2px solid #15803D;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .admin-role-page {
+    padding: 32px 16px;
+  }
+
+  .admin-role-title {
+    font-size: 28px;
+  }
+
+  .admin-role-subtitle {
+    font-size: 16px;
+    margin-bottom: 32px;
+  }
+
+  .admin-role-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-role-card {
+    padding: 24px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-role-logo svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .admin-role-title {
+    font-size: 24px;
+  }
+
+  .admin-role-icon {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .admin-role-card {
+    transition: none;
+  }
+
+  .admin-role-card:hover {
+    transform: none;
+  }
+}
