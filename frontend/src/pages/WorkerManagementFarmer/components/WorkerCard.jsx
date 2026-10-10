@@ -1,0 +1,46 @@
+export default function WorkerCard({ 
+  worker, 
+  initials, 
+  statusClass, 
+  statusText, 
+  onViewDetails, 
+  onAssignTask 
+}) {
+  const attendanceClass = (worker.attendance || 0) >= 90 ? 'attendance-green' : '';
+  const bgColor = statusClass === 'on-leave' ? 'fff3e0' : 'e8f5e9';
+  const textColor = statusClass === 'on-leave' ? 'ff9800' : '2e7d32';
+
+  return (
+    <div className={`worker-card ${statusClass}`}>
+      <div className="worker-header">
+        <div className="worker-avatar">
+          <img 
+            src={`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%23${bgColor}' width='100' height='100'/%3E%3Ctext x='50' y='55' text-anchor='middle' font-size='40' fill='%23${textColor}' font-family='Arial'%3E${initials}%3C/text%3E%3C/svg%3E`} 
+            alt="Worker" 
+          />
+        </div>
+        <div className="worker-info">
+          <div className="worker-name-row">
+            <h3 className="worker-name">{worker.name || 'Unknown'}</h3>
+            <span className={`worker-status ${statusClass}`}>{statusText}</span>
+          </div>
+          <p className="worker-role">{worker.role || 'Worker'}</p>
+          <p className="worker-phone">{worker.phone || worker.phoneNumber || 'N/A'}</p>
+        </div>
+      </div>
+      <div className="worker-divider"></div>
+      <div className="worker-body">
+        <div className="worker-details-row">
+          <div className="detail-item">
+            <span className="detail-label">Monthly Attendance</span>
+            <span className={`detail-value ${attendanceClass}`}>{worker.attendance || 0}%</span>
+          </div>
+        </div>
+      </div>
+      <div className="worker-actions">
+        <button className="btn btn-outline" onClick={onAssignTask}>Assign Task</button>
+        <button className="btn btn-primary" onClick={onViewDetails}>View Details</button>
+      </div>
+    </div>
+  );
+}

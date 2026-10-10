@@ -33,11 +33,11 @@ const API_BASE = window.BYTEFLOW_API_BASE || window.__API_BASE__ || '/api';
 
 const routeMap = {
   addCrop: '../plan-new-crop/index.html',
-  alerts: '../warnings-alerts/index.html',
+  alerts: 'warnings-alerts',
   chat: '../chat-with-supervisor/index.html',
-  profile: '../profile-settings-farmer/index.html',
+  profile: 'profile-setting-farmer',
   crops: '../crop-planning/index.html',
-  workers: '../worker-management-farmer/index.html',
+  workers: 'worker-management-farmer',
   timeline: '../crop-timeline-view/index.html',
   resources: '../resource-management/index.html',
   finances: '../finiancial_managment_index.html',
@@ -238,7 +238,7 @@ export default function FarmerDashboard({ onNavigate }) {
     if (supId) {
       localStorage.setItem('chatWithUserId', supId.toString());
       localStorage.setItem('chatWithUserName', supName);
-      redirectTo(routeMap.chat);
+      onNavigate('chat-with-supervisor');
     } else {
       showToast('No supervisor assigned to your account.', 'error');
     }
@@ -369,10 +369,10 @@ export default function FarmerDashboard({ onNavigate }) {
             handleRestrictedFeatureClick('Add Crop', () => redirectTo(routeMap.addCrop))
           }
           onAlerts={() =>
-            handleRestrictedFeatureClick('Alerts', () => redirectTo(routeMap.alerts))
+            handleRestrictedFeatureClick('Alerts', () => onNavigate(routeMap.alerts))
           }
           onChat={handleOpenChat}
-          onProfile={() => redirectTo(routeMap.profile)}
+          onProfile={() => onNavigate(routeMap.profile)}
           onLogout={() => setLogoutModalOpen(true)}
         />
 
@@ -430,7 +430,7 @@ export default function FarmerDashboard({ onNavigate }) {
                   locked={!fullAccess}
                   lockedMessage={lockedMessage}
                   onWarningClick={() =>
-                    handleRestrictedFeatureClick('Alerts', () => redirectTo(routeMap.alerts))
+                    handleRestrictedFeatureClick('Alerts', () => onNavigate(routeMap.alerts))
                   }
                 />
               </div>
@@ -469,7 +469,13 @@ export default function FarmerDashboard({ onNavigate }) {
                 key={card.title}
                 {...card}
                 onClick={() =>
-                  handleRestrictedFeatureClick(card.title, () => redirectTo(card.route))
+                  handleRestrictedFeatureClick(card.title, () => {
+                    if (card.route === 'worker-management-farmer') {
+                      onNavigate('worker-management-farmer');
+                    } else {
+                      redirectTo(card.route);
+                    }
+                  })
                 }
               />
             ))}

@@ -1,0 +1,191 @@
+import { useState, useCallback } from 'react';
+import BackButton from '../../components/BackButton/BackButton';
+import { apiClient } from '../../services/apiClient';
+import './AddWorker.css';
+
+export default function AddWorker({ onNavigate }) {
+  const [formData, setFormData] = useState({
+    name: '',
+    phone: '',
+    role: 'Worker',
+    status: 'active',
+    wageRate: '',
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(false);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+    if (error) setError(null);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
+
+    try {
+      const nameParts = formData.name.trim().split(/\s+/).filter(Boolean);
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ');
+
+      const workerData = {
+        name: formData.name.trim(),
+        firstName,
+        lastName,
+        phone: formData.phone.trim(),
+        role: formData.role,
+        status: formData.status,
+        field: 'Field A',
+      };
+
+      const result = await apiClient.createUser(workerData);
+      setSuccess(true);
+      
+      setTimeout(() => {
+        if (onNavigate) {
+          onNavigate('worker-management-farmer');
+        } else {
+          window.location.href = '../worker-management-farmer/index.html';
+        }
+      }, 1500);
+    } catch (err) {
+      const errorMessage = err.message || 'Failed to add worker. Please try again.';
+      setError(errorMessage);
+      console.error('Add worker error:', err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleBack = () => {
+    if (onNavigate) {
+      onNavigate('worker-management-farmer');
+    } else {
+      window.location.href = '../worker-management-farmer/index.html';
+    }
+  };
+
+  return (
+    <div className="add-worker-page">
+      <header className="page-header">
+        <div className="header-left">
+          <BackButton onClick={handleBack} />
+          <h1 className="page-title">Add Worker</h1>
+        </div>
+      </header>
+
+      <main className="main-content">
+        <div className="form-container">
+          <form onSubmit={handleSubmit} className="worker-form" noValidate>
+            <div className="form-section">
+              <h2 className="section-title">Worker Information</h2>
+              
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="name">Full Name <span className="required">*</span></label>
+                  <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    placeholder="Enter worker's full name"
+                    required
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="phone">Phone Number <span className="required">*</span></label>
+                  <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    placeholder="Enter 10-digit phone number"
+                    required
+                    pattern="[0-9]{10}"
+                    maxLength={10}
+                    disabled={isSubmitting}
+                  />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="role">Role</label>
+                  <select
+                    id="role"
+                    name="role"
+                    value={formData.role}
+                    onChange={handleChange}
+                    disabled={isSubmitting}
+                  >
+                    <option value="Worker">Worker</option>
+                    
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="status">Initial Status</label>
+                  <select
+                    id="status"
+                    name="status"
+                    value={formData.status}
+                    onChange={handleChange}
+                    disabled={isSubmitting}
+                  >
+                    <option value="active">Active</option>
+                    <option value="pending">Pending</option>
+                    <option value="on-leave">On Leave</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="wageRate">Daily Wage Rate (₹) <span className="required">*</span></label>
+                <input
+                  type="number"
+                  id="wageRate"
+                  name="wageRate"
+                  value={formData.wageRate}
+                  onChange={handleChange}
+                  placeholder="Enter daily wage rate"
+                  required
+                  min="0"
+                  step="0.01"
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+
+            {error && (
+              <div className="error-message" role="alert">
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div className="success-message" role="status">
+                Worker added successfully! Redirecting...
+              </div>
+            )}
+
+            <div className="form-actions">
+              <button type="button" className="btn btn-secondary" onClick={handleBack} disabled={isSubmitting}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+                {isSubmitting ? 'Adding...' : 'Add Worker'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  );
+}

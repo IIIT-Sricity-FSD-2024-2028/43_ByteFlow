@@ -1,0 +1,223 @@
+.add-worker-page {
+  min-height: 100vh;
+  background: #f8fafc;
+}
+
+.add-worker-page .page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.add-worker-page .header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.add-worker-page .page-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+
+.add-worker-page .main-content {
+  padding: 24px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.add-worker-page .form-container {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+}
+
+.add-worker-page .worker-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.add-worker-page .form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.add-worker-page .section-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.add-worker-page .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.add-worker-page .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.add-worker-page .form-group label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+.add-worker-page .required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.add-worker-page .form-group input,
+.add-worker-page .form-group select,
+.add-worker-page .form-group textarea {
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  color: #1f2937;
+  background: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.add-worker-page .form-group input:focus,
+.add-worker-page .form-group select:focus,
+.add-worker-page .form-group textarea:focus {
+  outline: none;
+  border-color: #266210;
+  box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.15);
+}
+
+.add-worker-page .form-group input:disabled,
+.add-worker-page .form-group select:disabled {
+  background: #f9fafb;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.add-worker-page .form-group input::placeholder {
+  color: #9ca3af;
+}
+
+.add-worker-page .form-group select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 40px;
+}
+
+.add-worker-page .error-message {
+  padding: 12px 16px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #dc2626;
+  font-size: 0.875rem;
+  animation: slideIn 0.2s ease;
+}
+
+.add-worker-page .success-message {
+  padding: 12px 16px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  color: #166534;
+  font-size: 0.875rem;
+  font-weight: 500;
+  animation: slideIn 0.2s ease;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.add-worker-page .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+  margin-top: 8px;
+}
+
+.add-worker-page .btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.add-worker-page .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.add-worker-page .btn-primary {
+  background: #266210;
+  color: #fff;
+}
+
+.add-worker-page .btn-primary:hover:not(:disabled) {
+  background: #1e4d0d;
+}
+
+.add-worker-page .btn-secondary {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.add-worker-page .btn-secondary:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+@media (max-width: 640px) {
+  .add-worker-page .form-row {
+    grid-template-columns: 1fr;
+  }
+  
+  .add-worker-page .main-content {
+    padding: 16px;
+  }
+  
+  .add-worker-page .form-container {
+    padding: 16px;
+  }
+}

@@ -1,0 +1,62 @@
+const API_BASE = window.BYTEFLOW_API_BASE || window.__API_BASE__ || '/api';
+
+async function request(endpoint, options = {}) {
+  const token = localStorage.getItem('accessToken');
+  const response = await fetch(`${API_BASE}${endpoint}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-role': localStorage.getItem('userRole') || 'Farmer',
+      'x-user-id': localStorage.getItem('userId') || '',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  });
+  const text = await response.text();
+  const payload = text ? JSON.parse(text) : {};
+  if (!response.ok || payload.success === false) {
+    throw new Error(payload.message || 'Request failed');
+  }
+  return payload.data ?? payload;
+}
+
+export const apiClient = {
+  // USERS
+  getUsersByRole: (role) => request(`/users/role/${role}`),
+  getUsers: () => request('/users'),
+  getUser: (id) => request(`/users/${id}`),
+  createUser: (data) => request('/users', { method: 'POST', body: JSON.stringify(data) }),
+  updateUser: (id, data) => request(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteUser: (id) => request(`/users/${id}`, { method: 'DELETE' }),
+
+  // WORKER-FARMER REQUESTS
+  getFarmerPendingRequests: () => request('/worker-farmer-requests/farmer/pending-requests'),
+  respondToWorkerRequest: (requestId, status, rejectionReason) =>
+    request(`/worker-farmer-requests/farmer/requests/${requestId}/respond`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, rejectionReason }),
+    }),
+
+  // WORKER PAYMENTS
+  createWorkerPayment: (data) => request('/worker-payments', { method: 'POST', body: JSON.stringify(data) }),
+  getWorkerPayments: (filter = {}) => {
+    const params = new URLSearchParams();
+    if (filter.workerId) params.append('workerId', filter.workerId);
+    if (filter.status) params.append('status', filter.status);
+    if (filter.fromDate) params.append('fromDate', filter.fromDate);
+    if (filter.toDate) params.append('toDate', filter.toDate);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return request(`/worker-payments${query}`);
+  },
+  getWorkerPaymentSummary: () => request('/worker-payments/summary'),
+  calculateWorkerPayment: (data) => request('/worker-payments/calculate', { method: 'POST', body: JSON.stringify(data) }),
+
+  // MESSAGES
+  getFarmerChatInfo: (farmerId) => request(`/messages/farmer/${farmerId}/supervisor-chat`),
+  getConversation: (user1Id, user2Id) => request(`/messages/conversation?user1Id=${user1Id}&user2Id=${user2Id}`),
+  sendMessage: (data) => request('/messages', { method: 'POST', body: JSON.stringify(data) }),
+  getSupervisorConversations: (supervisorId) => request(`/messages/supervisor/${supervisorId}/conversations`),
+  markConversationAsRead: (user1Id, user2Id) => request(`/messages/conversation/read?user1Id=${user1Id}&user2Id=${user2Id}`, { method: 'PUT' }),
+};
+
+export default apiClient;

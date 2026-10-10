@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
-import WorkerDashboard from './pages/WorkerDashboard/WorkerDashboard';
 import ViewDetails from './pages/ViewDetails/ViewDetails';
 import StartTask from './pages/StartTask/StartTask';
 import FarmerDashboard from './pages/FarmerDashboard/FarmerDashboard';
+import WorkerManagementFarmer from './pages/WorkerManagementFarmer/WorkerManagementFarmer';
+import AddWorker from './pages/WorkerManagementFarmer/AddWorker';
+import ChatWithSupervisor from './pages/ChatWithSupervisor/ChatWithSupervisor';
+import ProfileSettingFarmer from './pages/ProfileSettingFarmer/ProfileSettingFarmer';
+import WarningsAlerts from './pages/WarningsAlerts/WarningsAlerts';
+import WarningsViewDetails from './pages/WarningsAlerts/WarningsViewDetails.jsx';
+import WarningsTakeAction from './pages/WarningsAlerts/WarningsTakeAction.jsx';
 
 function getInitialPage() {
   const path = window.location.pathname.toLowerCase();
@@ -22,7 +28,7 @@ function getInitialPage() {
     return 'farmer-dashboard';
   }
 
-  return 'dashboard';
+   return 'farmer-dashboard';
 }
 
 export default function App() {
@@ -50,6 +56,10 @@ export default function App() {
     return <FarmerDashboard onNavigate={navigate} />;
   }
 
+  if (page === 'worker-management-farmer') {
+    return <WorkerManagementFarmer onNavigate={navigate} />;
+  }
+
   if (page === 'view-details') {
     return <ViewDetails taskId={taskId} onBack={() => navigate('dashboard')} />;
   }
@@ -58,5 +68,29 @@ export default function App() {
     return <StartTask taskId={taskId} onBack={() => navigate('dashboard')} />;
   }
 
-  return <WorkerDashboard onNavigate={navigate} />;
+  if (page === 'add-worker') {
+    return <AddWorker onNavigate={navigate} />;
+  }
+
+  if (page === 'chat-with-supervisor') {
+    return <ChatWithSupervisor onNavigate={navigate} />;
+  }
+
+  if (page === 'profile-setting-farmer') {
+    return <ProfileSettingFarmer onNavigate={navigate} />;
+  }
+
+  if (page === 'warnings-alerts') {
+    return <WarningsAlerts onNavigate={navigate} />;
+  }
+
+  if (page === 'warnings-view-details') {
+    return <WarningsViewDetails onNavigate={navigate} warningId={taskId} />;
+  }
+
+  if (page === 'warnings-take-action') {
+    return <WarningsTakeAction onNavigate={navigate} warningId={taskId} />;
+  }
+
+  return <FarmerDashboard onNavigate={navigate} />;
 }
