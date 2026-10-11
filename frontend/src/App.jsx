@@ -9,6 +9,9 @@ import ProfileSettingFarmer from './pages/ProfileSettingFarmer/ProfileSettingFar
 import WarningsAlerts from './pages/WarningsAlerts/WarningsAlerts';
 import WarningsViewDetails from './pages/WarningsAlerts/WarningsViewDetails.jsx';
 import WarningsTakeAction from './pages/WarningsAlerts/WarningsTakeAction.jsx';
+import ReportAnalytics from './pages/ReportAnalytics/ReportAnalytics';
+
+import ResourceManagement from './pages/ResourceManagement/ResourceManagement';
 
 function getInitialPage() {
   const path = window.location.pathname.toLowerCase();
@@ -90,6 +93,16 @@ export default function App() {
 
   if (page === 'warnings-take-action') {
     return <WarningsTakeAction onNavigate={navigate} warningId={taskId} />;
+  }
+
+  if (page === 'report-analytics') {
+    return <ReportAnalytics onNavigate={navigate} />;
+  }
+
+  
+
+  if (page === 'resource-management') {
+    return <ResourceManagement onNavigate={navigate} />;
   }
 
   return <FarmerDashboard onNavigate={navigate} />;

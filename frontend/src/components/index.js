@@ -21,4 +21,5 @@ export { default as Modal } from './Modal/Modal';
 export { default as StatCard } from './StatCard/StatCard';
 export { default as DashboardCard } from './DashboardCard/DashboardCard';
 export { default as ActionCard } from './ActionCard/ActionCard';
-export { default as QuickActionButton } from './QuickActionButton/QuickActionButton';
+export { default as QuickActionButton } from './QuickActionButton/QuickActionButton';
+export { default as Chart } from './ui/Chart';

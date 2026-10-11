@@ -39,9 +39,9 @@ const routeMap = {
   crops: '../crop-planning/index.html',
   workers: 'worker-management-farmer',
   timeline: '../crop-timeline-view/index.html',
-  resources: '../resource-management/index.html',
-  finances: '../finiancial_managment_index.html',
-  reports: '../report-analytics/index.html',
+  resources: 'resource-management',
+  
+  reports: 'report-analytics',
   tasks: '../tasks-allotment/index.html',
   attendance: '../attendance-management/index.html',
   wages: '../farmer-wages-management/index.html',
@@ -343,13 +343,7 @@ export default function FarmerDashboard({ onNavigate }) {
       buttonLabel: 'Manage Resources',
       route: routeMap.resources,
     },
-    {
-      icon: rupeeIcon,
-      title: 'Financial Management',
-      description: 'Track expenses and income',
-      buttonLabel: 'View Finances',
-      route: routeMap.finances,
-    },
+    
     {
       icon: reportsIcon,
       title: 'Reports & Analytics',
@@ -487,7 +481,13 @@ export default function FarmerDashboard({ onNavigate }) {
                 key={card.title}
                 {...card}
                 onClick={() =>
-                  handleRestrictedFeatureClick(card.title, () => redirectTo(card.route))
+                  handleRestrictedFeatureClick(card.title, () => {
+                    if (card.route.startsWith('../') || card.route.startsWith('http')) {
+                      redirectTo(card.route);
+                    } else {
+                      onNavigate(card.route);
+                    }
+                  })
                 }
               />
             ))}

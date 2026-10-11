@@ -57,6 +57,29 @@ export const apiClient = {
   sendMessage: (data) => request('/messages', { method: 'POST', body: JSON.stringify(data) }),
   getSupervisorConversations: (supervisorId) => request(`/messages/supervisor/${supervisorId}/conversations`),
   markConversationAsRead: (user1Id, user2Id) => request(`/messages/conversation/read?user1Id=${user1Id}&user2Id=${user2Id}`, { method: 'PUT' }),
+
+  // RESOURCES
+  getResources: () => request('/resources'),
+  getResource: (id) => request(`/resources/${id}`),
+  getResourcesByType: (type) => request(`/resources/type/${type}`),
+  getPesticides: () => request('/resources/pesticides'),
+  getFertilizers: () => request('/resources/fertilizers'),
+  getLowStockResources: () => request('/resources/low-stock/all'),
+  createResource: (data) => request('/resources', { method: 'POST', body: JSON.stringify(data) }),
+  updateResource: (id, data) => request(`/resources/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteResource: (id) => request(`/resources/${id}`, { method: 'DELETE' }),
+
+  // AGRIBAZAAR
+  getAgriBazaarConfig: () => request('/agribazaar/config'),
+  getAgriProducts: (filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.q) params.append('q', filters.q);
+    if (filters.category && filters.category !== 'all') params.append('category', filters.category);
+    if (filters.sort) params.append('sort', filters.sort);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return request(`/agribazaar/products${query}`);
+  },
+  getAgriProduct: (id) => request(`/agribazaar/products/${id}`),
 };
 
 export default apiClient;
