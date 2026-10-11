@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AdminRole, ROLE_LOGIN_MAP, ROLE_THEMES, ROLE_DISPLAY_NAMES } from '../../types/auth';
-import { Button } from '../../components/ui/Button';
+import { AdminRole, ROLE_LOGIN_MAP, ROLE_DISPLAY_NAMES } from '../types/auth';
 import './AdminRoleSelectPage.css';
 
 interface AdminRoleCardProps {
@@ -9,16 +8,61 @@ interface AdminRoleCardProps {
   onSelect: (role: AdminRole) => void;
 }
 
+const ROLE_ICONS: Record<AdminRole, React.ReactNode> = {
+  TechnicalAdmin: (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  ),
+  SupervisorVerificationAdmin: (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M9 12l2 2 4-4" />
+      <path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z" />
+    </svg>
+  ),
+  OperationsAdmin: (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" />
+      <rect x="14" y="3" width="7" height="7" />
+      <rect x="14" y="14" width="7" height="7" />
+      <rect x="3" y="14" width="7" height="7" />
+    </svg>
+  ),
+  Superuser: (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+    </svg>
+  ),
+  Admin3: (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M12 2L2 7l10 5 10-5-10-5z" />
+      <path d="M2 17l10 5 10-5" />
+      <path d="M2 12l10 5 10-5" />
+    </svg>
+  ),
+};
+
+const ROLE_ICON_CLASSES: Record<AdminRole, string> = {
+  TechnicalAdmin: 'technical',
+  SupervisorVerificationAdmin: 'verification',
+  OperationsAdmin: 'operations',
+  Superuser: 'super',
+  Admin3: 'super',
+};
+
+const ROLE_DESCRIPTIONS: Record<AdminRole, string> = {
+  TechnicalAdmin: 'System errors & diagnostics',
+  SupervisorVerificationAdmin: 'Approve supervisors',
+  OperationsAdmin: 'Manage operations',
+  Superuser: 'Full system access',
+  Admin3: 'User management',
+};
+
 function AdminRoleCard({ role, onSelect }: AdminRoleCardProps) {
-  const theme = ROLE_THEMES[role];
+  const iconClass = ROLE_ICON_CLASSES[role];
   const displayName = ROLE_DISPLAY_NAMES[role];
-  const descriptions: Record<AdminRole, string> = {
-    TechnicalAdmin: 'System errors & diagnostics',
-    SupervisorVerificationAdmin: 'Approve supervisors',
-    OperationsAdmin: 'Manage operations',
-    Superuser: 'Full system access',
-    Admin3: 'User management',
-  };
+  const description = ROLE_DESCRIPTIONS[role];
 
   return (
     <article
@@ -33,20 +77,11 @@ function AdminRoleCard({ role, onSelect }: AdminRoleCardProps) {
         }
       }}
     >
-      <div
-        className="admin-role-icon"
-        style={{ backgroundColor: theme.primaryLight, color: theme.primaryColor } as React.CSSProperties}
-      >
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-          style={{ stroke: theme.primaryColor } as React.CSSProperties}
-        >
-          {theme.iconPaths.map((path, i) => (
-            <path key={i} d={path} strokeLinecap="round" strokeLinejoin="round" />
-          ))}
-        </svg>
+      <div className={`admin-role-icon ${iconClass}`} aria-hidden="true">
+        {ROLE_ICONS[role]}
       </div>
       <div className="admin-role-name">{displayName}</div>
-      <div className="admin-role-desc">{descriptions[role]}</div>
+      <div className="admin-role-desc">{description}</div>
     </article>
   );
 }
@@ -70,10 +105,16 @@ export default function AdminRoleSelectPage() {
 
   return (
     <div className="admin-role-page">
-      <div className="admin-role-logo">
-        <svg width="80" height="80" viewBox="0 0 56 56" fill="none">
-          <rect width="56" height="56" rx="12" fill="#DCFCE7"/>
-          <path d="M28 12L12 22l16 10 16-10-16-10zM12 34l16 10 16-10M12 28l16 10 16-10" stroke="#008236" strokeWidth="2.67" strokeLinecap="round" strokeLinejoin="round"/>
+      <div className="admin-role-logo" aria-hidden="true">
+        <svg viewBox="0 0 56 56" fill="none" width="80" height="80">
+          <rect width="56" height="56" rx="12" fill="#DCFCE7" />
+          <path
+            d="M28 12L12 22l16 10 16-10-16-10zM12 34l16 10 16-10M12 28l16 10 16-10"
+            stroke="#008236"
+            strokeWidth="2.67"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </div>
 

@@ -4,46 +4,67 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%);
-  padding: 48px 24px;
+  background: url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1920&q=80') center/cover no-repeat;
+  padding: 20px;
   text-align: center;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  position: relative;
+}
+
+.admin-role-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(4px);
+  z-index: 0;
 }
 
 .admin-role-logo {
-  margin-bottom: 32px;
+  margin-bottom: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.admin-role-logo svg {
+  width: 80px;
+  height: 80px;
 }
 
 .admin-role-title {
   font-size: 36px;
   font-weight: 700;
   color: #111827;
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   letter-spacing: -0.02em;
+  position: relative;
+  z-index: 1;
 }
 
 .admin-role-subtitle {
   font-size: 18px;
   color: #6B7280;
-  margin: 0 0 48px;
+  margin: 0 0 40px;
   max-width: 500px;
   line-height: 1.6;
+  position: relative;
+  z-index: 1;
 }
 
 .admin-role-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 24px;
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
   justify-content: center;
-  max-width: 900px;
-  width: 100%;
+  position: relative;
+  z-index: 1;
 }
 
 .admin-role-card {
   background: white;
   border: 1px solid #E5E7EB;
   border-radius: 16px;
-  padding: 32px 24px;
+  padding: 32px 40px;
   cursor: pointer;
   transition: all 0.2s ease;
   min-width: 200px;
@@ -55,8 +76,8 @@
 
 .admin-role-card:hover {
   border-color: #15803D;
-  box-shadow: 0 8px 24px rgba(21, 128, 61, 0.12);
-  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
 }
 
 .admin-role-card:focus-visible {
@@ -65,26 +86,45 @@
 }
 
 .admin-role-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 14px;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 20px;
-  flex-shrink: 0;
+  margin: 0 auto 16px;
 }
 
 .admin-role-icon svg {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
+}
+
+.admin-role-icon.technical {
+  background: #FEE2E2;
+  color: #DC2626;
+}
+
+.admin-role-icon.verification {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.admin-role-icon.operations {
+  background: #E0E7FF;
+  color: #4F46E5;
+}
+
+.admin-role-icon.super {
+  background: #FCE7F3;
+  color: #DB2777;
 }
 
 .admin-role-name {
   font-size: 18px;
   font-weight: 600;
   color: #111827;
-  margin: 0 0 8px;
+  margin: 0 0 4px;
 }
 
 .admin-role-desc {
@@ -95,14 +135,16 @@
 }
 
 .back-link {
-  margin-top: 48px;
+  margin-top: 40px;
+  position: relative;
+  z-index: 1;
 }
 
 .back-link__anchor {
   color: #15803D;
   font-weight: 500;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 16px;
   transition: color 0.2s ease;
 }
 
@@ -114,13 +156,13 @@
 .back-link__anchor:focus-visible {
   outline: 2px solid #15803D;
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 /* Responsive */
 @media (max-width: 768px) {
   .admin-role-page {
-    padding: 32px 16px;
+    padding: 16px;
   }
 
   .admin-role-title {
@@ -133,11 +175,15 @@
   }
 
   .admin-role-grid {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
   }
 
   .admin-role-card {
-    padding: 24px 20px;
+    width: 100%;
+    max-width: 300px;
+    padding: 24px 32px;
   }
 }
 
@@ -151,15 +197,25 @@
     font-size: 24px;
   }
 
+  .admin-role-subtitle {
+    font-size: 14px;
+  }
+
   .admin-role-icon {
-    width: 56px;
-    height: 56px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .admin-role-icon svg {
+    width: 24px;
+    height: 24px;
   }
 }
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .admin-role-card {
+  .admin-role-card,
+  .back-link__anchor {
     transition: none;
   }
 
