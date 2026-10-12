@@ -1,0 +1,426 @@
+/* Tasks Allotment Styles - Scoped to .farmer-tasks-page */
+
+.farmer-tasks-page {
+  width: 100%;
+  min-height: 100vh;
+  background: #F9FAFB;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #111827;
+  box-sizing: border-box;
+}
+
+.farmer-tasks-page * {
+  box-sizing: border-box;
+}
+
+.farmer-tasks-page .tasks-container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+/* Header */
+.farmer-tasks-page .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.farmer-tasks-page .header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.farmer-tasks-page .back-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid #E5E7EB;
+  background: #FFFFFF;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4B5563;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.farmer-tasks-page .back-btn:hover {
+  background: #F3F4F6;
+  color: #111827;
+}
+
+.farmer-tasks-page .page-header h1 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+}
+
+.farmer-tasks-page .create-task-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: #266210;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.farmer-tasks-page .create-task-btn:hover {
+  background: #1b4b0a;
+}
+
+/* Summary Cards */
+.farmer-tasks-page .summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.farmer-tasks-page .summary-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 20px 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid #E5E7EB;
+}
+
+.farmer-tasks-page .summary-card-label {
+  font-size: 14px;
+  color: #64748B;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.farmer-tasks-page .summary-card-value {
+  font-size: 30px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+}
+
+.farmer-tasks-page .summary-card.total .summary-card-value {
+  color: #266210;
+}
+
+.farmer-tasks-page .summary-card.in-progress .summary-card-value {
+  color: #2563EB;
+}
+
+.farmer-tasks-page .summary-card.completed .summary-card-value {
+  color: #059669;
+}
+
+/* Filter & Search Bar */
+.farmer-tasks-page .tasks-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.farmer-tasks-page .search-input {
+  padding: 10px 16px;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  font-size: 14px;
+  width: 320px;
+  outline: none;
+  background: #FFFFFF;
+}
+
+.farmer-tasks-page .search-input:focus {
+  border-color: #266210;
+}
+
+.farmer-tasks-page .filter-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.farmer-tasks-page .filter-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #475569;
+  transition: all 0.2s;
+}
+
+.farmer-tasks-page .filter-btn.active {
+  background: #266210;
+  color: white;
+  border-color: #266210;
+}
+
+/* Tasks Grid */
+.farmer-tasks-page .tasks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.farmer-tasks-page .task-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid #E5E7EB;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.farmer-tasks-page .task-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+.farmer-tasks-page .task-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.farmer-tasks-page .task-info h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 4px 0;
+}
+
+.farmer-tasks-page .task-info p {
+  font-size: 13px;
+  color: #64748B;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.farmer-tasks-page .task-badges {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.farmer-tasks-page .badge {
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.farmer-tasks-page .badge.high {
+  background: #FEE2E2;
+  color: #DC2626;
+}
+
+.farmer-tasks-page .badge.medium {
+  background: #FEF3C7;
+  color: #D97706;
+}
+
+.farmer-tasks-page .badge.low {
+  background: #F1F5F9;
+  color: #475569;
+}
+
+.farmer-tasks-page .badge.in-progress {
+  background: #DBEAFE;
+  color: #2563EB;
+}
+
+.farmer-tasks-page .badge.pending {
+  background: #FEF3C7;
+  color: #B45309;
+}
+
+.farmer-tasks-page .badge.completed {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.farmer-tasks-page .task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #F1F5F9;
+  font-size: 13px;
+  color: #64748B;
+}
+
+.farmer-tasks-page .meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.farmer-tasks-page .worker-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #F1F5F9;
+}
+
+.farmer-tasks-page .worker-tag {
+  padding: 3px 10px;
+  background: #F1F5F9;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #334155;
+}
+
+.farmer-tasks-page .task-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.farmer-tasks-page .action-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex: 1;
+  text-align: center;
+  border: 1px solid transparent;
+}
+
+.farmer-tasks-page .action-btn.edit {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+  color: #475569;
+}
+
+.farmer-tasks-page .action-btn.edit:hover {
+  background: #F8FAFC;
+  color: #0F172A;
+}
+
+.farmer-tasks-page .action-btn.view-details {
+  background: #266210;
+  color: #FFFFFF;
+}
+
+.farmer-tasks-page .action-btn.view-details:hover {
+  background: #1b4b0a;
+}
+
+.farmer-tasks-page .action-btn.delete {
+  background: #FEE2E2;
+  color: #DC2626;
+  border-color: #FCA5A5;
+}
+
+.farmer-tasks-page .action-btn.delete:hover {
+  background: #FCA5A5;
+}
+
+/* Modals */
+.farmer-tasks-page .modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.farmer-tasks-page .modal-card {
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 28px;
+  width: 90%;
+  max-width: 600px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.farmer-tasks-page .modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 16px 0;
+}
+
+.farmer-tasks-page .form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.farmer-tasks-page .full-width {
+  grid-column: 1 / -1;
+}
+
+.farmer-tasks-page .form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 5px;
+}
+
+.farmer-tasks-page .form-group input,
+.farmer-tasks-page .form-group select,
+.farmer-tasks-page .form-group textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #D1D5DB;
+  border-radius: 8px;
+  font-size: 13px;
+  outline: none;
+}
+
+.farmer-tasks-page .form-group input:focus,
+.farmer-tasks-page .form-group select:focus,
+.farmer-tasks-page .form-group textarea:focus {
+  border-color: #266210;
+}
+
+.farmer-tasks-page .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@media (max-width: 800px) {
+  .farmer-tasks-page .summary-cards {
+    grid-template-columns: 1fr;
+  }
+  .farmer-tasks-page .tasks-grid {
+    grid-template-columns: 1fr;
+  }
+  .farmer-tasks-page .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,554 @@
+import React, { useState, useEffect } from 'react';
+import api from '../../../services/apiClient';
+import './FarmerDashboard.css';
+
+export default function FarmerDashboard({ onNavigate }) {
+  const [userName, setUserName] = useState('Farmer');
+  const [stats, setStats] = useState({ activeTasks: 0, workers: 0, highAlerts: 0 });
+  const [supervisorStatus, setSupervisorStatus] = useState(null);
+  const [crops, setCrops] = useState([]);
+  const [suggestions, setSuggestions] = useState([]);
+  const [reminders, setReminders] = useState([]);
+  const [warnings, setWarnings] = useState([]);
+  const [showRequestModal, setShowRequestModal] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  // Form state for inspection modal
+  const [requestType, setRequestType] = useState('inspection');
+  const [requestMessage, setRequestMessage] = useState('');
+  const [preferredDate, setPreferredDate] = useState('');
+  const [farmName, setFarmName] = useState('');
+
+  useEffect(() => {
+    const storedName = localStorage.getItem('userName') || 'Farmer';
+    setUserName(storedName);
+
+    const loadData = async () => {
+      try {
+        const [cropsData, tasksData, usersData, statusData, suggestionsData] = await Promise.all([
+          api.getCrops(),
+          api.getTasks(),
+          api.getUsers(),
+          api.getMySupervisionStatus(),
+          api.getSuggestionsByFarmer(1),
+        ]);
+
+        setCrops(cropsData || []);
+        setSupervisorStatus(statusData);
+        setSuggestions(suggestionsData || []);
+
+        const activeTasksCount = (tasksData || []).filter(t => t.status !== 'completed').length;
+        const workersCount = (usersData || []).filter(u => u.role === 'Worker').length;
+        const highAlertsCount = (tasksData || []).filter(t => t.priority === 'high' && t.status !== 'completed').length;
+
+        setStats({
+          activeTasks: activeTasksCount,
+          workers: workersCount,
+          highAlerts: highAlertsCount,
+        });
+
+        // Set realistic reminders based on crops
+        setReminders([
+          { id: 1, title: 'Irrigation cycle for Wheat (Field 2)', time: 'Today at 04:00 PM', priority: 'high' },
+          { id: 2, title: 'Check mulch moisture in Tomato plot', time: 'Tomorrow morning', priority: 'medium' },
+          { id: 3, title: 'Weekly wage settlement verification', time: 'Friday 05:00 PM', priority: 'medium' },
+        ]);
+
+        setWarnings([
+          { id: 1, title: 'Aphid scouting required', desc: 'Mild symptoms noted in northern corner' },
+          { id: 2, title: 'High temperature alert', desc: 'Forecast indicates 38°C midday peak' },
+        ]);
+      } catch (err) {
+        console.error('Error loading dashboard data:', err);
+      }
+    };
+
+    loadData();
+  }, []);
+
+  const handleRequestSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api.requestInspection({
+        type: requestType,
+        message: requestMessage,
+        preferredDate,
+        farmName,
+      });
+      alert('Inspection request submitted successfully!');
+      setShowRequestModal(false);
+      setRequestMessage('');
+      setPreferredDate('');
+      setFarmName('');
+    } catch (err) {
+      alert('Failed to submit request.');
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.clear();
+    setShowLogoutModal(false);
+    if (onNavigate) {
+      onNavigate('login');
+    } else {
+      window.location.reload();
+    }
+  };
+
+  return (
+    <div className="farmer-dashboard-root">
+      <div className="dashboard-wrapper">
+        {/* Header */}
+        <header className="main-header">
+          <div className="header-left">
+            <img src="/assets/farmer/logo.png" alt="ByteFlow Logo" className="header-logo" />
+            <div className="header-title-group">
+              <h1>Farmer Dashboard</h1>
+              <p>Welcome back, {userName}!</p>
+            </div>
+          </div>
+          <div className="header-actions">
+            <button
+              className="action-btn add-crop-btn"
+              onClick={() => onNavigate && onNavigate('crop-planning')}
+            >
+              <img src="/assets/farmer/add.png" alt="Add" className="btn-icon-img" />
+              Add Crop
+            </button>
+            <button
+              className="action-btn alert-btn"
+              onClick={() => onNavigate && onNavigate('issues')}
+            >
+              Alerts
+              <span className="alerts-badge">{stats.highAlerts}</span>
+            </button>
+            <button
+              className="icon-btn"
+              title="Supervisor Chat / Advisory"
+              onClick={() => onNavigate && onNavigate('find-supervisor')}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </button>
+            <button
+              className="icon-btn"
+              title="Find / Manage Supervisor"
+              onClick={() => onNavigate && onNavigate('find-supervisor')}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="8.5" cy="7" r="4" />
+                <line x1="20" y1="8" x2="20" y2="14" />
+                <line x1="23" y1="11" x2="17" y2="11" />
+              </svg>
+            </button>
+            <button
+              className="icon-btn"
+              title="Logout"
+              onClick={() => setShowLogoutModal(true)}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className="main-content">
+          {/* Supervisor Card */}
+          <div className="my-supervisor-card">
+            {supervisorStatus?.assigned ? (
+              <div className="my-supervisor-row">
+                <div className="my-supervisor-left">
+                  <div className="my-supervisor-avatar green">
+                    {(supervisorStatus.assigned.supervisorName || 'S')[0]}
+                  </div>
+                  <div className="my-supervisor-info">
+                    <div className="my-supervisor-title">
+                      Assigned Supervisor: {supervisorStatus.assigned.supervisorName}
+                    </div>
+                    <div className="my-supervisor-sub">
+                      Plan: {supervisorStatus.assigned.planName || 'Comprehensive Farm Advisory'} • Verified Expert
+                    </div>
+                  </div>
+                </div>
+                <button
+                  className="my-supervisor-action"
+                  onClick={() => onNavigate && onNavigate('find-supervisor')}
+                >
+                  Supervisor Details &rarr;
+                </button>
+              </div>
+            ) : (
+              <div className="my-supervisor-row">
+                <div className="my-supervisor-left">
+                  <div className="my-supervisor-avatar neutral">?</div>
+                  <div className="my-supervisor-info">
+                    <div className="my-supervisor-title">No supervisor assigned yet</div>
+                    <div className="my-supervisor-sub">
+                      Discover certified agricultural experts to guide your crop cycles and maximize yield.
+                    </div>
+                  </div>
+                </div>
+                <button
+                  className="my-supervisor-action"
+                  onClick={() => onNavigate && onNavigate('find-supervisor')}
+                >
+                  Find a Supervisor &rarr;
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Stats Row */}
+          <div className="stats-row">
+            <div className="stat-card gradient-green">
+              <img src="/assets/farmer/Tasks.png" alt="Tasks" />
+              <div className="stat-content">
+                <span className="stat-label">Active Tasks</span>
+                <span className="stat-value">{stats.activeTasks}</span>
+              </div>
+            </div>
+            <div className="stat-card gradient-blue">
+              <img src="/assets/farmer/people.png" alt="Workers" />
+              <div className="stat-content">
+                <span className="stat-label">Workers</span>
+                <span className="stat-value">{stats.workers}</span>
+              </div>
+            </div>
+            <div className="stat-card gradient-red">
+              <img src="/assets/farmer/warnings.png" alt="Alerts" />
+              <div className="stat-content">
+                <span className="stat-label">High Alerts</span>
+                <span className="stat-value">{stats.highAlerts}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Horizontal Cards Row */}
+          <div className="cards-row">
+            {/* Reminders Card */}
+            <div className="card reminders-card">
+              <div className="card-header">
+                <h3 className="card-title">Reminders</h3>
+              </div>
+              <div className="reminders-list">
+                {reminders.map((r) => (
+                  <div key={r.id} className="reminder-item">
+                    <div className="reminder-content">
+                      <div className="reminder-title">{r.title}</div>
+                      <div className="reminder-time">{r.time}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Warnings Card */}
+            <div className="card warnings-card">
+              <div className="card-header">
+                <h3 className="card-title">Warnings</h3>
+              </div>
+              <div className="warnings-list">
+                {warnings.map((w) => (
+                  <div key={w.id} className="warning-item">
+                    <div>
+                      <div className="warning-title">{w.title}</div>
+                      <div className="warning-desc">{w.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Current Crops Card */}
+            <div className="card crops-card">
+              <div className="card-header">
+                <h3 className="card-title">Current Crops</h3>
+              </div>
+              <div className="crops-list">
+                {crops.length === 0 ? (
+                  <p style={{ fontSize: '13px', color: '#6B7280' }}>No active crops found.</p>
+                ) : (
+                  crops.slice(0, 3).map((crop) => (
+                    <div
+                      key={crop.id}
+                      className="crop-item"
+                      onClick={() => onNavigate && onNavigate('crop-timeline')}
+                    >
+                      <span className="crop-item-icon">
+                        {crop.name === 'Wheat' ? '🌾' : crop.name === 'Rice' ? '🍚' : '🌱'}
+                      </span>
+                      <div>
+                        <div className="crop-name">{crop.name}</div>
+                        <div className="crop-info">{crop.area} acres • {crop.status}</div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Suggestions Card */}
+            <div className="card suggestions-card">
+              <div className="card-header">
+                <h3 className="card-title">Supervisor Suggestions</h3>
+              </div>
+              <div className="suggestions-list">
+                {suggestions.length === 0 ? (
+                  <p style={{ fontSize: '13px', color: '#6B7280' }}>No pending suggestions.</p>
+                ) : (
+                  suggestions.map((s) => (
+                    <div key={s.id} className="suggestion-item">
+                      <strong>{s.title}</strong>
+                      <p style={{ margin: 0, color: '#4B5563' }}>{s.message}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Sticky Action Cards Row 1 */}
+          <div className="action-cards-row">
+            <div className="action-card">
+              <div className="action-header">
+                <img src="/assets/farmer/leaf.png" alt="Crop Planning" />
+                <div className="action-title-group">
+                  <h4>Crop Planning</h4>
+                  <p>Plan and manage crop cycles</p>
+                </div>
+              </div>
+              <button
+                className="action-button"
+                onClick={() => onNavigate && onNavigate('crop-planning')}
+              >
+                Manage Crops
+              </button>
+            </div>
+
+            <div className="action-card">
+              <div className="action-header">
+                <img src="/assets/farmer/worker.png" alt="Worker Management" />
+                <div className="action-title-group">
+                  <h4>Worker Attendance</h4>
+                  <p>Assign tasks and monitor workers</p>
+                </div>
+              </div>
+              <button
+                className="action-button"
+                onClick={() => onNavigate && onNavigate('attendance')}
+              >
+                Manage Attendance
+              </button>
+            </div>
+
+            <div className="action-card">
+              <div className="action-header">
+                <img src="/assets/farmer/timeline.png" alt="Activity Timeline" />
+                <div className="action-title-group">
+                  <h4>Activity Timeline</h4>
+                  <p>Track all farm activities</p>
+                </div>
+              </div>
+              <button
+                className="action-button"
+                onClick={() => onNavigate && onNavigate('crop-timeline')}
+              >
+                View Timeline
+              </button>
+            </div>
+          </div>
+
+          {/* Sticky Action Cards Row 2 */}
+          <div className="action-cards-row">
+            <div className="action-card">
+              <div className="action-header">
+                <img src="/assets/farmer/Tasks.png" alt="Tasks" />
+                <div className="action-title-group">
+                  <h4>Task Allocation</h4>
+                  <p>Assign field tasks to workers</p>
+                </div>
+              </div>
+              <button
+                className="action-button"
+                onClick={() => onNavigate && onNavigate('tasks')}
+              >
+                Manage Tasks
+              </button>
+            </div>
+
+            <div className="action-card">
+              <div className="action-header">
+                <img src="/assets/farmer/rupee.png" alt="Finance" />
+                <div className="action-title-group">
+                  <h4>Financial Management</h4>
+                  <p>Track expenses, wages, and income</p>
+                </div>
+              </div>
+              <button
+                className="action-button"
+                onClick={() => onNavigate && onNavigate('finance')}
+              >
+                View Finances
+              </button>
+            </div>
+
+            <div className="action-card">
+              <div className="action-header">
+                <img src="/assets/farmer/issues.png" alt="Issues" />
+                <div className="action-title-group">
+                  <h4>Issues & Escalations</h4>
+                  <p>Report and track farm problems</p>
+                </div>
+              </div>
+              <button
+                className="action-button"
+                onClick={() => onNavigate && onNavigate('issues')}
+              >
+                View Issues
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Actions Footer */}
+          <div className="quick-actions">
+            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('tasks')}>
+              <img src="/assets/farmer/Tasks.png" alt="Tasks" />
+              Tasks
+            </button>
+            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('attendance')}>
+              <img src="/assets/farmer/Attendance.png" alt="Attendance" />
+              Attendance
+            </button>
+            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('finance')}>
+              <img src="/assets/farmer/rupee.png" alt="Wages" />
+              Wages & Finance
+            </button>
+            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('issues')}>
+              <img src="/assets/farmer/issues.png" alt="Issues" />
+              Issues
+            </button>
+            <button className="quick-action-btn" onClick={() => setShowRequestModal(true)}>
+              <img src="/assets/farmer/calendar.png" alt="Inspection" />
+              Request Inspection
+            </button>
+          </div>
+        </main>
+      </div>
+
+      {/* Request Inspection Modal */}
+      {showRequestModal && (
+        <div className="modal-overlay" onClick={() => setShowRequestModal(false)}>
+          <div className="request-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="request-modal-header">
+              <div className="request-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l3.2-2.4a2 2 0 0 1 2.4 0L19 21z" />
+                </svg>
+              </div>
+              <div>
+                <h3>Request Farm Inspection</h3>
+                <p>Schedule an expert review for your field crops</p>
+              </div>
+              <button className="modal-close" onClick={() => setShowRequestModal(false)}>
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleRequestSubmit}>
+              <div className="form-group">
+                <label>Request Type</label>
+                <select value={requestType} onChange={(e) => setRequestType(e.target.value)}>
+                  <option value="inspection">Field Inspection (Diagnostic)</option>
+                  <option value="overview">Seasonal Advisory Overview</option>
+                  <option value="emergency">Pest / Disease Emergency</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Message / Notes</label>
+                <textarea
+                  rows="3"
+                  placeholder="Describe your current field requirement..."
+                  value={requestMessage}
+                  onChange={(e) => setRequestMessage(e.target.value)}
+                />
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Preferred Date</label>
+                  <input
+                    type="date"
+                    value={preferredDate}
+                    onChange={(e) => setPreferredDate(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Farm Name / Plot</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Plot B (North)"
+                    value={farmName}
+                    onChange={(e) => setFarmName(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="modal-btn modal-btn-cancel"
+                  onClick={() => setShowRequestModal(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="modal-btn modal-btn-confirm">
+                  Submit Request
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal && (
+        <div className="modal-overlay" onClick={() => setShowLogoutModal(false)}>
+          <div className="request-modal-content" style={{ maxWidth: '400px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="request-modal-header">
+              <div>
+                <h3>Confirm Logout</h3>
+                <p>Are you sure you want to log out of your farmer account?</p>
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-btn modal-btn-cancel"
+                onClick={() => setShowLogoutModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="modal-btn modal-btn-confirm"
+                style={{ background: '#CC3636' }}
+                onClick={handleLogout}
+              >
+                Log Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

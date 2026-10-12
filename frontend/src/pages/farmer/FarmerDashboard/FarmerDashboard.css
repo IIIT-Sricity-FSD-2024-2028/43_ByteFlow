@@ -1,0 +1,700 @@
+/* Farmer Dashboard Styles - Scoped to .farmer-dashboard-root */
+
+.farmer-dashboard-root {
+  width: 100%;
+  min-height: 100vh;
+  background: #FFFFFF;
+  color: #111827;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  box-sizing: border-box;
+}
+
+.farmer-dashboard-root * {
+  box-sizing: border-box;
+}
+
+.farmer-dashboard-root .dashboard-wrapper {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 24px 48px;
+}
+
+/* Header */
+.farmer-dashboard-root .main-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  background: #FFFFFF;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.farmer-dashboard-root .header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.farmer-dashboard-root .header-logo {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.farmer-dashboard-root .header-title-group h1 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 2px 0;
+}
+
+.farmer-dashboard-root .header-title-group p {
+  font-size: 13px;
+  color: #6B7280;
+  margin: 0;
+}
+
+.farmer-dashboard-root .header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.farmer-dashboard-root .action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  height: 40px;
+}
+
+.farmer-dashboard-root .add-crop-btn {
+  background: #266210;
+  color: white;
+}
+
+.farmer-dashboard-root .add-crop-btn:hover {
+  background: #1b4b0a;
+}
+
+.farmer-dashboard-root .btn-icon-img {
+  width: 16px;
+  height: 16px;
+}
+
+.farmer-dashboard-root .alert-btn {
+  background: #CC3636;
+  color: white;
+  position: relative;
+}
+
+.farmer-dashboard-root .alert-btn:hover {
+  background: #a82424;
+}
+
+.farmer-dashboard-root .alerts-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: 6px;
+  background: #FFFFFF;
+  color: #CC3636;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+
+.farmer-dashboard-root .icon-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  cursor: pointer;
+  color: #64748B;
+  transition: all 0.2s;
+}
+
+.farmer-dashboard-root .icon-btn:hover {
+  background: #F8FAFC;
+  border-color: #266210;
+  color: #266210;
+}
+
+/* Main Content */
+.farmer-dashboard-root .main-content {
+  padding: 24px 0 0 0;
+  background: transparent;
+}
+
+/* Supervisor Card */
+.farmer-dashboard-root .my-supervisor-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 18px 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+}
+
+.farmer-dashboard-root .my-supervisor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.farmer-dashboard-root .my-supervisor-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.farmer-dashboard-root .my-supervisor-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.farmer-dashboard-root .my-supervisor-avatar.green {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.farmer-dashboard-root .my-supervisor-avatar.neutral {
+  background: #F1F5F9;
+  color: #475569;
+}
+
+.farmer-dashboard-root .my-supervisor-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.farmer-dashboard-root .my-supervisor-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.farmer-dashboard-root .my-supervisor-sub {
+  font-size: 13px;
+  color: #64748B;
+  margin-top: 2px;
+}
+
+.farmer-dashboard-root .my-supervisor-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  background: #266210;
+  color: #FFFFFF;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  transition: background 0.2s;
+}
+
+.farmer-dashboard-root .my-supervisor-action:hover {
+  background: #1b4b0a;
+}
+
+/* Stats Row */
+.farmer-dashboard-root .stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.farmer-dashboard-root .stat-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 24px;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.farmer-dashboard-root .stat-card img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.farmer-dashboard-root .stat-card.gradient-green {
+  background: linear-gradient(135deg, #266210 0%, #063B00 100%);
+}
+
+.farmer-dashboard-root .stat-card.gradient-blue {
+  background: linear-gradient(135deg, #225910 0%, #173f08 100%);
+}
+
+.farmer-dashboard-root .stat-card.gradient-red {
+  background: linear-gradient(135deg, #CC3636 0%, #9E2626 100%);
+}
+
+.farmer-dashboard-root .stat-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.farmer-dashboard-root .stat-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.farmer-dashboard-root .stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.1;
+}
+
+/* Cards Row - Horizontal */
+.farmer-dashboard-root .cards-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.farmer-dashboard-root .card {
+  background: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  min-height: 240px;
+}
+
+.farmer-dashboard-root .card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.farmer-dashboard-root .card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+/* Reminders & Warnings Lists */
+.farmer-dashboard-root .reminders-list,
+.farmer-dashboard-root .warnings-list,
+.farmer-dashboard-root .crops-list,
+.farmer-dashboard-root .suggestions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 220px;
+}
+
+.farmer-dashboard-root .reminder-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: #F9FAFB;
+  border-radius: 8px;
+  border: 1px solid #F3F4F6;
+}
+
+.farmer-dashboard-root .reminder-content {
+  flex: 1;
+}
+
+.farmer-dashboard-root .reminder-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.farmer-dashboard-root .reminder-time {
+  font-size: 11px;
+  color: #6B7280;
+}
+
+.farmer-dashboard-root .warning-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: #FEF2F2;
+  border: 1px solid #FEE2E2;
+  border-radius: 8px;
+}
+
+.farmer-dashboard-root .warning-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #991B1B;
+}
+
+.farmer-dashboard-root .warning-desc {
+  font-size: 11px;
+  color: #7F1D1D;
+}
+
+.farmer-dashboard-root .crop-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #F0FDF4;
+  border: 1px solid #DCFCE7;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.farmer-dashboard-root .crop-item:hover {
+  background: #DCFCE7;
+}
+
+.farmer-dashboard-root .crop-item-icon {
+  font-size: 20px;
+}
+
+.farmer-dashboard-root .crop-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #14532D;
+}
+
+.farmer-dashboard-root .crop-info {
+  font-size: 11px;
+  color: #166534;
+}
+
+.farmer-dashboard-root .suggestion-item {
+  padding: 10px;
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.farmer-dashboard-root .suggestion-item strong {
+  color: #111827;
+  display: block;
+  margin-bottom: 3px;
+}
+
+/* Action Cards */
+.farmer-dashboard-root .action-cards-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.farmer-dashboard-root .action-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.farmer-dashboard-root .action-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+}
+
+.farmer-dashboard-root .action-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.farmer-dashboard-root .action-header img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.farmer-dashboard-root .action-title-group h4 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 2px 0;
+}
+
+.farmer-dashboard-root .action-title-group p {
+  font-size: 12px;
+  color: #6B7280;
+  margin: 0;
+}
+
+.farmer-dashboard-root .action-button {
+  width: 100%;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #266210;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.2s;
+}
+
+.farmer-dashboard-root .action-button:hover {
+  background: #1b4b0a;
+}
+
+/* Quick Actions Footer */
+.farmer-dashboard-root .quick-actions {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  padding: 16px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  margin-top: 10px;
+}
+
+.farmer-dashboard-root .quick-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.farmer-dashboard-root .quick-action-btn img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.farmer-dashboard-root .quick-action-btn:hover {
+  background: #F0FDF4;
+  border-color: #266210;
+  color: #266210;
+  transform: translateY(-2px);
+}
+
+/* Modal Overlay & Content */
+.farmer-dashboard-root .modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(2px);
+}
+
+.farmer-dashboard-root .request-modal-content {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 28px;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+}
+
+.farmer-dashboard-root .request-modal-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.farmer-dashboard-root .request-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #DCFCE7;
+  border-radius: 10px;
+  flex-shrink: 0;
+  color: #266210;
+}
+
+.farmer-dashboard-root .request-modal-header h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 2px 0;
+}
+
+.farmer-dashboard-root .request-modal-header p {
+  font-size: 13px;
+  color: #6B7280;
+  margin: 0;
+}
+
+.farmer-dashboard-root .modal-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #9CA3AF;
+  line-height: 1;
+}
+
+.farmer-dashboard-root .modal-close:hover {
+  color: #111827;
+}
+
+.farmer-dashboard-root .form-group {
+  margin-bottom: 16px;
+}
+
+.farmer-dashboard-root .form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 6px;
+}
+
+.farmer-dashboard-root .form-group input,
+.farmer-dashboard-root .form-group select,
+.farmer-dashboard-root .form-group textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #D1D5DB;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.farmer-dashboard-root .form-group input:focus,
+.farmer-dashboard-root .form-group select:focus,
+.farmer-dashboard-root .form-group textarea:focus {
+  border-color: #266210;
+}
+
+.farmer-dashboard-root .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.farmer-dashboard-root .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.farmer-dashboard-root .modal-btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+
+.farmer-dashboard-root .modal-btn-cancel {
+  background: #F3F4F6;
+  color: #4B5563;
+}
+
+.farmer-dashboard-root .modal-btn-cancel:hover {
+  background: #E5E7EB;
+}
+
+.farmer-dashboard-root .modal-btn-confirm {
+  background: #266210;
+  color: #FFFFFF;
+}
+
+.farmer-dashboard-root .modal-btn-confirm:hover {
+  background: #1b4b0a;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .farmer-dashboard-root .cards-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .farmer-dashboard-root .action-cards-row {
+    grid-template-columns: 1fr;
+  }
+  .farmer-dashboard-root .quick-actions {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .farmer-dashboard-root .stats-row {
+    grid-template-columns: 1fr;
+  }
+  .farmer-dashboard-root .cards-row {
+    grid-template-columns: 1fr;
+  }
+  .farmer-dashboard-root .quick-actions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

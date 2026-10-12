@@ -1,0 +1,265 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import api from '../../../services/apiClient';
+import './Attendance.css';
+
+export default function Attendance({ onBack, onNavigate }) {
+  const [workers, setWorkers] = useState([]);
+  const [attendanceRecords, setAttendanceRecords] = useState([]);
+  const [leaveRequests, setLeaveRequests] = useState([]);
+  const [filter, setFilter] = useState('all');
+  const [loading, setLoading] = useState(true);
+
+  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+
+  const loadAttendanceData = async () => {
+    setLoading(true);
+    try {
+      const [usersData, attData, leavesData] = await Promise.all([
+        api.getUsers(),
+        api.getAttendanceByDate(todayStr),
+        api.getPendingLeaves(),
+      ]);
+
+      const workerUsers = (usersData || []).filter((u) => u.role === 'Worker');
+      setWorkers(workerUsers);
+
+      const attMap = new Map((attData || []).map((a) => [a.userId, a]));
+      const initialRecords = workerUsers.map((w) => {
+        const att = attMap.get(w.id);
+        return {
+          workerId: w.id,
+          workerName: w.name,
+          status: att ? att.status : 'absent',
+          checkIn: att ? att.checkIn : '-',
+          checkOut: att ? att.checkOut : '-',
+          hours: att ? att.hours : 0,
+          date: todayStr,
+        };
+      });
+
+      setAttendanceRecords(initialRecords);
+      setLeaveRequests(leavesData || []);
+    } catch (err) {
+      console.error('Error fetching attendance data:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAttendanceData();
+  }, [todayStr]);
+
+  const stats = useMemo(() => {
+    const total = attendanceRecords.length;
+    const present = attendanceRecords.filter((r) => r.status === 'present').length;
+    const absent = total - present;
+    const leave = leaveRequests.length;
+    return { total, present, absent, leave };
+  }, [attendanceRecords, leaveRequests]);
+
+  const filteredRecords = useMemo(() => {
+    if (filter === 'all') return attendanceRecords;
+    return attendanceRecords.filter((r) => r.status === filter);
+  }, [attendanceRecords, filter]);
+
+  const handleApproveLeave = async (id) => {
+    try {
+      await api.approveLeave(id);
+      alert('Leave request approved.');
+      setLeaveRequests((prev) => prev.filter((l) => l.id !== id));
+    } catch {
+      alert('Failed to approve leave.');
+    }
+  };
+
+  const handleRejectLeave = async (id) => {
+    try {
+      await api.rejectLeave(id);
+      alert('Leave request rejected.');
+      setLeaveRequests((prev) => prev.filter((l) => l.id !== id));
+    } catch {
+      alert('Failed to reject leave.');
+    }
+  };
+
+  const handleToggleStatus = (workerId) => {
+    setAttendanceRecords((prev) =>
+      prev.map((r) => {
+        if (r.workerId === workerId) {
+          const newStatus = r.status === 'present' ? 'absent' : 'present';
+          return {
+            ...r,
+            status: newStatus,
+            checkIn: newStatus === 'present' ? '08:00 AM' : '-',
+            checkOut: newStatus === 'present' ? '05:00 PM' : '-',
+            hours: newStatus === 'present' ? 8 : 0,
+          };
+        }
+        return r;
+      })
+    );
+  };
+
+  return (
+    <div className="farmer-attendance-page">
+      <div className="container">
+        {/* Header */}
+        <header className="page-header">
+          <div className="header-left">
+            <button
+              className="back-btn"
+              onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : window.history.back())}
+              title="Back to Dashboard"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <h1 className="page-title">Attendance Management</h1>
+          </div>
+        </header>
+
+        {/* Filter Tabs */}
+        <div className="filter-tabs">
+          <button
+            className={`filter-tab ${filter === 'all' ? 'active' : ''}`}
+            onClick={() => setFilter('all')}
+          >
+            All Workers
+          </button>
+          <button
+            className={`filter-tab ${filter === 'present' ? 'active' : ''}`}
+            onClick={() => setFilter('present')}
+          >
+            Present ({stats.present})
+          </button>
+          <button
+            className={`filter-tab ${filter === 'absent' ? 'active' : ''}`}
+            onClick={() => setFilter('absent')}
+          >
+            Absent ({stats.absent})
+          </button>
+        </div>
+
+        {/* Attendance Stats */}
+        <div className="attendance-stats">
+          <div className="stat-card">
+            <span className="stat-value">{stats.total}</span>
+            <span className="stat-label">Total Workers</span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value" style={{ color: '#266210' }}>
+              {stats.present}
+            </span>
+            <span className="stat-label">Present Today</span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value" style={{ color: '#CC3636' }}>
+              {stats.absent}
+            </span>
+            <span className="stat-label">Absent</span>
+          </div>
+          <div className="stat-card leave-stat-card">
+            <span className="stat-value" style={{ color: '#D97706' }}>
+              {stats.leave}
+            </span>
+            <span className="stat-label">Applied for Leave</span>
+          </div>
+        </div>
+
+        {/* Leave Requests Section */}
+        {leaveRequests.length > 0 && (
+          <div className="leave-requests-section">
+            <h3 className="section-title">Pending Leave Requests</h3>
+            <div className="leave-requests-list">
+              {leaveRequests.map((leave) => (
+                <div key={leave.id} className="leave-request-card">
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <span className="leave-worker-name">{leave.userName}</span>
+                      <span className="leave-badge">{leave.leaveType || 'Leave'}</span>
+                    </div>
+                    <div className="leave-details">
+                      <span>📅 {leave.startDate} to {leave.endDate}</span>
+                      <span>💬 Reason: {leave.reason}</span>
+                    </div>
+                  </div>
+                  <div className="leave-actions">
+                    <button
+                      className="btn-sm btn-approve"
+                      onClick={() => handleApproveLeave(leave.id)}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      className="btn-sm btn-reject"
+                      onClick={() => handleRejectLeave(leave.id)}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Attendance Table */}
+        <div className="attendance-table-card">
+          <h3 className="section-title">Daily Field Attendance Log ({todayStr})</h3>
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '30px', color: '#64748B' }}>
+              Loading attendance roster...
+            </div>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Worker</th>
+                  <th>Status</th>
+                  <th>Check In</th>
+                  <th>Check Out</th>
+                  <th>Hours Worked</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRecords.map((r) => (
+                  <tr key={r.workerId}>
+                    <td>
+                      <div className="worker-info">
+                        <div className="worker-avatar">
+                          {(r.workerName || 'W')[0]}
+                        </div>
+                        <span className="worker-name">{r.workerName}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`status-badge ${r.status}`}>
+                        {r.status}
+                      </span>
+                    </td>
+                    <td>{r.checkIn}</td>
+                    <td>{r.checkOut}</td>
+                    <td>{r.hours > 0 ? `${r.hours} hrs` : '-'}</td>
+                    <td>{r.date}</td>
+                    <td>
+                      <button
+                        className="table-action-btn"
+                        onClick={() => handleToggleStatus(r.workerId)}
+                      >
+                        {r.status === 'present' ? 'Mark Absent' : 'Mark Present'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
