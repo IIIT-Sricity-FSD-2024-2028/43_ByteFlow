@@ -12,6 +12,10 @@ import WarningsTakeAction from './pages/WarningsAlerts/WarningsTakeAction.jsx';
 import ReportAnalytics from './pages/ReportAnalytics/ReportAnalytics';
 
 import ResourceManagement from './pages/ResourceManagement/ResourceManagement';
+import AddNewResource from './pages/ResourceManagement/AddNewResource';
+import EditResource from './pages/ResourceManagement/EditResource';
+import Fertilizers from './pages/ResourceManagement/Fertilizers';
+import Pesticides from './pages/ResourceManagement/Pesticides';
 
 function getInitialPage() {
   const path = window.location.pathname.toLowerCase();
@@ -103,6 +107,22 @@ export default function App() {
 
   if (page === 'resource-management') {
     return <ResourceManagement onNavigate={navigate} />;
+  }
+
+  if (page === 'add-new-resource') {
+    return <AddNewResource onNavigate={navigate} />;
+  }
+
+  if (page === 'edit-resource') {
+    return <EditResource onNavigate={navigate} resourceId={taskId} />;
+  }
+
+  if (page === 'fertilizers') {
+    return <Fertilizers onNavigate={navigate} />;
+  }
+
+  if (page === 'pesticides') {
+    return <Pesticides onNavigate={navigate} />;
   }
 
   return <FarmerDashboard onNavigate={navigate} />;

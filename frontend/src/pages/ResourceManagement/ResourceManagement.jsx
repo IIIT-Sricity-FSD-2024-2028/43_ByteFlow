@@ -1,19 +1,9 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import DashboardCard from '../../components/DashboardCard/DashboardCard';
 import Modal from '../../components/Modal/Modal';
 import { apiClient } from '../../services/apiClient';
 import './ResourceManagement.css';
-
-const RESOURCE_CATEGORIES = [
-  { value: 'all', label: 'All' },
-  { value: 'seeds', label: 'Seeds' },
-  { value: 'fertilizers', label: 'Fertilizers' },
-  { value: 'pesticides', label: 'Pesticides' },
-  { value: 'equipment', label: 'Equipment' },
-  { value: 'irrigation', label: 'Irrigation' },
-  { value: 'tools', label: 'Tools' },
-];
 
 const AGRI_CATEGORIES = [
   { value: 'all', label: 'All' },
@@ -30,13 +20,12 @@ export default function ResourceManagement({ onNavigate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
-  
-  // Modal states
+
   const [viewModal, setViewModal] = useState(null);
   const [updateStockModal, setUpdateStockModal] = useState(null);
   const [agriProductModal, setAgriProductModal] = useState(null);
-  
-  // AgriBazaar states
+  const [deleteConfirmModal, setDeleteConfirmModal] = useState(null);
+
   const [agriProducts, setAgriProducts] = useState([]);
   const [agriLoading, setAgriLoading] = useState(false);
   const [agriError, setAgriError] = useState(null);
@@ -47,6 +36,16 @@ export default function ResourceManagement({ onNavigate }) {
     sort: '',
   });
   const [agriSearchDebounce, setAgriSearchDebounce] = useState(null);
+
+  const handleOpenFertilizers = useCallback(() => {
+    onNavigate('fertilizers');
+  }, [onNavigate]);
+
+  const handleOpenPesticides = useCallback(() => {
+    onNavigate('pesticides');
+  }, [onNavigate]);
+
+  const pollingIntervalRef = useRef(null);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -62,10 +61,9 @@ export default function ResourceManagement({ onNavigate }) {
   }, [onNavigate]);
 
   const handleAddResource = useCallback(() => {
-    window.location.href = '../add-new-resource/index.html';
-  }, []);
+    onNavigate('add-new-resource');
+  }, [onNavigate]);
 
-  // Load farm resources
   const loadResources = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -80,14 +78,13 @@ export default function ResourceManagement({ onNavigate }) {
     }
   }, []);
 
-  // Load AgriBazaar config and products
   const loadAgriData = useCallback(async () => {
     setAgriLoading(true);
     setAgriError(null);
     try {
       const config = await apiClient.getAgriBazaarConfig().catch(() => agriConfig);
       setAgriConfig(config);
-      
+
       const products = await apiClient.getAgriProducts(agriFilters);
       setAgriProducts(products || []);
     } catch (err) {
@@ -98,7 +95,6 @@ export default function ResourceManagement({ onNavigate }) {
     }
   }, [agriConfig, agriFilters]);
 
-  // AgriBazaar filter handlers
   const handleAgriSearch = useCallback((value) => {
     if (agriSearchDebounce) clearTimeout(agriSearchDebounce);
     const timer = setTimeout(() => {
@@ -115,7 +111,6 @@ export default function ResourceManagement({ onNavigate }) {
     setAgriFilters(prev => ({ ...prev, category }));
   }, []);
 
-  // Resource actions
   const handleViewResource = useCallback(async (id) => {
     try {
       const resource = await apiClient.getResource(id);
@@ -129,12 +124,15 @@ export default function ResourceManagement({ onNavigate }) {
   }, [showToast]);
 
   const handleEditResource = useCallback((id) => {
-    window.location.href = `../edit-resource/index.html?id=${id}`;
+    onNavigate('edit-resource', { resourceId: id });
+  }, [onNavigate]);
+
+  const handleDeleteResource = useCallback((id) => {
+    setDeleteConfirmModal(id);
   }, []);
 
-  const handleDeleteResource = useCallback(async (id) => {
-    if (!window.confirm('Are you sure you want to delete this resource?')) return;
-    
+  const confirmDeleteResource = useCallback(async (id) => {
+    setDeleteConfirmModal(null);
     try {
       await apiClient.deleteResource(id);
       setResources(prev => prev.filter(r => r.id !== id));
@@ -154,12 +152,12 @@ export default function ResourceManagement({ onNavigate }) {
 
   const handleConfirmStockUpdate = useCallback(async () => {
     if (!updateStockModal) return;
-    
+
     try {
-      await apiClient.updateResource(updateStockModal.id, { 
-        quantity: updateStockModal.newQuantity 
+      await apiClient.updateResource(updateStockModal.id, {
+        quantity: updateStockModal.newQuantity
       });
-      setResources(prev => prev.map(r => 
+      setResources(prev => prev.map(r =>
         r.id === updateStockModal.id ? { ...r, quantity: updateStockModal.newQuantity } : r
       ));
       showToast('Stock updated successfully!');
@@ -170,7 +168,13 @@ export default function ResourceManagement({ onNavigate }) {
     }
   }, [updateStockModal, showToast]);
 
-  // AgriBazaar product view
+  const adjustQuantity = useCallback((delta) => {
+    setUpdateStockModal(prev => prev ? {
+      ...prev,
+      newQuantity: Math.max(0, prev.newQuantity + delta)
+    } : null);
+  }, []);
+
   const handleViewAgriProduct = useCallback(async (productId) => {
     try {
       const product = await apiClient.getAgriProduct(productId);
@@ -183,25 +187,64 @@ export default function ResourceManagement({ onNavigate }) {
     }
   }, [showToast]);
 
-  // Initialize
   useEffect(() => {
     loadResources();
     loadAgriData();
   }, [loadResources, loadAgriData]);
 
-  // Reload AgriBazaar products when filters change
   useEffect(() => {
     loadAgriData();
   }, [agriFilters, loadAgriData]);
 
-  // Cleanup debounce timer
   useEffect(() => {
     return () => {
       if (agriSearchDebounce) clearTimeout(agriSearchDebounce);
     };
   }, [agriSearchDebounce]);
 
-  // Format currency for AgriBazaar
+  useEffect(() => {
+    let mounted = true;
+
+    const initSocket = async () => {
+      try {
+        await apiClient.ensureSocketConnected();
+        if (mounted) {
+          console.log('Socket connected for resource management');
+        }
+      } catch (e) {
+        console.warn('Socket connection failed, real-time updates may be delayed');
+      }
+
+      apiClient.on('resources:change', ({ action, data }) => {
+        console.log('Resource change received:', action, data);
+        if (mounted) {
+          loadResources();
+        }
+      });
+
+      const role = localStorage.getItem('userRole');
+      const userId = localStorage.getItem('userId');
+      if (role && userId) {
+        apiClient.registerSocket(role, userId);
+      }
+    };
+
+    initSocket();
+
+    pollingIntervalRef.current = setInterval(() => {
+      console.log('Auto-refreshing resources...');
+      loadResources();
+    }, 60000);
+
+    return () => {
+      mounted = false;
+      apiClient.off('resources:change');
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, [loadResources]);
+
   const formatPrice = useCallback((price) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -210,7 +253,6 @@ export default function ResourceManagement({ onNavigate }) {
     }).format(price);
   }, []);
 
-  // Determine stock status
   const getStockStatus = useCallback((resource) => {
     if (resource.threshold && resource.quantity <= resource.threshold) return 'low';
     return 'good';
@@ -224,10 +266,9 @@ export default function ResourceManagement({ onNavigate }) {
     return status === 'low' ? 'status-low' : 'status-good';
   }, []);
 
-  // Render resource details for view modal
   const renderResourceDetails = useCallback((resource) => {
     if (!resource) return null;
-    
+
     const displayFields = Object.entries(resource)
       .filter(([key, value]) => !['id', 'createdAt', 'updatedAt', 'userId'].includes(key) && value !== null && value !== '')
       .map(([key, value]) => {
@@ -243,17 +284,10 @@ export default function ResourceManagement({ onNavigate }) {
     return displayFields;
   }, []);
 
-  // Render AgriBazaar product card
   const renderAgriProductCard = useCallback((product) => {
-    const stockHtml = product.stock !== undefined && product.stock !== null
-      ? `<span class="agri-product-stock ${product.available ? 'agri-stock-available' : 'agri-stock-unavailable'}">${product.available ? `In stock: ${product.stock}` : 'Out of stock'}</span>`
-      : product.available
-        ? '<span class="agri-product-stock agri-stock-available">Available</span>'
-        : '<span class="agri-product-stock agri-stock-unavailable">Out of stock</span>';
-
     const buyDisabled = agriConfig.demoMode || !product.productUrl;
-    const buyTitle = agriConfig.demoMode 
-      ? 'Purchase link unavailable in demo mode.' 
+    const buyTitle = agriConfig.demoMode
+      ? 'Purchase link unavailable in demo mode.'
       : 'Purchase link unavailable.';
 
     return (
@@ -280,15 +314,15 @@ export default function ResourceManagement({ onNavigate }) {
             </span>
           </div>
           <div className="agri-product-actions">
-            <button 
-              type="button" 
-              className="action-btn view-btn" 
+            <button
+              type="button"
+              className="action-btn view-btn"
               onClick={() => handleViewAgriProduct(product.id)}
             >
               View Product
             </button>
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`action-btn buy-btn ${buyDisabled ? 'buy-btn-disabled' : ''}`}
               disabled={buyDisabled}
               title={buyTitle}
@@ -306,13 +340,18 @@ export default function ResourceManagement({ onNavigate }) {
     return (
       <div className="resource-management-page">
         <header className="page-header">
-          <div className="page-header-content">
-            <div className="header-left">
-              <BackButton onClick={handleBack} />
-              <div className="header-title-group">
-                <h1 className="page-title">Resource Management</h1>
-              </div>
-            </div>
+          <div className="header-left">
+            <BackButton onClick={handleBack} />
+            <h1 className="page-title">Resource Management</h1>
+          </div>
+          <div className="header-actions">
+            <button className="add-worker-btn" onClick={handleAddResource}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Add Resource
+            </button>
           </div>
         </header>
         <div className="analytics-container">
@@ -329,15 +368,17 @@ export default function ResourceManagement({ onNavigate }) {
     return (
       <div className="resource-management-page">
         <header className="page-header">
-          <div className="page-header-content">
-            <div className="header-left">
-              <BackButton onClick={handleBack} />
-              <div className="header-title-group">
-                <h1 className="page-title">Resource Management</h1>
-              </div>
-            </div>
-            <button className="btn btn-primary" onClick={handleAddResource}>
-              <img src="/add.png" alt="" /> Add Resource
+          <div className="header-left">
+            <BackButton onClick={handleBack} />
+            <h1 className="page-title">Resource Management</h1>
+          </div>
+          <div className="header-actions">
+            <button className="add-worker-btn" onClick={handleAddResource}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Add Resource
             </button>
           </div>
         </header>
@@ -366,31 +407,43 @@ export default function ResourceManagement({ onNavigate }) {
   return (
     <div className="resource-management-page">
       <header className="page-header">
-        <div className="page-header-content">
-          <div className="header-left">
-            <BackButton onClick={handleBack} />
-            <div className="header-title-group">
-              <h1 className="page-title">Resource Management</h1>
-            </div>
-          </div>
-          <button className="btn btn-primary" onClick={handleAddResource}>
-            <img src="/add.png" alt="" /> Add Resource
+        <div className="header-left">
+          <BackButton onClick={handleBack} />
+          <h1 className="page-title">Resource Management</h1>
+        </div>
+        <div className="header-actions">
+          <button className="action-btn secondary-btn" onClick={handleOpenFertilizers}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#15803D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Fertilizer Guide
+          </button>
+          <button className="action-btn secondary-btn" onClick={handleOpenPesticides}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#15803D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Pesticide Guide
+          </button>
+          <button className="add-worker-btn" onClick={handleAddResource}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Add Resource
           </button>
         </div>
       </header>
 
       <div className="analytics-container">
-        {/* My Farm Resources */}
         <DashboardCard className="resources-container-card">
           <h2 className="section-title">My Farm Resources</h2>
-          
-          {resources.length === 0 ? (
-            <div className="no-resources">
-              No resources found. Add a new resource to get started.
-            </div>
-          ) : (
-            <div className="resources-grid">
-              {resources.map((resource) => {
+          <div id="resourcesGrid" className="resources-grid">
+            {resources.length === 0 ? (
+              <div className="no-resources">
+                No resources found. Add a new resource to get started.
+              </div>
+            ) : (
+              resources.map((resource) => {
                 const status = getStockStatus(resource);
                 return (
                   <div key={resource.id} className="resource-card" data-resource-id={resource.id}>
@@ -400,53 +453,27 @@ export default function ResourceManagement({ onNavigate }) {
                         {getStockStatusText(status)}
                       </span>
                     </div>
-                    <div className="card-content">
-                      <div className="stock-info">
-                        <div className="stock-item">
-                          <span className="stock-label">Category</span>
-                          <span className="category-badge">{resource.type}</span>
-                        </div>
-                        <div className="stock-item">
-                          <span className="stock-label">Stock Level</span>
-                          <span className="stock-value">{resource.quantity} {resource.unit}</span>
-                          <span className="stock-threshold">(Threshold: {resource.threshold})</span>
-                        </div>
-                      </div>
+                    <div className="card-body">
+                      <p className="resource-meta">
+                        <strong>Category:</strong> <span className="category-badge">{resource.type}</span>
+                      </p>
+                      <p className="resource-meta">
+                        <strong>Stock Level:</strong> <span className="stock-value">{resource.quantity} {resource.unit}</span>
+                        <span className="stock-threshold">(Threshold: {resource.threshold})</span>
+                      </p>
                     </div>
                     <div className="card-actions">
-                      <button 
-                        className="action-btn update-stock-btn" 
-                        onClick={() => handleUpdateStock(resource)}
-                      >
-                        Update Stock
-                      </button>
-                      <button 
-                        className="action-btn view-btn" 
-                        onClick={() => handleViewResource(resource.id)}
-                      >
-                        View
-                      </button>
-                      <button 
-                        className="action-btn edit-btn" 
-                        onClick={() => handleEditResource(resource.id)}
-                      >
-                        Edit
-                      </button>
-                      <button 
-                        className="action-btn delete-btn" 
-                        onClick={() => handleDeleteResource(resource.id)}
-                      >
-                        Delete
-                      </button>
+                      <button className="action-btn view-btn" onClick={() => handleViewResource(resource.id)}>View</button>
+                      <button className="action-btn edit-btn" onClick={() => handleEditResource(resource.id)}>Edit</button>
+                      <button className="action-btn delete-btn" onClick={() => handleDeleteResource(resource.id)}>Delete</button>
                     </div>
                   </div>
                 );
-              })}
-            </div>
-          )}
+              })
+            )}
+          </div>
         </DashboardCard>
 
-        {/* Agricultural Resources Marketplace */}
         <section className="agri-marketplace-section" id="agriMarketplaceSection">
           <div className="agri-marketplace-header">
             <div className="agri-marketplace-title-group">
@@ -470,8 +497,8 @@ export default function ResourceManagement({ onNavigate }) {
             </div>
             <div className="agri-sort-wrapper">
               <label htmlFor="agriSortSelect" className="agri-sort-label">Sort by</label>
-              <select 
-                id="agriSortSelect" 
+              <select
+                id="agriSortSelect"
                 className="agri-sort-select"
                 value={agriFilters.sort}
                 onChange={(e) => handleAgriSortChange(e.target.value)}
@@ -483,7 +510,7 @@ export default function ResourceManagement({ onNavigate }) {
             </div>
           </div>
 
-          <div className="agri-category-filters" role="tablist" aria-label="Product categories">
+          <div className="agri-category-filters" id="agriCategoryFilters" role="tablist" aria-label="Product categories">
             {AGRI_CATEGORIES.map((cat) => (
               <button
                 key={cat.value}
@@ -530,7 +557,6 @@ export default function ResourceManagement({ onNavigate }) {
         </section>
       </div>
 
-      {/* View Resource Modal */}
       <Modal active={!!viewModal} onClose={() => setViewModal(null)}>
         <div className="view-modal-content">
           <div className="modal-header">
@@ -548,7 +574,6 @@ export default function ResourceManagement({ onNavigate }) {
         </div>
       </Modal>
 
-      {/* Update Stock Modal */}
       <Modal active={!!updateStockModal} onClose={() => setUpdateStockModal(null)}>
         <div className="update-stock-content">
           <div className="modal-header">
@@ -556,24 +581,24 @@ export default function ResourceManagement({ onNavigate }) {
             <button className="close-btn" onClick={() => setUpdateStockModal(null)}>&times;</button>
           </div>
           <div className="modal-body">
-            <div className="resource-info">
+            <div className="resource-info" id="updateResourceInfo">
               <div className="resource-name">{updateStockModal?.name}</div>
               <div className="current-stock">Current Stock: {updateStockModal?.quantity} {updateStockModal?.unit}</div>
             </div>
             <div className="form-group">
               <label htmlFor="newQuantity">New Quantity</label>
               <div className="quantity-input-group">
-                <button className="qty-btn" onClick={() => setUpdateStockModal(prev => prev ? { ...prev, newQuantity: Math.max(0, prev.newQuantity - 1) } : null)}>-</button>
-                <input 
-                  type="number" 
-                  id="newQuantity" 
-                  className="form-input" 
+                <button className="qty-btn" onClick={() => adjustQuantity(-1)}>-</button>
+                <input
+                  type="number"
+                  id="newQuantity"
+                  className="form-input"
                   min="0"
                   value={updateStockModal?.newQuantity || 0}
                   onChange={(e) => setUpdateStockModal(prev => prev ? { ...prev, newQuantity: parseInt(e.target.value) || 0 } : null)}
                 />
-                <button className="qty-btn" onClick={() => setUpdateStockModal(prev => prev ? { ...prev, newQuantity: prev.newQuantity + 1 } : null)}>+</button>
-                <span className="unit-label">{updateStockModal?.unit}</span>
+                <button className="qty-btn" onClick={() => adjustQuantity(1)}>+</button>
+                <span className="unit-label" id="quantityUnit">{updateStockModal?.unit}</span>
               </div>
             </div>
           </div>
@@ -584,7 +609,6 @@ export default function ResourceManagement({ onNavigate }) {
         </div>
       </Modal>
 
-      {/* Agri Product Modal */}
       <Modal active={!!agriProductModal} onClose={() => setAgriProductModal(null)}>
         <div className="view-modal-content agri-product-modal">
           <div className="modal-header">
@@ -615,6 +639,22 @@ export default function ResourceManagement({ onNavigate }) {
           </div>
           <div className="modal-footer">
             <button className="btn-close" onClick={() => setAgriProductModal(null)}>Close</button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal active={!!deleteConfirmModal} onClose={() => setDeleteConfirmModal(null)}>
+        <div className="view-modal-content">
+          <div className="modal-header">
+            <h3>Delete Resource</h3>
+            <button className="close-btn" onClick={() => setDeleteConfirmModal(null)}>&times;</button>
+          </div>
+          <div className="modal-body">
+            <p>Are you sure you want to delete this resource? This action cannot be undone.</p>
+          </div>
+          <div className="modal-footer">
+            <button className="cancel-btn" onClick={() => setDeleteConfirmModal(null)}>Cancel</button>
+            <button className="confirm-btn" style={{ background: '#cc3636' }} onClick={() => confirmDeleteResource(deleteConfirmModal)}>Delete</button>
           </div>
         </div>
       </Modal>

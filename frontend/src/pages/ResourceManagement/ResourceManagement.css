@@ -9,26 +9,20 @@
 }
 
 .resource-management-page .page-header {
-  background: #FFFFFF;
-  border: 1px solid #E5E7EB;
-  border-radius: 12px;
-  padding: 16px 24px;
-  margin: 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 16px 24px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  margin-bottom: 24px;
 }
 
 .resource-management-page .header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-.resource-management-page .header-title-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
 .resource-management-page .page-title {
@@ -38,28 +32,68 @@
   margin: 0;
 }
 
-.resource-management-page .btn-primary {
+.resource-management-page .header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.resource-management-page .action-btn {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 20px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+
+.resource-management-page .action-btn.secondary-btn {
+  background: #F3F4F6;
+  color: #374151;
+  border: 1px solid #E5E7EB;
+}
+
+.resource-management-page .action-btn.secondary-btn:hover {
+  background: #E5E7EB;
+  border-color: #266210;
+  color: #266210;
+}
+
+.resource-management-page .add-worker-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
   background: #266210;
-  color: white;
+  color: #FFFFFF;
   border: none;
   border-radius: 8px;
   font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.resource-management-page .add-worker-btn:hover {
+  background: #063b00;
+}
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s;
 }
 
-.resource-management-page .btn-primary:hover {
-  background: #1a4a0a;
+.resource-management-page .btn-secondary:hover {
+  background: #F9FAFB;
+  border-color: #D1D5DB;
 }
 
-.resource-management-page .btn-primary img {
-  width: 18px;
-  height: 18px;
+.resource-management-page .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .resource-management-page .analytics-container {
@@ -70,31 +104,38 @@
 
 .resource-management-page .resources-container-card {
   margin-bottom: 24px;
+  padding: 24px;
+  min-height: auto;
+  background: white;
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 16px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
 .resource-management-page .section-title {
   font-size: 18px;
   font-weight: 600;
-  color: #111827;
+  color: var(--text-primary, #111827);
   margin: 0 0 16px;
 }
 
 .resource-management-page .section-subtitle {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-secondary, #6B7280);
   margin: 4px 0 0;
 }
 
-/* Resources Grid */
 .resource-management-page .resources-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 20px;
   width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
 }
 
 .resource-management-page .resource-card {
-  background: white;
+  background: var(--card-background, #FFFFFF);
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 14px;
   padding: 24px;
@@ -109,11 +150,29 @@
   align-items: flex-start;
 }
 
-.resource-management-page .resource-name {
+.resource-management-page .card-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resource-management-page .card-title {
   font-size: 16px;
   font-weight: 500;
-  color: #111827;
+  color: var(--text-primary, #111827);
   margin: 0;
+}
+
+.resource-management-page .category-badge {
+  display: inline-flex;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: var(--text-primary, #111827);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  width: fit-content;
 }
 
 .resource-management-page .status-badge {
@@ -137,55 +196,33 @@
   border: 1px solid transparent;
 }
 
-.resource-management-page .card-content {
+.resource-management-page .card-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 0;
+  gap: 8px;
 }
 
-.resource-management-page .stock-info {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.resource-management-page .stock-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.resource-management-page .stock-label {
+.resource-management-page .resource-meta {
+  margin: 0;
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-primary, #111827);
+}
+
+.resource-management-page .resource-meta strong {
+  font-weight: 600;
 }
 
 .resource-management-page .stock-value {
-  font-size: 20px;
   font-weight: 700;
   color: #111827;
 }
 
 .resource-management-page .stock-threshold {
-  font-size: 20px;
-  font-weight: 500;
-  color: #364153;
-}
-
-.resource-management-page .category-badge {
-  display: inline-flex;
-  padding: 2px 8px;
   font-size: 12px;
-  font-weight: 500;
-  text-transform: capitalize;
-  color: #111827;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 8px;
-  width: fit-content;
+  color: #64748B;
+  margin-left: 4px;
 }
 
-/* Card Actions */
 .resource-management-page .card-actions {
   display: flex;
   gap: 8px;
@@ -203,17 +240,6 @@
   border: none;
 }
 
-.resource-management-page .card-actions .update-stock-btn {
-  background: white;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  color: #111827;
-}
-
-.resource-management-page .card-actions .update-stock-btn:hover {
-  background: #F9FAFB;
-  border-color: #266210;
-}
-
 .resource-management-page .card-actions .view-btn {
   background: #F1F5F9;
   color: #475569;
@@ -229,7 +255,7 @@
 }
 
 .resource-management-page .card-actions .edit-btn:hover {
-  background: #1a4a0a;
+  background: #266210;
 }
 
 .resource-management-page .card-actions .delete-btn {
@@ -238,7 +264,7 @@
 }
 
 .resource-management-page .card-actions .delete-btn:hover {
-  background: #9e2626;
+  background: #cc3636;
 }
 
 .resource-management-page .no-resources {
@@ -250,7 +276,28 @@
 }
 
 /* Update Stock Modal */
+.resource-management-page .update-stock-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.resource-management-page .update-stock-modal.active {
+  display: flex;
+}
+
+.resource-management-page .update-stock-modal .modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
 .resource-management-page .update-stock-content {
+  position: relative;
   background: white;
   border-radius: 16px;
   padding: 24px;
@@ -296,6 +343,10 @@
 
 .resource-management-page .update-stock-content .close-btn:hover {
   color: #111827;
+}
+
+.resource-management-page .update-stock-content .modal-body {
+  margin-bottom: 20px;
 }
 
 .resource-management-page .resource-info {
@@ -393,7 +444,7 @@
 }
 
 .resource-management-page .modal-footer .confirm-btn:hover {
-  background: #1a4a0a;
+  background: #063b00;
 }
 
 /* View Modal */
@@ -480,12 +531,12 @@
   cursor: pointer;
 }
 
-/* AgriBazaar Marketplace */
+/* Agricultural Resources Marketplace */
 .resource-management-page .agri-marketplace-section {
   padding: 24px;
   min-height: auto;
   background: white;
-  border: 1px solid #E5E7EB;
+  border: 1px solid var(--border-color, #E5E7EB);
   border-radius: 16px;
   margin-top: 24px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
@@ -523,17 +574,17 @@
 .resource-management-page .agri-search-input {
   width: 100%;
   padding: 10px 14px 10px 42px;
-  border: 1px solid #E5E7EB;
+  border: 1px solid var(--border-color, #E5E7EB);
   border-radius: 8px;
   font-size: 14px;
-  color: #111827;
-  background: white;
+  color: var(--text-primary, #111827);
+  background: var(--card-background, #FFFFFF);
   transition: border-color 0.2s;
 }
 
 .resource-management-page .agri-search-input:focus {
   outline: none;
-  border-color: #266210;
+  border-color: var(--primary-color, #266210);
   box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
@@ -546,17 +597,17 @@
 .resource-management-page .agri-sort-label {
   font-size: 13px;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--text-secondary, #6B7280);
   white-space: nowrap;
 }
 
 .resource-management-page .agri-sort-select {
   padding: 10px 12px;
-  border: 1px solid #E5E7EB;
+  border: 1px solid var(--border-color, #E5E7EB);
   border-radius: 8px;
   font-size: 14px;
-  color: #111827;
-  background: white;
+  color: var(--text-primary, #111827);
+  background: var(--card-background, #FFFFFF);
   cursor: pointer;
 }
 
@@ -569,24 +620,24 @@
 
 .resource-management-page .agri-filter-btn {
   padding: 8px 14px;
-  border: 1px solid #E5E7EB;
+  border: 1px solid var(--border-color, #E5E7EB);
   border-radius: 8px;
-  background: white;
+  background: var(--card-background, #FFFFFF);
   font-size: 13px;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--text-secondary, #6B7280);
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .resource-management-page .agri-filter-btn:hover {
-  border-color: #266210;
-  color: #266210;
+  border-color: var(--primary-color, #266210);
+  color: var(--primary-color, #266210);
 }
 
 .resource-management-page .agri-filter-btn.active {
-  background: #266210;
-  border-color: #266210;
+  background: var(--primary-color, #266210);
+  border-color: var(--primary-color, #266210);
   color: white;
 }
 
@@ -608,7 +659,7 @@
 }
 
 .resource-management-page .agri-product-card {
-  background: white;
+  background: var(--card-background, #FFFFFF);
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 14px;
   overflow: hidden;
@@ -625,7 +676,7 @@
   width: 100%;
   height: 180px;
   overflow: hidden;
-  background: #E7F0DC;
+  background: var(--primary-light, #E7F0DC);
 }
 
 .resource-management-page .agri-product-image {
@@ -649,14 +700,14 @@
 .resource-management-page .agri-product-name {
   font-size: 16px;
   font-weight: 600;
-  color: #111827;
+  color: var(--text-primary, #111827);
   margin: 0;
   line-height: 1.3;
 }
 
 .resource-management-page .agri-product-description {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-secondary, #6B7280);
   margin: 0;
   line-height: 1.5;
   display: -webkit-box;
@@ -677,21 +728,21 @@
 .resource-management-page .agri-product-price {
   font-size: 18px;
   font-weight: 700;
-  color: #266210;
+  color: var(--primary-color, #266210);
 }
 
 .resource-management-page .agri-product-stock {
   font-size: 12px;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--text-secondary, #6B7280);
 }
 
 .resource-management-page .agri-stock-available {
-  color: #266210;
+  color: var(--success-color, #266210);
 }
 
 .resource-management-page .agri-stock-unavailable {
-  color: #cc3636;
+  color: var(--danger-color, #CC3636);
 }
 
 .resource-management-page .agri-product-actions {
@@ -712,12 +763,12 @@
 }
 
 .resource-management-page .agri-product-actions .buy-btn {
-  background: #266210;
+  background: var(--primary-color, #266210);
   color: white;
 }
 
 .resource-management-page .agri-product-actions .buy-btn:hover:not(:disabled) {
-  background: #1a4a0a;
+  background: var(--primary-dark, #063B00);
 }
 
 .resource-management-page .agri-product-actions .buy-btn-disabled {
@@ -729,7 +780,7 @@
 .resource-management-page .agri-products-state {
   text-align: center;
   padding: 48px 20px;
-  color: #6b7280;
+  color: var(--text-secondary, #6B7280);
   font-size: 15px;
 }
 
@@ -737,7 +788,7 @@
 .resource-management-page .agri-retry-btn {
   margin-top: 12px;
   padding: 8px 20px;
-  background: #266210;
+  background: var(--primary-color, #266210);
   color: white;
   border: none;
   border-radius: 8px;
@@ -748,7 +799,7 @@
 
 .resource-management-page .agri-state-error button:hover,
 .resource-management-page .agri-retry-btn:hover {
-  background: #1a4a0a;
+  background: var(--primary-dark, #063B00);
 }
 
 .resource-management-page .agri-product-modal .agri-modal-image {
@@ -780,7 +831,7 @@
 }
 
 .resource-management-page .agri-external-link {
-  color: #266210;
+  color: var(--primary-color, #266210);
   font-weight: 600;
   text-decoration: none;
 }
@@ -883,12 +934,31 @@
 }
 
 /* Responsive */
+@media (max-width: 900px) {
+  .resource-management-page .resources-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .resource-management-page .page-header {
-    margin: 16px;
-    padding: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
   }
-  
+
+  .resource-management-page .header-actions {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .resource-management-page .header-actions .action-btn.secondary-btn,
+  .resource-management-page .header-actions .add-worker-btn {
+    flex: 1;
+    justify-content: center;
+    min-width: 140px;
+  }
+
   .resource-management-page .analytics-container {
     padding: 0 16px 40px;
   }

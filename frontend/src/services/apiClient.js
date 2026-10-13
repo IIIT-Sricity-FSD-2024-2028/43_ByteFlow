@@ -1,3 +1,5 @@
+import { socketService } from './socket';
+
 const API_BASE = window.BYTEFLOW_API_BASE || window.__API_BASE__ || '/api';
 
 async function request(endpoint, options = {}) {
@@ -21,6 +23,15 @@ async function request(endpoint, options = {}) {
 }
 
 export const apiClient = {
+  // SOCKET METHODS
+  getSocket: () => socketService.getSocket(),
+  ensureSocketConnected: () => socketService.ensureSocketConnected(),
+  on: (event, callback) => socketService.on(event, callback),
+  off: (event, callback) => socketService.off(event, callback),
+  emit: (event, data) => socketService.emit(event, data),
+  registerSocket: (role, userId) => socketService.registerSocket(role, userId),
+  isSocketConnected: () => socketService.isConnected(),
+
   // USERS
   getUsersByRole: (role) => request(`/users/role/${role}`),
   getUsers: () => request('/users'),
