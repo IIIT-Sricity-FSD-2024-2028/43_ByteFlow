@@ -29,7 +29,7 @@ export default function SuperAdminTransactionDetails() {
       let transaction = null;
 
       try {
-        const res = await fetch(`/api/payments/transaction/${id}`, { headers: getAuthHeaders() });
+        const res = await fetch(`/api/payments/transactions/${id}`, { headers: getAuthHeaders() });
         if (res.ok) {
           const json = await res.json();
           transaction = (json.data || json) || null;

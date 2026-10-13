@@ -452,9 +452,66 @@ async function loadDashboardApiPerformance() {
 async function loadDashboardRecentActivity() {
   const headers = useAuthHeaders();
   try {
-    const json = await fetchJson('/api/technical-admin/recent-activity', headers);
-    const items = Array.isArray(unwrap(json)) ? unwrap(json) : [];
-    if (items.length === 0) {
+    const results = await Promise.allSettled([
+      fetchJson('/api/technical-errors', headers),
+      fetchJson('/api/security-events', headers),
+      fetchJson('/api/technical-admin/api-metrics', headers),
+    ]);
+
+    const items = [];
+
+    const errData = results[0].status === 'fulfilled' ? unwrap(results[0].value) : null;
+    if (Array.isArray(errData)) {
+      errData.slice(-5).forEach((e) => {
+        items.push({
+          time: e.timestamp || e.createdAt || '',
+          type: 'Error',
+          desc: `${e.method || ''} ${e.endpoint || ''}`.trim(),
+          status: e.statusCode || '-',
+          statusClass: 'dash-activity-status-error',
+          sortTime: new Date(e.timestamp || e.createdAt || 0).getTime(),
+        });
+      });
+    }
+
+    const secData = results[1].status === 'fulfilled' ? unwrap(results[1].value) : null;
+    if (Array.isArray(secData)) {
+      secData.slice(-5).forEach((e) => {
+        items.push({
+          time: e.timestamp || '',
+          type: 'Security',
+          desc: (e.eventType || 'Event').replace(/_/g, ' '),
+          status: e.statusCode || '-',
+          statusClass: 'dash-activity-status-warn',
+          sortTime: new Date(e.timestamp || 0).getTime(),
+        });
+      });
+    }
+
+    const apiData = (results[2].status === 'fulfilled' ? unwrap(results[2].value) : null) || {};
+    const recentReqs = Array.isArray(apiData.recentRequests) ? apiData.recentRequests : [];
+    recentReqs.slice(0, 5).forEach((rq) => {
+      const sc = rq.statusCode || 0;
+      const statusCls =
+        sc >= 200 && sc < 300
+          ? 'dash-activity-status-ok'
+          : sc >= 400
+            ? 'dash-activity-status-error'
+            : 'dash-activity-status-warn';
+      items.push({
+        time: rq.timestamp || '',
+        type: 'API',
+        desc: `${rq.method || ''} ${rq.endpoint || ''}`.trim(),
+        status: sc || '-',
+        statusClass: statusCls,
+        sortTime: new Date(rq.timestamp || 0).getTime(),
+      });
+    });
+
+    items.sort((a, b) => b.sortTime - a.sortTime);
+    const top = items.slice(0, 10);
+
+    if (top.length === 0) {
       return (
         <div className="dash-overview-panel">
           <div className="dash-overview-header">
@@ -474,18 +531,32 @@ async function loadDashboardRecentActivity() {
             <thead>
               <tr>
                 <th>Time</th>
-                <th>Event</th>
-                <th>User</th>
-                <th>IP</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((item, i) => (
+              {top.map((item, i) => (
                 <tr key={i}>
-                  <td className="timestamp-text">{escapeHtml(item.time || item.timestamp || '-')}</td>
-                  <td>{escapeHtml(item.event || item.type || '-')}</td>
-                  <td>{escapeHtml(item.user || '-')}</td>
-                  <td>{escapeHtml(item.ip || '-')}</td>
+                  <td className="timestamp-text">{dashTimeShort(item.time)}</td>
+                  <td>
+                    <span
+                      className={`dash-activity-type ${
+                        item.type === 'Error'
+                          ? 'dash-activity-type-error'
+                          : item.type === 'Security'
+                            ? 'dash-activity-type-security'
+                            : 'dash-activity-type-api'
+                      }`}
+                    >
+                      {item.type}
+                    </span>
+                  </td>
+                  <td className="error-endpoint">{item.desc}</td>
+                  <td>
+                    <span className={item.statusClass}>{item.status}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>
