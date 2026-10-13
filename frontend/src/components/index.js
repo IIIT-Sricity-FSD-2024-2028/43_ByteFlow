@@ -12,6 +12,10 @@ export { default as NavigationButtons } from './NavigationButtons/NavigationButt
 export { default as ChatInputForm } from './ChatInputForm/ChatInputForm';
 export { default as LogEventInputForm } from './LogEventInputForm/LogEventInputForm';
 
+// Dashboard Components
+export { default as StatsCard } from './StatsCard/StatsCard';
+export { default as QuickActions } from './QuickActions/QuickActions';
+
 // Attendance Components
 export { default as AttendanceDisplay } from './AttendanceDisplay/AttendanceDisplay';
 export { default as WorkerAttendance } from './WorkerAttendance/WorkerAttendance';

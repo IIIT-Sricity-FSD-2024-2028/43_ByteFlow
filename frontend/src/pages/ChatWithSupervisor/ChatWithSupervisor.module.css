@@ -1,0 +1,273 @@
+/* ChatWithSupervisor — port of frontend_V0/chat-with-supervisor/styles.css.
+   Global element selectors are scoped to the page wrapper. */
+.page {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #F9FAFB;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.page * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.chatContainer {
+    width: 100%;
+    max-width: 100%;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 0 0 0.8px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    min-height: 844px;
+}
+
+.chatHeader {
+    display: flex;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 0.8px solid rgba(0, 0, 0, 0.1);
+    gap: 16px;
+}
+
+.backBtn {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid #E5E7EB;
+    background: #FFFFFF;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4B5563;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+
+.backBtn:hover {
+    background: #F3F4F6;
+    color: #111827;
+}
+
+.supervisorInfo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+}
+
+.avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #f5f5f5;
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.supervisorDetails {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.supervisorDetails h1 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.onlineDot {
+    width: 8px;
+    height: 8px;
+    background: #4EAE57;
+    border-radius: 50%;
+}
+
+.supervisorName {
+    font-size: 14px;
+    font-weight: 400;
+    color: #6A7282;
+}
+
+.onlineText {
+    font-size: 14px;
+    font-weight: 400;
+    color: #6A7282;
+}
+
+.chatContent {
+    flex: 1;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+.dateDivider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    color: #4A5565;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.dateDivider .line {
+    flex: 1;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.messagesContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 16px;
+}
+
+.message {
+    display: flex;
+    max-width: 70%;
+}
+
+.message.supervisorMessage {
+    align-self: flex-start;
+}
+
+.message.userMessage {
+    align-self: flex-end;
+}
+
+.messageBubble {
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.supervisorMessage .messageBubble {
+    background: #ECEEF2;
+    border: 0.8px solid rgba(0, 0, 0, 0);
+}
+
+.userMessage .messageBubble {
+    background: #2E7D32;
+}
+
+.senderName {
+    font-size: 14px;
+    font-weight: 500;
+    color: #101828;
+    margin-bottom: 4px;
+}
+
+.userMessage .senderName {
+    color: #ffffff;
+}
+
+.messageText {
+    font-size: 14px;
+    line-height: 1.43;
+    color: #0A0A0A;
+    margin-bottom: 4px;
+}
+
+.userMessage .messageText {
+    color: #ffffff;
+}
+
+.messageTime {
+    font-size: 12px;
+    color: #6A7282;
+}
+
+.userMessage .messageTime {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.loading,
+.noData {
+    text-align: center;
+    color: #64748B;
+    padding: 16px;
+    font-size: 14px;
+}
+
+.chatInput {
+    padding: 16px 24px;
+    border-top: 0.8px solid rgba(0, 0, 0, 0.1);
+}
+
+.inputWrapper {
+    display: flex;
+    align-items: center;
+    background: #ECEEF2;
+    border-radius: 8px;
+    padding: 8px 12px;
+    gap: 12px;
+}
+
+.inputWrapper input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    color: #0A0A0A;
+    outline: none;
+    font-family: 'Inter', sans-serif;
+}
+
+.inputWrapper input::placeholder {
+    color: #4A5565;
+}
+
+.sendBtn {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: none;
+    background: #2E7D32;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    transition: background 0.2s;
+}
+
+.sendBtn:hover {
+    background: #256327;
+}
+
+.sendBtn svg {
+    width: 20px;
+    height: 20px;
+}
+
+@media (max-width: 768px) {
+    .chatContainer {
+        border-radius: 0;
+        min-height: 100vh;
+    }
+
+    .message {
+        max-width: 85%;
+    }
+}

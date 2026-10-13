@@ -1,0 +1,425 @@
+/* MySupervisionPlans — port of frontend_V0/my-supervision-plans/styles.css
+   plus the register-theme classes the page uses (ported, scoped locally —
+   the register folder itself is owned by another agent and not imported).
+   Global element selectors are scoped to the page wrapper. */
+.page {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center/cover;
+    padding: 20px;
+}
+
+.registerContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 100vh;
+}
+
+.backLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #15803D;
+    font-weight: 500;
+    font-size: 14px;
+    text-decoration: none;
+    margin-bottom: 20px;
+    transition: color 0.2s;
+}
+
+.backLink:hover {
+    color: #166534;
+}
+
+.registerCard {
+    width: 100%;
+    max-width: 448px;
+    background: #FFFFFF;
+    border-radius: 14px;
+    box-shadow: 0 0.8px 0 rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.supervisionCard {
+    max-width: 720px;
+}
+
+.cardHeader {
+    padding: 46px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.logo svg {
+    width: 56px;
+    height: 56px;
+}
+
+.cardTitle {
+    font-size: 24px;
+    font-weight: 500;
+    color: #0A0A0A;
+    text-align: center;
+    line-height: 1.333;
+    margin: 0;
+}
+
+.cardSubtitle {
+    font-size: 14px;
+    color: #64748B;
+    text-align: center;
+    margin-top: -2px;
+}
+
+.cardContent {
+    padding: 0 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.registerButton {
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #FFFFFF;
+    background: #00A63E;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    margin-top: 8px;
+}
+
+.registerButton:hover {
+    background: #008F36;
+}
+
+.registerButton:active {
+    transform: scale(0.98);
+}
+
+.supervisionPanel {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.supervisionPanelHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.supervisionPanelHeader h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #0A0A0A;
+    margin: 0;
+}
+
+.browsePlansBtn {
+    padding: 8px 14px;
+    background: #00A63E;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s;
+}
+
+.browsePlansBtn:hover {
+    background: #008F36;
+}
+
+.loading {
+    font-size: 13px;
+    color: #64748B;
+}
+
+.supervisionState {
+    background: #F8FAFC;
+    border: 1px dashed #CBD5E1;
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+}
+
+.supervisionSpinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid #E2E8F0;
+    border-top-color: #00A955;
+    border-radius: 50%;
+    margin: 0 auto 8px auto;
+    animation: supervisionSpin 0.8s linear infinite;
+}
+
+@keyframes supervisionSpin {
+    to { transform: rotate(360deg); }
+}
+
+.supervisionState p {
+    font-size: 13px;
+    color: #64748B;
+}
+
+.supervisionStateTitle {
+    font-size: 14px !important;
+    font-weight: 600;
+    color: #334155 !important;
+    margin-bottom: 4px;
+}
+
+.supervisionStateHint {
+    font-size: 13px;
+    color: #64748B;
+    margin-bottom: 14px;
+}
+
+.discoverInlineBtn {
+    padding: 9px 18px;
+    background: #F0FDF4;
+    border: 1px solid #86EFAC;
+    color: #166534;
+    font-weight: 600;
+    font-size: 13px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 auto;
+}
+
+.discoverInlineBtn:hover {
+    background: #DCFCE7;
+}
+
+.supervisionList {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.activeSupervisionBox {
+    background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
+    border: 1px solid #BBF7D0;
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.pendingSupervisionBox {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.rejectedSupervisionBox {
+    background: #FEF2F2;
+    border: 1px solid #FCA5A5;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.supervisionBoxLeft {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.supervisionAvatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: white;
+    font-weight: 700;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.supervisionAvatar.green {
+    background: #00A955;
+}
+
+.supervisionAvatar.amber {
+    background: #F59E0B;
+}
+
+.supervisionNameRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+}
+
+.supervisionName {
+    font-weight: 700;
+    font-size: 16px;
+    color: #0F172A;
+}
+
+.supervisionPlanLine {
+    font-size: 14px;
+    font-weight: 700;
+    color: #059669;
+    margin-bottom: 4px;
+}
+
+.supervisionPlanLine.amber {
+    color: #B45309;
+}
+
+.supervisionMuted {
+    font-size: 12px;
+    font-weight: 500;
+    color: #475569;
+}
+
+.supervisionSub {
+    font-size: 12.5px;
+    color: #334155;
+}
+
+.supervisionSub.muted {
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.supervisionSub.amber {
+    color: #92400E;
+}
+
+.supervisionSub.italic {
+    font-style: italic;
+    margin-top: 2px;
+}
+
+.badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+    color: white;
+}
+
+.badgeActive {
+    background: #10B981;
+}
+
+.badgePending {
+    background: #F59E0B;
+}
+
+.badgeRejected {
+    background: #EF4444;
+}
+
+.supervisionBoxActions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.actionBtn {
+    padding: 8px 14px;
+    font-size: 13px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.actionBtn.danger {
+    background: #FEF2F2;
+    color: #DC2626;
+    border: 1px solid #FCA5A5;
+}
+
+@media (max-width: 480px) {
+    .supervisionPanelHeader {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .registerCard {
+        max-width: 100%;
+    }
+
+    .cardHeader {
+        padding: 30px 20px 20px;
+    }
+
+    .cardTitle {
+        font-size: 20px;
+    }
+
+    .cardContent {
+        padding: 0 20px 20px;
+    }
+}
+
+/* Payment required / done boxes in supervision status */
+.paymentRequiredBox {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 14px;
+    padding: 16px 18px;
+}
+.paymentDoneBox {
+    background: #DCFCE7;
+    border: 1px solid #BBF7D0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-weight: 600;
+    color: #166534;
+}
+.supervisionAvatar.blue { background: #2563EB; color: #fff; }
+.supervisionPlanLine.blue { color: #1D4ED8; }
+.supervisionSub.blue { color: #1E40AF; }

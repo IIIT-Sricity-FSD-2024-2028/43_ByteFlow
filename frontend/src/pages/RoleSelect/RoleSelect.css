@@ -1,0 +1,164 @@
+/* RoleSelect — port of the inline styles from frontend_V0/global/index.html */
+.role-select {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.role-select .landing-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1920&q=80') center/cover no-repeat;
+  padding: 20px;
+  text-align: center;
+}
+
+.role-select .landing-logo {
+  margin-bottom: 24px;
+}
+
+.role-select .landing-logo svg {
+  width: 80px;
+  height: 80px;
+}
+
+.role-select .landing-title {
+  font-size: 36px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 12px;
+}
+
+.role-select .landing-subtitle {
+  font-size: 18px;
+  color: #6b7280;
+  margin-bottom: 40px;
+  max-width: 500px;
+}
+
+.role-select .role-selection {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.role-select .role-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 32px 40px;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 180px;
+  font-family: inherit;
+}
+
+.role-select .role-card:hover {
+  border-color: #15803d;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.role-select .role-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+
+.role-select .role-icon.farmer {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.role-select .role-icon.supervisor {
+  background: #e0e7ff;
+  color: #4f46e5;
+}
+
+.role-select .role-icon.worker {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.role-select .role-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.role-select .role-desc {
+  font-size: 14px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.role-select .admin-btn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid #e5e7eb;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  z-index: 10;
+}
+
+.role-select .admin-btn:hover {
+  background: #fce7f3;
+  border-color: #db2777;
+}
+
+.role-select .admin-btn svg {
+  color: #6b7280;
+}
+
+.role-select .admin-btn:hover svg {
+  color: #db2777;
+}
+
+.role-select .create-account {
+  margin-top: 40px;
+}
+
+.role-select .create-account-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #15803d;
+  font-weight: 500;
+  font-size: 16px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.role-select .create-account-link:hover {
+  text-decoration: underline;
+}
+
+.role-select .back-home {
+  margin-top: 20px;
+  background: none;
+  border: none;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.role-select .back-home:hover {
+  color: #15803d;
+}

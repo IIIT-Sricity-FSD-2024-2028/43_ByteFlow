@@ -5,9 +5,10 @@
   font-size: 14px;
 }
 .no-tasks {
-  text-align: center;
-  padding: 40px;
+  text-align: left;
+  padding: 20px 0;
   color: var(--color-text-muted);
+  font-size: 14px;
 }
 .section {
   background: var(--color-surface);
@@ -15,6 +16,7 @@
   padding: 24px;
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--color-border);
+  margin-bottom: 24px;
 }
 .section-header {
   display: flex;
@@ -44,4 +46,244 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* Statistics Row */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 30px;
+  padding: 0 20px;
+}
+
+/* Main Dashboard Layout */
+.dashboard {
+  padding: 30px;
+  background: var(--color-bg-page);
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--color-surface);
+  padding: 24px 30px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  margin-bottom: 30px;
+  box-shadow: var(--shadow-sm);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.header-info h1 {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 4px 0;
+}
+
+.header-info p {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.attendance-status-area {
+  margin-right: 8px;
+}
+
+.status-info {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.status-info.status-accepted {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.status-info.status-pending {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.status-info.status-rejected {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.status-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.status-detail {
+  font-size: 12px;
+}
+
+.btn-checkin, .btn-checkout {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.btn-checkin {
+  background: var(--color-primary);
+  color: white;
+}
+
+.btn-checkin:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.btn-checkin:disabled {
+  background: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-checkout {
+  background: var(--color-secondary);
+  color: white;
+}
+
+.btn-checkout:hover:not(:disabled) {
+  background: var(--color-text-secondary);
+}
+
+.btn-checkout:disabled {
+  background: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+  background: var(--color-bg);
+  border-color: var(--color-primary);
+}
+
+.icon-btn svg {
+  color: var(--color-text);
+}
+
+/* Main Grid Layout */
+.main-grid {
+  display: grid;
+  grid-template-columns: 80% 20%;
+  gap: 24px;
+}
+
+.left-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Weekly Attendance */
+.attendance-tracker {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.attendance-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 8px;
+  border-radius: 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  transition: all 0.2s;
+  cursor: default;
+}
+
+.attendance-day:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.day-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.day-status {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.day-status.present { background: var(--color-info-bg); color: var(--color-info); }
+.day-status.leave { background: var(--color-warning-bg); color: var(--color-warning); }
+.day-status.absent { background: var(--color-danger-bg); color: var(--color-danger); }
+.day-status.weekend {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+}
+
+.day-hours {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+@media (max-width: 768px) {
+  .attendance-tracker { grid-template-columns: repeat(4, 1fr); }
 }

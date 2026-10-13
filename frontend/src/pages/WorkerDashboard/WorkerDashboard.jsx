@@ -3,6 +3,9 @@ import TaskCard from '../../components/TaskCard/TaskCard';
 import WeeklyAttendance from '../../components/WeeklyAttendance/WeeklyAttendance';
 import Notifications from '../../components/Notifications/Notifications';
 import WeatherWidget from '../../components/WeatherWidget/WeatherWidget';
+import StatsCard from '../../components/StatsCard/StatsCard';
+import QuickActions from '../../components/QuickActions/QuickActions';
+import { LANDING_URL } from '../../services/storage';
 import './WorkerDashboard.css';
 
 export default function WorkerDashboard({ onNavigate }) {
@@ -46,6 +49,33 @@ export default function WorkerDashboard({ onNavigate }) {
     return null;
   };
 
+  const tasksCompleted = 12; // Example data
+  const attendancePercentage = 85; // Example data
+  const hoursThisWeek = '32/40'; // Example data with progress
+
+  const checkCircleIcon = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>
+    </svg>
+  );
+
+  const calendarIcon = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+      <line x1="16" y1="2" x2="16" y2="6"/>
+      <line x1="8" y1="2" x2="8" y2="6"/>
+      <line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+  );
+
+  const clockIcon = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+  );
+
   return (
     <div className="dashboard">
       <header className="header">
@@ -64,7 +94,7 @@ export default function WorkerDashboard({ onNavigate }) {
           <button className="btn-checkout" disabled={isCheckoutDisabled || isCheckoutPending}>
             {isCheckoutPending ? 'Checked Out' : 'Check Out'}
           </button>
-          <button className="icon-btn" title="Logout" onClick={() => { localStorage.clear(); window.location.href = '../global/index.html'; }}>
+          <button className="icon-btn" title="Logout" onClick={() => { localStorage.clear(); window.location.href = LANDING_URL; }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
@@ -74,13 +104,40 @@ export default function WorkerDashboard({ onNavigate }) {
         </div>
       </header>
 
+      <div className="stats-row">
+        <StatsCard
+          icon={checkCircleIcon}
+          title="Tasks Completed"
+          value={tasksCompleted}
+          subtitle="This month"
+          iconColor="#10B981"
+          iconBgColor="#ECFDF5"
+        />
+        <StatsCard
+          icon={calendarIcon}
+          title="Attendance"
+          value={`${attendancePercentage}%`}
+          subtitle="Last 30 days"
+          iconColor="#3B82F6"
+          iconBgColor="#EFF6FF"
+        />
+        <StatsCard
+          icon={clockIcon}
+          title="Hours This Week"
+          value={hoursThisWeek}
+          subtitle="40 hour target"
+          iconColor="#F59E0B"
+          iconBgColor="#FFFBEB"
+        />
+      </div>
+
       <div className="main-grid">
         <div className="left-column">
           <section className="section fade-in">
             <div className="section-header">
               <div className="section-title-group">
                 <h2>Today's Tasks</h2>
-                <span className="section-badge">{tasks.length} Total</span>
+                <span className="section-badge">1 Active | 2 Total</span>
               </div>
             </div>
             <div className="tasks-list">
@@ -102,6 +159,7 @@ export default function WorkerDashboard({ onNavigate }) {
           <WeeklyAttendance records={attendance} />
         </div>
         <aside className="sidebar">
+          <QuickActions onNavigate={onNavigate} />
           <Notifications notifications={notifications} />
           <WeatherWidget />
         </aside>

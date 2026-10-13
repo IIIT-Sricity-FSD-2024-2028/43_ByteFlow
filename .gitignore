@@ -2,6 +2,9 @@
 43_ByteFlow/
 .omc/
 .commandcode/
+.freebuff/
+.opencode/
+opencode.json
 node_modules/
 dist/
 *.log

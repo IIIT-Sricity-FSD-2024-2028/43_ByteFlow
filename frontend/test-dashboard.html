@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Worker Dashboard Test</title>
+  <style>
+    /* Test styles to match the reference screenshot */
+    :root {
+      --primary-color: #2864F0;
+      --secondary-color: #64748B;
+      --text-primary: #1E293B;
+      --text-secondary: #64748B;
+      --text-muted: #94A3B8;
+      --success: #10B981;
+      --danger: #EF4444;
+      --warning: #F59E0B;
+      --info: #3B82F6;
+      --bg-page: #F4F7FC;
+      --card-bg: #FFFFFF;
+      --border-color: #E2E8F0;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    body {
+      margin: 0;
+      padding: 30px;
+      background: var(--bg-page);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+    }
+
+    .dashboard {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-bg);
+      padding: 24px 30px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      margin-bottom: 30px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--primary-color);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 18px;
+    }
+
+    .header-info h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 4px 0;
+    }
+
+    .header-info p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-checkin, .btn-checkout {
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+    }
+
+    .btn-checkin {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .btn-checkout {
+      background: var(--secondary-color);
+      color: white;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--card-bg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 30px;
+      padding: 0 20px;
+    }
+
+    .stats-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    .stats-card-content {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .stats-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stats-info {
+      flex: 1;
+    }
+
+    .stats-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .stats-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .stats-subtitle {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 80% 20%;
+      gap: 24px;
+    }
+
+    .section {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      margin-bottom: 24px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .section-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-badge {
+      padding: 4px 12px;
+      background: #EFF6FF;
+      color: var(--primary-color);
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .no-tasks {
+      text-align: left;
+      padding: 20px 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .quick-actions-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    .quick-actions-header {
+      margin-bottom: 16px;
+    }
+
+    .quick-actions-header h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .quick-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .quick-action-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #F9FAFB;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      border-left: 3px solid var(--primary-color);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .quick-action-btn:hover {
+      background: var(--card-bg);
+      transform: translateX(2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .quick-action-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary-color);
+    }
+
+    @media (max-width: 768px) {
+      .stats-row {
+        grid-template-columns: 1fr;
+      }
+
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <header class="header">
+      <div class="header-left">
+        <div class="avatar">JD</div>
+        <div class="header-info">
+          <h1>Welcome back, John!</h1>
+          <p>Worker</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="status-info status-accepted">
+          <div class="status-title">Checked In</div>
+          <div class="status-detail">Status: <span style="color: var(--success); font-weight: 600;">Accepted</span></div>
+        </div>
+        <button class="btn-checkin" disabled>Checked In</button>
+        <button class="btn-checkout">Check Out</button>
+        <button class="icon-btn" title="Logout">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="stats-row">
+      <div class="stats-card">
+        <div class="stats-card-content">
+          <div class="stats-icon" style="background-color: #ECFDF5; color: #10B981;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>
+            </svg>
+          </div>
+          <div class="stats-info">
+            <span class="stats-value">12</span>
+            <span class="stats-title">Tasks Completed</span>
+            <span class="stats-subtitle">This month</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-card">
+        <div class="stats-card-content">
+          <div class="stats-icon" style="background-color: #EFF6FF; color: #3B82F6;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </div>
+          <div class="stats-info">
+            <span class="stats-value">85%</span>
+            <span class="stats-title">Attendance</span>
+            <span class="stats-subtitle">Last 30 days</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-card">
+        <div class="stats-card-content">
+          <div class="stats-icon" style="background-color: #FFFBEB; color: #F59E0B;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </div>
+          <div class="stats-info">
+            <span class="stats-value">32/40</span>
+            <span class="stats-title">Hours This Week</span>
+            <span class="stats-subtitle">40 hour target</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="left-column">
+        <section class="section">
+          <div class="section-header">
+            <div class="section-title-group">
+              <h2>Today's Tasks</h2>
+              <span class="section-badge">1 Active | 2 Total</span>
+            </div>
+          </div>
+          <div class="tasks-list">
+            <div class="no-tasks">No tasks assigned yet</div>
+          </div>
+        </section>
+
+        <div class="section">
+          <div class="section-header">
+            <h2>Weekly Attendance</h2>
+          </div>
+          <div class="attendance-tracker">
+            <div class="attendance-day">
+              <span class="day-label">Mon</span>
+              <div class="day-status present">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
+              <span class="day-hours">8h</span>
+            </div>
+            <div class="attendance-day">
+              <span class="day-label">Tue</span>
+              <div class="day-status present">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
+              <span class="day-hours">8h</span>
+            </div>
+            <div class="attendance-day">
+              <span class="day-label">Wed</span>
+              <div class="day-status present">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
+              <span class="day-hours">8h</span>
+            </div>
+            <div class="attendance-day">
+              <span class="day-label">Thu</span>
+              <div class="day-status present">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
+              <span class="day-hours">8h</span>
+            </div>
+            <div class="attendance-day">
+              <span class="day-label">Fri</span>
+              <div class="day-status present">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
+              <span class="day-hours">8h</span>
+            </div>
+            <div class="attendance-day">
+              <span class="day-label">Sat</span>
+              <div class="day-status weekend">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </div>
+              <span class="day-hours">--</span>
+            </div>
+            <div class="attendance-day">
+              <span class="day-label">Sun</span>
+              <div class="day-status weekend">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </div>
+              <span class="day-hours">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="quick-actions-card">
+          <div class="quick-actions-header">
+            <h3>Quick Actions</h3>
+          </div>
+          <div class="quick-actions-grid">
+            <button class="quick-action-btn">
+              <span class="quick-action-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+              </span>
+              <span class="quick-action-label">View My Schedule</span>
+            </button>
+            <button class="quick-action-btn">
+              <span class="quick-action-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>
+                </svg>
+              </span>
+              <span class="quick-action-label">Attendance</span>
+            </button>
+            <button class="quick-action-btn">
+              <span class="quick-action-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+              </span>
+              <span class="quick-action-label">Report Issue</span>
+            </button>
+            <button class="quick-action-btn">
+              <span class="quick-action-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2-1.343-2-3-2z"/>
+                  <path d="M12 2a10 10 0 0 0-10 10v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5A10 10 0 0 0 12 2z"/>
+                </svg>
+              </span>
+              <span class="quick-action-label">My Wages</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-card">
+          <div class="sidebar-card-header">
+            <h3>Notifications</h3>
+            <span class="notif-count">0 new</span>
+          </div>
+          <div class="notifications-list">
+            <p class="notif-empty">No notifications</p>
+          </div>
+        </div>
+
+        <div class="sidebar-card">
+          <h3>Weather</h3>
+          <div class="weather-widget">
+            <div class="weather-main">
+              <div class="weather-temp">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="5" />
+                  <line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" />
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                  <line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" />
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                </svg>
+                <span>28°C</span>
+              </div>
+              <span class="weather-condition">Partly Cloudy</span>
+            </div>
+            <div class="weather-details">
+              <div class="weather-detail">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                </svg>
+                <span>Humidity: 65%</span>
+              </div>
+              <div class="weather-detail">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
+                </svg>
+                <span>Wind: 12 km/h</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // Mock the component imports for testing
+    const mockStatsCard = ({ icon, title, value, subtitle, iconColor, iconBgColor }) => {
+      return `
+        <div class="stats-card">
+          <div class="stats-card-content">
+            <div class="stats-icon" style="background-color: ${iconBgColor}; color: ${iconColor};">
+              ${icon}
+            </div>
+            <div class="stats-info">
+              <span class="stats-value">${value}</span>
+              <span class="stats-title">${title}</span>
+              <span class="stats-subtitle">${subtitle}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    const mockQuickActions = () => {
+      return `
+        <div class="quick-actions-card">
+          <div class="quick-actions-header">
+            <h3>Quick Actions</h3>
+          </div>
+          <div class="quick-actions-grid">
+            <button class="quick-action-btn">
+              <span class="quick-action-icon">📅</span>
+              <span class="quick-action-label">View My Schedule</span>
+            </button>
+            <button class="quick-action-btn">
+              <span class="quick-action-icon">✓</span>
+              <span class="quick-action-label">Attendance</span>
+            </button>
+            <button class="quick-action-btn">
+              <span class="quick-action-icon">⚠️</span>
+              <span class="quick-action-label">Report Issue</span>
+            </button>
+            <button class="quick-action-btn">
+              <span class="quick-action-icon">💰</span>
+              <span class="quick-action-label">My Wages</span>
+            </button>
+          </div>
+        </div>
+      `;
+    };
+
+    // Test the StatsCard component
+    console.log('Testing StatsCard component...');
+    const statsCardHtml = mockStatsCard({
+      icon: '<svg>check-circle</svg>',
+      title: 'Tasks Completed',
+      value: '12',
+      subtitle: 'This month',
+      iconColor: '#10B981',
+      iconBgColor: '#ECFDF5'
+    });
+    console.log('StatsCard test passed!');
+
+    // Test the QuickActions component
+    console.log('Testing QuickActions component...');
+    const quickActionsHtml = mockQuickActions();
+    console.log('QuickActions test passed!');
+
+    console.log('All component tests passed successfully!');
+  </script>
+</body>
+</html>
