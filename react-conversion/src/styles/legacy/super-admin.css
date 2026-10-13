@@ -1,0 +1,1065 @@
+* {
+margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #FFFFFF;
+    min-height: 100vh;
+}
+.sa-payment-records-page {
+width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+.sa-payment-records-page .main-header {
+display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    background: #FFFFFF;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+.sa-payment-records-page .header-left {
+display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.sa-payment-records-page .logo svg {
+width: 40px;
+    height: 40px;
+}
+.sa-payment-records-page .header-title-group h1 {
+font-size: 20px;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 2px;
+}
+.sa-payment-records-page .header-title-group p {
+font-size: 14px;
+    color: #6B7280;
+}
+.sa-payment-records-page .header-actions {
+display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.sa-payment-records-page .icon-btn {
+width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    cursor: pointer;
+    color: #64748B;
+    transition: all 0.2s;
+}
+.sa-payment-records-page .icon-btn:hover {
+background: #F0FDF4;
+    border-color: #266210;
+    color: #266210;
+}
+.sa-payment-records-page .main-content {
+padding: 16px 0;
+    background: #F9FAFB;
+}
+.sa-payment-records-page .stats-row {
+display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.sa-payment-records-page .stat-card {
+display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 14px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    color: white;
+}
+.sa-payment-records-page .stat-card.gradient-green-dark {
+background: linear-gradient(135deg, #1B5E20 0%, #0D3B0F 100%);
+}
+.sa-payment-records-page .stat-card.gradient-green {
+background: linear-gradient(135deg, #266210 0%, #063B00 100%);
+}
+.sa-payment-records-page .stat-card.gradient-green-light {
+background: linear-gradient(135deg, #43A047 0%, #2E7D32 100%);
+}
+.sa-payment-records-page .stat-card.gradient-teal {
+background: linear-gradient(135deg, #00897B 0%, #00695C 100%);
+}
+.sa-payment-records-page .stat-card.gradient-emerald {
+background: linear-gradient(135deg, #66BB6A 0%, #43A047 100%);
+}
+.sa-payment-records-page .stat-card.gradient-forest {
+background: linear-gradient(135deg, #2E7D32 0%, #1B5E20 100%);
+}
+.sa-payment-records-page .stat-card svg {
+flex-shrink: 0;
+}
+.sa-payment-records-page .stat-content {
+display: flex;
+    flex-direction: column;
+}
+.sa-payment-records-page .stat-label {
+font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+    margin-bottom: 4px;
+}
+.sa-payment-records-page .stat-value {
+font-size: 24px;
+    font-weight: 700;
+    color: white;
+}
+.sa-payment-records-page .payments-dashboard-section {
+background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+.sa-payment-records-page .section-header {
+display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #F3F4F6;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+.sa-payment-records-page .section-title-group {
+display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.sa-payment-records-page .section-icon.payment-icon {
+width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #266210 0%, #1B5E20 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.sa-payment-records-page .section-title-text {
+font-size: 17px;
+    font-weight: 700;
+    color: #111827;
+}
+.sa-payment-records-page .section-subtitle-text {
+font-size: 13px;
+    color: #6B7280;
+    margin-top: 2px;
+}
+.sa-payment-records-page .financial-metrics-summary {
+display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.sa-payment-records-page .metric-pill {
+padding: 8px 14px;
+    background: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    font-size: 13px;
+    color: #4B5563;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.sa-payment-records-page .metric-pill.org-pill {
+background: #F0FDF4;
+    border-color: #BBF7D0;
+    color: #166534;
+}
+.sa-payment-records-page .metric-pill.org-pill strong {
+color: #15803D;
+}
+.sa-payment-records-page .metric-pill.supervisor-pill {
+background: #F5F3FF;
+    border-color: #DDD6FE;
+    color: #6D28D9;
+}
+.sa-payment-records-page .metric-pill.supervisor-pill strong {
+color: #7C3AED;
+}
+.sa-payment-records-page .transactions-container {
+display: flex;
+    flex-direction: column;
+}
+.sa-payment-records-page .transactions-list {
+display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.sa-payment-records-page .transaction-card-row {
+display: grid;
+    grid-template-columns: 2fr 1.8fr 1.4fr auto;
+    gap: 16px;
+    align-items: center;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.sa-payment-records-page .transaction-card-row:hover {
+border-color: #266210;
+    box-shadow: 0 4px 12px rgba(38, 98, 16, 0.08);
+    transform: translateY(-1px);
+}
+.sa-payment-records-page .txn-party-col {
+display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sa-payment-records-page .txn-route {
+display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.sa-payment-records-page .farmer-pill {
+font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+}
+.sa-payment-records-page .arrow-sep {
+font-size: 14px;
+    color: #9CA3AF;
+    font-weight: 700;
+}
+.sa-payment-records-page .supervisor-pill {
+font-size: 14px;
+    font-weight: 700;
+    color: #7C3AED;
+}
+.sa-payment-records-page .txn-plan-sub {
+font-size: 12px;
+    color: #6B7280;
+}
+.sa-payment-records-page .txn-financials-col {
+display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sa-payment-records-page .txn-gross-label {
+display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: #374151;
+}
+.sa-payment-records-page .txn-gross-label strong {
+font-size: 15px;
+    font-weight: 800;
+    color: #111827;
+}
+.sa-payment-records-page .txn-split-badges {
+display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.sa-payment-records-page .split-badge {
+padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.sa-payment-records-page .split-badge.org-badge {
+background: #F0FDF4;
+    color: #166534;
+    border: 1px solid #BBF7D0;
+}
+.sa-payment-records-page .split-badge.sup-badge {
+background: #F5F3FF;
+    color: #6D28D9;
+    border: 1px solid #DDD6FE;
+}
+.sa-payment-records-page .txn-ref-col {
+display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sa-payment-records-page .txn-id-pill {
+display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #4B5563;
+}
+.sa-payment-records-page .txn-id-code {
+font-family: monospace;
+    font-size: 11px;
+    background: #F3F4F6;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #1F2937;
+}
+.sa-payment-records-page .txn-status-badge {
+display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    width: fit-content;
+}
+.sa-payment-records-page .txn-status-badge.paid {
+background: #DCFCE7;
+    color: #15803D;
+}
+.sa-payment-records-page .txn-status-badge.pending {
+background: #FEF3C7;
+    color: #B45309;
+}
+.sa-payment-records-page .txn-action-arrow {
+display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #266210;
+    font-size: 13px;
+    font-weight: 600;
+}
+.sa-payment-records-page .details-cta-label {
+display: inline-block;
+}
+.sa-payment-records-page .empty-transactions {
+padding: 40px 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: #6B7280;
+}
+.sa-payment-records-page .empty-txn-icon {
+font-size: 40px;
+    margin-bottom: 4px;
+}
+.sa-payment-records-page .empty-transactions h4 {
+font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+}
+.sa-payment-records-page .empty-transactions p {
+font-size: 13px;
+    max-width: 480px;
+    line-height: 1.5;
+}
+.sa-payment-records-page .loading-transactions {
+padding: 30px;
+    text-align: center;
+    color: #9CA3AF;
+    font-style: italic;
+    font-size: 14px;
+}
+.sa-payment-records-page .retry-btn {
+margin-top: 10px;
+    padding: 8px 16px;
+    background: #266210;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.sa-payment-records-page .retry-btn:hover {
+background: #1B5E20;
+}
+.sa-payment-records-page .empty-transactions.error-state {
+background: #FEF2F2;
+    border-radius: 12px;
+    margin: 10px;
+}
+.sa-payment-records-page .empty-transactions.error-state .empty-txn-icon {
+color: #DC2626;
+}
+.sa-payment-records-page .empty-transactions.error-state h4 {
+color: #DC2626;
+}
+.sa-payment-records-page .action-cards-grid {
+display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+}
+.sa-payment-records-page .action-card {
+display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 14px;
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: pointer;
+}
+.sa-payment-records-page .action-card:hover {
+border-color: #266210;
+    box-shadow: 0 4px 12px rgba(38, 98, 16, 0.1);
+}
+.sa-payment-records-page .option-card {
+cursor: pointer;
+}
+.sa-payment-records-page .action-header {
+display: flex;
+    gap: 12px;
+}
+.sa-payment-records-page .action-icon {
+width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    flex-shrink: 0;
+    color: white;
+}
+.sa-payment-records-page .action-icon.admin-icon {
+background: linear-gradient(135deg, #266210 0%, #1B5E20 100%);
+}
+.sa-payment-records-page .action-icon.users-icon {
+background: linear-gradient(135deg, #43A047 0%, #2E7D32 100%);
+}
+.sa-payment-records-page .action-icon.permissions-icon {
+background: linear-gradient(135deg, #66BB6A 0%, #43A047 100%);
+}
+.sa-payment-records-page .action-icon.audit-icon {
+background: linear-gradient(135deg, #00897B 0%, #00695C 100%);
+}
+.sa-payment-records-page .action-icon.escalations-icon {
+background: linear-gradient(135deg, #81C784 0%, #66BB6A 100%);
+}
+.sa-payment-records-page .action-icon.payment-icon {
+background: linear-gradient(135deg, #266210 0%, #1B5E20 100%);
+}
+.sa-payment-records-page .action-title-group {
+display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sa-payment-records-page .action-title {
+font-size: 15px;
+    font-weight: 600;
+    color: #111827;
+}
+.sa-payment-records-page .action-desc {
+font-size: 13px;
+    color: #6B7280;
+}
+.sa-payment-records-page .action-button {
+padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    text-align: center;
+    font-family: inherit;
+}
+.sa-payment-records-page .action-button:hover {
+border-color: #266210;
+}
+.sa-payment-records-page .action-button.primary-btn {
+background: #266210;
+    color: white;
+    border-color: #266210;
+}
+.sa-payment-records-page .action-button.primary-btn:hover {
+background: #1B5E20;
+    border-color: #1B5E20;
+}
+.sa-payment-records-page .payments-summary-row {
+display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+.sa-payment-records-page .summary-pill {
+font-size: 12px;
+    color: #6B7280;
+}
+.sa-payment-records-page .summary-pill strong {
+color: #111827;
+}
+.sa-payment-records-page .summary-pill.org {
+color: #4F46E5;
+}
+.sa-payment-records-page .summary-pill.org strong {
+color: #4338CA;
+}
+.sa-payment-records-page .expand-icon {
+font-size: 12px;
+    color: #6B7280;
+    transition: transform 0.3s ease;
+    margin-left: auto;
+}
+.sa-payment-records-page .action-card.expanded .expand-icon {
+transform: rotate(180deg);
+}
+.sa-payment-records-page .collapsible-content {
+display: none;
+    padding-top: 16px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    margin-top: 8px;
+}
+.sa-payment-records-page .action-card.expanded .collapsible-content {
+display: block;
+}
+.sa-payment-records-page .financial-metrics-summary {
+display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+.sa-payment-records-page .metric-pill {
+display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    background: #F3F4F6;
+    border-radius: 20px;
+    font-size: 12px;
+}
+.sa-payment-records-page .metric-pill span {
+color: #6B7280;
+}
+.sa-payment-records-page .metric-pill strong {
+color: #111827;
+}
+.sa-payment-records-page .metric-pill.org-pill {
+background: #EEF2FF;
+}
+.sa-payment-records-page .metric-pill.org-pill span {
+color: #4F46E5;
+}
+.sa-payment-records-page .metric-pill.org-pill strong {
+color: #4338CA;
+}
+.sa-payment-records-page .metric-pill.supervisor-pill {
+background: #ECFDF5;
+}
+.sa-payment-records-page .metric-pill.supervisor-pill span {
+color: #059669;
+}
+.sa-payment-records-page .metric-pill.supervisor-pill strong {
+color: #047857;
+}
+.sa-payment-records-page .transactions-container {
+max-height: 300px;
+    overflow-y: auto;
+}
+.sa-payment-records-page .transactions-list {
+display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.sa-payment-records-page .transaction-card-row {
+display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    background: #F9FAFB;
+    border-radius: 8px;
+    border: 1px solid #E5E7EB;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.sa-payment-records-page .transaction-card-row:hover {
+border-color: #266210;
+    background: #FFFFFF;
+}
+.sa-payment-records-page .txn-party-col {
+display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sa-payment-records-page .txn-route {
+display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+.sa-payment-records-page .farmer-pill, .sa-payment-records-page .supervisor-pill {
+background: #E8F5E9;
+    color: #2E7D32;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+}
+.sa-payment-records-page .arrow-sep {
+color: #9CA3AF;
+}
+.sa-payment-records-page .txn-plan-sub {
+font-size: 10px;
+    color: #6B7280;
+}
+.sa-payment-records-page .txn-financials-col {
+display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-end;
+}
+.sa-payment-records-page .txn-gross-label {
+font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.sa-payment-records-page .txn-gross-label span {
+color: #6B7280;
+}
+.sa-payment-records-page .txn-gross-label strong {
+color: #111827;
+}
+.sa-payment-records-page .txn-split-badges {
+display: flex;
+    gap: 6px;
+}
+.sa-payment-records-page .split-badge {
+font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+.sa-payment-records-page .org-badge {
+background: #EEF2FF;
+    color: #4F46E5;
+}
+.sa-payment-records-page .sup-badge {
+background: #ECFDF5;
+    color: #059669;
+}
+.sa-payment-records-page .txn-ref-col {
+display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-end;
+}
+.sa-payment-records-page .txn-id-pill {
+font-size: 10px;
+    color: #6B7280;
+}
+.sa-payment-records-page .txn-id-code {
+font-family: monospace;
+    background: #F3F4F6;
+    padding: 2px 4px;
+    border-radius: 3px;
+}
+.sa-payment-records-page .txn-status-badge {
+font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 500;
+}
+.sa-payment-records-page .txn-status-badge.paid {
+background: #D1FAE5;
+    color: #059669;
+}
+.sa-payment-records-page .txn-status-badge.pending {
+background: #FEF3C7;
+    color: #D97706;
+}
+.sa-payment-records-page .txn-action-arrow {
+display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #6B7280;
+}
+.sa-payment-records-page .details-cta-label {
+font-size: 11px;
+}
+.sa-payment-records-page .empty-transactions {
+padding: 20px;
+    text-align: center;
+    color: #6B7280;
+    font-size: 13px;
+}
+.sa-payment-records-page .empty-txn-icon {
+font-size: 32px;
+    margin-bottom: 8px;
+}
+.sa-payment-records-page .empty-transactions h4 {
+font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+}
+.sa-payment-records-page .empty-transactions p {
+font-size: 12px;
+    max-width: 400px;
+    line-height: 1.4;
+    margin: 0 auto;
+}
+.sa-payment-records-page .loading-transactions {
+padding: 20px;
+    text-align: center;
+    color: #9CA3AF;
+    font-style: italic;
+    font-size: 13px;
+}
+.sa-payment-records-page .retry-btn {
+margin-top: 10px;
+    padding: 6px 12px;
+    background: #266210;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.sa-payment-records-page .retry-btn:hover {
+background: #1B5E20;
+}
+.sa-payment-records-page .empty-transactions.error-state {
+background: #FEF2F2;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+.sa-payment-records-page .empty-transactions.error-state .empty-txn-icon {
+color: #DC2626;
+}
+.sa-payment-records-page .empty-transactions.error-state h4 {
+color: #DC2626;
+}
+.sa-payment-records-page .modal-overlay {
+position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+}
+.sa-payment-records-page .modal-overlay.active {
+opacity: 1;
+    visibility: visible;
+}
+.sa-payment-records-page .modal-content {
+background: #FFFFFF;
+    border-radius: 20px;
+    padding: 40px 32px 32px;
+    max-width: 400px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    transform: scale(0.9) translateY(20px);
+    transition: transform 0.3s ease;
+}
+.sa-payment-records-page .modal-overlay.active .modal-content {
+transform: scale(1) translateY(0);
+}
+.sa-payment-records-page .modal-icon {
+width: 80px;
+    height: 80px;
+    margin: 0 auto 20px;
+    background: linear-gradient(135deg, #FDE3E3 0%, #F3C8C8 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #CC3636;
+}
+.sa-payment-records-page .modal-title {
+font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 8px;
+}
+.sa-payment-records-page .modal-desc {
+font-size: 15px;
+    color: #6B7280;
+    line-height: 1.5;
+    margin-bottom: 28px;
+}
+.sa-payment-records-page .modal-actions {
+display: flex;
+    gap: 12px;
+}
+.sa-payment-records-page .modal-btn {
+flex: 1;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    font-family: inherit;
+}
+.sa-payment-records-page .modal-btn-cancel {
+background: #F3F4F6;
+    color: #374151;
+}
+.sa-payment-records-page .modal-btn-cancel:hover {
+background: #E5E7EB;
+}
+.sa-payment-records-page .modal-btn-confirm {
+background: linear-gradient(135deg, #266210 0%, #1B5E20 100%);
+    color: white;
+    box-shadow: 0 4px 12px rgba(38, 98, 16, 0.3);
+}
+.sa-payment-records-page .modal-btn-confirm:hover {
+box-shadow: 0 6px 16px rgba(38, 98, 16, 0.4);
+    transform: translateY(-1px);
+}
+@media (max-width: 1200px) {.sa-payment-records-page .stats-row {
+grid-template-columns: repeat(3, 1fr);
+}
+
+}
+@media (max-width: 900px) {.sa-payment-records-page .action-cards-grid {
+grid-template-columns: repeat(2, 1fr);
+}
+.sa-payment-records-page .transaction-card-row {
+flex-wrap: wrap;
+        gap: 8px;
+}
+
+}
+@media (max-width: 768px) {.sa-payment-records-page .stats-row {
+grid-template-columns: repeat(2, 1fr);
+}
+.sa-payment-records-page .action-cards-grid {
+grid-template-columns: 1fr;
+}
+.sa-payment-records-page .main-header {
+flex-direction: column;
+        gap: 12px;
+}
+.sa-payment-records-page .header-actions {
+width: 100%;
+        justify-content: flex-end;
+}
+
+}
+@media (max-width: 480px) {.sa-payment-records-page .stats-row {
+grid-template-columns: 1fr;
+}
+.sa-payment-records-page {
+padding: 0 16px;
+}
+.sa-payment-records-page .transaction-card-row {
+flex-direction: column;
+        align-items: flex-start;
+}
+.sa-payment-records-page .txn-financials-col, .sa-payment-records-page .txn-ref-col {
+align-items: flex-start;
+}
+
+}
+.sa-payment-records-page .back-link {
+display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #F3F4F6;
+    color: #374151;
+    transition: all 0.2s;
+    text-decoration: none;
+}
+.sa-payment-records-page .back-link:hover {
+background: #E5E7EB;
+    color: #111827;
+}
+.sa-payment-records-page .records-section {
+margin-top: 24px;
+    background: #FFFFFF;
+    border-radius: 16px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+.sa-payment-records-page .records-section .section-header {
+display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #E5E7EB;
+    background: linear-gradient(135deg, #F9FAFB 0%, #F3F4F6 100%);
+}
+.sa-payment-records-page .section-title-group {
+display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.sa-payment-records-page .section-icon {
+width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #266210 0%, #1B5E20 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+.sa-payment-records-page .section-title-group .section-title {
+font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+    margin: 0 0 4px 0;
+}
+.sa-payment-records-page .section-title-group .section-subtitle {
+font-size: 13px;
+    color: #6B7280;
+    margin: 0;
+}
+.sa-payment-records-page .table-container {
+padding: 0;
+    overflow-x: auto;
+}
+.sa-payment-records-page .records-table {
+width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.sa-payment-records-page .records-table th {
+background: #F9FAFB;
+    padding: 14px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 1px solid #E5E7EB;
+    white-space: nowrap;
+}
+.sa-payment-records-page .records-table td {
+padding: 14px 16px;
+    border-bottom: 1px solid #F3F4F6;
+    color: #111827;
+}
+.sa-payment-records-page .records-table tr:hover td {
+background: #F9FAFB;
+}
+.sa-payment-records-page .records-table .txn-id {
+font-family: monospace;
+    font-size: 12px;
+    color: #6B7280;
+}
+.sa-payment-records-page .records-table .amount {
+font-weight: 500;
+    text-align: right;
+}
+.sa-payment-records-page .records-table .amount.gross {
+color: #111827;
+}
+.sa-payment-records-page .records-table .amount.org {
+color: #4F46E5;
+}
+.sa-payment-records-page .records-table .amount.sup {
+color: #059669;
+}
+.sa-payment-records-page .records-table .date {
+color: #6B7280;
+    font-size: 12px;
+}
+.sa-payment-records-page .status-badge {
+display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.sa-payment-records-page .status-badge.paid {
+background: #D1FAE5;
+    color: #059669;
+}
+.sa-payment-records-page .status-badge.pending {
+background: #FEF3C7;
+    color: #D97706;
+}
+.sa-payment-records-page .loading-state {
+padding: 60px 24px;
+    text-align: center;
+    color: #6B7280;
+    font-size: 14px;
+}
+.sa-payment-records-page .empty-state, .sa-payment-records-page .error-state {
+padding: 60px 24px;
+    text-align: center;
+}
+.sa-payment-records-page .empty-icon, .sa-payment-records-page .error-icon {
+font-size: 48px;
+    margin-bottom: 16px;
+}
+.sa-payment-records-page .empty-state h4, .sa-payment-records-page .error-state h4 {
+font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 8px;
+}
+.sa-payment-records-page .empty-state p, .sa-payment-records-page .error-state p {
+font-size: 13px;
+    color: #6B7280;
+    max-width: 400px;
+    margin: 0 auto 16px;
+}
+.sa-payment-records-page .error-state {
+background: #FEF2F2;
+}
+.sa-payment-records-page .error-state .error-icon {
+color: #DC2626;
+}
+.sa-payment-records-page .error-state h4 {
+color: #DC2626;
+}
+.sa-payment-records-page .retry-btn {
+padding: 8px 16px;
+    background: #266210;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.sa-payment-records-page .retry-btn:hover {
+background: #1B5E20;
+}
+@media (max-width: 1200px) {.sa-payment-records-page .records-table th:nth-child(6), .sa-payment-records-page .records-table td:nth-child(6), .sa-payment-records-page .records-table th:nth-child(7), .sa-payment-records-page .records-table td:nth-child(7) {
+display: none;
+}
+
+}
+@media (max-width: 768px) {.sa-payment-records-page .records-table th:nth-child(4), .sa-payment-records-page .records-table td:nth-child(4), .sa-payment-records-page .records-table th:nth-child(6), .sa-payment-records-page .records-table td:nth-child(6), .sa-payment-records-page .records-table th:nth-child(7), .sa-payment-records-page .records-table td:nth-child(7) {
+display: none;
+}
+.sa-payment-records-page .records-section .section-header {
+flex-direction: column;
+        gap: 16px;
+        align-items: flex-start;
+}
+
+}
+
+/* Base resets normally provided by common/global.css, scoped to this page. */
+.sa-payment-records-page a { text-decoration: none; color: inherit; }
+.sa-payment-records-page button { cursor: pointer; font-family: inherit; }
+.sa-payment-records-page input, .sa-payment-records-page textarea, .sa-payment-records-page select { font-family: inherit; }

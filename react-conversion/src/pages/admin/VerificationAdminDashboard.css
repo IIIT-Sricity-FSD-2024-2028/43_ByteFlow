@@ -1,0 +1,607 @@
+.verification-admin-page {
+min-height: 100vh;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #F9FAFB;
+}
+.verification-admin-page .va-header {
+background: white;
+  padding: 16px 32px;
+  border-bottom: 1px solid #E5E7EB;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+.verification-admin-page .va-header h1 {
+font-size: 24px; color: #111827;
+}
+.verification-admin-page .va-role-badge {
+background: #15803D;
+  color: white;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.verification-admin-page .va-logout-btn {
+background: #DC2626;
+  color: white;
+  padding: 8px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.verification-admin-page .va-logout-btn:hover {
+background: #B91C1C;
+}
+.verification-admin-page .va-nav-tabs {
+display: flex;
+  gap: 4px;
+  background: white;
+  padding: 12px 24px;
+  border-bottom: 1px solid #E5E7EB;
+}
+.verification-admin-page .va-nav-tab {
+padding: 10px 20px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6B7280;
+  border-radius: 8px;
+}
+.verification-admin-page .va-nav-tab:hover {
+background: #F3F4F6; color: #111827;
+}
+.verification-admin-page .va-nav-tab.active {
+background: #15803D; color: white;
+}
+.verification-admin-page .va-container {
+max-width: 1400px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+.verification-admin-page .va-section {
+display: none;
+}
+.verification-admin-page .va-section.active {
+display: block;
+}
+.verification-admin-page .va-welcome-card {
+background: linear-gradient(135deg, #15803D 0%, #14532D 100%);
+  color: white;
+  padding: 32px;
+  border-radius: 16px;
+  margin-bottom: 32px;
+}
+.verification-admin-page .va-welcome-card h2 {
+font-size: 28px; margin-bottom: 8px;
+}
+.verification-admin-page .va-welcome-card p {
+opacity: 0.9;
+}
+.verification-admin-page .va-stats-grid {
+display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin-bottom: 32px;
+}
+.verification-admin-page .va-stat-card {
+background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border: 1px solid #E5E7EB;
+}
+.verification-admin-page .va-stat-value {
+font-size: 36px;
+  font-weight: 700;
+  color: #15803D;
+}
+.verification-admin-page .va-stat-label {
+font-size: 14px;
+  color: #6B7280;
+  margin-top: 4px;
+}
+.verification-admin-page .va-stat-card-warning .va-stat-value {
+color: #D97706;
+}
+.verification-admin-page .va-stat-card-danger .va-stat-value {
+color: #DC2626;
+}
+.verification-admin-page .va-stat-card-success .va-stat-value {
+color: #15803D;
+}
+.verification-admin-page .va-card {
+background: white;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border: 1px solid #E5E7EB;
+}
+.verification-admin-page .va-card-header {
+display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #E5E7EB;
+}
+.verification-admin-page .va-card h2 {
+font-size: 18px;
+  margin: 0;
+  color: #111827;
+}
+.verification-admin-page .va-filters {
+display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.verification-admin-page .va-filter-select {
+padding: 8px 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  font-size: 14px;
+  background: white;
+}
+.verification-admin-page .va-filter-select:focus {
+outline: none; border-color: #15803D;
+}
+.verification-admin-page .va-search-input {
+padding: 8px 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  font-size: 14px;
+  width: 300px;
+}
+.verification-admin-page .va-search-input:focus {
+outline: none; border-color: #15803D;
+}
+.verification-admin-page .va-table-container {
+max-height: 500px; overflow-y: auto;
+}
+.verification-admin-page .va-table {
+width: 100%; border-collapse: collapse;
+}
+.verification-admin-page .va-table th {
+background: #F9FAFB;
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6B7280;
+  text-transform: uppercase;
+}
+.verification-admin-page .va-table td {
+padding: 16px;
+  border-bottom: 1px solid #E5E7EB;
+  color: #374151;
+}
+.verification-admin-page .va-table tbody tr:hover {
+background: #F9FAFB;
+}
+.verification-admin-page .va-badge {
+padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-block;
+}
+.verification-admin-page .va-badge.pending, .verification-admin-page .va-badge.PENDING_VERIFICATION {
+background: #FEF3C7; color: #92400E;
+}
+.verification-admin-page .va-badge.approved, .verification-admin-page .va-badge.VERIFIED, .verification-admin-page .va-badge.active {
+background: #DCFCE7; color: #15803D;
+}
+.verification-admin-page .va-badge.rejected, .verification-admin-page .va-badge.REJECTED {
+background: #FEE2E2; color: #DC2626;
+}
+.verification-admin-page .va-badge.request_info {
+background: #DBEAFE; color: #1D4ED8;
+}
+.verification-admin-page .va-badge.APPROVED {
+background: #DCFCE7; color: #15803D;
+}
+.verification-admin-page .va-badge.REQUEST_INFO {
+background: #DBEAFE; color: #1D4ED8;
+}
+.verification-admin-page .va-badge.SUPERVISOR_APPROVED {
+background: #DCFCE7; color: #15803D;
+}
+.verification-admin-page .va-badge.SUPERVISOR_REJECTED {
+background: #FEE2E2; color: #DC2626;
+}
+.verification-admin-page .va-btn {
+padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+.verification-admin-page .va-btn-approve {
+background: #15803D; color: white;
+}
+.verification-admin-page .va-btn-approve:hover {
+background: #14532D;
+}
+.verification-admin-page .va-btn-reject {
+background: #DC2626; color: white;
+}
+.verification-admin-page .va-btn-reject:hover {
+background: #B91C1C;
+}
+.verification-admin-page .va-btn-secondary {
+background: #E5E7EB; color: #374151;
+}
+.verification-admin-page .va-btn-secondary:hover {
+background: #D1D5DB;
+}
+.verification-admin-page .va-empty-state {
+text-align: center;
+  padding: 48px;
+  color: #6B7280;
+}
+.verification-admin-page .va-loading {
+text-align: center; padding: 32px; color: #6B7280;
+}
+.verification-admin-page .va-detail-modal {
+position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+.verification-admin-page .va-detail-modal.hidden {
+display: none;
+}
+.verification-admin-page .va-detail-content {
+background: white;
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.verification-admin-page .va-detail-header {
+display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.verification-admin-page .va-detail-row {
+display: flex;
+  padding: 12px 0;
+  border-bottom: 1px solid #E5E7EB;
+}
+.verification-admin-page .va-detail-label {
+width: 160px; font-weight: 500; color: #6B7280;
+}
+.verification-admin-page .va-detail-value {
+flex: 1; color: #111827;
+}
+.verification-admin-page .va-detail-actions {
+display: flex;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #E5E7EB;
+}
+.verification-admin-page .va-modal-section {
+margin-bottom: 24px;
+}
+.verification-admin-page .va-modal-section-title {
+font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #E5E7EB;
+}
+.verification-admin-page .va-detail-grid {
+display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.verification-admin-page .va-detail-grid-item {
+display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+}
+.verification-admin-page .va-detail-grid-item .va-detail-label {
+width: auto; font-size: 12px; margin-bottom: 4px;
+}
+.verification-admin-page .va-detail-grid-item .va-detail-value {
+font-size: 14px;
+}
+.verification-admin-page .va-detail-full {
+grid-column: 1 / -1;
+}
+.verification-admin-page .va-doc-card {
+background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+.verification-admin-page .va-doc-card-header {
+display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.verification-admin-page .va-doc-type {
+font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #6B7280;
+  background: #E5E7EB;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.verification-admin-page .va-doc-name {
+font-size: 14px; font-weight: 500; color: #111827;
+}
+.verification-admin-page .va-doc-actions {
+display: flex; gap: 8px;
+}
+.verification-admin-page .va-doc-btn {
+padding: 4px 12px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+}
+.verification-admin-page .va-doc-btn-view {
+background: #15803D; color: white;
+}
+.verification-admin-page .va-doc-btn-download {
+background: #6B7280; color: white;
+}
+.verification-admin-page .va-cert-card {
+background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+.verification-admin-page .va-cert-name {
+font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 4px;
+}
+.verification-admin-page .va-cert-desc {
+font-size: 13px; color: #6B7280; margin-bottom: 8px;
+}
+.verification-admin-page .va-reject-modal {
+position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+}
+.verification-admin-page .va-reject-modal.hidden {
+display: none;
+}
+.verification-admin-page .va-reject-content {
+background: white;
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 500px;
+  width: 90%;
+}
+.verification-admin-page .va-reject-content h3 {
+font-size: 18px; margin-bottom: 16px; color: #111827;
+}
+.verification-admin-page .va-reject-textarea {
+width: 100%;
+  min-height: 120px;
+  padding: 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  font-size: 14px;
+  resize: vertical;
+  font-family: inherit;
+}
+.verification-admin-page .va-reject-textarea:focus {
+outline: none; border-color: #15803D;
+}
+.verification-admin-page .va-reject-actions {
+display: flex;
+  gap: 12px;
+  margin-top: 16px;
+  justify-content: flex-end;
+}
+.verification-admin-page .va-status-reason {
+background: #FEE2E2;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+}
+.verification-admin-page .va-status-reason-label {
+font-size: 12px; font-weight: 600; color: #DC2626; margin-bottom: 4px;
+}
+.verification-admin-page .va-status-reason-text {
+font-size: 14px; color: #111827;
+}
+.verification-admin-page .va-approval-modal-overlay {
+position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 3000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.25s ease;
+}
+.verification-admin-page .va-approval-modal-overlay.active {
+opacity: 1;
+  visibility: visible;
+}
+.verification-admin-page .va-approval-modal {
+background: white;
+  border-radius: 16px;
+  padding: 40px 32px 32px;
+  max-width: 420px;
+  width: 90%;
+  text-align: center;
+  transform: scale(0.9) translateY(10px);
+  transition: transform 0.25s ease;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+}
+.verification-admin-page .va-approval-modal-overlay.active .va-approval-modal {
+transform: scale(1) translateY(0);
+}
+.verification-admin-page .va-approval-icon-wrapper {
+width: 64px;
+  height: 64px;
+  background: linear-gradient(135deg, #DCFCE7 0%, #BBF7D0 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+}
+.verification-admin-page .va-approval-icon-wrapper svg {
+width: 32px; height: 32px; color: #15803D;
+}
+.verification-admin-page .va-approval-title {
+font-size: 20px; font-weight: 600; color: #111827; margin-bottom: 12px;
+}
+.verification-admin-page .va-approval-message {
+font-size: 14px; color: #6B7280; line-height: 1.6; margin-bottom: 28px;
+}
+.verification-admin-page .va-approval-actions {
+display: flex; gap: 12px; justify-content: center;
+}
+.verification-admin-page .va-approval-btn {
+padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+}
+.verification-admin-page .va-approval-btn-cancel {
+background: white; color: #374151; border: 1px solid #E5E7EB;
+}
+.verification-admin-page .va-approval-btn-cancel:hover {
+background: #F9FAFB; border-color: #D1D5DB;
+}
+.verification-admin-page .va-approval-btn-confirm {
+background: #15803D; color: white; display: flex; align-items: center; gap: 8px;
+}
+.verification-admin-page .va-approval-btn-confirm:hover:not(:disabled) {
+background: #14532D;
+}
+.verification-admin-page .va-approval-btn-confirm:disabled {
+opacity: 0.7; cursor: not-allowed;
+}
+.verification-admin-page .va-approval-btn-confirm .spinner {
+width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+.verification-admin-page .va-success-modal-overlay {
+position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 3000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.25s ease;
+}
+.verification-admin-page .va-success-modal-overlay.active {
+opacity: 1; visibility: visible;
+}
+.verification-admin-page .va-success-modal {
+background: white;
+  border-radius: 16px;
+  padding: 48px 32px 36px;
+  max-width: 380px;
+  width: 90%;
+  text-align: center;
+  transform: scale(0.9) translateY(10px);
+  transition: transform 0.3s ease;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+}
+.verification-admin-page .va-success-modal-overlay.active .va-success-modal {
+transform: scale(1) translateY(0);
+}
+.verification-admin-page .va-success-icon-wrapper {
+width: 72px;
+  height: 72px;
+  background: linear-gradient(135deg, #15803D 0%, #22C55E 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24px;
+  animation: successPop 0.4s ease 0.1s both;
+}
+@keyframes successPop {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+.verification-admin-page .va-success-icon-wrapper svg {
+width: 36px; height: 36px; color: white;
+}
+.verification-admin-page .va-success-title {
+font-size: 22px; font-weight: 700; color: #111827; margin-bottom: 10px;
+}
+.verification-admin-page .va-success-message {
+font-size: 14px; color: #6B7280; line-height: 1.6; margin-bottom: 28px;
+}
+.verification-admin-page .va-success-btn {
+padding: 12px 32px;
+  background: #15803D;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.verification-admin-page .va-success-btn:hover {
+background: #14532D;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Base resets normally provided by common/global.css, scoped to this page. */
+.verification-admin-page a { text-decoration: none; color: inherit; }
+.verification-admin-page button { cursor: pointer; font-family: inherit; }
+.verification-admin-page input, .verification-admin-page textarea, .verification-admin-page select { font-family: inherit; }

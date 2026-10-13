@@ -1,0 +1,511 @@
+* {
+margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #FFFFFF;
+    min-height: 100vh;
+}
+.super-admin-accounts-page .dashboard-wrapper {
+width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+.super-admin-accounts-page .main-header {
+display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    background: #FFFFFF;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+.super-admin-accounts-page .header-left {
+display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.super-admin-accounts-page .header-title-group h1 {
+font-size: 20px;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 2px;
+}
+.super-admin-accounts-page .header-title-group p {
+font-size: 14px;
+    color: #6B7280;
+}
+.super-admin-accounts-page .header-actions {
+display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.super-admin-accounts-page .icon-btn {
+width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    cursor: pointer;
+    color: #64748B;
+    transition: all 0.2s;
+}
+.super-admin-accounts-page .icon-btn:hover {
+background: #F8FAFC;
+    border-color: #D97706;
+    color: #D97706;
+}
+.super-admin-accounts-page .main-content {
+padding: 20px 0;
+    background: #F9FAFB;
+}
+.super-admin-accounts-page .back-btn {
+display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    color: #374151;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    margin-bottom: 20px;
+    transition: all 0.2s;
+}
+.super-admin-accounts-page .back-btn:hover {
+border-color: #266210;
+    color: #266210;
+}
+.super-admin-accounts-page .top-bar {
+display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.super-admin-accounts-page .search-filter-group {
+display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.super-admin-accounts-page .page-title {
+font-size: 24px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 20px;
+}
+.super-admin-accounts-page .card {
+background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+.super-admin-accounts-page .card-header {
+display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #E5E7EB;
+}
+.super-admin-accounts-page .card-title {
+font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+}
+.super-admin-accounts-page .loading {
+text-align: center;
+    padding: 40px;
+    color: #6B7280;
+}
+.super-admin-accounts-page .empty-state {
+text-align: center;
+    padding: 40px;
+    color: #9CA3AF;
+}
+.super-admin-accounts-page .empty-state-icon {
+font-size: 48px;
+    margin-bottom: 16px;
+}
+.super-admin-accounts-page .table-container {
+max-height: 500px;
+    overflow-y: auto;
+}
+.super-admin-accounts-page table {
+width: 100%;
+    border-collapse: collapse;
+}
+.super-admin-accounts-page th {
+background: #F9FAFB;
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6B7280;
+    text-transform: uppercase;
+}
+.super-admin-accounts-page td {
+padding: 12px 16px;
+    border-top: 1px solid #E5E7EB;
+    font-size: 14px;
+}
+.super-admin-accounts-page tr:hover {
+background: #F9FAFB;
+}
+.super-admin-accounts-page .badge {
+padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+}
+.super-admin-accounts-page .badge.active, .super-admin-accounts-page .badge.SUCCESS {
+background: #D1FAE5;
+    color: #059669;
+}
+.super-admin-accounts-page .badge.pending, .super-admin-accounts-page .badge.PENDING {
+background: #FEF3C7;
+    color: #92400E;
+}
+.super-admin-accounts-page .badge.rejected, .super-admin-accounts-page .badge.DENIED, .super-admin-accounts-page .badge.REJECTED {
+background: #FEE2E2;
+    color: #DC2626;
+}
+.super-admin-accounts-page .badge.disabled {
+background: #F3F4F6;
+    color: #6B7280;
+}
+.super-admin-accounts-page .btn {
+padding: 6px 12px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+}
+.super-admin-accounts-page .btn-primary {
+background: #266210;
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.super-admin-accounts-page .btn-primary:hover {
+background: #1B4A0A;
+}
+.super-admin-accounts-page .btn-secondary {
+background: #E5E7EB;
+    color: #374151;
+}
+.super-admin-accounts-page .btn-secondary:hover {
+background: #D1D5DB;
+}
+.super-admin-accounts-page .btn-danger {
+background: #DC2626;
+    color: white;
+}
+.super-admin-accounts-page .btn-danger:hover {
+background: #B91C1C;
+}
+.super-admin-accounts-page .btn-success {
+background: #059669;
+    color: white;
+}
+.super-admin-accounts-page .btn-success:hover {
+background: #047857;
+}
+.super-admin-accounts-page .btn-warning {
+background: #D97706;
+    color: white;
+}
+.super-admin-accounts-page .btn-warning:hover {
+background: #B45309;
+}
+.super-admin-accounts-page .btn-info {
+background: #2563EB;
+    color: white;
+}
+.super-admin-accounts-page .btn-info:hover {
+background: #1D4ED8;
+}
+.super-admin-accounts-page .btn-sm {
+padding: 5px 8px;
+    font-size: 12px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.super-admin-accounts-page .actions-cell {
+display: flex;
+    gap: 4px;
+    align-items: center;
+}
+.super-admin-accounts-page .role-badge {
+background: #EDE9FE;
+    color: #6D28D9;
+}
+.super-admin-accounts-page .protected-label {
+color: #9CA3AF;
+    font-size: 12px;
+    font-style: italic;
+}
+.super-admin-accounts-page .admin-count-badge {
+background: #F3F4F6;
+    color: #6B7280;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+}
+.super-admin-accounts-page .filters {
+display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.super-admin-accounts-page .filter-select {
+padding: 8px 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    font-size: 14px;
+    background: white;
+}
+.super-admin-accounts-page .filter-select:focus {
+outline: none;
+    border-color: #D97706;
+}
+.super-admin-accounts-page .search-input {
+padding: 8px 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    font-size: 14px;
+    width: 250px;
+}
+.super-admin-accounts-page .search-input:focus {
+outline: none;
+    border-color: #D97706;
+}
+.super-admin-accounts-page .stats-grid {
+display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.super-admin-accounts-page .stat-card {
+background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.super-admin-accounts-page .stat-value {
+font-size: 28px;
+    font-weight: 700;
+    color: #111827;
+}
+.super-admin-accounts-page .stat-label {
+font-size: 14px;
+    color: #6B7280;
+    margin-top: 4px;
+}
+.super-admin-accounts-page .permission-matrix {
+width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.super-admin-accounts-page .permission-matrix th, .super-admin-accounts-page .permission-matrix td {
+padding: 10px 12px;
+    border: 1px solid #E5E7EB;
+    text-align: center;
+}
+.super-admin-accounts-page .permission-matrix th {
+background: #F9FAFB;
+    font-weight: 600;
+}
+.super-admin-accounts-page .permission-matrix td:first-child {
+text-align: left;
+    font-weight: 500;
+}
+.super-admin-accounts-page .permission-yes {
+color: #059669; font-weight: bold;
+}
+.super-admin-accounts-page .permission-no {
+color: #DC2626;
+}
+.super-admin-accounts-page .permission-view {
+color: #D97706;
+}
+.super-admin-accounts-page .alert {
+padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.super-admin-accounts-page .alert.warning {
+background: #FEF3C7; color: #92400E;
+}
+.super-admin-accounts-page .alert.danger {
+background: #FEE2E2; color: #DC2626;
+}
+.super-admin-accounts-page .alert.info {
+background: #DBEAFE; color: #1D4ED8;
+}
+.super-admin-accounts-page .modal {
+display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+}
+.super-admin-accounts-page .modal.active {
+display: flex;
+}
+.super-admin-accounts-page .modal-content {
+background: white;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow: auto;
+}
+.super-admin-accounts-page .modal-header {
+padding: 20px 24px;
+    border-bottom: 1px solid #E5E7EB;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.super-admin-accounts-page .modal-header h2 {
+font-size: 18px;
+    font-weight: 600;
+    color: #111827;
+}
+.super-admin-accounts-page .modal-close {
+background: none;
+    border: none;
+    font-size: 24px;
+    color: #9CA3AF;
+    cursor: pointer;
+}
+.super-admin-accounts-page .modal-close:hover {
+color: #6B7280;
+}
+.super-admin-accounts-page .modal-form {
+padding: 24px;
+}
+.super-admin-accounts-page .modal-form .form-group {
+margin-bottom: 16px;
+}
+.super-admin-accounts-page .modal-form label {
+display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 6px;
+}
+.super-admin-accounts-page .modal-form input, .super-admin-accounts-page .modal-form select {
+width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    outline: none;
+}
+.super-admin-accounts-page .modal-form input:focus, .super-admin-accounts-page .modal-form select:focus {
+border-color: #D97706;
+    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.1);
+}
+.super-admin-accounts-page .form-row {
+display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+.super-admin-accounts-page .radio-group {
+display: flex;
+    gap: 20px;
+    padding-top: 6px;
+}
+.super-admin-accounts-page .radio-label {
+display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+.super-admin-accounts-page .radio-label input[type="radio"] {
+width: 16px;
+    height: 16px;
+    accent-color: #D97706;
+}
+.super-admin-accounts-page .modal-actions {
+display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+}
+.super-admin-accounts-page .modal-narrow {
+max-width: 500px;
+}
+.super-admin-accounts-page .modal-wide {
+max-width: 800px;
+}
+.super-admin-accounts-page .detail-grid {
+display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 20px;
+}
+.super-admin-accounts-page .detail-item {
+padding: 8px 0;
+    border-bottom: 1px solid #F3F4F6;
+}
+.super-admin-accounts-page .detail-item:last-child {
+border-bottom: none;
+}
+.super-admin-accounts-page .detail-label {
+font-size: 12px;
+    color: #6B7280;
+    margin-bottom: 2px;
+}
+.super-admin-accounts-page .detail-value {
+font-size: 14px;
+    color: #111827;
+    font-weight: 500;
+}
+@media (max-width: 768px) {.super-admin-accounts-page .main-header {
+flex-direction: column;
+        gap: 12px;
+}
+.super-admin-accounts-page .stats-grid {
+grid-template-columns: 1fr;
+}
+.super-admin-accounts-page .form-row {
+grid-template-columns: 1fr;
+}
+
+}
+
+/* Base resets normally provided by common/global.css, scoped to this page. */
+.super-admin-accounts-page a { text-decoration: none; color: inherit; }
+.super-admin-accounts-page button { cursor: pointer; font-family: inherit; }
+.super-admin-accounts-page input, .super-admin-accounts-page textarea, .super-admin-accounts-page select { font-family: inherit; }
