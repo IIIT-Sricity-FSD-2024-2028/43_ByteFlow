@@ -1,0 +1,545 @@
+/* ==================== BASIC CSS - NO ADVANCED FRAMEWORKS ==================== */
+.getting-started-page * {
+    margin: 0;
+    padding: 0;
+}
+
+.getting-started-page {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #f0f7ea;
+    color: #1e3a1e;
+}
+
+/* Layout containers - using traditional block and inline-block */
+.getting-started-page .container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+/* Clearfix for floats */
+.getting-started-page .clear {
+    clear: both;
+}
+
+/* ========== HEADER SECTION ========== */
+.getting-started-page .header {
+    background-color: #ffffff;
+    padding: 15px 0;
+    border-bottom: 2px solid #c8e0b5;
+    margin-bottom: 30px;
+}
+
+.getting-started-page .logo {
+    float: left;
+    font-size: 28px;
+    font-weight: bold;
+    color: #2c6e2c;
+    width: 250px;
+}
+
+.getting-started-page .logo span {
+    color: #f4a261;
+}
+
+.getting-started-page .nav-links {
+    float: right;
+    margin-top: 10px;
+}
+
+.getting-started-page .nav-links a {
+    color: #2c6e2c;
+    text-decoration: none;
+    margin-left: 25px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.getting-started-page .nav-links a:hover {
+    text-decoration: underline;
+}
+
+.getting-started-page .nav-buttons {
+    float: right;
+    margin-top: 5px;
+    margin-left: 25px;
+}
+
+.getting-started-page .btn-login {
+    background-color: transparent;
+    border: 2px solid #2c6e2c;
+    padding: 8px 20px;
+    border-radius: 30px;
+    font-weight: bold;
+    color: #2c6e2c;
+    cursor: pointer;
+    font-size: 14px;
+    margin-right: 10px;
+}
+
+.getting-started-page .btn-login:hover {
+    background-color: #e8f5e1;
+}
+
+.getting-started-page .btn-start {
+    background-color: #2c6e2c;
+    border: none;
+    padding: 8px 22px;
+    border-radius: 30px;
+    font-weight: bold;
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.getting-started-page .btn-start:hover {
+    background-color: #1f4f1f;
+}
+
+/* ========== HERO SECTION ========== */
+.getting-started-page .hero {
+    background-color: #ffffff;
+    padding: 40px;
+    margin-bottom: 40px;
+    border-radius: 12px;
+    border: 1px solid #d4e8c4;
+}
+
+.getting-started-page .hero-left {
+    float: left;
+    width: 55%;
+}
+
+.getting-started-page .hero-right {
+    float: right;
+    width: 40%;
+    background-color: #fef9e6;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #e6d5b8;
+}
+
+.getting-started-page .badge {
+    background-color: #e8f3e2;
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #2c6e2c;
+    margin-bottom: 15px;
+}
+
+.getting-started-page .hero-left h1 {
+    font-size: 38px;
+    margin-bottom: 15px;
+    color: #1e4a1e;
+}
+
+.getting-started-page .hero-left h1 .highlight {
+    color: #f4a261;
+}
+
+.getting-started-page .hero-left p {
+    font-size: 16px;
+    line-height: 1.5;
+    margin-bottom: 25px;
+    color: #4a6741;
+}
+
+.getting-started-page .hero-buttons .btn-start {
+    padding: 12px 28px;
+    font-size: 16px;
+    margin-right: 15px;
+}
+
+.getting-started-page .hero-buttons .btn-outline {
+    background-color: transparent;
+    border: 2px solid #2c6e2c;
+    padding: 10px 25px;
+    border-radius: 30px;
+    font-weight: bold;
+    color: #2c6e2c;
+    cursor: pointer;
+    font-size: 16px;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.getting-started-page .hero-buttons .btn-outline:hover {
+    background-color: #e8f5e1;
+}
+
+/* Farm Overview Stats */
+.getting-started-page .stats-row {
+    margin-bottom: 15px;
+}
+
+.getting-started-page .stat-box {
+    box-sizing: border-box;
+    float: left;
+    width: 23%;
+    background-color: #f8f8f8;
+    margin-right: 2%;
+    padding: 12px;
+    text-align: center;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+}
+
+.getting-started-page .stat-box h3 {
+    font-size: 24px;
+    color: #2c6e2c;
+    margin-bottom: 5px;
+}
+
+.getting-started-page .stat-box p {
+    font-size: 13px;
+    color: #666;
+}
+
+.getting-started-page .crop-item {
+    border-bottom: 1px solid #eee;
+    padding: 12px 0;
+}
+
+.getting-started-page .crop-name {
+    font-weight: bold;
+    font-size: 16px;
+    float: left;
+    width: 30%;
+}
+
+.getting-started-page .crop-details {
+    float: left;
+    width: 45%;
+    font-size: 13px;
+    color: #666;
+}
+
+.getting-started-page .crop-progress {
+    float: right;
+    width: 20%;
+    text-align: right;
+    font-weight: bold;
+    color: #2c6e2c;
+}
+
+/* ========== FEATURES SECTION ========== */
+.getting-started-page .features {
+    background-color: #ffffff;
+    padding: 40px;
+    margin-bottom: 40px;
+    border-radius: 12px;
+    border: 1px solid #d4e8c4;
+}
+
+.getting-started-page .section-title {
+    font-size: 28px;
+    margin-bottom: 10px;
+    color: #1e4a1e;
+    text-align: center;
+}
+
+.getting-started-page .section-subtitle {
+    text-align: center;
+    color: #6b8c5c;
+    margin-bottom: 35px;
+    font-size: 16px;
+}
+
+.getting-started-page .feature-box {
+    box-sizing: border-box;
+    float: left;
+    width: 31%;
+    margin-right: 2%;
+    margin-bottom: 20px;
+    background-color: #fafdf7;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid #e0f0d4;
+    min-height: 180px;
+}
+
+.getting-started-page .feature-box:nth-of-type(3n) {
+    margin-right: 0;
+}
+
+.getting-started-page .feature-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.getting-started-page .feature-box h3 {
+    font-size: 18px;
+    margin-bottom: 10px;
+    color: #2c6e2c;
+}
+
+.getting-started-page .feature-box p {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #5a7352;
+}
+
+/* ========== USER ROLES SECTION ========== */
+.getting-started-page .roles {
+    background-color: #ffffff;
+    padding: 40px;
+    margin-bottom: 40px;
+    border-radius: 12px;
+    border: 1px solid #d4e8c4;
+}
+
+.getting-started-page .role-card {
+    box-sizing: border-box;
+    float: left;
+    width: 31%;
+    margin-right: 2%;
+    background-color: #fefbf0;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #e8dec8;
+    min-height: 380px;
+}
+
+.getting-started-page .role-card:nth-last-child(2) {
+    margin-right: 0;
+}
+
+.getting-started-page .role-card h3 {
+    font-size: 22px;
+    margin-bottom: 15px;
+    color: #2c6e2c;
+    border-bottom: 2px solid #d4b87a;
+    display: inline-block;
+    padding-bottom: 5px;
+}
+
+.getting-started-page .role-card p {
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 15px 0;
+    color: #5a5a4a;
+}
+
+.getting-started-page .role-list {
+    list-style: none;
+    margin-top: 15px;
+}
+
+.getting-started-page .role-list li {
+    padding: 6px 0;
+    font-size: 13px;
+    color: #3d5c35;
+}
+
+.getting-started-page .role-list li:before {
+    content: "✓ ";
+    color: #2c6e2c;
+    font-weight: bold;
+}
+
+/* ========== CROP & RESOURCE SECTION ========== */
+.getting-started-page .crop-resource {
+    background-color: #ffffff;
+    padding: 40px;
+    margin-bottom: 40px;
+    border-radius: 12px;
+    border: 1px solid #d4e8c4;
+}
+
+.getting-started-page .crop-left {
+    float: left;
+    width: 48%;
+}
+
+.getting-started-page .crop-right {
+    float: right;
+    width: 48%;
+}
+
+.getting-started-page .resource-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+}
+
+.getting-started-page .resource-table td {
+    padding: 12px 8px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.getting-started-page .alert-box {
+    background-color: #fff3e0;
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 4px solid #e67e22;
+    margin: 20px 0;
+}
+
+.getting-started-page .alert-box h4 {
+    color: #e67e22;
+    margin-bottom: 10px;
+}
+
+.getting-started-page .alert-item {
+    padding: 5px 0;
+    font-size: 13px;
+}
+
+/* ========== FINANCE & ATTENDANCE SECTION ========== */
+.getting-started-page .finance-attendance {
+    background-color: #ffffff;
+    padding: 40px;
+    margin-bottom: 40px;
+    border-radius: 12px;
+    border: 1px solid #d4e8c4;
+}
+
+.getting-started-page .finance-left {
+    float: left;
+    width: 48%;
+}
+
+.getting-started-page .attendance-right {
+    float: right;
+    width: 48%;
+}
+
+.getting-started-page .revenue-box {
+    background-color: #eef4e9;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.getting-started-page .revenue-box h2 {
+    font-size: 32px;
+    color: #2c6e2c;
+    margin: 10px 0;
+}
+
+.getting-started-page .expense-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.getting-started-page .expense-table td {
+    padding: 8px 5px;
+    border-bottom: 1px solid #ddd;
+}
+
+.getting-started-page .expense-table td:last-child {
+    text-align: right;
+    font-weight: bold;
+}
+
+.getting-started-page .attendance-list {
+    list-style: none;
+}
+
+.getting-started-page .attendance-list li {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+}
+
+.getting-started-page .status-present {
+    color: #2c6e2c;
+    float: right;
+    font-weight: bold;
+}
+
+.getting-started-page .status-absent {
+    color: #e67e22;
+    float: right;
+    font-weight: bold;
+}
+
+/* ========== CTA SECTION ========== */
+.getting-started-page .cta {
+    background-color: #2c6e2c;
+    padding: 50px;
+    margin-bottom: 30px;
+    border-radius: 12px;
+    text-align: center;
+    color: white;
+}
+
+.getting-started-page .cta h2 {
+    font-size: 32px;
+    margin-bottom: 15px;
+}
+
+.getting-started-page .cta p {
+    font-size: 16px;
+    margin-bottom: 25px;
+}
+
+.getting-started-page .cta .btn-white {
+    background-color: white;
+    color: #2c6e2c;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 30px;
+    font-weight: bold;
+    font-size: 16px;
+    cursor: pointer;
+    margin: 0 8px;
+}
+
+.getting-started-page .cta .btn-white:hover {
+    background-color: #f0f0f0;
+}
+
+.getting-started-page .cta .btn-outline-white {
+    background-color: transparent;
+    border: 2px solid white;
+    color: white;
+    padding: 10px 28px;
+    border-radius: 30px;
+    font-weight: bold;
+    font-size: 16px;
+    cursor: pointer;
+    margin: 0 8px;
+}
+
+.getting-started-page .cta .btn-outline-white:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ========== FOOTER ========== */
+.getting-started-page .footer {
+    background-color: #1e3a1e;
+    padding: 30px 0;
+    color: #c8e0b5;
+    font-size: 13px;
+}
+
+.getting-started-page .footer-left {
+    float: left;
+    width: 50%;
+}
+
+.getting-started-page .footer-right {
+    float: right;
+    width: 40%;
+    text-align: right;
+}
+
+.getting-started-page .footer a {
+    color: #d4e8c4;
+    text-decoration: none;
+    margin-left: 20px;
+}
+
+.getting-started-page .footer a:hover {
+    text-decoration: underline;
+}
+
+.getting-started-page hr {
+    margin: 20px 0;
+    border-color: #3a5a3a;
+}
