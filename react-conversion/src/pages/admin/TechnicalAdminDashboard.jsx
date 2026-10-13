@@ -43,32 +43,32 @@ export default function TechnicalAdminDashboard() {
   }
 
   return (
-    <div className="ta-layout technical-admin-page">
-      <header className="ta-header">
-        <div className="ta-header-container">
-          <div className="ta-header-left">
-            <div className="ta-header-logo">
+    <div className="technical-admin-page">
+      <header className="header">
+        <div className="header-container">
+          <div className="header-left">
+            <div className="header-logo">
               <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" strokeWidth="1.5">
                 <path d="M12 2L2 7l10 5 10-5-10-5z" />
                 <path d="M2 17l10 5 10-5" />
                 <path d="M2 12l10 5 10-5" />
               </svg>
             </div>
-            <div className="ta-header-title">
+            <div className="header-title">
               <h1>Technical Admin Dashboard</h1>
               <p>System Health &amp; Monitoring</p>
             </div>
           </div>
-          <div className="ta-header-right">
-            <div className="ta-header-user">
-              <div className="ta-header-user-avatar">{userAvatar}</div>
-              <div className="ta-header-user-info">
-                <span className="ta-header-user-name">{userName}</span>
-                <span className="ta-header-user-role">Technical Admin</span>
+          <div className="header-right">
+            <div className="header-user">
+              <div className="header-user-avatar">{userAvatar}</div>
+              <div className="header-user-info">
+                <span className="header-user-name">{userName}</span>
+                <span className="header-user-role">Technical Admin</span>
               </div>
             </div>
-            <div className="ta-header-divider" />
-            <button className="ta-btn-icon" title="Logout" onClick={logout}>
+            <div className="header-divider" />
+            <button className="btn-icon" title="Logout" onClick={logout}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
@@ -79,37 +79,38 @@ export default function TechnicalAdminDashboard() {
         </div>
       </header>
 
-      <div className="ta-layout-body">
-        <aside className="ta-sidebar">
-          <div className="ta-sidebar-brand">
+      <div className="layout">
+        <aside className="sidebar">
+          <div className="sidebar-brand">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
             <span>Technical Admin</span>
           </div>
 
-          <nav className="ta-sidebar-nav">
+          <nav className="sidebar-nav">
             {sections.map((s) => (
-              <button
+              <a
                 key={s.id}
-                className={`ta-sidebar-link ${section === s.id ? 'active' : ''}`}
-                onClick={() => setSection(s.id)}
+                href="#"
+                className={`sidebar-link ${section === s.id ? 'active' : ''}`}
+                onClick={(e) => { e.preventDefault(); setSection(s.id); }}
               >
                 {sidebarIcon(s.id)}
                 <span>{s.label}</span>
-              </button>
+              </a>
             ))}
           </nav>
 
-          <div className="ta-sidebar-footer">
-            <button className="ta-sidebar-link ta-sidebar-logout" onClick={logout}>
+          <div className="sidebar-footer">
+            <a href="#" className="sidebar-link sidebar-logout" onClick={(e) => { e.preventDefault(); logout(); }}>
               {sidebarIcon('logout')}
               <span>Logout</span>
-            </button>
+            </a>
           </div>
         </aside>
 
-        <main className="ta-main" id="taMainContent">
+        <main className="main-content" id="taMainContent">
           {sectionsById[section]}
         </main>
       </div>
@@ -153,15 +154,15 @@ function unwrap(data) {
 }
 
 function loadingText(text) {
-  return <div className="ta-loading-text">{text}</div>;
+  return <div className="loading-text">{text}</div>;
 }
 
 function emptyState(text) {
-  return <div className="ta-empty-state">{text}</div>;
+  return <div className="empty-state">{text}</div>;
 }
 
 function errorState(text) {
-  return <div className="ta-error-state">{text}</div>;
+  return <div className="error-state">{text}</div>;
 }
 
 // ===================== Dashboard =====================
@@ -191,21 +192,23 @@ function DashboardSection() {
     });
   }, []);
 
-  if (loading) return <div className="ta-content-section">{loadingText('Loading dashboard...')}</div>;
+  if (loading) return <div className="content-section">{loadingText('Loading dashboard...')}</div>;
 
   return (
-    <div className="ta-content-section">
-      <div className="ta-page-header">
+    <div className="content-section">
+      <div className="page-header">
         <h2>Dashboard</h2>
-        <button className="ta-btn-refresh" onClick={() => window.location.reload()}>
+        <button className="btn-refresh" onClick={() => window.location.reload()}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
           Refresh
         </button>
       </div>
 
       {systemStatus}
-      {errorOverview}
-      {securityOverview}
+      <div className="dash-grid-2col">
+        {errorOverview}
+        {securityOverview}
+      </div>
       {apiPerformance}
       {recentActivity}
     </div>
@@ -221,47 +224,47 @@ async function loadDashboardSystemStatus() {
     const dsOk = d.dataStoreStatus === 'healthy';
     const mem = d.memoryUsage;
     return (
-      <div className="ta-dash-status-grid">
-        <div className={`ta-dash-status-card ${apiOk ? 'ta-dash-status-ok' : 'ta-dash-status-warn'}`}>
-          <div className={`ta-dash-status-icon ${apiOk ? 'ta-dash-icon-ok' : 'ta-dash-icon-warn'}`}>
+      <div className="dash-status-grid">
+        <div className={`dash-status-card ${apiOk ? 'dash-status-ok' : 'dash-status-warn'}`}>
+          <div className={`dash-status-icon ${apiOk ? 'dash-icon-ok' : 'dash-icon-warn'}`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
           </div>
-          <div className="ta-dash-status-info">
-            <span className="ta-dash-status-label">API Status</span>
-            <span className="ta-dash-status-value">{apiOk ? 'Operational' : 'Degraded'}</span>
+          <div className="dash-status-info">
+            <span className="dash-status-label">API Status</span>
+            <span className="dash-status-value">{apiOk ? 'Operational' : 'Degraded'}</span>
           </div>
         </div>
-        <div className={`ta-dash-status-card ${dsOk ? 'ta-dash-status-ok' : 'ta-dash-status-warn'}`}>
-          <div className={`ta-dash-status-icon ${dsOk ? 'ta-dash-icon-ok' : 'ta-dash-icon-warn'}`}>
+        <div className={`dash-status-card ${dsOk ? 'dash-status-ok' : 'dash-status-warn'}`}>
+          <div className={`dash-status-icon ${dsOk ? 'dash-icon-ok' : 'dash-icon-warn'}`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
           </div>
-          <div className="ta-dash-status-info">
-            <span className="ta-dash-status-label">Data Store</span>
-            <span className="ta-dash-status-value">{dsOk ? 'Operational' : 'Degraded'}</span>
+          <div className="dash-status-info">
+            <span className="dash-status-label">Data Store</span>
+            <span className="dash-status-value">{dsOk ? 'Operational' : 'Degraded'}</span>
           </div>
         </div>
-        <div className="ta-dash-status-card ta-dash-status-ok">
-          <div className="ta-dash-status-icon ta-dash-icon-ok">
+        <div className="dash-status-card dash-status-ok">
+          <div className="dash-status-icon dash-icon-ok">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
           </div>
-          <div className="ta-dash-status-info">
-            <span className="ta-dash-status-label">Uptime</span>
-            <span className="ta-dash-status-value">{d.uptime || '-'}</span>
+          <div className="dash-status-info">
+            <span className="dash-status-label">Uptime</span>
+            <span className="dash-status-value">{d.uptime || '-'}</span>
           </div>
         </div>
-        <div className="ta-dash-status-card ta-dash-status-ok">
-          <div className="ta-dash-status-icon ta-dash-icon-ok">
+        <div className="dash-status-card dash-status-ok">
+          <div className="dash-status-icon dash-icon-ok">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="4" width="16" height="16" rx="2" ry="2" /><rect x="9" y="9" width="6" height="6" /></svg>
           </div>
-          <div className="ta-dash-status-info">
-            <span className="ta-dash-status-label">Memory</span>
-            <span className="ta-dash-status-value">{mem ? `${mem.heapUsed} MB` : '-'}</span>
+          <div className="dash-status-info">
+            <span className="dash-status-label">Memory</span>
+            <span className="dash-status-value">{mem ? `${mem.heapUsed} MB` : '-'}</span>
           </div>
         </div>
       </div>
     );
   } catch {
-    return <div className="ta-dash-unavailable">Unable to load System Health</div>;
+    return <div className="dash-unavailable">Unable to load System Health</div>;
   }
 }
 
@@ -277,35 +280,35 @@ async function loadDashboardErrorOverview() {
     const latest = arr.length > 0 ? arr[arr.length - 1] : null;
 
     const latestHtml = latest
-      ? <div className="ta-dash-overview-latest">
-          <span className="ta-dash-latest-label">Latest Error</span>
-          <div className="ta-dash-latest-detail">
-            <span className="ta-error-endpoint">{escapeHtml(latest.method || '')} {escapeHtml(latest.endpoint || '')}</span>
-            <span className="ta-status-code">{latest.statusCode || '-'}</span>
-            <span className={`ta-severity-badge ta-severity-${severityClass(latest.severity || 'LOW')}`}>{latest.severity || '-'}</span>
-            <span className="ta-timestamp-text">dashTimeShort(latest.timestamp || latest.createdAt)</span>
+      ? <div className="dash-overview-latest">
+          <span className="dash-latest-label">Latest Error</span>
+          <div className="dash-latest-detail">
+            <span className="error-endpoint">{escapeHtml(latest.method || '')} {escapeHtml(latest.endpoint || '')}</span>
+            <span className="status-code">{latest.statusCode || '-'}</span>
+            <span className={`severity-badge severity-${severityClass(latest.severity || 'LOW')}`}>{latest.severity || '-'}</span>
+            <span className="timestamp-text">{dashTimeShort(latest.timestamp || latest.createdAt)}</span>
           </div>
         </div>
       : null;
 
     return (
-      <div className="ta-dash-overview-panel">
-        <div className="ta-dash-overview-header">
+      <div className="dash-overview-panel">
+        <div className="dash-overview-header">
           <h3>Error Overview</h3>
-          <a href="#" className="ta-dash-view-link" onClick={() => {}}>View Error Monitoring &rarr;</a>
+          <a href="#" className="dash-view-link" onClick={() => {}}>View Error Monitoring &rarr;</a>
         </div>
-        <div className="ta-dash-overview-stats">
-          <div className="ta-dash-stat"><span className="ta-dash-stat-value">{total}</span><span className="ta-dash-stat-label">Total</span></div>
-          <div className="ta-dash-stat"><span className="ta-dash-stat-value ta-dash-stat-warn">{open}</span><span className="ta-dash-stat-label">Open</span></div>
-          <div className="ta-dash-stat"><span className="ta-dash-stat-value ta-dash-stat-danger">{critical}</span><span className="ta-dash-stat-label">Critical</span></div>
-          <div className="ta-dash-stat"><span className="ta-dash-stat-value ta-dash-stat-ok">{resolved}</span><span className="ta-dash-stat-label">Resolved</span></div>
+        <div className="dash-overview-stats">
+          <div className="dash-stat"><span className="dash-stat-value">{total}</span><span className="dash-stat-label">Total</span></div>
+          <div className="dash-stat"><span className="dash-stat-value dash-stat-warn">{open}</span><span className="dash-stat-label">Open</span></div>
+          <div className="dash-stat"><span className="dash-stat-value dash-stat-danger">{critical}</span><span className="dash-stat-label">Critical</span></div>
+          <div className="dash-stat"><span className="dash-stat-value dash-stat-ok">{resolved}</span><span className="dash-stat-label">Resolved</span></div>
         </div>
         {latestHtml}
-        {total === 0 ? <div className="ta-dash-overview-empty">No errors recorded.</div> : null}
+        {total === 0 ? <div className="dash-overview-empty">No errors recorded.</div> : null}
       </div>
     );
   } catch {
-    return <div className="ta-dash-unavailable">Unable to load Error Overview</div>;
+    return <div className="dash-unavailable">Unable to load Error Overview</div>;
   }
 }
 
@@ -320,21 +323,21 @@ async function loadDashboardSecurityOverview() {
     const total = arr.length;
 
     return (
-      <div className="ta-dash-overview-panel">
-        <div className="ta-dash-overview-header">
+      <div className="dash-overview-panel">
+        <div className="dash-overview-header">
           <h3>Security Overview</h3>
-          <a href="#" className="ta-dash-view-link" onClick={() => {}}>View Security Events &rarr;</a>
+          <a href="#" className="dash-view-link" onClick={() => {}}>View Security Events &rarr;</a>
         </div>
-        <div className="ta-dash-overview-stats">
-          <div className="ta-dash-stat"><span className="ta-dash-stat-value">{total}</span><span className="ta-dash-stat-label">Total</span></div>
-          <div className="ta-dash-stat"><span className="ta-dash-stat-value ta-dash-stat-warn">{failedLogins}</span><span className="ta-dash-stat-label">Failed Logins</span></div>
-          <div className="ta-dash-stat"><span className="ta-dash-stat-value ta-dash-stat-danger">{authFailures}</span><span className="ta-dash-stat-label">Auth Failures</span></div>
-          <div className="ta-dash-stat"><span className="ta-dash-stat-value ta-dash-stat-warn">{forbidden}</span><span className="ta-dash-stat-label">Forbidden</span></div>
+        <div className="dash-overview-stats">
+          <div className="dash-stat"><span className="dash-stat-value">{total}</span><span className="dash-stat-label">Total</span></div>
+          <div className="dash-stat"><span className="dash-stat-value dash-stat-warn">{failedLogins}</span><span className="dash-stat-label">Failed Logins</span></div>
+          <div className="dash-stat"><span className="dash-stat-value dash-stat-danger">{authFailures}</span><span className="dash-stat-label">Auth Failures</span></div>
+          <div className="dash-stat"><span className="dash-stat-value dash-stat-warn">{forbidden}</span><span className="dash-stat-label">Forbidden</span></div>
         </div>
       </div>
     );
   } catch {
-    return <div className="ta-dash-unavailable">Unable to load Security Overview</div>;
+    return <div className="dash-unavailable">Unable to load Security Overview</div>;
   }
 }
 
@@ -352,95 +355,97 @@ async function loadDashboardApiPerformance() {
 
     return (
       <div>
-        <div className="ta-api-metrics-grid">
-          <div className="ta-api-metric-card">
-            <div className="ta-api-metric-card-header">
-              <span className="ta-api-metric-label">Total Requests</span>
-              <div className="ta-api-metric-icon ta-api-metric-icon-blue">
+        <div className="api-metrics-grid">
+          <div className="api-metric-card">
+            <div className="api-metric-card-header">
+              <span className="api-metric-label">Total Requests</span>
+              <div className="api-metric-icon api-metric-icon-blue">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
               </div>
             </div>
-            <div className="ta-api-metric-value">{total.toLocaleString()}</div>
+            <div className="api-metric-value">{total.toLocaleString()}</div>
           </div>
-          <div className="ta-api-metric-card">
-            <div className="ta-api-metric-card-header">
-              <span className="ta-api-metric-label">Successful</span>
-              <div className="ta-api-metric-icon ta-api-metric-icon-green">
+          <div className="api-metric-card">
+            <div className="api-metric-card-header">
+              <span className="api-metric-label">Successful</span>
+              <div className="api-metric-icon api-metric-icon-green">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
               </div>
             </div>
-            <div className="ta-api-metric-value ta-api-metric-value-green">{successful.toLocaleString()}</div>
+            <div className="api-metric-value api-metric-value-green">{successful.toLocaleString()}</div>
           </div>
-          <div className="ta-api-metric-card">
-            <div className="ta-api-metric-card-header">
-              <span className="ta-api-metric-label">Failed</span>
-              <div className="ta-api-metric-icon ta-api-metric-icon-red">
+          <div className="api-metric-card">
+            <div className="api-metric-card-header">
+              <span className="api-metric-label">Failed</span>
+              <div className="api-metric-icon api-metric-icon-red">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>
               </div>
             </div>
-            <div className="ta-api-metric-value ta-api-metric-value-red">{failed.toLocaleString()}</div>
+            <div className="api-metric-value api-metric-value-red">{failed.toLocaleString()}</div>
           </div>
-          <div className="ta-api-metric-card">
-            <div className="ta-api-metric-card-header">
-              <span className="ta-api-metric-label">Error Rate</span>
-              <div className="ta-api-metric-icon ta-api-metric-icon-orange">
+          <div className="api-metric-card">
+            <div className="api-metric-card-header">
+              <span className="api-metric-label">Error Rate</span>
+              <div className="api-metric-icon api-metric-icon-orange">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
               </div>
             </div>
-            <div className="ta-api-metric-value ta-api-metric-value-orange">{errorRate}%</div>
+            <div className="api-metric-value api-metric-value-orange">{errorRate}%</div>
           </div>
-          <div className="ta-api-metric-card">
-            <div className="ta-api-metric-card-header">
-              <span className="ta-api-metric-label">Avg Response Time</span>
-              <div className="ta-api-metric-icon ta-api-metric-icon-purple">
+          <div className="api-metric-card">
+            <div className="api-metric-card-header">
+              <span className="api-metric-label">Avg Response Time</span>
+              <div className="api-metric-icon api-metric-icon-purple">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
               </div>
             </div>
-            <div className="ta-api-metric-value ta-api-metric-value-purple">{avgTime} ms</div>
+            <div className="api-metric-value api-metric-value-purple">{avgTime} ms</div>
           </div>
         </div>
 
-        <div className="ta-api-recent-section">
-          <div className="ta-api-recent-header">
+        <div className="api-recent-section">
+          <div className="api-recent-header">
             <h3>Recent API Requests</h3>
-            <span className="ta-api-recent-count">{recent.length} of {total.toLocaleString()} shown</span>
+            <span className="api-recent-count">{recent.length} of {total.toLocaleString()} shown</span>
           </div>
           {recent.length === 0 ? (
-            <div className="ta-empty-state">No API requests recorded yet.</div>
+            <div className="empty-state">No API requests recorded yet.</div>
           ) : (
-            <table className="ta-table">
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Method</th>
-                  <th>Endpoint</th>
-                  <th>Status Code</th>
-                  <th>Response Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recent.map((r, i) => {
-                  const time = new Date(r.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                  const methodClass = r.method === 'GET' ? 'method-get' : r.method === 'POST' ? 'method-post' : r.method === 'PUT' ? 'method-put' : r.method === 'PATCH' ? 'method-patch' : r.method === 'DELETE' ? 'method-delete' : '';
-                  const statusClass = r.statusCode >= 200 && r.statusCode < 300 ? 'status-success' : r.statusCode >= 400 ? 'status-error' : 'status-warn';
-                  return (
-                    <tr key={i}>
-                      <td className="ta-timestamp-text">{escapeHtml(time)}</td>
-                      <td><span className={`ta-method-badge ${methodClass}`}>{escapeHtml(r.method)}</span></td>
-                      <td className="ta-error-endpoint">{escapeHtml(r.endpoint)}</td>
-                      <td><span className={`ta-status-code ${statusClass}`}>{r.statusCode}</span></td>
-                      <td className="ta-response-time-cell">{r.responseTime} ms</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="table-container">
+              <table className="errors-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Method</th>
+                    <th>Endpoint</th>
+                    <th>Status Code</th>
+                    <th>Response Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recent.map((r, i) => {
+                    const time = new Date(r.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    const methodClass = r.method === 'GET' ? 'method-get' : r.method === 'POST' ? 'method-post' : r.method === 'PUT' ? 'method-put' : r.method === 'PATCH' ? 'method-patch' : r.method === 'DELETE' ? 'method-delete' : '';
+                    const statusClass = r.statusCode >= 200 && r.statusCode < 300 ? 'status-success' : r.statusCode >= 400 ? 'status-error' : 'status-warn';
+                    return (
+                      <tr key={i}>
+                        <td className="timestamp-text">{escapeHtml(time)}</td>
+                        <td><span className={`method-badge ${methodClass}`}>{escapeHtml(r.method)}</span></td>
+                        <td className="error-endpoint">{escapeHtml(r.endpoint)}</td>
+                        <td><span className={`status-code ${statusClass}`}>{r.statusCode}</span></td>
+                        <td className="response-time-cell">{r.responseTime} ms</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>
     );
   } catch {
-    return <div className="ta-error-state">Failed to load API monitoring data.</div>;
+    return <div className="dash-unavailable">Unable to load API Performance</div>;
   }
 }
 
@@ -449,36 +454,54 @@ async function loadDashboardRecentActivity() {
   try {
     const json = await fetchJson('/api/technical-admin/recent-activity', headers);
     const items = Array.isArray(unwrap(json)) ? unwrap(json) : [];
-    if (items.length === 0) return <div className="ta-empty-state">No recent activity.</div>;
+    if (items.length === 0) {
+      return (
+        <div className="dash-overview-panel">
+          <div className="dash-overview-header">
+            <h3>Recent Activity</h3>
+          </div>
+          <div className="dash-overview-empty">No recent activity.</div>
+        </div>
+      );
+    }
     return (
-      <div className="ta-recent-activity">
-        <div className="ta-recent-header">
+      <div className="dash-overview-panel">
+        <div className="dash-overview-header">
           <h3>Recent Activity</h3>
         </div>
-        <table className="ta-table">
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Event</th>
-              <th>User</th>
-              <th>IP</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item, i) => (
-              <tr key={i}>
-                <td className="ta-timestamp-text">{escapeHtml(item.time || item.timestamp || '-')}</td>
-                <td>{escapeHtml(item.event || item.type || '-')}</td>
-                <td>{escapeHtml(item.user || '-')}</td>
-                <td>{escapeHtml(item.ip || '-')}</td>
+        <div className="table-container">
+          <table className="errors-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Event</th>
+                <th>User</th>
+                <th>IP</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((item, i) => (
+                <tr key={i}>
+                  <td className="timestamp-text">{escapeHtml(item.time || item.timestamp || '-')}</td>
+                  <td>{escapeHtml(item.event || item.type || '-')}</td>
+                  <td>{escapeHtml(item.user || '-')}</td>
+                  <td>{escapeHtml(item.ip || '-')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   } catch {
-    return <div className="ta-empty-state">Unable to load recent activity.</div>;
+    return (
+      <div className="dash-overview-panel">
+        <div className="dash-overview-header">
+          <h3>Recent Activity</h3>
+        </div>
+        <div className="dash-overview-empty">No recent activity.</div>
+      </div>
+    );
   }
 }
 
@@ -515,9 +538,9 @@ function SystemHealthSection() {
     loadSystemHealth().then(setData).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="ta-content-section">{loadingText('Checking system health...')}</div>;
+  if (loading) return <div className="content-section">{loadingText('Checking system health...')}</div>;
 
-  if (!data) return <div className="ta-content-section">{errorState('Unable to load System Health')}</div>;
+  if (!data) return <div className="content-section">{errorState('Unable to load System Health')}</div>;
 
   const {
     apiStatus, dataStoreStatus, uptime, memoryUsage,
@@ -527,16 +550,16 @@ function SystemHealthSection() {
   const now = new Date().toLocaleTimeString();
 
   return (
-    <div className="ta-content-section">
-      <div className="ta-page-header">
+    <div className="content-section">
+      <div className="page-header">
         <h2>System Health</h2>
-        <button className="ta-btn-refresh" onClick={() => loadSystemHealth().then(setData)}>
+        <button className="btn-refresh" onClick={() => loadSystemHealth().then(setData)}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
           Refresh
         </button>
       </div>
 
-      <div className="ta-health-grid">
+      <div className="health-grid">
         <HealthCard
           id="apiStatus"
           icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>}
@@ -567,32 +590,32 @@ function SystemHealthSection() {
         />
       </div>
 
-      <div className="ta-system-details">
-        <div className="ta-system-details-header">
+      <div className="system-details">
+        <div className="system-details-header">
           <h3>System Details</h3>
         </div>
-        <div className="ta-system-details-grid">
-          <div className="ta-detail-item">
-            <span className="ta-detail-label">Node Version</span>
-            <span className="ta-detail-value">{nodeVersion || '-'}</span>
+        <div className="system-details-grid">
+          <div className="detail-item">
+            <span className="detail-label">Node Version</span>
+            <span className="detail-value">{nodeVersion || '-'}</span>
           </div>
-          <div className="ta-detail-item">
-            <span className="ta-detail-label">Platform</span>
-            <span className="ta-detail-value">{platform || '-'}</span>
+          <div className="detail-item">
+            <span className="detail-label">Platform</span>
+            <span className="detail-value">{platform || '-'}</span>
           </div>
-          <div className="ta-detail-item">
-            <span className="ta-detail-label">Environment</span>
-            <span className="ta-detail-value">{environment || '-'}</span>
+          <div className="detail-item">
+            <span className="detail-label">Environment</span>
+            <span className="detail-value">{environment || '-'}</span>
           </div>
-          <div className="ta-detail-item">
-            <span className="ta-detail-label">Server Time</span>
-            <span className="ta-detail-value">{serverTime ? new Date(serverTime).toLocaleString() : '-'}</span>
+          <div className="detail-item">
+            <span className="detail-label">Server Time</span>
+            <span className="detail-value">{serverTime ? new Date(serverTime).toLocaleString() : '-'}</span>
           </div>
         </div>
       </div>
 
-      <div className="ta-health-footer">
-        <span className="ta-last-checked">Last checked: {now}</span>
+      <div className="health-footer">
+        <span className="last-checked">Last checked: {now}</span>
       </div>
     </div>
   );
@@ -600,11 +623,11 @@ function SystemHealthSection() {
 
 function HealthCard({ id, icon, label, status, value }) {
   return (
-    <div className={`ta-health-card ta-health-card-${status}`}>
-      <div className={`ta-health-card-icon ta-health-card-icon-${status}`}>{icon}</div>
-      <div className="ta-health-card-content">
-        <span className="ta-health-card-label">{label}</span>
-        <span className={`ta-health-card-value ta-health-card-value-${status}`}>{value}</span>
+    <div className={`health-card health-card-${status}`}>
+      <div className={`health-card-icon health-card-icon-${status}`}>{icon}</div>
+      <div className="health-card-content">
+        <span className="health-card-label">{label}</span>
+        <span className={`health-card-value health-card-value-${status}`}>{value}</span>
       </div>
     </div>
   );
@@ -630,20 +653,20 @@ function ErrorsSection() {
     loadSectionErrors().then(setData).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="ta-content-section">{loadingText('Loading errors...')}</div>;
+  if (loading) return <div className="content-section">{loadingText('Loading errors...')}</div>;
 
-  if (!data) return <div className="ta-content-section">{errorState('Failed to load errors.')}</div>;
+  if (!data) return <div className="content-section">{errorState('Failed to load errors.')}</div>;
 
-  if (data.length === 0) return <div className="ta-content-section">{emptyState('No errors recorded.')}</div>;
+  if (data.length === 0) return <div className="content-section">{emptyState('No errors recorded.')}</div>;
 
   return (
-    <div className="ta-content-section">
-      <div className="ta-page-header">
+    <div className="content-section">
+      <div className="page-header">
         <h2>Error Monitoring</h2>
       </div>
-      <div className="ta-errors-container">
-        <div className="ta-table-container">
-          <table className="ta-errors-table">
+      <div className="errors-container">
+        <div className="table-container">
+          <table className="errors-table">
             <thead>
               <tr>
                 <th>Error ID</th>
@@ -657,12 +680,12 @@ function ErrorsSection() {
             <tbody>
               {data.map((e, i) => (
                 <tr key={i}>
-                  <td className="ta-error-id">{`ERR-${String(e.id).padStart(3, '0')}`}</td>
+                  <td className="error-id">{`ERR-${String(e.id).padStart(3, '0')}`}</td>
                   <td>{formatTimestamp(e.timestamp || e.createdAt)}</td>
-                  <td className="ta-error-endpoint">{escapeHtml(e.method || '') + ' ' + escapeHtml(e.endpoint || '')}</td>
-                  <td><span className="ta-status-code">{e.statusCode || '-'}</span></td>
-                  <td><span className={`ta-severity-badge ta-severity-${severityClass(e.severity || 'LOW')}`}>{e.severity || '-'}</span></td>
-                  <td><span className={`ta-status-badge ta-status-${statusClass(e.status || 'OPEN')}`}>{e.status || '-'}</span></td>
+                  <td className="error-endpoint">{escapeHtml(e.method || '') + ' ' + escapeHtml(e.endpoint || '')}</td>
+                  <td><span className="status-code">{e.statusCode || '-'}</span></td>
+                  <td><span className={`severity-badge severity-${severityClass(e.severity || 'LOW')}`}>{e.severity || '-'}</span></td>
+                  <td><span className={`status-badge status-${statusClass(e.status || 'OPEN')}`}>{e.status || '-'}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -707,20 +730,20 @@ function SecuritySection() {
     loadSectionSecurity().then(setData).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="ta-content-section">{loadingText('Loading security events...')}</div>;
+  if (loading) return <div className="content-section">{loadingText('Loading security events...')}</div>;
 
-  if (!data) return <div className="ta-content-section">{errorState('Failed to load security events.')}</div>;
+  if (!data) return <div className="content-section">{errorState('Failed to load security events.')}</div>;
 
-  if (data.length === 0) return <div className="ta-content-section">{emptyState('No security events recorded.')}</div>;
+  if (data.length === 0) return <div className="content-section">{emptyState('No security events recorded.')}</div>;
 
   return (
-    <div className="ta-content-section">
-      <div className="ta-page-header">
+    <div className="content-section">
+      <div className="page-header">
         <h2>Security Events</h2>
       </div>
-      <div className="ta-security-container">
-        <div className="ta-table-container">
-          <table className="ta-errors-table">
+      <div className="security-container">
+        <div className="table-container">
+          <table className="errors-table">
             <thead>
               <tr>
                 <th>Event Type</th>
@@ -734,12 +757,12 @@ function SecuritySection() {
             <tbody>
               {data.map((e, i) => (
                 <tr key={i}>
-                  <td><span className={`ta-event-type-badge ta-event-${eventTypeClass(e.eventType || 'other')}`}>{(e.eventType || '-').replace('_', ' ')}</span></td>
+                  <td><span className={`event-type-badge event-${eventTypeClass(e.eventType || 'other')}`}>{(e.eventType || '-').replace('_', ' ')}</span></td>
                   <td>{formatTimestamp(e.timestamp)}</td>
-                  <td className="ta-error-endpoint">{escapeHtml(e.method || '') + ' ' + escapeHtml(e.endpoint || '')}</td>
+                  <td className="error-endpoint">{escapeHtml(e.method || '') + ' ' + escapeHtml(e.endpoint || '')}</td>
                   <td>{escapeHtml(e.userId || '-')}</td>
                   <td>{escapeHtml(e.ipAddress || '-')}</td>
-                  <td><span className="ta-status-code">{e.statusCode || '-'}</span></td>
+                  <td><span className="status-code">{e.statusCode || '-'}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -776,9 +799,9 @@ function ApiMonitoringSection() {
     loadSectionApiMetrics().then(setData).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="ta-content-section">{loadingText('Loading API metrics...')}</div>;
+  if (loading) return <div className="content-section">{loadingText('Loading API metrics...')}</div>;
 
-  if (!data) return <div className="ta-content-section">{errorState('Failed to load API monitoring data.')}</div>;
+  if (!data) return <div className="content-section">{errorState('Failed to load API monitoring data.')}</div>;
 
   const total = data.totalRequests || 0;
   const successful = data.successfulRequests || 0;
@@ -788,69 +811,69 @@ function ApiMonitoringSection() {
   const recent = data.recentRequests || [];
 
   return (
-    <div className="ta-content-section">
-      <div className="ta-page-header">
+    <div className="content-section">
+      <div className="page-header">
         <h2>API Monitoring</h2>
       </div>
       <div id="taApiMetricsContent">
-        <div className="ta-api-metrics-grid">
-          <div className="ta-api-metric-card">
-            <div className="ta-api-metric-card-header">
-              <span className="ta-api-metric-label">Total Requests</span>
-              <div className="ta-api-metric-icon ta-api-metric-icon-blue">
+        <div className="api-metrics-grid">
+          <div className="api-metric-card">
+            <div className="api-metric-card-header">
+              <span className="api-metric-label">Total Requests</span>
+              <div className="api-metric-icon api-metric-icon-blue">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
               </div>
             </div>
-            <div className="ta-api-metric-value">{total.toLocaleString()}</div>
+            <div className="api-metric-value">{total.toLocaleString()}</div>
           </div>
-          <div className="ta-api-metric-card">
-            <div className="ta-api-metric-card-header">
-              <span className="ta-api-metric-label">Successful</span>
-              <div className="ta-api-metric-icon ta-api-metric-icon-green">
+          <div className="api-metric-card">
+            <div className="api-metric-card-header">
+              <span className="api-metric-label">Successful</span>
+              <div className="api-metric-icon api-metric-icon-green">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
               </div>
             </div>
-            <div className="ta-api-metric-value ta-api-metric-value-green">{successful.toLocaleString()}</div>
+            <div className="api-metric-value api-metric-value-green">{successful.toLocaleString()}</div>
           </div>
-          <div className="ta-api-metric-card">
-            <div className="ta-api-metric-card-header">
-              <span className="ta-api-metric-label">Failed</span>
-              <div className="ta-api-metric-icon ta-api-metric-icon-red">
+          <div className="api-metric-card">
+            <div className="api-metric-card-header">
+              <span className="api-metric-label">Failed</span>
+              <div className="api-metric-icon api-metric-icon-red">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>
               </div>
             </div>
-            <div className="ta-api-metric-value ta-api-metric-value-red">{failed.toLocaleString()}</div>
+            <div className="api-metric-value api-metric-value-red">{failed.toLocaleString()}</div>
           </div>
-          <div className="ta-api-metric-card">
-            <div className="ta-api-metric-card-header">
-              <span className="ta-api-metric-label">Error Rate</span>
-              <div className="ta-api-metric-icon ta-api-metric-icon-orange">
+          <div className="api-metric-card">
+            <div className="api-metric-card-header">
+              <span className="api-metric-label">Error Rate</span>
+              <div className="api-metric-icon api-metric-icon-orange">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
               </div>
             </div>
-            <div className="ta-api-metric-value ta-api-metric-value-orange">{errorRate}%</div>
+            <div className="api-metric-value api-metric-value-orange">{errorRate}%</div>
           </div>
-          <div className="ta-api-metric-card">
-            <div className="ta-api-metric-card-header">
-              <span className="ta-api-metric-label">Avg Response Time</span>
-              <div className="ta-api-metric-icon ta-api-metric-icon-purple">
+          <div className="api-metric-card">
+            <div className="api-metric-card-header">
+              <span className="api-metric-label">Avg Response Time</span>
+              <div className="api-metric-icon api-metric-icon-purple">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
               </div>
             </div>
-            <div className="ta-api-metric-value ta-api-metric-value-purple">{avgTime} ms</div>
+            <div className="api-metric-value api-metric-value-purple">{avgTime} ms</div>
           </div>
         </div>
 
-        <div className="ta-api-recent-section">
-          <div className="ta-api-recent-header">
+        <div className="api-recent-section">
+          <div className="api-recent-header">
             <h3>Recent API Requests</h3>
-            <span className="ta-api-recent-count">{recent.length} of {total.toLocaleString()} shown</span>
+            <span className="api-recent-count">{recent.length} of {total.toLocaleString()} shown</span>
           </div>
           {recent.length === 0 ? (
-            <div className="ta-empty-state">No API requests recorded yet.</div>
+            <div className="empty-state">No API requests recorded yet.</div>
           ) : (
-            <div className="ta-table-container">
-              <table className="ta-errors-table">
+            <div className="table-container">
+              <table className="errors-table">
                 <thead>
                   <tr>
                     <th>Time</th>
@@ -867,11 +890,11 @@ function ApiMonitoringSection() {
                     const statusClass = r.statusCode >= 200 && r.statusCode < 300 ? 'status-success' : r.statusCode >= 400 ? 'status-error' : 'status-warn';
                     return (
                       <tr key={i}>
-                        <td className="ta-timestamp-text">{escapeHtml(time)}</td>
-                        <td><span className={`ta-method-badge ${methodClass}`}>{escapeHtml(r.method)}</span></td>
-                        <td className="ta-error-endpoint">{escapeHtml(r.endpoint)}</td>
-                        <td><span className={`ta-status-code ${statusClass}`}>{r.statusCode}</span></td>
-                        <td className="ta-response-time-cell">{r.responseTime} ms</td>
+                        <td className="timestamp-text">{escapeHtml(time)}</td>
+                        <td><span className={`method-badge ${methodClass}`}>{escapeHtml(r.method)}</span></td>
+                        <td className="error-endpoint">{escapeHtml(r.endpoint)}</td>
+                        <td><span className={`status-code ${statusClass}`}>{r.statusCode}</span></td>
+                        <td className="response-time-cell">{r.responseTime} ms</td>
                       </tr>
                     );
                   })}
@@ -905,97 +928,97 @@ function ConfigurationSection() {
     loadSectionConfiguration().then(setData).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="ta-content-section">{loadingText('Loading configuration...')}</div>;
+  if (loading) return <div className="content-section">{loadingText('Loading configuration...')}</div>;
 
-  if (!data) return <div className="ta-content-section">{errorState('Failed to load configuration.')}</div>;
+  if (!data) return <div className="content-section">{errorState('Failed to load configuration.')}</div>;
 
   const app = data.application || {};
   const server = data.server || {};
   const limits = data.limits || {};
 
   return (
-    <div className="ta-content-section" id="taConfigContent">
-      <div className="ta-page-header">
+    <div className="content-section" id="taConfigContent">
+      <div className="page-header">
         <h2>Configuration</h2>
       </div>
 
-      <div className="ta-config-section">
-        <div className="ta-config-section-header">
-          <div className="ta-config-section-icon ta-config-section-icon-blue">
+      <div className="config-section">
+        <div className="config-section-header">
+          <div className="config-section-icon config-section-icon-blue">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
           </div>
           <h3>Application</h3>
         </div>
-        <div className="ta-config-grid">
-          <div className="ta-config-item">
-            <span className="ta-config-label">Environment</span>
-            <span className="ta-config-value">
-              <span className={`ta-config-badge ta-config-badge-${app.environment === 'production' ? 'green' : 'blue'}`}>
+        <div className="config-grid">
+          <div className="config-item">
+            <span className="config-label">Environment</span>
+            <span className="config-value">
+              <span className={`config-badge config-badge-${app.environment === 'production' ? 'green' : 'blue'}`}>
                 {escapeHtml(app.environment || 'Not configured')}
               </span>
             </span>
           </div>
-          <div className="ta-config-item">
-            <span className="ta-config-label">Node.js Version</span>
-            <span className="ta-config-value">{escapeHtml(app.nodeVersion || 'Not configured')}</span>
+          <div className="config-item">
+            <span className="config-label">Node.js Version</span>
+            <span className="config-value">{escapeHtml(app.nodeVersion || 'Not configured')}</span>
           </div>
-          <div className="ta-config-item">
-            <span className="ta-config-label">Platform</span>
-            <span className="ta-config-value">{escapeHtml(app.platform || 'Not configured')}</span>
+          <div className="config-item">
+            <span className="config-label">Platform</span>
+            <span className="config-value">{escapeHtml(app.platform || 'Not configured')}</span>
           </div>
-          <div className="ta-config-item">
-            <span className="ta-config-label">Application Version</span>
-            <span className="ta-config-value">{escapeHtml(app.version || 'Not configured')}</span>
+          <div className="config-item">
+            <span className="config-label">Application Version</span>
+            <span className="config-value">{escapeHtml(app.version || 'Not configured')}</span>
           </div>
         </div>
       </div>
 
-      <div className="ta-config-section">
-        <div className="ta-config-section-header">
-          <div className="ta-config-section-icon ta-config-section-icon-green">
+      <div className="config-section">
+        <div className="config-section-header">
+          <div className="config-section-icon config-section-icon-green">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2" /><rect x="2" y="14" width="20" height="8" rx="2" ry="2" /><line x1="6" y1="6" x2="6.01" y2="6" /><line x1="6" y1="18" x2="6.01" y2="18" /></svg>
           </div>
           <h3>Server</h3>
         </div>
-        <div className="ta-config-grid">
-          <div className="ta-config-item">
-            <span className="ta-config-label">Port</span>
-            <span className="ta-config-value">{server.port != null ? escapeHtml(String(server.port)) : 'Not configured'}</span>
+        <div className="config-grid">
+          <div className="config-item">
+            <span className="config-label">Port</span>
+            <span className="config-value">{server.port != null ? escapeHtml(String(server.port)) : 'Not configured'}</span>
           </div>
-          <div className="ta-config-item">
-            <span className="ta-config-label">API Prefix</span>
-            <span className="ta-config-value"><span className="ta-config-code">{escapeHtml(server.apiPrefix || 'Not configured')}</span></span>
+          <div className="config-item">
+            <span className="config-label">API Prefix</span>
+            <span className="config-value"><span className="config-code">{escapeHtml(server.apiPrefix || 'Not configured')}</span></span>
           </div>
-          <div className="ta-config-item">
-            <span className="ta-config-label">Host</span>
-            <span className="ta-config-value">{escapeHtml(server.host || 'Not configured')}</span>
+          <div className="config-item">
+            <span className="config-label">Host</span>
+            <span className="config-value">{escapeHtml(server.host || 'Not configured')}</span>
           </div>
         </div>
       </div>
 
-      <div className="ta-config-section">
-        <div className="ta-config-section-header">
-          <div className="ta-config-section-icon ta-config-section-icon-orange">
+      <div className="config-section">
+        <div className="config-section-header">
+          <div className="config-section-icon config-section-icon-orange">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
           </div>
           <h3>Limits</h3>
         </div>
-        <div className="ta-config-grid">
-          <div className="ta-config-item">
-            <span className="ta-config-label">Maximum File Size</span>
-            <span className="ta-config-value">{escapeHtml(limits.maxFileSize || 'Not configured')}</span>
+        <div className="config-grid">
+          <div className="config-item">
+            <span className="config-label">Maximum File Size</span>
+            <span className="config-value">{escapeHtml(limits.maxFileSize || 'Not configured')}</span>
           </div>
-          <div className="ta-config-item">
-            <span className="ta-config-label">Rate Limit (Max Requests)</span>
-            <span className="ta-config-value">{limits.rateLimitMax != null ? escapeHtml(String(limits.rateLimitMax)) : 'Not configured'}</span>
+          <div className="config-item">
+            <span className="config-label">Rate Limit (Max Requests)</span>
+            <span className="config-value">{limits.rateLimitMax != null ? escapeHtml(String(limits.rateLimitMax)) : 'Not configured'}</span>
           </div>
-          <div className="ta-config-item">
-            <span className="ta-config-label">Rate Limit Window</span>
-            <span className="ta-config-value">{escapeHtml(limits.rateLimitWindow || 'Not configured')}</span>
+          <div className="config-item">
+            <span className="config-label">Rate Limit Window</span>
+            <span className="config-value">{escapeHtml(limits.rateLimitWindow || 'Not configured')}</span>
           </div>
-          <div className="ta-config-item">
-            <span className="ta-config-label">Session Timeout</span>
-            <span className="ta-config-value">{escapeHtml(limits.sessionTimeout || 'Not configured')}</span>
+          <div className="config-item">
+            <span className="config-label">Session Timeout</span>
+            <span className="config-value">{escapeHtml(limits.sessionTimeout || 'Not configured')}</span>
           </div>
         </div>
       </div>
