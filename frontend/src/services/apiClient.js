@@ -193,7 +193,12 @@ export const apiClient = {
 
   // marketplace
   getAgriBazaarConfig: () => request('/agribazaar/config'),
-  getAgriProducts: (query = '') => request(`/agribazaar/products${query}`),
+  getAgriProducts: (query) => {
+    if (!query) return request('/agribazaar/products');
+    if (typeof query === 'string') return request(`/agribazaar/products${query}`);
+    const params = new URLSearchParams(query).toString();
+    return request(`/agribazaar/products${params ? `?${params}` : ''}`);
+  },
   getAgriProduct: (id) => request(`/agribazaar/products/${id}`),
 
   // sockets
