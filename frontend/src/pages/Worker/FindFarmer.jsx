@@ -1,0 +1,102 @@
+import { useMemo, useState } from 'react';
+import { useToast } from '../../components/feedback/ToastProvider';
+import { useFarmerLinking, useFarmers, useWorkerRequests } from '../../features/people/hooks';
+
+export default function FindFarmer() {
+  const { showToast } = useToast();
+  const { farmers, loading, error, reload: reloadFarmers } = useFarmers();
+  const { requests, reload: reloadRequests } = useWorkerRequests();
+  const [query, setQuery] = useState('');
+
+  const { requestFarmer, submitting } = useFarmerLinking(async () => {
+    showToast('Request sent to farmer');
+    await Promise.all([reloadFarmers(), reloadRequests()]);
+  });
+
+  const requestByFarmer = useMemo(() => {
+    const map = new Map();
+    requests.forEach((request) => map.set(Number(request.farmerId), request.status));
+    return map;
+  }, [requests]);
+
+  const visible = farmers.filter((farmer) => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return true;
+    return [farmer.name, farmer.email, farmer.farmName, farmer.location]
+      .filter(Boolean)
+      .some((value) => String(value).toLowerCase().includes(needle));
+  });
+
+  async function handleRequest(farmer) {
+    try {
+      await requestFarmer(farmer.id);
+    } catch (err) {
+      showToast(err?.message || 'Could not send the request', 'error');
+    }
+  }
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <h1>Find a Farmer</h1>
+      </div>
+
+      <div className="card">
+        <div className="form-group">
+          <label htmlFor="search">Search farmers</label>
+          <input
+            id="search"
+            className="input"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search by name, farm or location"
+          />
+        </div>
+      </div>
+
+      <section className="section" style={{ marginTop: 20 }}>
+        <div className="section-header">
+          <h2>Farmers</h2>
+          <span className="section-badge">{visible.length}</span>
+        </div>
+
+        {error && <div className="error-banner">{error}</div>}
+        {loading && <div className="loading-state">Loading farmers…</div>}
+        {!loading && visible.length === 0 && <div className="empty-state">No farmers matched your search.</div>}
+
+        {visible.map((farmer) => {
+          const status = requestByFarmer.get(Number(farmer.id));
+          return (
+            <div key={farmer.id} className="list-row">
+              <div>
+                <div className="list-row-title">{farmer.name}</div>
+                <div className="list-row-meta">
+                  {farmer.farmName || 'Farm'} · {farmer.location || farmer.email || '—'}
+                </div>
+              </div>
+
+              {status ? (
+                <span
+                  className={`badge ${
+                    status === 'accepted' ? 'badge-success' : status === 'rejected' ? 'badge-danger' : 'badge-warning'
+                  }`}
+                >
+                  {status}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary btn-small"
+                  disabled={submitting}
+                  onClick={() => handleRequest(farmer)}
+                >
+                  Send request
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}

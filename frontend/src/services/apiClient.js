@@ -1,0 +1,112 @@
+import { clearSession, getSession, saveSession } from './storage';
+
+export const API_BASE = import.meta.env.VITE_API_BASE || '/api';
+
+function buildHeaders() {
+  const { token, userId, role } = getSession();
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(role ? { 'x-role': role } : {}),
+    ...(userId ? { 'x-user-id': String(userId) } : {}),
+  };
+}
+
+function handleSessionExpired() {
+  clearSession();
+  if (window.location.pathname !== '/login') {
+    window.location.assign('/login');
+  }
+}
+
+async function parse(response) {
+  if (response.status === 401) {
+    handleSessionExpired();
+    throw new Error('Your session expired. Please log in again.');
+  }
+  const text = await response.text();
+  let payload = {};
+  try {
+    payload = text ? JSON.parse(text) : {};
+  } catch {
+    payload = { message: text };
+  }
+  if (!response.ok) {
+    const message = payload?.message || `Request failed (${response.status})`;
+    throw new Error(Array.isArray(message) ? message.join(', ') : message);
+  }
+  return payload?.data !== undefined ? payload.data : payload;
+}
+
+export async function request(path, { method = 'GET', body, retries = 1 } = {}) {
+  let attempt = 0;
+  for (;;) {
+    try {
+      const response = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers: buildHeaders(),
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return await parse(response);
+    } catch (error) {
+      const isNetworkError = error instanceof TypeError;
+      if (isNetworkError && attempt < retries) {
+        attempt += 1;
+        await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+        continue;
+      }
+      throw error;
+    }
+  }
+}
+
+export async function login(identifier, password) {
+  const value = String(identifier || '').replace(/\s/g, '');
+  const body = /^[0-9]{10,15}$/.test(value) ? { phone: value, password } : { email: value, password };
+  const response = await fetch(`${API_BASE}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const payload = await parse(response);
+  if (payload?.user) saveSession({ accessToken: payload.accessToken, user: payload.user });
+  return payload;
+}
+
+export function logout() {
+  clearSession();
+}
+
+export const api = {
+  getUsersByRole: (role) => request(`/users/role/${role}`),
+  getUser: (id) => request(`/users/${id}`),
+
+  getWorkerTasks: (workerId) => request(`/tasks/worker/${workerId}`),
+  getTask: (id) => request(`/tasks/${id}`),
+  updateTask: (id, data) => request(`/tasks/${id}`, { method: 'PUT', body: data }),
+  updateTaskStatus: (id, status) => request(`/tasks/${id}/status`, { method: 'PATCH', body: { status } }),
+
+  getAttendance: (userId) => request(`/attendance/user/${userId}`),
+  checkIn: (userId) => request('/attendance/check-in', { method: 'POST', body: { userId } }),
+  checkOut: () => request('/attendance/check-out', { method: 'PATCH' }),
+
+  getLeaves: (userId) => request(`/leaves/${userId}`),
+  applyLeave: (data) => request('/leaves', { method: 'POST', body: data }),
+
+  getIssues: () => request('/issues'),
+  createIssue: (data) => request('/issues', { method: 'POST', body: data }),
+
+  getMyWorkerPayments: () => request('/worker-payments/my-payments'),
+  getWages: (userId) => request(`/wages/${userId}`),
+
+  getWorkerRequests: () => request(`/worker-farmer-requests/worker/my-requests?t=${Date.now()}`),
+  getWorkerInvitations: () => request(`/worker-farmer-requests/worker/my-invitations?t=${Date.now()}`),
+  requestFarmer: (farmerId) => request('/worker-farmer-requests/worker/request-farmer', { method: 'POST', body: { farmerId } }),
+  respondToInvitation: (requestId, status, rejectionReason) =>
+    request(`/worker-farmer-requests/worker/invitations/${requestId}/respond`, {
+      method: 'PATCH',
+      body: { status, rejectionReason },
+    }),
+
+  getMessagesByUser: (userId) => request(`/messages/user/${userId}`),
+};

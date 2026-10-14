@@ -1,0 +1,24 @@
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import AppLayout from '../components/layout/AppLayout';
+import ProtectedRoute from '../routes/ProtectedRoute';
+import Login from '../pages/Login/Login';
+import Placeholder from '../pages/Placeholder';
+import workerRoutes from '../routes/worker.routes';
+import farmerRoutes from '../routes/farmer.routes';
+import supervisorRoutes from '../routes/supervisor.routes';
+import adminRoutes from '../routes/admin.routes';
+
+const notFound = { path: '*', element: <Placeholder /> };
+
+export default createBrowserRouter([
+  { path: '/', element: <Navigate to="/login" replace /> },
+  { path: '/login', element: <Login /> },
+  {
+    element: (
+      <ProtectedRoute>
+        <AppLayout />
+      </ProtectedRoute>
+    ),
+    children: [...workerRoutes, ...farmerRoutes, ...supervisorRoutes, ...adminRoutes, notFound],
+  },
+]);
