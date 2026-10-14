@@ -19,7 +19,7 @@
  *   node scripts/scope-legacy-css.mjs <input.css> <output.css> <scope-class>
  *
  * Example:
- *   node scripts/scope-legacy-css.mjs ../frontend/user-management/css/styles.css \
+ *   node scripts/scope-legacy-css.mjs ../frontend_V0/user-management/css/styles.css \
  *     src/styles/legacy/user-management.css user-management-page
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
