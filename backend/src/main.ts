@@ -77,11 +77,40 @@ async function bootstrap() {
     );
   }
 
-  app.useStaticAssets(path.join(__dirname, "..", "..", "frontend"));
+  // Everything the UI serves comes from the React app in frontend/ (the
+  // Vite build output). The archived vanilla HTML/CSS/JS UI lives in
+  // frontend_V0/ and is intentionally not served.
+  const frontendDist = path.join(__dirname, "..", "..", "frontend", "dist");
+
+  app.useStaticAssets(frontendDist, { index: "index.html" });
 
   // Serve uploaded files at /uploads/*
   app.useStaticAssets(path.join(process.cwd(), "uploads"), {
     prefix: "/uploads/",
+  });
+
+  // SPA fallback for React Router: any GET that is not an API call, not an
+  // uploaded file, and does not point at a real asset gets index.html so
+  // deep links such as /admin/super/users survive a hard refresh.
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const requestPath = req.path;
+    const isApi =
+      requestPath === "/api" || requestPath.startsWith("/api/");
+    const isUpload =
+      requestPath === "/uploads" || requestPath.startsWith("/uploads/");
+
+    if (
+      (req.method !== "GET" && req.method !== "HEAD") ||
+      isApi ||
+      isUpload ||
+      path.extname(requestPath)
+    ) {
+      return next();
+    }
+
+    res.sendFile(path.join(frontendDist, "index.html"), (err) => {
+      if (err) next();
+    });
   });
 
   app.setGlobalPrefix("api");

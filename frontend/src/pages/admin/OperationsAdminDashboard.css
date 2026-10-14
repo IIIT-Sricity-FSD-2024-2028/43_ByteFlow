@@ -1,0 +1,502 @@
+.operations-admin-page {
+min-height: 100vh;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #F3F4F6;
+}
+.operations-admin-page .ops-header {
+background: white;
+  padding: 16px 32px;
+  border-bottom: 1px solid #E5E7EB;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.operations-admin-page .ops-header h1 {
+font-size: 24px; color: #111827;
+}
+.operations-admin-page .ops-header-left, .operations-admin-page .ops-header-right {
+display: flex; align-items: center; gap: 16px;
+}
+.operations-admin-page .ops-role-badge {
+background: #4F46E5;
+  color: white;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.operations-admin-page .ops-logout-btn {
+background: #EF4444;
+  color: white;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.operations-admin-page .ops-logout-btn:hover {
+background: #DC2626;
+}
+.operations-admin-page .ops-nav-tabs {
+display: flex;
+  gap: 4px;
+  background: white;
+  padding: 8px 16px;
+  border-bottom: 1px solid #E5E7EB;
+  overflow-x: auto;
+}
+.operations-admin-page .ops-nav-tab {
+padding: 10px 20px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6B7280;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.operations-admin-page .ops-nav-tab:hover {
+background: #F3F4F6; color: #111827;
+}
+.operations-admin-page .ops-nav-tab.active {
+background: #4F46E5; color: white;
+}
+.operations-admin-page .ops-container {
+padding: 24px 32px;
+}
+.operations-admin-page .ops-section {
+display: none;
+}
+.operations-admin-page .ops-section.active {
+display: block;
+}
+.operations-admin-page .ops-stats-grid {
+display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.operations-admin-page .ops-stat-card {
+background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+}
+.operations-admin-page .ops-stat-card:hover {
+box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.operations-admin-page .ops-stat-value {
+font-size: 32px; font-weight: 700; color: #111827;
+}
+.operations-admin-page .ops-stat-label {
+font-size: 14px; color: #6B7280; margin-top: 4px;
+}
+.operations-admin-page .ops-stat-card.warning .ops-stat-value {
+color: #D97706;
+}
+.operations-admin-page .ops-stat-card.danger .ops-stat-value {
+color: #DC2626;
+}
+.operations-admin-page .ops-stat-card.success .ops-stat-value {
+color: #059669;
+}
+.operations-admin-page .ops-stat-card.info .ops-stat-value {
+color: #4F46E5;
+}
+.operations-admin-page .ops-stat-card.critical .ops-stat-value {
+color: #DC2626;
+}
+.operations-admin-page .ops-stat-card.critical {
+border-left: 4px solid #DC2626;
+}
+.operations-admin-page .ops-card {
+background: white;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.operations-admin-page .ops-card-header {
+display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #E5E7EB;
+}
+.operations-admin-page .ops-card h2 {
+font-size: 18px; color: #111827;
+}
+.operations-admin-page .ops-filters {
+display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.operations-admin-page .ops-filter-select, .operations-admin-page .ops-filter-input {
+padding: 8px 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  font-size: 14px;
+  background: white;
+}
+.operations-admin-page .ops-filter-select:focus, .operations-admin-page .ops-filter-input:focus {
+outline: none; border-color: #4F46E5;
+}
+.operations-admin-page .ops-table {
+width: 100%; border-collapse: collapse;
+}
+.operations-admin-page .ops-table th {
+background: #F9FAFB;
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6B7280;
+  text-transform: uppercase;
+}
+.operations-admin-page .ops-table td {
+padding: 12px 16px; border-top: 1px solid #E5E7EB; font-size: 14px;
+}
+.operations-admin-page .ops-table tbody tr:hover {
+background: #F9FAFB;
+}
+.operations-admin-page .ops-table-container {
+max-height: 400px; overflow-y: auto;
+}
+.operations-admin-page .ops-table-container-large {
+max-height: 600px; overflow-y: auto;
+}
+.operations-admin-page .ops-pagination {
+display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  font-size: 13px;
+  color: #6B7280;
+}
+.operations-admin-page .ops-badge {
+padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-block;
+}
+.operations-admin-page .ops-badge.active {
+background: #D1FAE5; color: #059669;
+}
+.operations-admin-page .ops-badge.pending {
+background: #FEF3C7; color: #92400E;
+}
+.operations-admin-page .ops-badge.in-progress, .operations-admin-page .ops-badge.In-Progress {
+background: #DBEAFE; color: #1D4ED8;
+}
+.operations-admin-page .ops-badge.completed {
+background: #D1FAE5; color: #059669;
+}
+.operations-admin-page .ops-badge.cancelled {
+background: #FEE2E2; color: #DC2626;
+}
+.operations-admin-page .ops-badge.blocked {
+background: #FEE2E2; color: #DC2626;
+}
+.operations-admin-page .ops-badge.open, .operations-admin-page .ops-badge.Open, .operations-admin-page .ops-badge.OPEN {
+background: #FEE2E2; color: #DC2626;
+}
+.operations-admin-page .ops-badge.resolved, .operations-admin-page .ops-badge.Resolved, .operations-admin-page .ops-badge.RESOLVED {
+background: #D1FAE5; color: #059669;
+}
+.operations-admin-page .ops-badge.closed, .operations-admin-page .ops-badge.Closed {
+background: #F3F4F6; color: #6B7280;
+}
+.operations-admin-page .ops-badge.investigating, .operations-admin-page .ops-badge.Investigating, .operations-admin-page .ops-badge.INVESTIGATING {
+background: #FEF3C7; color: #92400E;
+}
+.operations-admin-page .ops-badge.ignored, .operations-admin-page .ops-badge.IGNORED {
+background: #F3F4F6; color: #6B7280;
+}
+.operations-admin-page .ops-badge.acknowledged, .operations-admin-page .ops-badge.ACKNOWLEDGED {
+background: #DBEAFE; color: #1D4ED8;
+}
+.operations-admin-page .ops-badge.low, .operations-admin-page .ops-badge.Low, .operations-admin-page .ops-badge.LOW {
+background: #D1FAE5; color: #059669;
+}
+.operations-admin-page .ops-badge.medium, .operations-admin-page .ops-badge.Medium, .operations-admin-page .ops-badge.MEDIUM {
+background: #FEF3C7; color: #92400E;
+}
+.operations-admin-page .ops-badge.high, .operations-admin-page .ops-badge.High, .operations-admin-page .ops-badge.HIGH {
+background: #FED7AA; color: #C2410C;
+}
+.operations-admin-page .ops-badge.critical, .operations-admin-page .ops-badge.Critical, .operations-admin-page .ops-badge.CRITICAL {
+background: #FEE2E2; color: #DC2626; font-weight: 700;
+}
+.operations-admin-page .ops-badge.operational {
+background: #D1FAE5; color: #059669;
+}
+.operations-admin-page .ops-badge.degraded {
+background: #FEF3C7; color: #92400E;
+}
+.operations-admin-page .ops-badge.down {
+background: #FEE2E2; color: #DC2626;
+}
+.operations-admin-page .ops-status-online {
+background: #D1FAE5; color: #059669;
+}
+.operations-admin-page .ops-status-offline {
+background: #F3F4F6; color: #6B7280;
+}
+.operations-admin-page .ops-btn {
+padding: 6px 12px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+.operations-admin-page .ops-btn-primary {
+background: #4F46E5; color: white;
+}
+.operations-admin-page .ops-btn-primary:hover {
+background: #4338CA;
+}
+.operations-admin-page .ops-btn-secondary {
+background: #E5E7EB; color: #374151;
+}
+.operations-admin-page .ops-btn-secondary:hover {
+background: #D1D5DB;
+}
+.operations-admin-page .ops-btn-danger {
+background: #DC2626; color: white;
+}
+.operations-admin-page .ops-btn-danger:hover {
+background: #B91C1C;
+}
+.operations-admin-page .ops-btn-success {
+background: #059669; color: white;
+}
+.operations-admin-page .ops-btn-success:hover {
+background: #047857;
+}
+.operations-admin-page .ops-btn-sm {
+padding: 4px 8px; font-size: 12px;
+}
+.operations-admin-page .ops-btn-group {
+display: flex; gap: 6px; flex-wrap: wrap;
+}
+.operations-admin-page .ops-empty-state {
+text-align: center;
+  padding: 48px;
+  color: #6B7280;
+}
+.operations-admin-page .ops-loading {
+text-align: center; padding: 32px; color: #6B7280;
+}
+.operations-admin-page .ops-alert {
+padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.operations-admin-page .ops-alert.warning {
+background: #FEF3C7; color: #92400E;
+}
+.operations-admin-page .ops-alert.danger {
+background: #FEE2E2; color: #DC2626;
+}
+.operations-admin-page .ops-alert.info {
+background: #DBEAFE; color: #1D4ED8;
+}
+.operations-admin-page .ops-alert.success {
+background: #D1FAE5; color: #059669;
+}
+.operations-admin-page .ops-search-input {
+padding: 8px 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  font-size: 14px;
+  width: 250px;
+}
+.operations-admin-page .ops-search-input:focus {
+outline: none; border-color: #4F46E5;
+}
+.operations-admin-page .ops-service-list {
+display: flex; flex-direction: column; gap: 12px;
+}
+.operations-admin-page .ops-service-item {
+display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid #E5E7EB;
+  border-radius: 10px;
+  background: #F9FAFB;
+}
+.operations-admin-page .ops-service-name {
+font-weight: 600; font-size: 14px; color: #111827;
+}
+.operations-admin-page .ops-service-detail {
+font-size: 13px; color: #6B7280; margin-top: 2px;
+}
+.operations-admin-page .ops-health-grid {
+display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.operations-admin-page .ops-health-cell {
+background: white;
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.operations-admin-page .ops-health-cell .h-label {
+font-size: 12px; color: #6B7280; text-transform: uppercase; font-weight: 600;
+}
+.operations-admin-page .ops-health-cell .h-value {
+font-size: 22px; font-weight: 700; color: #111827; margin-top: 6px;
+}
+.operations-admin-page .ops-health-cell .h-sub {
+font-size: 12px; color: #6B7280; margin-top: 4px;
+}
+.operations-admin-page .ops-toast {
+position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 2000;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.3s ease;
+}
+.operations-admin-page .ops-toast.show {
+opacity: 1; transform: translateY(0);
+}
+.operations-admin-page .ops-toast.success {
+background: #059669;
+}
+.operations-admin-page .ops-toast.error {
+background: #DC2626;
+}
+.operations-admin-page .ops-toast.info {
+background: #4F46E5;
+}
+.operations-admin-page .ops-modal-overlay {
+display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+}
+.operations-admin-page .ops-modal-overlay.active {
+display: flex;
+}
+.operations-admin-page .ops-modal {
+background: white;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 720px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.operations-admin-page .ops-modal-header {
+padding: 20px 24px;
+  border-bottom: 1px solid #E5E7EB;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.operations-admin-page .ops-modal-header h2 {
+font-size: 18px; color: #111827;
+}
+.operations-admin-page .ops-modal-close {
+background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #6B7280;
+  padding: 4px;
+}
+.operations-admin-page .ops-modal-close:hover {
+color: #111827;
+}
+.operations-admin-page .ops-modal-body {
+padding: 24px;
+}
+.operations-admin-page .ops-modal-footer {
+padding: 16px 24px;
+  border-top: 1px solid #E5E7EB;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.operations-admin-page .ops-detail-grid {
+display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.operations-admin-page .ops-detail-item {
+
+}
+.operations-admin-page .ops-detail-label {
+font-size: 12px; color: #6B7280; text-transform: uppercase; font-weight: 600; margin-bottom: 4px;
+}
+.operations-admin-page .ops-detail-value {
+font-size: 14px; color: #111827;
+}
+.operations-admin-page .ops-history-item {
+padding: 12px;
+  border-left: 3px solid #E5E7EB;
+  margin-bottom: 8px;
+  background: #F9FAFB;
+  border-radius: 0 6px 6px 0;
+}
+.operations-admin-page .ops-history-action {
+font-weight: 600; font-size: 13px;
+}
+.operations-admin-page .ops-history-meta {
+font-size: 12px; color: #6B7280; margin-top: 4px;
+}
+.operations-admin-page .ops-form-group {
+margin-bottom: 16px;
+}
+.operations-admin-page .ops-form-group label {
+display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;
+}
+.operations-admin-page .ops-form-group select, .operations-admin-page .ops-form-group input, .operations-admin-page .ops-form-group textarea {
+width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+}
+.operations-admin-page .ops-form-group select:focus, .operations-admin-page .ops-form-group input:focus, .operations-admin-page .ops-form-group textarea:focus {
+outline: none; border-color: #4F46E5;
+}
+.operations-admin-page .ops-form-group textarea {
+min-height: 80px; resize: vertical;
+}
+.operations-admin-page .ops-error-row-critical {
+background: #FEF2F2 !important;
+}
+.operations-admin-page .ops-error-row-critical td {
+border-top-color: #FECACA;
+}
+
+/* Base resets normally provided by common/global.css, scoped to this page. */
+.operations-admin-page a { text-decoration: none; color: inherit; }
+.operations-admin-page button { cursor: pointer; font-family: inherit; }
+.operations-admin-page input, .operations-admin-page textarea, .operations-admin-page select { font-family: inherit; }

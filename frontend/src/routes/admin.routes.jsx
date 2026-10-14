@@ -2,31 +2,53 @@ import { useNavigate, useParams } from 'react-router-dom';
 import RoleRoute from './RoleRoute';
 import { ADMIN_ROLES, ROLES } from './roles';
 
-import AdminDashboard from '../pages/AdminDashboard/AdminDashboard';
+// Super admin suite
+import SuperAdminDashboard from '../pages/admin/SuperAdminDashboard';
+import SuperAdminAccounts from '../pages/admin/SuperAdminAccounts';
+import SuperAdminUsers from '../pages/admin/SuperAdminUsers';
+import SuperAdminPermissions from '../pages/admin/SuperAdminPermissions';
+import SuperAdminAudit from '../pages/admin/SuperAdminAudit';
+import SuperAdminEscalations from '../pages/admin/SuperAdminEscalations';
+import SuperAdminPaymentRecords from '../pages/admin/SuperAdminPaymentRecords';
+import SuperAdminTransactionDetails from '../pages/admin/SuperAdminTransactionDetails';
+import UserManagement from '../pages/admin/UserManagement';
+import RolesPermissions from '../pages/admin/RolesPermissions';
+import AuditLogs from '../pages/admin/AuditLogs';
 
-const VIEW_PATHS = {
-  dashboard: '/admin/dashboard',
-  'admin-dashboard': '/admin/dashboard',
-  'admin-login': '/login/admin',
-  'super-admin-login': '/login/super-admin',
-};
+// Role consoles
+import OperationsAdminDashboard from '../pages/admin/OperationsAdminDashboard';
+import TechnicalAdminDashboard from '../pages/admin/TechnicalAdminDashboard';
+import VerificationAdminDashboard from '../pages/admin/VerificationAdminDashboard';
+import Admin3Dashboard from '../pages/admin/Admin3Dashboard';
+import AdminRoleSelectPage from '../pages/AdminRoleSelectPage';
+import LandingPage from '../pages/LandingPage';
 
-function withAdminNav(Page) {
-  return function AdminRoute() {
-    const navigate = useNavigate();
-    const params = useParams();
-    return (
-      <Page
-        onBack={() => navigate('/admin/dashboard')}
-        onNavigate={(view) => navigate(VIEW_PATHS[view] || `/admin/${view}`)}
-        params={params}
-      />
-    );
-  };
-}
+const SUPER_ADMIN = [...ADMIN_ROLES, ROLES.SUPERUSER];
+const OPS = [ROLES.OPERATIONS_ADMIN, ROLES.SUPERUSER, ...ADMIN_ROLES];
+const TECH = [ROLES.TECHNICAL_ADMIN, ROLES.SUPERUSER, ...ADMIN_ROLES];
+const VERIFY = [ROLES.VERIFICATION_ADMIN, ROLES.SUPERUSER, ...ADMIN_ROLES];
 
-const RouteDashboard = withAdminNav(AdminDashboard);
+const guard = (roles, element) => <RoleRoute roles={roles}>{element}</RoleRoute>;
 
-const guard = (element) => <RoleRoute roles={[...ADMIN_ROLES, ROLES.SUPERUSER]}>{element}</RoleRoute>;
+export default [
+  { path: '/admin/super', element: guard(SUPER_ADMIN, <SuperAdminDashboard />) },
+  { path: '/admin/dashboard', element: guard(SUPER_ADMIN, <SuperAdminDashboard />) },
+  { path: '/admin/super/accounts', element: guard(SUPER_ADMIN, <SuperAdminAccounts />) },
+  { path: '/admin/super/users', element: guard(SUPER_ADMIN, <SuperAdminUsers />) },
+  { path: '/admin/super/permissions', element: guard(SUPER_ADMIN, <SuperAdminPermissions />) },
+  { path: '/admin/super/audit', element: guard(SUPER_ADMIN, <SuperAdminAudit />) },
+  { path: '/admin/super/escalations', element: guard(SUPER_ADMIN, <SuperAdminEscalations />) },
+  { path: '/admin/super/payment-records', element: guard(SUPER_ADMIN, <SuperAdminPaymentRecords />) },
+  { path: '/admin/super/transaction-details', element: guard(SUPER_ADMIN, <SuperAdminTransactionDetails />) },
+  { path: '/admin/users', element: guard(SUPER_ADMIN, <UserManagement />) },
+  { path: '/admin/management', element: guard(SUPER_ADMIN, <UserManagement />) },
+  { path: '/admin/roles-permissions', element: guard(SUPER_ADMIN, <RolesPermissions />) },
+  { path: '/admin/audit-logs', element: guard(SUPER_ADMIN, <AuditLogs />) },
+  { path: '/admin-role-select', element: guard(SUPER_ADMIN, <AdminRoleSelectPage />) },
+  { path: '/landing', element: <LandingPage /> },
 
-export default [{ path: '/admin/dashboard', element: guard(<RouteDashboard />) }];
+  { path: '/operations/dashboard', element: guard(OPS, <OperationsAdminDashboard />) },
+  { path: '/technical/dashboard', element: guard(TECH, <TechnicalAdminDashboard />) },
+  { path: '/verification/dashboard', element: guard(VERIFY, <VerificationAdminDashboard />) },
+  { path: '/admin3/dashboard', element: guard([ROLES.ADMIN_3, ...ADMIN_ROLES, ROLES.SUPERUSER], <Admin3Dashboard />) },
+];

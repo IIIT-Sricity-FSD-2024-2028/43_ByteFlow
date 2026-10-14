@@ -340,7 +340,7 @@ class ApiClient {
     localStorage.removeItem('accessToken');
 
     const pathParts = currentPath.split('/').filter((p) => p && p !== '..');
-    const frontendIndex = pathParts.indexOf('frontend');
+    const frontendIndex = pathParts.indexOf('frontend_V0');
     const levelsUp =
       frontendIndex !== -1 ? pathParts.length - frontendIndex - 2 : pathParts.length - 1;
     const prefix = levelsUp > 0 ? '../'.repeat(levelsUp) : '';
@@ -864,7 +864,7 @@ class ApiClient {
     const PUBLIC_ROUTES = ['login', 'register', 'farm-details', 'my-supervision-plans', 'global', 'getting-started', 'complete-farmer-profile'];
     
     const currentPath = window.location.pathname;
-    const isRootIndex = currentPath === '/' || currentPath === '/index.html' || currentPath.endsWith('/43_ByteFlow/frontend/') || currentPath.endsWith('/43_ByteFlow/frontend/index.html');
+    const isRootIndex = currentPath === '/' || currentPath === '/index.html' || currentPath.endsWith('/43_ByteFlow/frontend_V0/') || currentPath.endsWith('/43_ByteFlow/frontend_V0/index.html');
     
     const isPublicPage = PUBLIC_ROUTES.some(keyword => currentPath.includes(keyword)) || isRootIndex;
     
@@ -875,7 +875,7 @@ class ApiClient {
     
     if (!userId || !userRole) {
       const pathParts = currentPath.split('/').filter(p => p && p !== '..');
-      const frontendIndex = pathParts.indexOf('frontend');
+      const frontendIndex = pathParts.indexOf('frontend_V0');
       let levelsUp;
       
       if (frontendIndex !== -1) {
@@ -896,7 +896,7 @@ class ApiClient {
         const isCompleteProfilePage = currentPath.includes('complete-farmer-profile');
         if (!isCompleteProfilePage) {
           const pathParts = currentPath.split('/').filter(p => p && p !== '..');
-          const frontendIndex = pathParts.indexOf('frontend');
+          const frontendIndex = pathParts.indexOf('frontend_V0');
           let levelsUp = (frontendIndex !== -1) ? (pathParts.length - frontendIndex - 2) : (pathParts.length - 1);
           const prefix = (levelsUp > 0) ? '../'.repeat(levelsUp) : '';
           window.location.href = prefix + 'complete-farmer-profile/index.html';
@@ -909,7 +909,7 @@ class ApiClient {
         const isVerificationPage = currentPath.includes('supervisor-verification');
         if (!isVerificationPage) {
           const pathParts = currentPath.split('/').filter(p => p && p !== '..');
-          const frontendIndex = pathParts.indexOf('frontend');
+          const frontendIndex = pathParts.indexOf('frontend_V0');
           let levelsUp = (frontendIndex !== -1) ? (pathParts.length - frontendIndex - 2) : (pathParts.length - 1);
           const prefix = (levelsUp > 0) ? '../'.repeat(levelsUp) : '';
           window.location.href = prefix + 'supervisor-verification/index.html';
@@ -938,7 +938,7 @@ class ApiClient {
           }
           if (locked) {
             const pathParts = currentPath.split('/').filter(p => p && p !== '..');
-            const frontendIndex = pathParts.indexOf('frontend');
+            const frontendIndex = pathParts.indexOf('frontend_V0');
             const levelsUp = (frontendIndex !== -1)
               ? (pathParts.length - frontendIndex - 2)
               : (pathParts.length - 1);
@@ -1007,7 +1007,7 @@ class ApiClient {
           console.warn(`Access denied: ${userRole} attempting to access ${allowedRoles.join('/')} dashboard`);
           
           const pathParts = currentPath.split('/').filter(p => p && p !== '..');
-          const frontendIndex = pathParts.indexOf('frontend');
+          const frontendIndex = pathParts.indexOf('frontend_V0');
           let levelsUp = (frontendIndex !== -1) ? (pathParts.length - frontendIndex - 2) : (pathParts.length - 1);
           const prefix = (levelsUp > 0) ? '../'.repeat(levelsUp) : '';
           

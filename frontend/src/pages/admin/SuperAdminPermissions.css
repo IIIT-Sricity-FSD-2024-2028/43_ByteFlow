@@ -1,0 +1,231 @@
+* {
+margin: 0; padding: 0; box-sizing: border-box;
+}
+body {
+font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #FFFFFF;
+    min-height: 100vh;
+}
+.super-admin-permissions-page .dashboard-wrapper {
+width: 100%; max-width: 100%; margin: 0 auto; padding: 0 24px;
+}
+.super-admin-permissions-page .main-header {
+display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 0; background: #FFFFFF; border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+.super-admin-permissions-page .header-left {
+display: flex; align-items: center; gap: 12px;
+}
+.super-admin-permissions-page .header-title-group h1 {
+font-size: 20px; font-weight: 600; color: #111827; margin-bottom: 2px;
+}
+.super-admin-permissions-page .header-title-group p {
+font-size: 14px; color: #6B7280;
+}
+.super-admin-permissions-page .header-actions {
+display: flex; gap: 12px; align-items: center;
+}
+.super-admin-permissions-page .icon-btn {
+width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px;
+    cursor: pointer; color: #64748B; transition: all 0.2s;
+}
+.super-admin-permissions-page .icon-btn:hover {
+background: #F8FAFC; border-color: #266210; color: #266210;
+}
+.super-admin-permissions-page .main-content {
+padding: 20px 0; background: #F9FAFB;
+}
+.super-admin-permissions-page .back-btn {
+display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px;
+    color: #374151; font-size: 14px; font-weight: 500; cursor: pointer;
+    text-decoration: none; margin-bottom: 20px; transition: all 0.2s;
+}
+.super-admin-permissions-page .back-btn:hover {
+border-color: #266210; color: #266210;
+}
+.super-admin-permissions-page .top-bar {
+display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; gap: 16px; flex-wrap: wrap;
+}
+.super-admin-permissions-page .search-filter-group {
+display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+.super-admin-permissions-page .card {
+background: #FFFFFF; border: 1px solid rgba(0,0,0,0.1); border-radius: 14px;
+    padding: 20px; margin-bottom: 16px;
+}
+.super-admin-permissions-page .card-header {
+display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #E5E7EB;
+}
+.super-admin-permissions-page .card-title {
+font-size: 16px; font-weight: 600; color: #111827;
+}
+.super-admin-permissions-page .loading {
+text-align: center; padding: 40px; color: #6B7280;
+}
+.super-admin-permissions-page .empty-state {
+text-align: center; padding: 40px; color: #9CA3AF;
+}
+.super-admin-permissions-page .empty-state h3 {
+color: #374151; margin: 8px 0 4px;
+}
+.super-admin-permissions-page .empty-state-icon {
+font-size: 48px; margin-bottom: 16px;
+}
+.super-admin-permissions-page .pending-banner {
+display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+    background: #FEF3C7; border: 1px solid #F59E0B; border-radius: 10px;
+    margin-bottom: 16px; color: #92400E; font-weight: 500; font-size: 14px;
+}
+.super-admin-permissions-page .pending-banner .btn {
+margin-left: auto;
+}
+.super-admin-permissions-page .legend {
+display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+    flex-wrap: wrap; padding: 10px 16px; background: #F9FAFB; border-radius: 8px;
+}
+.super-admin-permissions-page .legend-title {
+font-size: 13px; font-weight: 600; color: #374151; margin-right: 4px;
+}
+.super-admin-permissions-page .legend-item {
+display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+}
+.super-admin-permissions-page .table-container {
+overflow-x: auto;
+}
+.super-admin-permissions-page table {
+width: 100%; border-collapse: collapse;
+}
+.super-admin-permissions-page th {
+background: #F9FAFB; padding: 12px 14px; text-align: center; font-size: 12px; font-weight: 600; color: #6B7280; text-transform: uppercase; white-space: nowrap;
+}
+.super-admin-permissions-page td {
+padding: 10px 14px; border-top: 1px solid #E5E7EB; font-size: 13px;
+}
+.super-admin-permissions-page tr:hover {
+background: #FAFBFC;
+}
+.super-admin-permissions-page .perm-matrix {
+min-width: 600px;
+}
+.super-admin-permissions-page .perm-matrix th.module-col {
+text-align: left; min-width: 180px;
+}
+.super-admin-permissions-page .perm-matrix th.role-col {
+min-width: 130px; text-align: center;
+}
+.super-admin-permissions-page .perm-matrix td.module-label {
+text-align: left; font-weight: 600; color: #111827; background: #FAFBFC; border-right: 2px solid #E5E7EB;
+}
+.super-admin-permissions-page .perm-matrix td.perm-cell {
+text-align: center;
+}
+.super-admin-permissions-page .perm-badge {
+display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 12px; border-radius: 8px; border: 1px solid transparent;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s; font-family: inherit;
+}
+.super-admin-permissions-page .perm-badge:hover {
+border-color: rgba(0,0,0,0.15); transform: scale(1.05); box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.super-admin-permissions-page .perm-badge:active {
+transform: scale(0.98);
+}
+.super-admin-permissions-page .perm-icon {
+font-size: 14px;
+}
+.super-admin-permissions-page .perm-chevron {
+opacity: 0.5; transition: transform 0.15s;
+}
+.super-admin-permissions-page .perm-badge:hover .perm-chevron {
+opacity: 1;
+}
+.super-admin-permissions-page .badge {
+padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 500;
+}
+.super-admin-permissions-page .badge.active {
+background: #D1FAE5; color: #059669;
+}
+.super-admin-permissions-page .badge.pending {
+background: #FEF3C7; color: #92400E;
+}
+.super-admin-permissions-page .badge.disabled {
+background: #F3F4F6; color: #6B7280;
+}
+.super-admin-permissions-page .btn {
+padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
+}
+.super-admin-permissions-page .btn-primary {
+background: #266210; color: white;
+}
+.super-admin-permissions-page .btn-primary:hover {
+background: #1B4A0A;
+}
+.super-admin-permissions-page .btn-primary:disabled {
+background: #9CA3AF; cursor: not-allowed;
+}
+.super-admin-permissions-page .btn-secondary {
+background: #E5E7EB; color: #374151;
+}
+.super-admin-permissions-page .btn-secondary:hover {
+background: #D1D5DB;
+}
+.super-admin-permissions-page .filter-select {
+padding: 8px 12px; border: 1px solid #E5E7EB; border-radius: 6px; font-size: 14px; background: white;
+}
+.super-admin-permissions-page .filter-select:focus {
+outline: none; border-color: #266210;
+}
+.super-admin-permissions-page .stats-grid {
+display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px;
+}
+.super-admin-permissions-page .stat-card {
+background: white; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.super-admin-permissions-page .stat-value {
+font-size: 22px; font-weight: 700; color: #111827;
+}
+.super-admin-permissions-page .stat-label {
+font-size: 14px; color: #6B7280; margin-top: 4px;
+}
+.super-admin-permissions-page .role-desc-grid {
+display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;
+}
+.super-admin-permissions-page .role-desc-card {
+padding: 16px; background: #F9FAFB; border-radius: 8px; border-left: 3px solid #266210;
+}
+.super-admin-permissions-page .role-desc-card h3 {
+font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 6px;
+}
+.super-admin-permissions-page .role-desc-card p {
+font-size: 13px; color: #6B7280; line-height: 1.5;
+}
+.super-admin-permissions-page .role-desc-super {
+border-left-color: #D97706; background: #FFFBEB;
+}
+@media (max-width: 768px) {.super-admin-permissions-page .main-header {
+flex-direction: column; gap: 12px;
+}
+.super-admin-permissions-page .stats-grid {
+grid-template-columns: 1fr 1fr;
+}
+.super-admin-permissions-page .top-bar {
+flex-direction: column; align-items: stretch;
+}
+.super-admin-permissions-page .search-filter-group {
+flex-direction: column;
+}
+.super-admin-permissions-page .role-desc-grid {
+grid-template-columns: 1fr;
+}
+
+}
+
+/* Base resets normally provided by common/global.css, scoped to this page. */
+.super-admin-permissions-page a { text-decoration: none; color: inherit; }
+.super-admin-permissions-page button { cursor: pointer; font-family: inherit; }
+.super-admin-permissions-page input, .super-admin-permissions-page textarea, .super-admin-permissions-page select { font-family: inherit; }

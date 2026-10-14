@@ -1,0 +1,1523 @@
+:root {
+--color-primary: #DC2626;
+    --color-primary-hover: #B91C1C;
+    --color-primary-light: #FEE2E2;
+    --color-bg: #F8FAFC;
+    --color-card: #FFFFFF;
+    --color-card-hover: #F9FAFB;
+    --color-border: #E2E8F0;
+    --color-border-light: #F1F5F9;
+    --color-text-primary: #101828;
+    --color-text-secondary: #6A7282;
+    --color-text-tertiary: #99A1AF;
+    --color-success: #22C55E;
+    --color-success-bg: #DCFCE7;
+    --color-success-text: #016630;
+    --color-warning: #F59E0B;
+    --color-warning-bg: #FEF9C2;
+    --color-warning-text: #894B00;
+    --color-danger: #E7000B;
+    --color-danger-bg: #FFE2E2;
+    --color-danger-text: #9F0712;
+    --color-info-bg: #EFF6FF;
+    --color-info-text: #155DFC;
+    --color-icon-bg: #F8FAFC;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 16px;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+* {
+margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+font-family: var(--font-family);
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+.technical-admin-page .header {
+background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+    padding: 16px 40px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+.technical-admin-page .header-container {
+max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.technical-admin-page .header-left {
+display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.technical-admin-page .header-logo {
+width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+}
+.technical-admin-page .header-logo svg {
+width: 28px;
+    height: 28px;
+    stroke: white;
+    stroke-width: 2;
+    fill: none;
+}
+.technical-admin-page .header-title {
+display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.technical-admin-page .header-title h1 {
+font-size: 26px;
+    font-weight: 700;
+    color: white;
+    letter-spacing: -0.5px;
+    line-height: 32px;
+}
+.technical-admin-page .header-title p {
+font-size: 14px;
+    color: rgba(255, 255, 255, 0.6);
+    line-height: 20px;
+}
+.technical-admin-page .header-right {
+display: flex;
+    align-items: center;
+    gap: 20px;
+}
+.technical-admin-page .header-user {
+display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px 8px 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 50px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.technical-admin-page .header-user-avatar {
+width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.4);
+}
+.technical-admin-page .header-user-info {
+display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.technical-admin-page .header-user-name {
+font-size: 14px;
+    font-weight: 600;
+    color: white;
+    line-height: 18px;
+}
+.technical-admin-page .header-user-role {
+font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
+    line-height: 16px;
+}
+.technical-admin-page .header-divider {
+width: 1px;
+    height: 32px;
+    background: rgba(255, 255, 255, 0.15);
+}
+.technical-admin-page .btn-icon {
+width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    border-radius: 10px;
+    transition: all 0.2s;
+}
+.technical-admin-page .btn-icon:hover {
+background: rgba(255, 255, 255, 0.15);
+    transform: scale(1.05);
+}
+.technical-admin-page .btn-icon svg {
+width: 20px;
+    height: 20px;
+    stroke: rgba(255, 255, 255, 0.8);
+    stroke-width: 1.67;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.technical-admin-page .layout {
+display: flex;
+    min-height: calc(100vh - 80px);
+}
+.technical-admin-page .sidebar {
+width: 260px;
+    background: var(--color-card);
+    border-right: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 80px;
+    height: calc(100vh - 80px);
+    flex-shrink: 0;
+}
+.technical-admin-page .sidebar-brand {
+display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 20px 20px;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+.technical-admin-page .sidebar-brand svg {
+color: var(--color-primary);
+}
+.technical-admin-page .sidebar-nav {
+flex: 1;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.technical-admin-page .sidebar-link {
+display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+.technical-admin-page .sidebar-link:hover {
+background: var(--color-bg);
+    color: var(--color-text-primary);
+}
+.technical-admin-page .sidebar-link.active {
+background: var(--color-primary-light);
+    color: var(--color-primary);
+}
+.technical-admin-page .sidebar-link svg {
+flex-shrink: 0;
+}
+.technical-admin-page .sidebar-footer {
+padding: 12px;
+    border-top: 1px solid var(--color-border);
+}
+.technical-admin-page .sidebar-logout {
+color: var(--color-text-secondary);
+}
+.technical-admin-page .sidebar-logout:hover {
+background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+.technical-admin-page .main-content {
+flex: 1;
+    padding: 32px 40px;
+    min-width: 0;
+}
+.technical-admin-page .content-placeholder {
+display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    gap: 16px;
+    color: var(--color-text-tertiary);
+    font-size: 15px;
+}
+.technical-admin-page .content-section {
+min-height: 400px;
+}
+.technical-admin-page .page-header {
+margin-bottom: 24px;
+}
+.technical-admin-page .page-header h2 {
+font-size: 22px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+.technical-admin-page .health-grid {
+display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+.technical-admin-page .health-card {
+background: var(--color-card);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--color-border);
+    transition: all 0.2s ease;
+}
+.technical-admin-page .health-card-icon {
+width: 48px;
+    height: 48px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-bg);
+    color: var(--color-text-secondary);
+    flex-shrink: 0;
+}
+.technical-admin-page .health-card-icon.icon-ok {
+background: var(--color-success-bg);
+    color: var(--color-success);
+}
+.technical-admin-page .health-card-icon.icon-warning {
+background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+.technical-admin-page .health-card-icon.icon-error {
+background: var(--color-danger-bg);
+    color: var(--color-danger);
+}
+.technical-admin-page .health-card-content {
+display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.technical-admin-page .health-card-label {
+font-size: 14px;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+}
+.technical-admin-page .health-card-value {
+font-size: 18px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+.technical-admin-page .health-card-value.status-ok {
+color: var(--color-success-text);
+}
+.technical-admin-page .health-card-value.status-warning {
+color: var(--color-warning-text);
+}
+.technical-admin-page .health-card-value.status-error {
+color: var(--color-danger-text);
+}
+.technical-admin-page .health-card.card-ok {
+border-color: var(--color-success);
+    border-left: 3px solid var(--color-success);
+}
+.technical-admin-page .health-card.card-warning {
+border-color: var(--color-warning);
+    border-left: 3px solid var(--color-warning);
+}
+.technical-admin-page .health-card.card-error {
+border-color: var(--color-danger);
+    border-left: 3px solid var(--color-danger);
+}
+.technical-admin-page .system-details {
+margin-top: 32px;
+    background: var(--color-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    overflow: hidden;
+}
+.technical-admin-page .system-details-header {
+padding: 16px 24px;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-bg);
+}
+.technical-admin-page .system-details-header h3 {
+font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+.technical-admin-page .system-details-grid {
+display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+}
+.technical-admin-page .detail-item {
+padding: 16px 24px;
+    border-bottom: 1px solid var(--color-border);
+    border-right: 1px solid var(--color-border);
+}
+.technical-admin-page .detail-item:nth-child(2n) {
+border-right: none;
+}
+.technical-admin-page .detail-item:nth-last-child(-n+2) {
+border-bottom: none;
+}
+.technical-admin-page .detail-label {
+display: block;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    margin-bottom: 4px;
+    font-weight: 500;
+}
+.technical-admin-page .detail-value {
+font-size: 14px;
+    color: var(--color-text-primary);
+    font-weight: 500;
+}
+.technical-admin-page .health-footer {
+margin-top: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+}
+.technical-admin-page .last-checked {
+font-size: 13px;
+    color: var(--color-text-secondary);
+}
+.technical-admin-page .btn-refresh {
+display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-primary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: var(--font-family);
+}
+.technical-admin-page .btn-refresh:hover {
+background: var(--color-bg);
+    border-color: var(--color-text-secondary);
+}
+.technical-admin-page .btn-refresh:active {
+transform: scale(0.98);
+}
+.technical-admin-page .errors-container {
+background: var(--color-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    overflow: hidden;
+}
+.technical-admin-page .loading-text {
+padding: 48px;
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}
+.technical-admin-page .empty-state {
+padding: 48px;
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}
+.technical-admin-page .error-state {
+padding: 48px;
+    text-align: center;
+    color: var(--color-danger-text);
+    font-size: 14px;
+}
+.technical-admin-page .table-container {
+overflow-x: auto;
+}
+.technical-admin-page .errors-table {
+width: 100%;
+    border-collapse: collapse;
+}
+.technical-admin-page .errors-table thead {
+background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+}
+.technical-admin-page .errors-table th {
+padding: 12px 16px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+}
+.technical-admin-page .errors-table td {
+padding: 12px 16px;
+    font-size: 14px;
+    color: var(--color-text-primary);
+    border-bottom: 1px solid var(--color-border);
+}
+.technical-admin-page .errors-table tr:last-child td {
+border-bottom: none;
+}
+.technical-admin-page .errors-table tr:hover td {
+background: var(--color-bg);
+}
+.technical-admin-page .error-id {
+font-weight: 600;
+    color: var(--color-text-secondary);
+    font-family: monospace;
+    font-size: 13px;
+}
+.technical-admin-page .error-endpoint {
+font-family: monospace;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    max-width: 250px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.technical-admin-page .status-code {
+font-family: monospace;
+    font-weight: 600;
+    font-size: 13px;
+}
+.technical-admin-page .errors-table .severity-badge {
+display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+.technical-admin-page .severity-critical {
+background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+.technical-admin-page .severity-high {
+background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+.technical-admin-page .severity-medium {
+background: var(--color-info-bg);
+    color: var(--color-info-text);
+}
+.technical-admin-page .severity-low {
+background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+.technical-admin-page .errors-table .status-badge {
+display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.technical-admin-page .status-open {
+background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+.technical-admin-page .status-resolved {
+background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+.technical-admin-page .event-type-badge {
+display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+.technical-admin-page .event-failed-login {
+background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+.technical-admin-page .event-auth-failure {
+background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+.technical-admin-page .event-unauthorized-access {
+background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+.technical-admin-page .event-forbidden-access {
+background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+.technical-admin-page .stats-grid {
+display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    margin-bottom: 48px;
+}
+.technical-admin-page .stat-card {
+background: var(--color-card);
+    border-radius: var(--radius-xl);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+}
+.technical-admin-page .stat-card-header {
+display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+}
+.technical-admin-page .stat-card-info {
+display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.technical-admin-page .stat-card-label {
+font-size: 16px;
+    color: var(--color-text-secondary);
+}
+.technical-admin-page .stat-card-value {
+font-size: 30px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    line-height: 36px;
+}
+.technical-admin-page .stat-card-icon {
+width: 48px;
+    height: 48px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.technical-admin-page .stat-card-icon svg {
+width: 24px;
+    height: 24px;
+}
+.technical-admin-page .stat-card-icon.red {
+background: var(--color-danger-bg);
+}
+.technical-admin-page .stat-card-icon.orange {
+background: var(--color-warning-bg);
+}
+.technical-admin-page .stat-card-icon.green {
+background: var(--color-success-bg);
+}
+.technical-admin-page .stat-card-footer {
+font-size: 14px;
+    color: var(--color-text-secondary);
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
+}
+.technical-admin-page .section {
+margin-bottom: 48px;
+}
+.technical-admin-page .section-header {
+display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+.technical-admin-page .section-header h2 {
+font-size: 22px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    white-space: nowrap;
+    line-height: 28px;
+}
+.technical-admin-page .section-divider {
+flex: 1;
+    height: 1px;
+    background: var(--color-border);
+}
+.technical-admin-page .approvals-count-badge {
+background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: var(--radius-full);
+    white-space: nowrap;
+}
+.technical-admin-page .errors-toolbar {
+margin-bottom: 16px;
+}
+.technical-admin-page .errors-toolbar-top {
+display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.technical-admin-page .errors-search {
+position: relative;
+    flex: 1;
+    min-width: 250px;
+}
+.technical-admin-page .errors-search-icon {
+position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-text-secondary);
+}
+.technical-admin-page .errors-search input {
+width: 100%;
+    padding: 10px 12px 10px 36px;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text-primary);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: var(--font-family);
+    height: 40px;
+}
+.technical-admin-page .errors-search input:focus {
+border-color: var(--color-primary);
+}
+.technical-admin-page .errors-search input::placeholder {
+color: var(--color-text-secondary);
+}
+.technical-admin-page .errors-tabs {
+display: flex;
+    gap: 4px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 4px;
+}
+.technical-admin-page .error-tab-btn {
+padding: 6px 14px;
+    border: none;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-family);
+}
+.technical-admin-page .error-tab-btn.active {
+background: var(--color-primary);
+    color: white;
+}
+.technical-admin-page .error-tab-btn:hover:not(.active) {
+background: var(--color-card);
+}
+.technical-admin-page .error-tab-badge {
+font-size: 11px;
+    background: rgba(0, 0, 0, 0.08);
+    padding: 1px 6px;
+    border-radius: 10px;
+}
+.technical-admin-page .error-tab-btn.active .error-tab-badge {
+background: rgba(255, 255, 255, 0.25);
+}
+.technical-admin-page .errors-filters-row {
+display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.technical-admin-page .errors-filter-item {
+display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--color-text-secondary);
+}
+.technical-admin-page .errors-filter-select {
+padding: 6px 10px;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-primary);
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+    font-family: var(--font-family);
+}
+.technical-admin-page .approvals-container {
+background: var(--color-card);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+.technical-admin-page .table-container {
+overflow-x: auto;
+}
+.technical-admin-page table {
+width: 100%;
+    border-collapse: collapse;
+}
+.technical-admin-page thead {
+background: var(--color-bg);
+}
+.technical-admin-page th {
+padding: 14px 16px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--color-border);
+    white-space: nowrap;
+}
+.technical-admin-page td {
+padding: 14px 16px;
+    font-size: 14px;
+    color: var(--color-text-primary);
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: middle;
+}
+.technical-admin-page tr:last-child td {
+border-bottom: none;
+}
+.technical-admin-page tr:hover td {
+background: var(--color-bg);
+}
+.technical-admin-page .severity-badge {
+display: inline-block;
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.technical-admin-page .severity-badge.CRITICAL {
+background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+.technical-admin-page .severity-badge.HIGH {
+background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+.technical-admin-page .severity-badge.MEDIUM {
+background: var(--color-info-bg);
+    color: var(--color-info-text);
+}
+.technical-admin-page .severity-badge.LOW {
+background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+.technical-admin-page .status-badge {
+display: inline-block;
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 600;
+}
+.technical-admin-page .status-badge.OPEN {
+background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+.technical-admin-page .status-badge.RESOLVED {
+background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+.technical-admin-page .btn-view {
+padding: 6px 12px;
+    background: var(--color-info-bg);
+    color: var(--color-info-text);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--font-family);
+}
+.technical-admin-page .btn-view:hover {
+background: #DBEAFE;
+}
+.technical-admin-page .btn-resolve {
+padding: 6px 12px;
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-left: 4px;
+    font-family: var(--font-family);
+}
+.technical-admin-page .btn-resolve:hover {
+background: #BBF7D0;
+}
+.technical-admin-page .approvals-empty {
+padding: 48px;
+    text-align: center;
+}
+.technical-admin-page .approvals-empty-icon {
+margin-bottom: 16px;
+}
+.technical-admin-page .approvals-empty-title {
+font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    margin-bottom: 4px;
+}
+.technical-admin-page .approvals-empty-desc {
+font-size: 13px;
+    color: var(--color-text-tertiary);
+}
+.technical-admin-page .modal-overlay {
+position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+}
+.technical-admin-page .modal-overlay.active {
+display: flex;
+}
+.technical-admin-page .modal {
+background: var(--color-card);
+    border-radius: var(--radius-xl);
+    padding: 32px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+}
+.technical-admin-page .modal-icon {
+margin-bottom: 16px;
+}
+.technical-admin-page .modal-title {
+font-size: 18px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    margin-bottom: 8px;
+}
+.technical-admin-page .modal-desc {
+font-size: 14px;
+    color: var(--color-text-secondary);
+    margin-bottom: 24px;
+}
+.technical-admin-page .modal-actions {
+display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+.technical-admin-page .modal-btn {
+padding: 10px 20px;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    transition: all 0.2s;
+    font-family: var(--font-family);
+}
+.technical-admin-page .modal-btn.cancel {
+background: var(--color-card);
+    color: var(--color-text-secondary);
+}
+.technical-admin-page .modal-btn.cancel:hover {
+background: var(--color-bg);
+}
+.technical-admin-page .modal-btn.confirm {
+background: var(--color-primary);
+    color: white;
+    border-color: var(--color-primary);
+}
+.technical-admin-page .modal-btn.confirm:hover {
+opacity: 0.9;
+}
+.technical-admin-page .timestamp-text {
+font-size: 13px;
+    color: var(--color-text-secondary);
+}
+.technical-admin-page .endpoint-text {
+font-size: 13px;
+    color: var(--color-text-secondary);
+    font-family: monospace;
+    max-width: 250px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.technical-admin-page .error-msg-text {
+font-size: 14px;
+    color: var(--color-text-primary);
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.technical-admin-page .notes-count {
+font-size: 11px;
+    color: var(--color-text-tertiary);
+    margin-top: 2px;
+}
+.technical-admin-page .api-metrics-grid {
+display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.technical-admin-page .api-metric-card {
+background: var(--color-card);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--color-border);
+}
+.technical-admin-page .api-metric-card-header {
+display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.technical-admin-page .api-metric-label {
+font-size: 14px;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+}
+.technical-admin-page .api-metric-icon {
+width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.technical-admin-page .api-metric-icon svg {
+width: 18px;
+    height: 18px;
+}
+.technical-admin-page .api-metric-icon-blue {
+background: var(--color-info-bg);
+    color: var(--color-info-text);
+}
+.technical-admin-page .api-metric-icon-green {
+background: var(--color-success-bg);
+    color: var(--color-success);
+}
+.technical-admin-page .api-metric-icon-red {
+background: var(--color-danger-bg);
+    color: var(--color-danger);
+}
+.technical-admin-page .api-metric-icon-orange {
+background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+.technical-admin-page .api-metric-icon-purple {
+background: #F3E8FF;
+    color: #7C3AED;
+}
+.technical-admin-page .api-metric-value {
+font-size: 28px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    line-height: 32px;
+}
+.technical-admin-page .api-metric-value-green {
+color: var(--color-success-text);
+}
+.technical-admin-page .api-metric-value-red {
+color: var(--color-danger-text);
+}
+.technical-admin-page .api-metric-value-orange {
+color: var(--color-warning-text);
+}
+.technical-admin-page .api-metric-value-purple {
+color: #7C3AED;
+}
+.technical-admin-page .api-recent-section {
+background: var(--color-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    overflow: hidden;
+}
+.technical-admin-page .api-recent-header {
+display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-bg);
+}
+.technical-admin-page .api-recent-header h3 {
+font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+.technical-admin-page .api-recent-count {
+font-size: 13px;
+    color: var(--color-text-secondary);
+}
+.technical-admin-page .method-badge {
+display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.technical-admin-page .method-get {
+background: var(--color-info-bg);
+    color: var(--color-info-text);
+}
+.technical-admin-page .method-post {
+background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+.technical-admin-page .method-put {
+background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+.technical-admin-page .method-patch {
+background: #F3E8FF;
+    color: #7C3AED;
+}
+.technical-admin-page .method-delete {
+background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+.technical-admin-page .status-success {
+color: var(--color-success-text);
+}
+.technical-admin-page .status-error {
+color: var(--color-danger-text);
+}
+.technical-admin-page .status-warn {
+color: var(--color-warning-text);
+}
+.technical-admin-page .response-time-cell {
+font-family: monospace;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+.technical-admin-page .config-section {
+background: var(--color-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+.technical-admin-page .config-section-header {
+display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-bg);
+}
+.technical-admin-page .config-section-header h3 {
+font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+.technical-admin-page .config-section-icon {
+width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.technical-admin-page .config-section-icon svg {
+width: 18px;
+    height: 18px;
+}
+.technical-admin-page .config-section-icon-blue {
+background: var(--color-info-bg);
+    color: var(--color-info-text);
+}
+.technical-admin-page .config-section-icon-green {
+background: var(--color-success-bg);
+    color: var(--color-success);
+}
+.technical-admin-page .config-section-icon-orange {
+background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+.technical-admin-page .config-grid {
+display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+}
+.technical-admin-page .config-item {
+padding: 14px 24px;
+    border-bottom: 1px solid var(--color-border);
+    border-right: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.technical-admin-page .config-item:nth-child(2n) {
+border-right: none;
+}
+.technical-admin-page .config-item:nth-last-child(-n+2) {
+border-bottom: none;
+}
+.technical-admin-page .config-label {
+font-size: 12px;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.technical-admin-page .config-value {
+font-size: 14px;
+    color: var(--color-text-primary);
+    font-weight: 500;
+}
+.technical-admin-page .config-badge {
+display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+.technical-admin-page .config-badge-blue {
+background: var(--color-info-bg);
+    color: var(--color-info-text);
+}
+.technical-admin-page .config-badge-green {
+background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+.technical-admin-page .config-code {
+font-family: monospace;
+    font-size: 13px;
+    background: var(--color-bg);
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--color-border);
+}
+.technical-admin-page .dash-loading {
+margin-bottom: 20px;
+}
+.technical-admin-page .dash-loading .loading-text {
+padding: 24px;
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    background: var(--color-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+}
+.technical-admin-page .dash-unavailable {
+padding: 24px;
+    text-align: center;
+    color: var(--color-danger-text);
+    font-size: 14px;
+    background: var(--color-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+}
+.technical-admin-page .dash-grid-2col {
+display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+.technical-admin-page .dash-status-grid {
+display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+}
+.technical-admin-page .dash-status-card {
+background: var(--color-card);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--color-border);
+}
+.technical-admin-page .dash-status-card.dash-status-ok {
+border-left: 3px solid var(--color-success);
+}
+.technical-admin-page .dash-status-card.dash-status-warn {
+border-left: 3px solid var(--color-warning);
+}
+.technical-admin-page .dash-status-card.dash-status-error {
+border-left: 3px solid var(--color-danger);
+}
+.technical-admin-page .dash-status-icon {
+width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.technical-admin-page .dash-status-icon.dash-icon-ok {
+background: var(--color-success-bg);
+    color: var(--color-success);
+}
+.technical-admin-page .dash-status-icon.dash-icon-warn {
+background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+.technical-admin-page .dash-status-icon.dash-icon-error {
+background: var(--color-danger-bg);
+    color: var(--color-danger);
+}
+.technical-admin-page .dash-status-info {
+display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.technical-admin-page .dash-status-label {
+font-size: 12px;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+}
+.technical-admin-page .dash-status-value {
+font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.technical-admin-page .dash-overview-panel {
+background: var(--color-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    overflow: hidden;
+}
+.technical-admin-page .dash-overview-header {
+display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-bg);
+}
+.technical-admin-page .dash-overview-header h3 {
+font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+.technical-admin-page .dash-view-link {
+font-size: 13px;
+    font-weight: 500;
+    color: var(--color-primary);
+    text-decoration: none;
+    transition: opacity 0.15s;
+}
+.technical-admin-page .dash-view-link:hover {
+opacity: 0.8;
+}
+.technical-admin-page .dash-overview-stats {
+display: flex;
+    gap: 0;
+    padding: 16px 20px;
+}
+.technical-admin-page .dash-stat {
+flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+    border-right: 1px solid var(--color-border);
+}
+.technical-admin-page .dash-stat:last-child {
+border-right: none;
+}
+.technical-admin-page .dash-stat-value {
+font-size: 22px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    line-height: 26px;
+}
+.technical-admin-page .dash-stat-ok {
+color: var(--color-success-text);
+}
+.technical-admin-page .dash-stat-warn {
+color: var(--color-warning-text);
+}
+.technical-admin-page .dash-stat-danger {
+color: var(--color-danger-text);
+}
+.technical-admin-page .dash-stat-label {
+font-size: 11px;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-align: center;
+}
+.technical-admin-page .dash-overview-latest {
+padding: 12px 20px;
+    border-top: 1px solid var(--color-border);
+}
+.technical-admin-page .dash-latest-label {
+font-size: 11px;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 6px;
+    display: block;
+}
+.technical-admin-page .dash-latest-detail {
+display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.technical-admin-page .dash-overview-empty {
+padding: 20px;
+    text-align: center;
+    color: var(--color-text-tertiary);
+    font-size: 13px;
+}
+.technical-admin-page .dash-activity-type {
+display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.technical-admin-page .dash-activity-type-error {
+background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+.technical-admin-page .dash-activity-type-security {
+background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+.technical-admin-page .dash-activity-type-api {
+background: var(--color-info-bg);
+    color: var(--color-info-text);
+}
+.technical-admin-page .dash-activity-status-ok {
+color: var(--color-success-text);
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 600;
+}
+.technical-admin-page .dash-activity-status-warn {
+color: var(--color-warning-text);
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 600;
+}
+.technical-admin-page .dash-activity-status-error {
+color: var(--color-danger-text);
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 600;
+}
+@media (max-width: 1024px) {.technical-admin-page .stats-grid {
+grid-template-columns: repeat(2, 1fr);
+}
+.technical-admin-page .api-metrics-grid {
+grid-template-columns: repeat(2, 1fr);
+}
+.technical-admin-page .dash-grid-2col {
+grid-template-columns: 1fr;
+}
+.technical-admin-page .dash-status-grid {
+grid-template-columns: repeat(2, 1fr);
+}
+
+}
+@media (max-width: 768px) {.technical-admin-page .stats-grid {
+grid-template-columns: 1fr;
+}
+.technical-admin-page .api-metrics-grid {
+grid-template-columns: 1fr;
+}
+.technical-admin-page .config-grid {
+grid-template-columns: 1fr;
+}
+.technical-admin-page .config-item {
+border-right: none;
+}
+.technical-admin-page .dash-status-grid {
+grid-template-columns: 1fr;
+}
+.technical-admin-page .dash-overview-stats {
+flex-wrap: wrap;
+        gap: 12px;
+}
+.technical-admin-page .dash-stat {
+min-width: calc(50% - 8px);
+        border-right: none;
+}
+.technical-admin-page .header {
+padding: 16px 20px;
+}
+.technical-admin-page .layout {
+flex-direction: column;
+}
+.technical-admin-page .sidebar {
+width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--color-border);
+}
+.technical-admin-page .sidebar-nav {
+flex-direction: row;
+        overflow-x: auto;
+        padding: 8px 12px;
+        gap: 4px;
+}
+.technical-admin-page .sidebar-link {
+white-space: nowrap;
+        padding: 8px 12px;
+        font-size: 13px;
+}
+.technical-admin-page .sidebar-footer {
+display: none;
+}
+.technical-admin-page .main-content {
+padding: 16px 20px;
+}
+.technical-admin-page .errors-toolbar-top {
+flex-direction: column;
+}
+.technical-admin-page .errors-search {
+min-width: 100%;
+}
+
+}
+
+/* Base resets normally provided by common/global.css, scoped to this page. */
+.technical-admin-page a { text-decoration: none; color: inherit; }
+.technical-admin-page button { cursor: pointer; font-family: inherit; }
+.technical-admin-page input, .technical-admin-page textarea, .technical-admin-page select { font-family: inherit; }

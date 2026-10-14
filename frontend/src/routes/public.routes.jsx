@@ -14,6 +14,13 @@ import RoleSelect from '../pages/RoleSelect/RoleSelect';
 import Register from '../pages/Register/Register';
 import GettingStarted from '../pages/GettingStarted/GettingStarted';
 
+// Admin logins from the admin-console slice
+import AuthSuperAdminLogin from '../pages/auth/SuperAdminLogin';
+import AuthOpsLogin from '../pages/auth/OperationsAdminLogin';
+import AuthTechLogin from '../pages/auth/TechnicalAdminLogin';
+import AuthVerifyLogin from '../pages/auth/VerificationAdminLogin';
+import AuthAdmin3Login from '../pages/auth/Admin3Login';
+
 // Vanilla view keys -> paths, so the pre-existing onNavigate calls land correctly.
 const PUBLIC_PATHS = {
   'unified-login': '/login',
@@ -71,4 +78,10 @@ export default [
   { path: '/select-role', element: <RoleSelectRoute /> },
   { path: '/register', element: <RegisterRoute /> },
   { path: '/getting-started', element: <GettingStartedRoute /> },
+
+  { path: '/auth/super-admin-login', element: <AuthSuperAdminLogin /> },
+  { path: '/auth/operations-admin-login', element: <AuthOpsLogin /> },
+  { path: '/auth/technical-admin-login', element: <AuthTechLogin /> },
+  { path: '/auth/verification-admin-login', element: <AuthVerifyLogin /> },
+  { path: '/auth/admin3-login', element: <AuthAdmin3Login /> },
 ];

@@ -189,7 +189,7 @@
             const login = document.getElementById('credLogin')?.textContent || '';
             const password = document.getElementById('credPassword')?.textContent || '';
 
-            const text = `Worker Credentials\n---\nName: ${name}\nLogin: ${login}\nPassword: ${password}\n\nLogin at: ${window.location.origin}/frontend/unified-login/index.html`;
+            const text = `Worker Credentials\n---\nName: ${name}\nLogin: ${login}\nPassword: ${password}\n\nLogin at: ${window.location.origin}/frontend_V0/unified-login/index.html`;
 
             navigator.clipboard.writeText(text).then(() => {
                 showToast('Credentials copied to clipboard!', 'success');
