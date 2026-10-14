@@ -1,0 +1,276 @@
+import React, { useState, useEffect } from 'react';
+import api from '../../../services/apiClient';
+import './CropTimeline.css';
+
+const cropIcons = {
+  Wheat: '🌾',
+  Rice: '🍚',
+  Corn: '🌽',
+  Tomatoes: '🍅',
+  Cotton: '🧵',
+  Sugarcane: '🎋',
+};
+
+const stageIcons = {
+  sowing: '🌱',
+  irrigation: '💧',
+  fertilization: '🧪',
+  pest: '🛡️',
+  harvesting: '🚜',
+  other: '📋',
+};
+
+export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
+  const [crops, setCrops] = useState([]);
+  const [selectedCropId, setSelectedCropId] = useState(initialCropId || null);
+  const [loading, setLoading] = useState(true);
+  const [requesting, setRequesting] = useState(false);
+
+  useEffect(() => {
+    const fetchCrops = async () => {
+      setLoading(true);
+      try {
+        const data = await api.getCrops();
+        setCrops(data || []);
+        if (data && data.length > 0) {
+          if (initialCropId) {
+            setSelectedCropId(initialCropId);
+          } else {
+            setSelectedCropId(data[0].id);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load crops for timeline:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCrops();
+  }, [initialCropId]);
+
+  const selectedCrop = crops.find((c) => String(c.id) === String(selectedCropId)) || null;
+
+  const handleToggleEvent = (eventIndex, isCompleted) => {
+    if (!selectedCrop) return;
+    const updatedCrops = crops.map((crop) => {
+      if (crop.id === selectedCrop.id) {
+        const updatedTimeline = [...(crop.timeline || [])];
+        if (updatedTimeline[eventIndex]) {
+          updatedTimeline[eventIndex] = {
+            ...updatedTimeline[eventIndex],
+            status: isCompleted ? 'completed' : 'upcoming',
+          };
+        }
+        return { ...crop, timeline: updatedTimeline };
+      }
+      return crop;
+    });
+    setCrops(updatedCrops);
+  };
+
+  const handleRequestTimeline = async () => {
+    if (!selectedCrop) return;
+    setRequesting(true);
+    try {
+      await api.requestCropTimeline(selectedCrop.id);
+      alert('Activity timeline request sent to your supervisor!');
+      // Update local state to reflect requested status
+      setCrops((prev) =>
+        prev.map((c) => (c.id === selectedCrop.id ? { ...c, timelineStatus: 'requested' } : c))
+      );
+    } catch {
+      alert('Failed to send timeline request.');
+    } finally {
+      setRequesting(false);
+    }
+  };
+
+  return (
+    <div className="crop-timeline-view-page">
+      <div className="dashboard-container">
+        {/* Header */}
+        <header className="main-header">
+          <button
+            className="back-button"
+            onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : window.history.back())}
+            title="Back to Dashboard"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div className="header-content">
+            <h1 className="page-title">Crop Activity Timeline</h1>
+          </div>
+        </header>
+
+        {/* Crop Selection Boxes */}
+        <div className="crops-section">
+          <h2 className="section-title">All Crops</h2>
+          {loading ? (
+            <div style={{ padding: '20px', color: '#64748B' }}>Loading crops...</div>
+          ) : (
+            <div className="crops-container">
+              {crops.map((crop) => {
+                const isSelected = String(crop.id) === String(selectedCropId);
+                const icon = cropIcons[crop.name] || '🌱';
+                return (
+                  <div
+                    key={crop.id}
+                    className={`crop-box ${isSelected ? 'active' : ''}`}
+                    onClick={() => setSelectedCropId(crop.id)}
+                  >
+                    <div className="crop-icon">{icon}</div>
+                    <div className="crop-name">{crop.name}</div>
+                    <div className="crop-status">{crop.status || 'Active'}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Timeline Section */}
+        {selectedCrop && (
+          <div className="timeline-section">
+            <div className="timeline-header">
+              <h2 className="section-title" style={{ margin: 0 }}>
+                {selectedCrop.name} - Activity Timeline
+              </h2>
+              <button
+                className="close-timeline"
+                onClick={() => setSelectedCropId(null)}
+                title="Hide Timeline"
+              >
+                &times;
+              </button>
+            </div>
+
+            {/* Confirmation Banner */}
+            <div className="timeline-banner">
+              {selectedCrop.timelineStatus === 'confirmed' ? (
+                <div className="banner-confirmed">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  <span>
+                    Timeline confirmed by your agricultural supervisor. Follow the scheduled cycle below.
+                  </span>
+                </div>
+              ) : selectedCrop.timelineStatus === 'requested' ? (
+                <div className="banner-requested">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 6v6l4 2" />
+                  </svg>
+                  <span>
+                    Activity timeline request sent to your supervisor. Once approved, the stage plan will appear here.
+                  </span>
+                </div>
+              ) : (
+                <div>
+                  <div className="banner-pending">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 6v6l4 2" />
+                    </svg>
+                    <span>
+                      Crop timeline is pending preparation by your supervisor.
+                    </span>
+                  </div>
+                  <button
+                    className="btn-request-timeline"
+                    onClick={handleRequestTimeline}
+                    disabled={requesting}
+                  >
+                    {requesting ? 'Sending request...' : 'Request Activity Timeline'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Crop Info Bar */}
+            <div className="crop-info-bar">
+              <div className="info-item">
+                <span className="info-label">Crop Name</span>
+                <span className="info-value">{selectedCrop.name}</span>
+              </div>
+              <div className="info-item">
+                <span className="info-label">Area</span>
+                <span className="info-value">{selectedCrop.area} acres</span>
+              </div>
+              <div className="info-item">
+                <span className="info-label">Sowing Date</span>
+                <span className="info-value">{selectedCrop.sowingDate || 'N/A'}</span>
+              </div>
+              <div className="info-item">
+                <span className="info-label">Expected Harvest</span>
+                <span className="info-value">{selectedCrop.harvestDate || 'N/A'}</span>
+              </div>
+              <div className="info-item">
+                <span className="info-label">Status</span>
+                <span className="info-value">{selectedCrop.status}</span>
+              </div>
+            </div>
+
+            {/* Timeline Track */}
+            {(!selectedCrop.timeline || selectedCrop.timeline.length === 0) ? (
+              <div style={{ textAlign: 'center', padding: '30px', color: '#64748B' }}>
+                <p>No activity milestones generated yet for this crop cycle.</p>
+                <button
+                  className="btn-request-timeline"
+                  onClick={handleRequestTimeline}
+                  disabled={requesting}
+                  style={{ maxWidth: '240px', margin: '10px auto 0' }}
+                >
+                  Request from Supervisor
+                </button>
+              </div>
+            ) : (
+              <div className="timeline-container">
+                {selectedCrop.timeline.map((event, idx) => {
+                  const isDone = event.status === 'completed';
+                  const icon = stageIcons[event.type] || '📋';
+                  return (
+                    <div
+                      key={idx}
+                      className={`timeline-item ${event.type || 'other'} ${isDone ? 'completed' : ''}`}
+                    >
+                      <div className="timeline-card">
+                        <div className="timeline-card-header">
+                          <div className="timeline-title">
+                            <span>{icon}</span>
+                            <span>{event.title}</span>
+                          </div>
+                          <span className="timeline-date">{event.date}</span>
+                        </div>
+                        {event.description && (
+                          <p className="timeline-desc">{event.description}</p>
+                        )}
+                        <span className={`timeline-status ${isDone ? 'completed' : 'upcoming'}`}>
+                          {isDone ? 'Completed' : 'Upcoming'}
+                        </span>
+                        <div className="timeline-checkbox-wrap">
+                          <input
+                            type="checkbox"
+                            id={`evt-${selectedCrop.id}-${idx}`}
+                            checked={isDone}
+                            onChange={(e) => handleToggleEvent(idx, e.target.checked)}
+                          />
+                          <label htmlFor={`evt-${selectedCrop.id}-${idx}`}>
+                            Mark as completed
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

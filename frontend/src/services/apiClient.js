@@ -109,4 +109,50 @@ export const api = {
     }),
 
   getMessagesByUser: (userId) => request(`/messages/user/${userId}`),
+
+  // Farmer slice
+  getUsers: (query = '') => request(`/users${query}`),
+  getTasks: () => request('/tasks'),
+  createTask: (payload) => request('/tasks', { method: 'POST', body: payload }),
+  deleteTask: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
+  getCrops: () => request('/crops'),
+  getCrop: (id) => request(`/crops/${id}`),
+  createCrop: (payload) => request('/crops', { method: 'POST', body: payload }),
+  updateCrop: (id, payload) => request(`/crops/${id}`, { method: 'PUT', body: payload }),
+  deleteCrop: (id) => request(`/crops/${id}`, { method: 'DELETE' }),
+  requestCropTimeline: (id, payload = {}) =>
+    request(`/crops/${id}/timeline/request`, { method: 'POST', body: payload }),
+  getAttendanceByDate: (date) => request(`/attendance/by-date/${date}`),
+  updateIssueStatus: (id, status, resolutionNotes, adminName) =>
+    request(`/issues/${id}/status`, { method: 'PATCH', body: { status, resolutionNotes, adminName } }),
+  getPendingLeaves: () => request('/leaves/pending/all'),
+  approveLeave: (id) => request(`/leaves/${id}/approve`, { method: 'PATCH' }),
+  rejectLeave: (id) => request(`/leaves/${id}/reject`, { method: 'PATCH' }),
+  getFinanceSummary: () => request('/finance/summary'),
+  getFinance: () => request('/finance'),
+  getExpenses: () => request('/finance/expenses'),
+  getFinancialTransactions: (filter = {}) => {
+    const params = new URLSearchParams(filter).toString();
+    return request(`/finance/transactions${params ? `?${params}` : ''}`);
+  },
+  saveFinance: (payload) => request('/finance', { method: 'POST', body: payload }),
+  getAnalyticsReport: () => request('/analytics/report'),
+  discoverSupervisors: () => request('/supervisions/discover'),
+  getMySupervisionStatus: () => request('/supervisions/my-status'),
+  getMySupervisionRequests: () => request('/supervisions/my-requests'),
+  requestSupervision: (payload) => request('/supervisions/request', { method: 'POST', body: payload }),
+  getSystemPlans: () => request('/plans/system'),
+  getSuggestionsByFarmer: (farmerId) => request(`/suggestions/farmer/${farmerId}`),
+  requestInspection: (payload) => request('/inspections/requests', { method: 'POST', body: payload }),
+  getResources: () => request('/resources'),
+  getLowStock: () => request('/resources/low-stock/all'),
+  getPaymentStatus: () => request('/payments/status'),
+  initiatePayment: (payload) => request('/payments/initiate', { method: 'POST', body: payload }),
+  confirmPayment: (id, payload = {}) => request(`/payments/${id}/confirm`, { method: 'POST', body: payload }),
+  getFarmer: (id) => request(`/farmers/${id}`),
+  getFarmerProfileStatus: () => request('/onboarding/status'),
+  updateFarmerProfile: (id, payload) => request(`/users/${id}/farmer-profile`, { method: 'PUT', body: payload }),
 };
+
+export default api;
+

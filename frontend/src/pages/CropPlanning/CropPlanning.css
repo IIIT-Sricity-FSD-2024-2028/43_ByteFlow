@@ -1,0 +1,445 @@
+.crop-planning-page {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 24px 32px 40px;
+}
+
+.crop-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.crop-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.crop-header-title-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.crop-page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.crop-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.add-crop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #266210;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.add-crop-btn:hover {
+  background: #063b00;
+}
+
+.add-crop-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.crop-main-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.crop-stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.crop-stat-card {
+  background: #ffffff;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.crop-stat-label {
+  font-size: 15px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.crop-stat-value {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: #111827;
+}
+
+.crop-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.crop-card {
+  background: #ffffff;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.crop-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 20px;
+}
+
+.crop-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.crop-icon,
+.crop-schedule-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.crop-icon.wheat,
+.crop-schedule-icon.wheat {
+  background: #f3f4f6;
+}
+
+.crop-icon.rice,
+.crop-schedule-icon.rice {
+  background: #e7f0dc;
+}
+
+.crop-icon.corn,
+.crop-schedule-icon.corn {
+  background: #fde3e3;
+}
+
+.crop-icon.tomato,
+.crop-schedule-icon.tomato {
+  background: #fee4e2;
+}
+
+.crop-icon.cotton,
+.crop-schedule-icon.cotton {
+  background: #f0fdf4;
+}
+
+.crop-icon.sugarcane,
+.crop-schedule-icon.sugarcane {
+  background: #ecfccb;
+}
+
+.crop-icon.potato,
+.crop-schedule-icon.potato {
+  background: #f5f3ff;
+}
+
+.crop-icon.onion,
+.crop-schedule-icon.onion {
+  background: #fff7ed;
+}
+
+.crop-icon.default,
+.crop-schedule-icon.default {
+  background: #e7f0dc;
+}
+
+.crop-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.crop-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.crop-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  font-weight: 700;
+  border-radius: 999px;
+  text-transform: capitalize;
+}
+
+.badge-growing {
+  background: #e7f0dc;
+  color: #266210;
+}
+
+.badge-ready {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-planned {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.badge-harvested {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.crop-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.crop-date-row {
+  display: flex;
+  gap: 28px;
+}
+
+.crop-date-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.crop-date-label {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.crop-date-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.crop-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.crop-area,
+.crop-season {
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.btn {
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.btn-outline {
+  background: #ffffff;
+  border-color: rgba(17, 24, 39, 0.12);
+  color: #111827;
+}
+
+.btn-outline:hover {
+  border-color: #266210;
+  color: #266210;
+}
+
+.btn-primary {
+  background: #266210;
+  border-color: #266210;
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: #063b00;
+  border-color: #063b00;
+}
+
+.btn-danger {
+  background: #cc3636;
+  border-color: #cc3636;
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  background: #a92b2b;
+  border-color: #a92b2b;
+}
+
+.crop-schedule-section {
+  background: #ffffff;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.crop-schedule-header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 16px;
+}
+
+.crop-schedule-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.crop-schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.crop-schedule-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #e7f0dc;
+}
+
+.crop-schedule-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.crop-schedule-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.crop-schedule-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.crop-schedule-date {
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.crop-schedule-badge {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  background: rgba(255, 255, 255, 0.38);
+  color: #4b5563;
+}
+
+.crop-empty-state {
+  text-align: center;
+  padding: 20px;
+  color: #6b7280;
+  font-size: 15px;
+}
+
+@media (max-width: 768px) {
+  .crop-planning-page {
+    padding: 16px;
+  }
+
+  .crop-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .crop-header-actions {
+    width: 100%;
+  }
+
+  .add-crop-btn {
+    width: 100%;
+  }
+
+  .crop-stats-row,
+  .crop-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .crop-date-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .action-buttons {
+    flex-direction: column;
+  }
+
+  .btn {
+    width: 100%;
+  }
+
+  .crop-schedule-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

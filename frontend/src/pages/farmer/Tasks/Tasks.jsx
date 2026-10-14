@@ -1,0 +1,435 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import api from '../../../services/apiClient';
+import './Tasks.css';
+
+export default function Tasks({ onBack, onNavigate }) {
+  const [tasks, setTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  // Modals
+  const [showAddEditModal, setShowAddEditModal] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
+  const [detailsTask, setDetailsTask] = useState(null);
+
+  // Form fields
+  const [taskTitle, setTaskTitle] = useState('');
+  const [taskDesc, setTaskDesc] = useState('');
+  const [detailedDesc, setDetailedDesc] = useState('');
+  const [status, setStatus] = useState('in-progress');
+  const [priority, setPriority] = useState('medium');
+  const [fieldSize, setFieldSize] = useState('5 acres');
+  const [deadline, setDeadline] = useState('');
+  const [assignedWorker, setAssignedWorker] = useState('Ramesh Kumar');
+
+  const fetchTasks = async () => {
+    setLoading(true);
+    try {
+      const data = await api.getTasks();
+      setTasks(data || []);
+    } catch (err) {
+      console.error('Failed to load tasks:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTasks();
+  }, []);
+
+  const stats = useMemo(() => {
+    const total = tasks.length;
+    const inProgress = tasks.filter((t) => t.status === 'in-progress').length;
+    const completed = tasks.filter((t) => t.status === 'completed').length;
+    return { total, inProgress, completed };
+  }, [tasks]);
+
+  const filteredTasks = useMemo(() => {
+    let list = [...tasks];
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter(
+        (t) =>
+          (t.title || '').toLowerCase().includes(q) ||
+          (t.description || '').toLowerCase().includes(q)
+      );
+    }
+    if (statusFilter !== 'all') {
+      list = list.filter((t) => (t.status || '').toLowerCase() === statusFilter);
+    }
+    return list;
+  }, [tasks, searchQuery, statusFilter]);
+
+  const openCreateModal = () => {
+    setEditingTask(null);
+    setTaskTitle('');
+    setTaskDesc('');
+    setDetailedDesc('');
+    setStatus('in-progress');
+    setPriority('medium');
+    setFieldSize('5 acres');
+    setDeadline('2026-10-18');
+    setAssignedWorker('Ramesh Kumar');
+    setShowAddEditModal(true);
+  };
+
+  const openEditModal = (task) => {
+    setEditingTask(task);
+    setTaskTitle(task.title || '');
+    setTaskDesc(task.description || '');
+    setDetailedDesc(task.detailedDescription || '');
+    setStatus(task.status || 'in-progress');
+    setPriority(task.priority || 'medium');
+    setFieldSize(task.fieldSize || '5 acres');
+    setDeadline(task.deadline || '');
+    setAssignedWorker(
+      Array.isArray(task.assignedWorkers) && task.assignedWorkers[0]
+        ? task.assignedWorkers[0]
+        : 'Ramesh Kumar'
+    );
+    setShowAddEditModal(true);
+  };
+
+  const handleSaveTask = async (e) => {
+    e.preventDefault();
+    const payload = {
+      title: taskTitle,
+      description: taskDesc,
+      detailedDescription: detailedDesc,
+      status,
+      priority,
+      fieldSize,
+      deadline,
+      assignedWorkers: [assignedWorker],
+    };
+
+    try {
+      if (editingTask) {
+        await api.updateTask(editingTask.id, payload);
+        alert('Task updated successfully!');
+      } else {
+        await api.createTask(payload);
+        alert('Task created successfully!');
+      }
+      setShowAddEditModal(false);
+      fetchTasks();
+    } catch {
+      alert('Failed to save task.');
+    }
+  };
+
+  const handleDeleteTask = async (taskId) => {
+    if (!window.confirm('Are you sure you want to delete this task?')) return;
+    try {
+      await api.deleteTask(taskId);
+      alert('Task deleted successfully.');
+      fetchTasks();
+    } catch {
+      alert('Failed to delete task.');
+    }
+  };
+
+  return (
+    <div className="farmer-tasks-page">
+      <div className="tasks-container">
+        {/* Header */}
+        <header className="page-header">
+          <div className="header-left">
+            <button
+              className="back-btn"
+              onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : window.history.back())}
+              title="Back to Dashboard"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <h1>Tasks Allotment and Management</h1>
+          </div>
+          <button className="create-task-btn" onClick={openCreateModal}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Create Task
+          </button>
+        </header>
+
+        {/* Summary Metric Cards */}
+        <div className="summary-cards">
+          <div className="summary-card total">
+            <div className="summary-card-label">Total Tasks</div>
+            <div className="summary-card-value">{stats.total}</div>
+          </div>
+          <div className="summary-card in-progress">
+            <div className="summary-card-label">In Progress</div>
+            <div className="summary-card-value">{stats.inProgress}</div>
+          </div>
+          <div className="summary-card completed">
+            <div className="summary-card-label">Completed</div>
+            <div className="summary-card-value">{stats.completed}</div>
+          </div>
+        </div>
+
+        {/* Filter Controls */}
+        <div className="tasks-controls">
+          <input
+            type="text"
+            className="search-input"
+            placeholder="Search tasks by title or details..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <div className="filter-buttons">
+            <button
+              className={`filter-btn ${statusFilter === 'all' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('all')}
+            >
+              All
+            </button>
+            <button
+              className={`filter-btn ${statusFilter === 'in-progress' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('in-progress')}
+            >
+              In Progress
+            </button>
+            <button
+              className={`filter-btn ${statusFilter === 'pending' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('pending')}
+            >
+              Pending
+            </button>
+            <button
+              className={`filter-btn ${statusFilter === 'completed' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('completed')}
+            >
+              Completed
+            </button>
+          </div>
+        </div>
+
+        {/* Tasks Grid */}
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#64748B' }}>
+            Loading tasks...
+          </div>
+        ) : filteredTasks.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#64748B' }}>
+            No tasks found. Click "Create Task" to assign work!
+          </div>
+        ) : (
+          <div className="tasks-grid">
+            {filteredTasks.map((task) => (
+              <div key={task.id} className="task-card">
+                <div className="task-header">
+                  <div className="task-info">
+                    <h3>{task.title}</h3>
+                    <p>{task.description}</p>
+                  </div>
+                  <div className="task-badges">
+                    <span className={`badge ${task.priority || 'medium'}`}>{task.priority}</span>
+                    <span className={`badge ${task.status || 'pending'}`}>{task.status}</span>
+                  </div>
+                </div>
+
+                <div className="task-meta">
+                  <div className="meta-item">
+                    <span>📅</span>
+                    <span>Deadline: {task.deadline || 'Flexible'}</span>
+                  </div>
+                  {task.fieldSize && (
+                    <div className="meta-item">
+                      <span>🌾</span>
+                      <span>Area: {task.fieldSize}</span>
+                    </div>
+                  )}
+                  {task.duration && (
+                    <div className="meta-item">
+                      <span>⏱️</span>
+                      <span>Duration: {task.duration}</span>
+                    </div>
+                  )}
+                </div>
+
+                {task.assignedWorkers && task.assignedWorkers.length > 0 && (
+                  <div className="worker-tags">
+                    {task.assignedWorkers.map((w, idx) => (
+                      <span key={idx} className="worker-tag">
+                        👷 {w}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="task-actions">
+                  <button
+                    className="action-btn view-details"
+                    onClick={() => setDetailsTask(task)}
+                  >
+                    View Details
+                  </button>
+                  <button
+                    className="action-btn edit"
+                    onClick={() => openEditModal(task)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    className="action-btn delete"
+                    onClick={() => handleDeleteTask(task.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Create / Edit Task Modal */}
+      {showAddEditModal && (
+        <div className="modal-overlay" onClick={() => setShowAddEditModal(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="modal-title">{editingTask ? 'Edit Task' : 'Create New Task'}</h3>
+            <form onSubmit={handleSaveTask}>
+              <div className="form-grid">
+                <div className="form-group full-width">
+                  <label>Task Title *</label>
+                  <input
+                    type="text"
+                    value={taskTitle}
+                    onChange={(e) => setTaskTitle(e.target.value)}
+                    placeholder="e.g. Plow Field A"
+                    required
+                  />
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Short Description *</label>
+                  <input
+                    type="text"
+                    value={taskDesc}
+                    onChange={(e) => setTaskDesc(e.target.value)}
+                    placeholder="e.g. Prepare plot for wheat sowing"
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Status</label>
+                  <select value={status} onChange={(e) => setStatus(e.target.value)}>
+                    <option value="pending">Pending</option>
+                    <option value="in-progress">In Progress</option>
+                    <option value="completed">Completed</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Priority</label>
+                  <select value={priority} onChange={(e) => setPriority(e.target.value)}>
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Field Size</label>
+                  <input
+                    type="text"
+                    value={fieldSize}
+                    onChange={(e) => setFieldSize(e.target.value)}
+                    placeholder="e.g. 5 acres"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Deadline Date</label>
+                  <input
+                    type="date"
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Assigned Worker</label>
+                  <select
+                    value={assignedWorker}
+                    onChange={(e) => setAssignedWorker(e.target.value)}
+                  >
+                    <option value="Ramesh Kumar">Ramesh Kumar</option>
+                    <option value="Suresh Patel">Suresh Patel</option>
+                    <option value="Sunita Devi">Sunita Devi</option>
+                    <option value="Amit Singh">Amit Singh</option>
+                  </select>
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Detailed Description</label>
+                  <textarea
+                    rows="3"
+                    value={detailedDesc}
+                    onChange={(e) => setDetailedDesc(e.target.value)}
+                    placeholder="Operational guidance, equipment specs, and safety precautions..."
+                  />
+                </div>
+              </div>
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="action-btn edit"
+                  onClick={() => setShowAddEditModal(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="action-btn view-details" style={{ flex: 'none', padding: '10px 24px' }}>
+                  {editingTask ? 'Update Task' : 'Create Task'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Task Details Modal */}
+      {detailsTask && (
+        <div className="modal-overlay" onClick={() => setDetailsTask(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="modal-title">{detailsTask.title}</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '14px' }}>
+              <div><strong>Status:</strong> {detailsTask.status}</div>
+              <div><strong>Priority:</strong> {detailsTask.priority}</div>
+              <div><strong>Description:</strong> {detailsTask.description}</div>
+              {detailsTask.detailedDescription && (
+                <div><strong>Full Instructions:</strong> {detailsTask.detailedDescription}</div>
+              )}
+              <div><strong>Deadline:</strong> {detailsTask.deadline || 'Flexible'}</div>
+              <div><strong>Plot / Field:</strong> {detailsTask.fieldSize || 'Standard'}</div>
+              <div>
+                <strong>Assigned Workers:</strong>{' '}
+                {Array.isArray(detailsTask.assignedWorkers)
+                  ? detailsTask.assignedWorkers.join(', ')
+                  : 'Unassigned'}
+              </div>
+            </div>
+            <div className="modal-actions" style={{ marginTop: '24px' }}>
+              <button
+                type="button"
+                className="action-btn view-details"
+                onClick={() => setDetailsTask(null)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

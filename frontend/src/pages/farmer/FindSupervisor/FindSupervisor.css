@@ -1,0 +1,424 @@
+/* FindSupervisor.css - Scoped to .find-supervisors-page */
+
+.find-supervisors-page {
+  width: 100%;
+  min-height: 100vh;
+  background: #F8FAFC;
+  color: #1E293B;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  box-sizing: border-box;
+}
+
+.find-supervisors-page * {
+  box-sizing: border-box;
+}
+
+.find-supervisors-page .wrapper {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px 24px 100px 24px;
+}
+
+.find-supervisors-page .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #475569;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 16px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.find-supervisors-page .back-link:hover {
+  color: #00A955;
+}
+
+.find-supervisors-page .page-heading {
+  padding: 4px 0 20px 0;
+  border-bottom: 1px solid #E2E8F0;
+  margin-bottom: 24px;
+}
+
+.find-supervisors-page .page-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 6px 0;
+}
+
+.find-supervisors-page .page-subtitle {
+  font-size: 14px;
+  color: #64748B;
+  margin: 0;
+}
+
+/* Search & Filters Card */
+.find-supervisors-page .search-filter-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  margin-bottom: 28px;
+}
+
+.find-supervisors-page .search-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.find-supervisors-page .search-icon {
+  position: absolute;
+  left: 14px;
+  color: #94A3B8;
+}
+
+.find-supervisors-page .search-input {
+  width: 100%;
+  padding: 12px 42px 12px 44px;
+  font-size: 14px;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #0F172A;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.find-supervisors-page .search-input:focus {
+  border-color: #00A955;
+  box-shadow: 0 0 0 3px rgba(0, 169, 85, 0.15);
+}
+
+.find-supervisors-page .clear-search-btn {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  font-size: 16px;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.find-supervisors-page .filters-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.find-supervisors-page .filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.find-supervisors-page .filter-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.find-supervisors-page .filter-group select {
+  padding: 9px 12px;
+  font-size: 14px;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #1E293B;
+  outline: none;
+  cursor: pointer;
+}
+
+.find-supervisors-page .filter-group select:focus {
+  border-color: #00A955;
+}
+
+.find-supervisors-page .reset-filters-btn {
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.2s;
+  height: 38px;
+  white-space: nowrap;
+}
+
+.find-supervisors-page .reset-filters-btn:hover {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+.find-supervisors-page .results-meta-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #F1F5F9;
+  font-size: 13px;
+  color: #64748B;
+}
+
+/* Supervisor Grid */
+.find-supervisors-page .supervisor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 24px;
+}
+
+.find-supervisors-page .supervisor-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.find-supervisors-page .supervisor-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+  border-color: #CBD5E1;
+}
+
+.find-supervisors-page .supervisor-card.selected {
+  border: 2px solid #00A955;
+  box-shadow: 0 8px 24px rgba(0, 169, 85, 0.18);
+  background: #F0FDF4;
+}
+
+.find-supervisors-page .supervisor-card-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.find-supervisors-page .select-circle {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #CBD5E1;
+  background: #FFFFFF;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.find-supervisors-page .supervisor-card.selected .select-circle {
+  border-color: #00A955;
+  background: #00A955;
+  box-shadow: inset 0 0 0 4px #FFFFFF;
+}
+
+.find-supervisors-page .select-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.find-supervisors-page .supervisor-card.selected .select-label {
+  color: #00A955;
+}
+
+.find-supervisors-page .supervisor-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.find-supervisors-page .supervisor-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #00A955 0%, #059669 100%);
+  color: white;
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.find-supervisors-page .supervisor-info {
+  flex-grow: 1;
+}
+
+.find-supervisors-page .supervisor-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.find-supervisors-page .supervisor-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.find-supervisors-page .verified-badge {
+  background: #DCFCE7;
+  color: #15803D;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.find-supervisors-page .supervisor-qual {
+  font-size: 12px;
+  color: #475569;
+  margin-top: 2px;
+}
+
+.find-supervisors-page .supervisor-stats-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.find-supervisors-page .stat-pill {
+  background: #F1F5F9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.find-supervisors-page .stat-pill.rating {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.find-supervisors-page .crop-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.find-supervisors-page .crop-tag {
+  background: #E0F2FE;
+  color: #0369A1;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.find-supervisors-page .supervisor-bio {
+  font-size: 13px;
+  color: #64748B;
+  line-height: 1.4;
+  margin-bottom: 14px;
+}
+
+.find-supervisors-page .compact-plans-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.find-supervisors-page .compact-plans-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.find-supervisors-page .compact-plan-item {
+  font-size: 12px;
+  color: #334155;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+/* Sticky Selection Bar */
+.find-supervisors-page .selection-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 900;
+  background: #FFFFFF;
+  border-top: 1px solid #E2E8F0;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 32px;
+}
+
+.find-supervisors-page .selection-bar-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.find-supervisors-page #selectedSupervisorName {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.find-supervisors-page #selectedSupervisorHint {
+  font-size: 12px;
+  color: #64748B;
+}
+
+.find-supervisors-page .next-btn {
+  padding: 10px 28px;
+  background: #00A955;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.find-supervisors-page .next-btn:hover:not(:disabled) {
+  background: #008f47;
+}
+
+.find-supervisors-page .next-btn:disabled {
+  background: #CBD5E1;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 768px) {
+  .find-supervisors-page .filters-row {
+    grid-template-columns: 1fr;
+  }
+  .find-supervisors-page .supervisor-grid {
+    grid-template-columns: 1fr;
+  }
+}

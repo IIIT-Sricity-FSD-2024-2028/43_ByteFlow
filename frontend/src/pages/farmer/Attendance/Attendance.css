@@ -1,0 +1,320 @@
+/* Attendance Management Styles - Scoped to .farmer-attendance-page */
+
+.farmer-attendance-page {
+  width: 100%;
+  min-height: 100vh;
+  background: #F9FAFB;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #111827;
+  box-sizing: border-box;
+}
+
+.farmer-attendance-page * {
+  box-sizing: border-box;
+}
+
+.farmer-attendance-page .container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+/* Header */
+.farmer-attendance-page .page-header {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 16px 24px;
+  margin-bottom: 24px;
+}
+
+.farmer-attendance-page .header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.farmer-attendance-page .back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #4B5563;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.farmer-attendance-page .back-btn:hover {
+  background: #F3F4F6;
+  color: #111827;
+}
+
+.farmer-attendance-page .page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+}
+
+/* Filter Tabs */
+.farmer-attendance-page .filter-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.farmer-attendance-page .filter-tab {
+  padding: 8px 18px;
+  border-radius: 20px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #475569;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.farmer-attendance-page .filter-tab.active {
+  background: #266210;
+  color: #FFFFFF;
+  border-color: #266210;
+}
+
+/* Stats */
+.farmer-attendance-page .attendance-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.farmer-attendance-page .stat-card {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 20px 24px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.farmer-attendance-page .stat-card.leave-stat-card {
+  border-left: 4px solid #F59E0B;
+}
+
+.farmer-attendance-page .stat-value {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 4px;
+}
+
+.farmer-attendance-page .stat-label {
+  font-size: 13px;
+  color: #64748B;
+  font-weight: 500;
+}
+
+/* Leave Requests Section */
+.farmer-attendance-page .leave-requests-section {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.farmer-attendance-page .section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 16px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.farmer-attendance-page .leave-requests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.farmer-attendance-page .leave-request-card {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.farmer-attendance-page .leave-worker-name {
+  font-weight: 700;
+  color: #0F172A;
+  font-size: 15px;
+}
+
+.farmer-attendance-page .leave-badge {
+  padding: 3px 10px;
+  border-radius: 14px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: #FEF3C7;
+  color: #92400E;
+  margin-left: 8px;
+}
+
+.farmer-attendance-page .leave-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+  color: #64748B;
+  margin-top: 6px;
+}
+
+.farmer-attendance-page .leave-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.farmer-attendance-page .btn-sm {
+  padding: 8px 16px;
+  font-size: 13px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: none;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.farmer-attendance-page .btn-approve {
+  background: #266210;
+  color: white;
+}
+
+.farmer-attendance-page .btn-approve:hover {
+  background: #1b4b0a;
+}
+
+.farmer-attendance-page .btn-reject {
+  background: #FEE2E2;
+  color: #DC2626;
+}
+
+.farmer-attendance-page .btn-reject:hover {
+  background: #FCA5A5;
+}
+
+/* Attendance Table */
+.farmer-attendance-page .attendance-table-card {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  overflow-x: auto;
+}
+
+.farmer-attendance-page table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.farmer-attendance-page th,
+.farmer-attendance-page td {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid #F1F5F9;
+  font-size: 13px;
+}
+
+.farmer-attendance-page th {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.farmer-attendance-page .worker-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.farmer-attendance-page .worker-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #DCFCE7;
+  color: #15803D;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.farmer-attendance-page .worker-name {
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.farmer-attendance-page .status-badge {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+  display: inline-block;
+}
+
+.farmer-attendance-page .status-badge.present {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.farmer-attendance-page .status-badge.absent {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.farmer-attendance-page .status-badge.leave {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.farmer-attendance-page .table-action-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  transition: all 0.2s;
+}
+
+.farmer-attendance-page .table-action-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+@media (max-width: 800px) {
+  .farmer-attendance-page .attendance-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
