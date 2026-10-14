@@ -1,0 +1,1007 @@
+.resource-management-page {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #F9FAFB;
+  min-height: 100vh;
+}
+
+.resource-management-page * {
+  box-sizing: border-box;
+}
+
+.resource-management-page .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.resource-management-page .header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.resource-management-page .page-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.resource-management-page .header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.resource-management-page .action-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+
+.resource-management-page .action-btn.secondary-btn {
+  background: #F3F4F6;
+  color: #374151;
+  border: 1px solid #E5E7EB;
+}
+
+.resource-management-page .action-btn.secondary-btn:hover {
+  background: #E5E7EB;
+  border-color: #266210;
+  color: #266210;
+}
+
+.resource-management-page .add-worker-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: #266210;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.resource-management-page .add-worker-btn:hover {
+  background: #063b00;
+}
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.resource-management-page .btn-secondary:hover {
+  background: #F9FAFB;
+  border-color: #D1D5DB;
+}
+
+.resource-management-page .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.resource-management-page .analytics-container {
+  padding: 0 24px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.resource-management-page .resources-container-card {
+  margin-bottom: 24px;
+  padding: 24px;
+  min-height: auto;
+  background: white;
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 16px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.resource-management-page .section-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary, #111827);
+  margin: 0 0 16px;
+}
+
+.resource-management-page .section-subtitle {
+  font-size: 14px;
+  color: var(--text-secondary, #6B7280);
+  margin: 4px 0 0;
+}
+
+.resource-management-page .resources-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.resource-management-page .resource-card {
+  background: var(--card-background, #FFFFFF);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 14px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.resource-management-page .card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.resource-management-page .card-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resource-management-page .card-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-primary, #111827);
+  margin: 0;
+}
+
+.resource-management-page .category-badge {
+  display: inline-flex;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: var(--text-primary, #111827);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  width: fit-content;
+}
+
+.resource-management-page .status-badge {
+  display: inline-flex;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 8px;
+  text-transform: capitalize;
+}
+
+.resource-management-page .status-low {
+  background: #cc3636;
+  color: white;
+  border: 1px solid transparent;
+}
+
+.resource-management-page .status-good {
+  background: #266210;
+  color: white;
+  border: 1px solid transparent;
+}
+
+.resource-management-page .card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resource-management-page .resource-meta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-primary, #111827);
+}
+
+.resource-management-page .resource-meta strong {
+  font-weight: 600;
+}
+
+.resource-management-page .stock-value {
+  font-weight: 700;
+  color: #111827;
+}
+
+.resource-management-page .stock-threshold {
+  font-size: 12px;
+  color: #64748B;
+  margin-left: 4px;
+}
+
+.resource-management-page .card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.resource-management-page .card-actions button {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.resource-management-page .card-actions .view-btn {
+  background: #F1F5F9;
+  color: #475569;
+}
+
+.resource-management-page .card-actions .view-btn:hover {
+  background: #E2E8F0;
+}
+
+.resource-management-page .card-actions .edit-btn {
+  background: #266210;
+  color: white;
+}
+
+.resource-management-page .card-actions .edit-btn:hover {
+  background: #266210;
+}
+
+.resource-management-page .card-actions .delete-btn {
+  background: #cc3636;
+  color: white;
+}
+
+.resource-management-page .card-actions .delete-btn:hover {
+  background: #cc3636;
+}
+
+.resource-management-page .no-resources {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px 20px;
+  color: #64748B;
+  font-size: 16px;
+}
+
+/* Update Stock Modal */
+.resource-management-page .update-stock-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.resource-management-page .update-stock-modal.active {
+  display: flex;
+}
+
+.resource-management-page .update-stock-modal .modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.resource-management-page .update-stock-content {
+  position: relative;
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.resource-management-page .update-stock-content .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.resource-management-page .update-stock-content .modal-header h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.resource-management-page .update-stock-content .close-btn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #6B7280;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.resource-management-page .update-stock-content .close-btn:hover {
+  color: #111827;
+}
+
+.resource-management-page .update-stock-content .modal-body {
+  margin-bottom: 20px;
+}
+
+.resource-management-page .resource-info {
+  background: #F9FAFB;
+  padding: 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.resource-management-page .resource-info .resource-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 4px;
+}
+
+.resource-management-page .resource-info .current-stock {
+  font-size: 14px;
+  color: #6B7280;
+}
+
+.resource-management-page .quantity-input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource-management-page .qty-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #E5E7EB;
+  background: white;
+  border-radius: 8px;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.resource-management-page .qty-btn:hover {
+  background: #F3F4F6;
+  border-color: #266210;
+}
+
+.resource-management-page #newQuantity {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.resource-management-page .unit-label {
+  font-size: 14px;
+  color: #6B7280;
+  min-width: 40px;
+}
+
+.resource-management-page .modal-footer {
+  display: flex;
+  gap: 12px;
+}
+
+.resource-management-page .modal-footer .cancel-btn {
+  flex: 1;
+  padding: 10px 20px;
+  background: #F3F4F6;
+  color: #374151;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.resource-management-page .modal-footer .cancel-btn:hover {
+  background: #E5E7EB;
+}
+
+.resource-management-page .modal-footer .confirm-btn {
+  flex: 1;
+  padding: 10px 20px;
+  background: #266210;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.resource-management-page .modal-footer .confirm-btn:hover {
+  background: #063b00;
+}
+
+/* View Modal */
+.resource-management-page .view-modal-content {
+  background: white;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  animation: modalIn 0.3s ease-out;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.resource-management-page .view-modal-content .modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.resource-management-page .view-modal-content .modal-body {
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.resource-management-page .details-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resource-management-page .detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #E2E8F0;
+}
+
+.resource-management-page .detail-label {
+  font-weight: 600;
+  color: #64748B;
+  font-size: 14px;
+}
+
+.resource-management-page .detail-value {
+  color: #111827;
+  font-size: 14px;
+  text-align: right;
+  max-width: 60%;
+}
+
+.resource-management-page .detail-row-block {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.resource-management-page .detail-row-block .detail-value {
+  text-align: left;
+  max-width: 100%;
+}
+
+.resource-management-page .view-modal-content .modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.resource-management-page .btn-close {
+  padding: 8px 24px;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Agricultural Resources Marketplace */
+.resource-management-page .agri-marketplace-section {
+  padding: 24px;
+  min-height: auto;
+  background: white;
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 16px;
+  margin-top: 24px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.resource-management-page .agri-marketplace-header {
+  margin-bottom: 20px;
+}
+
+.resource-management-page .agri-marketplace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.resource-management-page .agri-search-wrapper {
+  position: relative;
+  flex: 1;
+  min-width: 240px;
+  max-width: 480px;
+}
+
+.resource-management-page .agri-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.resource-management-page .agri-search-input {
+  width: 100%;
+  padding: 10px 14px 10px 42px;
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-primary, #111827);
+  background: var(--card-background, #FFFFFF);
+  transition: border-color 0.2s;
+}
+
+.resource-management-page .agri-search-input:focus {
+  outline: none;
+  border-color: var(--primary-color, #266210);
+  box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
+}
+
+.resource-management-page .agri-sort-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource-management-page .agri-sort-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary, #6B7280);
+  white-space: nowrap;
+}
+
+.resource-management-page .agri-sort-select {
+  padding: 10px 12px;
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-primary, #111827);
+  background: var(--card-background, #FFFFFF);
+  cursor: pointer;
+}
+
+.resource-management-page .agri-category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.resource-management-page .agri-filter-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 8px;
+  background: var(--card-background, #FFFFFF);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary, #6B7280);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.resource-management-page .agri-filter-btn:hover {
+  border-color: var(--primary-color, #266210);
+  color: var(--primary-color, #266210);
+}
+
+.resource-management-page .agri-filter-btn.active {
+  background: var(--primary-color, #266210);
+  border-color: var(--primary-color, #266210);
+  color: white;
+}
+
+.resource-management-page .agri-demo-banner {
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  background: #FEF3C7;
+  border: 1px solid #FDE68A;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #92400E;
+}
+
+.resource-management-page .agri-products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  width: 100%;
+}
+
+.resource-management-page .agri-product-card {
+  background: var(--card-background, #FFFFFF);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow 0.2s;
+}
+
+.resource-management-page .agri-product-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.resource-management-page .agri-product-image-wrap {
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  background: var(--primary-light, #E7F0DC);
+}
+
+.resource-management-page .agri-product-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.resource-management-page .agri-product-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.resource-management-page .agri-product-category {
+  align-self: flex-start;
+}
+
+.resource-management-page .agri-product-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary, #111827);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.resource-management-page .agri-product-description {
+  font-size: 13px;
+  color: var(--text-secondary, #6B7280);
+  margin: 0;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.resource-management-page .agri-product-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.resource-management-page .agri-product-price {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary-color, #266210);
+}
+
+.resource-management-page .agri-product-stock {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary, #6B7280);
+}
+
+.resource-management-page .agri-stock-available {
+  color: var(--success-color, #266210);
+}
+
+.resource-management-page .agri-stock-unavailable {
+  color: var(--danger-color, #CC3636);
+}
+
+.resource-management-page .agri-product-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.resource-management-page .agri-product-actions .action-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+
+.resource-management-page .agri-product-actions .buy-btn {
+  background: var(--primary-color, #266210);
+  color: white;
+}
+
+.resource-management-page .agri-product-actions .buy-btn:hover:not(:disabled) {
+  background: var(--primary-dark, #063B00);
+}
+
+.resource-management-page .agri-product-actions .buy-btn-disabled {
+  background: #E5E7EB;
+  color: #9CA3AF;
+  cursor: not-allowed;
+}
+
+.resource-management-page .agri-products-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-secondary, #6B7280);
+  font-size: 15px;
+}
+
+.resource-management-page .agri-state-error button,
+.resource-management-page .agri-retry-btn {
+  margin-top: 12px;
+  padding: 8px 20px;
+  background: var(--primary-color, #266210);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.resource-management-page .agri-state-error button:hover,
+.resource-management-page .agri-retry-btn:hover {
+  background: var(--primary-dark, #063B00);
+}
+
+.resource-management-page .agri-product-modal .agri-modal-image {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.resource-management-page .agri-product-modal .detail-row-block {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.resource-management-page .agri-product-modal .detail-row-block .detail-value {
+  text-align: left;
+  max-width: 100%;
+}
+
+.resource-management-page .agri-demo-notice {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: #FEF3C7;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #92400E;
+}
+
+.resource-management-page .agri-external-link {
+  color: var(--primary-color, #266210);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.resource-management-page .agri-external-link:hover {
+  text-decoration: underline;
+}
+
+/* Loading/Error/Empty States */
+.resource-management-page .state-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+  color: #64748b;
+}
+
+.resource-management-page .state-container svg {
+  margin-bottom: 16px;
+}
+
+.resource-management-page .state-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 8px;
+}
+
+.resource-management-page .state-desc {
+  font-size: 14px;
+  color: #64748b;
+  margin-bottom: 16px;
+  max-width: 400px;
+}
+
+.resource-management-page .spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #266210;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 16px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.resource-management-page .retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #266210;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.resource-management-page .retry-btn:hover {
+  background: #1a4a0a;
+}
+
+/* Toast */
+.resource-management-page .toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  padding: 16px 24px;
+  background: #266210;
+  color: #ffffff;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 99999;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-20px);
+  transition: all 0.3s ease;
+}
+
+.resource-management-page .toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.resource-management-page .toast.error {
+  background: #cc3636;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .resource-management-page .resources-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .resource-management-page .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .resource-management-page .header-actions {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .resource-management-page .header-actions .action-btn.secondary-btn,
+  .resource-management-page .header-actions .add-worker-btn {
+    flex: 1;
+    justify-content: center;
+    min-width: 140px;
+  }
+
+  .resource-management-page .analytics-container {
+    padding: 0 16px 40px;
+  }
+
+  .resource-management-page .resources-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .resource-management-page .agri-marketplace-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .resource-management-page .agri-search-wrapper {
+    max-width: none;
+  }
+
+  .resource-management-page .agri-sort-wrapper {
+    justify-content: space-between;
+  }
+
+  .resource-management-page .agri-sort-select {
+    flex: 1;
+  }
+
+  .resource-management-page .agri-products-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .resource-management-page .agri-category-filters {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .resource-management-page .agri-filter-btn {
+    flex-shrink: 0;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .resource-management-page .agri-products-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

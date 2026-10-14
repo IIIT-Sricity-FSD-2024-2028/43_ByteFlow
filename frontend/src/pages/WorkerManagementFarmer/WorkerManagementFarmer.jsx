@@ -1,0 +1,408 @@
+import { useEffect, useMemo, useState, useCallback } from 'react';
+import BackButton from '../../components/BackButton/BackButton';
+import StatCard from '../../components/StatCard/StatCard';
+import DashboardCard from '../../components/DashboardCard/DashboardCard';
+import Modal from '../../components/Modal/Modal';
+import '../../components/Modal/Modal.css';
+import './WorkerManagementFarmer.css';
+import WorkerCard from './components/WorkerCard';
+import PendingRequestCard from './components/PendingRequestCard';
+import PaymentSection from './components/PaymentSection';
+import { apiClient } from '../../services/apiClient';
+
+export default function WorkerManagementFarmer({ onNavigate }) {
+  const [workers, setWorkers] = useState([]);
+  const [pendingRequests, setPendingRequests] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showPayments, setShowPayments] = useState(false);
+  const [paymentWorker, setPaymentWorker] = useState(null);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [pendingPayment, setPendingPayment] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const filteredWorkers = useMemo(() => {
+    if (!searchTerm) return workers;
+    const term = searchTerm.toLowerCase();
+    return workers.filter(w => 
+      (w.name || '').toLowerCase().includes(term) ||
+      (w.role || '').toLowerCase().includes(term) ||
+      (w.phone || '').includes(term)
+    );
+  }, [workers, searchTerm]);
+
+  const stats = useMemo(() => {
+    const total = workers.length;
+    const active = workers.filter(w => w.status === 'active').length;
+    const onLeave = workers.filter(w => w.status === 'pending' || w.status === 'on-leave').length;
+    const avgAttendance = workers.length > 0
+      ? Math.round(workers.reduce((sum, w) => sum + (w.attendance || 0), 0) / workers.length)
+      : 0;
+    return { total, active, onLeave, avgAttendance };
+  }, [workers]);
+
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  async function loadWorkers() {
+    try {
+      const data = await apiClient.getUsersByRole('Worker');
+      setWorkers(data || []);
+    } catch (err) {
+      console.error('Failed to load workers:', err);
+      setError('Failed to load workers');
+    }
+  }
+
+  async function loadPendingRequests() {
+    try {
+      const data = await apiClient.getFarmerPendingRequests();
+      setPendingRequests(data || []);
+    } catch (err) {
+      console.error('Failed to load pending requests:', err);
+    }
+  }
+
+  async function refreshData() {
+    setIsLoading(true);
+    setError(null);
+    await Promise.all([loadWorkers(), loadPendingRequests()]);
+    setIsLoading(false);
+  }
+
+  async function handleAcceptRequest(requestId) {
+    try {
+      await apiClient.respondToWorkerRequest(requestId, 'accepted');
+      showToast('Worker accepted!');
+      await refreshData();
+    } catch (err) {
+      showToast(err.message || 'Failed to accept request', 'error');
+    }
+  }
+
+  async function handleRejectRequest(requestId) {
+    try {
+      await apiClient.respondToWorkerRequest(requestId, 'rejected');
+      showToast('Worker rejected.');
+      await refreshData();
+    } catch (err) {
+      showToast(err.message || 'Failed to reject request', 'error');
+    }
+  }
+
+  function handleViewWorker(workerId) {
+    if (onNavigate) {
+      onNavigate('view-worker', workerId);
+    } else {
+      window.location.href = `../worker-details-farmer/index.html?id=${workerId}`;
+    }
+  }
+
+  function handleAssignTask(workerId) {
+    if (onNavigate) {
+      onNavigate('assign-task', workerId);
+    } else {
+      window.location.href = `../assign-task/index.html?workerId=${workerId}`;
+    }
+  }
+
+  function handleAddWorker() {
+    if (onNavigate) {
+      onNavigate('add-worker');
+    } else {
+      window.location.href = '../add-new-worker/index.html';
+    }
+  }
+
+  function handleOpenPayments() {
+    setShowPayments(true);
+  }
+
+  function handleClosePayments() {
+    setShowPayments(false);
+    setPaymentWorker(null);
+  }
+
+  function handleSelectWorkerForPayment(worker) {
+    setPaymentWorker(worker);
+  }
+
+  function handleCreatePayment(paymentData) {
+    setPendingPayment(paymentData);
+    setConfirmModalOpen(true);
+  }
+
+  async function handleConfirmPayment() {
+    if (!pendingPayment) return;
+    try {
+      await apiClient.createWorkerPayment(pendingPayment);
+      showToast('Payment created successfully!');
+      setConfirmModalOpen(false);
+      setPendingPayment(null);
+      await refreshData();
+    } catch (err) {
+      showToast(err.message || 'Failed to create payment', 'error');
+    }
+  }
+
+  function handleBack() {
+    if (onNavigate) {
+      onNavigate('farmer-dashboard');
+    } else {
+      window.location.href = '../farmer-dashboard/index.html';
+    }
+  }
+
+  useEffect(() => {
+    refreshData();
+    const interval = setInterval(refreshData, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (confirmModalOpen) setConfirmModalOpen(false);
+        else if (showPayments) handleClosePayments();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [confirmModalOpen, showPayments]);
+
+  const getInitials = (name) => {
+    if (!name) return 'UN';
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
+
+  const getStatusClass = (status) => {
+    if (status === 'pending' || status === 'on-leave') return 'on-leave';
+    if (status === 'active') return 'active';
+    return 'inactive';
+  };
+
+  const getStatusText = (status) => {
+    if (status === 'pending' || status === 'on-leave') return 'On Leave';
+    if (status === 'active') return 'Active';
+    return 'Inactive';
+  };
+
+  return (
+    <div className="worker-management-page">
+      <header className="page-header">
+        <div className="header-left">
+          <BackButton onClick={handleBack} />
+          <h1 className="page-title">Worker Management</h1>
+        </div>
+        <div className="header-actions">
+          <button className="action-btn secondary-btn" onClick={handleOpenPayments}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="1" x2="12" y2="23" />
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg>
+            Pay Workers
+          </button>
+          <button className="add-worker-btn" onClick={handleAddWorker}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Add Worker
+          </button>
+        </div>
+      </header>
+
+      {showPayments && (
+        <PaymentSection
+          workers={workers}
+          selectedWorker={paymentWorker}
+          onClose={handleClosePayments}
+          onSelectWorker={handleSelectWorkerForPayment}
+          onCreatePayment={handleCreatePayment}
+        />
+      )}
+
+      <main className="main-content" id="mainContent" style={{ display: showPayments ? 'none' : 'block' }}>
+        <div className="stats-row">
+          <StatCard
+            className="gradient-green"
+            icon={null}
+            label="Total Workers"
+            value={stats.total}
+          />
+          <StatCard
+            className="gradient-blue"
+            icon={null}
+            label="Active Today"
+            value={stats.active}
+          />
+          <StatCard
+            className="gradient-red"
+            icon={null}
+            label="On Leave"
+            value={stats.onLeave}
+          />
+          <StatCard
+            className="gradient-purple"
+            icon={null}
+            label="Avg Attendance"
+            value={`${stats.avgAttendance}%`}
+          />
+        </div>
+
+        <div className="section-header">
+          <h2 className="section-title">Worker Profiles</h2>
+          <div className="search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search workers..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {pendingRequests.length > 0 && (
+          <div id="pendingRequestsSection" style={{ marginBottom: '32px' }}>
+            <div className="section-header">
+              <h2 className="section-title" style={{ color: '#b45309' }}>Pending Worker Requests</h2>
+              <span className="stat-new-badge">{pendingRequests.length} pending</span>
+            </div>
+            <div className="pending-requests-list">
+              {pendingRequests.map(req => (
+                <PendingRequestCard
+                  key={req.id}
+                  request={req}
+                  onAccept={() => handleAcceptRequest(req.id)}
+                  onReject={() => handleRejectRequest(req.id)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="workers-grid" id="workersGrid">
+          {isLoading ? (
+            <div className="loading" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '32px' }}>
+              <p>Loading workers...</p>
+            </div>
+          ) : error ? (
+            <div className="error" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '32px' }}>
+              <p>{error}</p>
+              <button onClick={refreshData} style={{ marginTop: '12px', padding: '8px 16px', background: '#266210', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
+                Retry
+              </button>
+            </div>
+          ) : filteredWorkers.length === 0 ? (
+            <div className="no-workers" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '32px', color: '#64748B' }}>
+              No workers found. Add a new worker to get started.
+            </div>
+          ) : (
+            filteredWorkers.map(worker => (
+              <WorkerCard
+                key={worker.id}
+                worker={worker}
+                initials={getInitials(worker.name)}
+                statusClass={getStatusClass(worker.status)}
+                statusText={getStatusText(worker.status)}
+                onViewDetails={() => handleViewWorker(worker.id)}
+                onAssignTask={() => handleAssignTask(worker.id)}
+              />
+            ))
+          )}
+        </div>
+      </main>
+
+      <Modal
+        id="confirmModal"
+        active={confirmModalOpen}
+        onClose={() => setConfirmModalOpen(false)}
+      >
+        <div className="modal">
+          <div className="modal-header">
+            <h3>Confirm Payment</h3>
+            <button className="modal-close" onClick={() => setConfirmModalOpen(false)}>&times;</button>
+          </div>
+          {pendingPayment && (
+            <div className="modal-body">
+              <div className="payment-summary">
+                <h4>Payment Summary</h4>
+                <div className="summary-row">
+                  <span>Worker:</span>
+                  <span>{pendingPayment.workerName}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Period:</span>
+                  <span>{pendingPayment.periodStart} to {pendingPayment.periodEnd}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Days Worked:</span>
+                  <span>{pendingPayment.eligibleDays}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Hours Worked:</span>
+                  <span>{pendingPayment.hoursWorked}</span>
+                </div>
+                <div className="summary-row highlight">
+                  <span>Wage Rate:</span>
+                  <span>₹{pendingPayment.wageRate}/day</span>
+                </div>
+                <div className="summary-row total">
+                  <span>Total Amount:</span>
+                  <span>₹{pendingPayment.totalAmount}</span>
+                </div>
+              </div>
+              <div className="form-group">
+                <label htmlFor="paymentMethod">Payment Method</label>
+                <select id="paymentMethod" defaultValue={pendingPayment.paymentMethod} onChange={(e) => setPendingPayment({ ...pendingPayment, paymentMethod: e.target.value })}>
+                  <option value="cash">Cash</option>
+                  <option value="upi">UPI Transfer</option>
+                  <option value="bank">Bank Transfer</option>
+                  <option value="cheque">Cheque</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label htmlFor="transactionRef">Transaction Reference (Optional)</label>
+                <input
+                  type="text"
+                  id="transactionRef"
+                  placeholder="Enter reference number"
+                  value={pendingPayment.transactionRef || ''}
+                  onChange={(e) => setPendingPayment({ ...pendingPayment, transactionRef: e.target.value })}
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="paymentNotes">Notes (Optional)</label>
+                <textarea
+                  id="paymentNotes"
+                  rows="2"
+                  placeholder="Add any notes..."
+                  value={pendingPayment.notes || ''}
+                  onChange={(e) => setPendingPayment({ ...pendingPayment, notes: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
+          <div className="modal-actions">
+            <button className="modal-btn modal-btn-cancel" onClick={() => setConfirmModalOpen(false)}>Cancel</button>
+            <button className="modal-btn modal-btn-confirm" onClick={handleConfirmPayment}>Confirm & Pay</button>
+          </div>
+        </div>
+      </Modal>
+
+      {toast && (
+        <div className={`toast show ${toast.type === 'error' ? 'error' : ''}`}>
+          {toast.message}
+        </div>
+      )}
+    </div>
+  );
+}

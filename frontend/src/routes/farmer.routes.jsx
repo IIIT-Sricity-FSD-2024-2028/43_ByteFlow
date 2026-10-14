@@ -1,6 +1,8 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import RoleRoute from './RoleRoute';
 import { ROLES } from './roles';
+
+// P1 (farmer core)
 import FarmerDashboard from '../pages/farmer/FarmerDashboard/FarmerDashboard';
 import Attendance from '../pages/farmer/Attendance/Attendance';
 import CropPlanning from '../pages/farmer/CropPlanning/CropPlanning';
@@ -10,9 +12,23 @@ import FindSupervisor from '../pages/farmer/FindSupervisor/FindSupervisor';
 import Issues from '../pages/farmer/Issues/Issues';
 import Tasks from '../pages/farmer/Tasks/Tasks';
 
-// The farmer pages use view keys from the vanilla app ("dashboard", "crop-planning", ...).
+// P4 (farmer ops: resources, analytics, workforce, chat)
+import ResourceManagement from '../pages/ResourceManagement/ResourceManagement';
+import AddNewResource from '../pages/ResourceManagement/AddNewResource';
+import EditResource from '../pages/ResourceManagement/EditResource';
+import Fertilizers from '../pages/ResourceManagement/Fertilizers';
+import Pesticides from '../pages/ResourceManagement/Pesticides';
+import ReportAnalytics from '../pages/ReportAnalytics/ReportAnalytics';
+import WarningsAlerts from '../pages/WarningsAlerts/WarningsAlerts';
+import WorkerManagementFarmer from '../pages/WorkerManagementFarmer/WorkerManagementFarmer';
+import ChatWithSupervisor from '../pages/ChatWithSupervisor/ChatWithSupervisor';
+import ProfileSettingFarmer from '../pages/ProfileSettingFarmer/ProfileSettingFarmer';
+
+// Vanilla view keys -> React paths. Unknown keys fall through to /farmer/<key>,
+// which renders the "not migrated yet" placeholder instead of a blank screen.
 const VIEW_PATHS = {
   dashboard: '/farmer/dashboard',
+  'farmer-dashboard': '/farmer/dashboard',
   attendance: '/farmer/attendance',
   'crop-planning': '/farmer/crops',
   'crop-timeline': '/farmer/crop-timeline',
@@ -21,15 +37,34 @@ const VIEW_PATHS = {
   issues: '/farmer/issues',
   tasks: '/farmer/tasks',
   login: '/login',
+  'resource-management': '/farmer/resources',
+  'add-new-resource': '/farmer/resources/new',
+  fertilizers: '/farmer/fertilizers',
+  pesticides: '/farmer/pesticides',
+  'warnings-alerts': '/farmer/warnings',
+  'worker-management-farmer': '/farmer/workers',
+  'chat-with-supervisor': '/farmer/chat',
 };
 
-function withFarmerNav(Page) {
+function makeNavigator(navigate) {
+  return (view, payload) => {
+    if (view === 'edit-resource' && payload?.resourceId) {
+      navigate(`/farmer/resources/${payload.resourceId}/edit`);
+      return;
+    }
+    navigate(VIEW_PATHS[view] || `/farmer/${view}`);
+  };
+}
+
+function withFarmerNav(Page, paramProp) {
   return function FarmerRoute() {
     const navigate = useNavigate();
+    const params = useParams();
     return (
       <Page
         onBack={() => navigate('/farmer/dashboard')}
-        onNavigate={(view) => navigate(VIEW_PATHS[view] || '/farmer/dashboard')}
+        onNavigate={makeNavigator(navigate)}
+        {...(paramProp ? { [paramProp]: params[paramProp] } : {})}
       />
     );
   };
@@ -43,6 +78,16 @@ const FarmFinance = withFarmerNav(FinanceManagement);
 const FarmSupervisors = withFarmerNav(FindSupervisor);
 const FarmIssues = withFarmerNav(Issues);
 const FarmTasks = withFarmerNav(Tasks);
+const FarmResources = withFarmerNav(ResourceManagement);
+const FarmAddResource = withFarmerNav(AddNewResource);
+const FarmEditResource = withFarmerNav(EditResource, 'resourceId');
+const FarmFertilizers = withFarmerNav(Fertilizers);
+const FarmPesticides = withFarmerNav(Pesticides);
+const FarmAnalytics = withFarmerNav(ReportAnalytics);
+const FarmWarnings = withFarmerNav(WarningsAlerts);
+const FarmWorkers = withFarmerNav(WorkerManagementFarmer);
+const FarmChat = withFarmerNav(ChatWithSupervisor);
+const FarmSettings = withFarmerNav(ProfileSettingFarmer);
 
 const guard = (element) => <RoleRoute roles={[ROLES.FARMER]}>{element}</RoleRoute>;
 
@@ -55,4 +100,14 @@ export default [
   { path: '/farmer/supervisors', element: guard(<FarmSupervisors />) },
   { path: '/farmer/issues', element: guard(<FarmIssues />) },
   { path: '/farmer/tasks', element: guard(<FarmTasks />) },
+  { path: '/farmer/resources', element: guard(<FarmResources />) },
+  { path: '/farmer/resources/new', element: guard(<FarmAddResource />) },
+  { path: '/farmer/resources/:resourceId/edit', element: guard(<FarmEditResource />) },
+  { path: '/farmer/fertilizers', element: guard(<FarmFertilizers />) },
+  { path: '/farmer/pesticides', element: guard(<FarmPesticides />) },
+  { path: '/farmer/analytics', element: guard(<FarmAnalytics />) },
+  { path: '/farmer/warnings', element: guard(<FarmWarnings />) },
+  { path: '/farmer/workers', element: guard(<FarmWorkers />) },
+  { path: '/farmer/chat', element: guard(<FarmChat />) },
+  { path: '/farmer/settings', element: guard(<FarmSettings />) },
 ];

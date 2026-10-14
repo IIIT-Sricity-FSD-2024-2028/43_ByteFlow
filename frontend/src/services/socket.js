@@ -24,6 +24,10 @@ export function emitSocket(event, payload) {
   connectSocket().emit(event, payload);
 }
 
+export function offSocket(event, handler) {
+  if (socket) socket.off(event, handler);
+}
+
 export function disconnectSocket() {
   if (socket) {
     socket.disconnect();

@@ -1,0 +1,95 @@
+.overview-card {
+  background: var(--card-background, #FFFFFF);
+  border: 1px solid var(--border-color, #E2E8F0);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.05));
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.overview-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06));
+}
+
+.overview-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.overview-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary, #64748B);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.overview-card-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--primary-light, #E7F0DC);
+  color: var(--primary-color, #266210);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.overview-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.overview-primary-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--text-primary, #0F172A);
+}
+
+.overview-primary-value.text-success {
+  color: var(--success-color, #16A34A);
+}
+
+.overview-sub-value {
+  font-size: 13px;
+  color: var(--text-secondary, #64748B);
+  font-weight: 500;
+}
+
+.overview-metrics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-color, #E2E8F0);
+}
+
+.overview-metric-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.overview-metric-row .metric-name {
+  color: var(--text-secondary, #64748B);
+}
+
+.overview-metric-row .metric-val {
+  font-weight: 600;
+  color: var(--text-primary, #0F172A);
+}
+
+.overview-metric-row .metric-val.text-success {
+  color: var(--success-color, #16A34A);
+}

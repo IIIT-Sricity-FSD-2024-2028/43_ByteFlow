@@ -1,4 +1,5 @@
 import { clearSession, getSession, saveSession } from './storage';
+import { connectSocket, emitSocket, offSocket, onSocket } from './socket';
 
 export const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 
@@ -155,4 +156,51 @@ export const api = {
 };
 
 export default api;
+
+// Compatibility surface for the pages written against the vanilla `apiClient`
+// object (named export) — same transport, plus the socket helpers they call.
+export const apiClient = {
+  ...api,
+
+  // resources
+  getResources: () => request('/resources'),
+  getPesticides: () => request('/resources/pesticides'),
+  getFertilizers: () => request('/resources/fertilizers'),
+  getResource: (id) => request(`/resources/${id}`),
+  createResource: (payload) => request('/resources', { method: 'POST', body: payload }),
+  updateResource: (id, payload) => request(`/resources/${id}`, { method: 'PUT', body: payload }),
+  deleteResource: (id) => request(`/resources/${id}`, { method: 'DELETE' }),
+
+  // users / worker-farmer linking
+  createUser: (payload) => request('/users', { method: 'POST', body: payload }),
+  getFarmerPendingRequests: () => request('/worker-farmer-requests/farmer/pending-requests'),
+  respondToWorkerRequest: (requestId, status, rejectionReason) =>
+    request(`/worker-farmer-requests/farmer/requests/${requestId}/respond`, {
+      method: 'PATCH',
+      body: { status, rejectionReason },
+    }),
+  createWorkerPayment: (payload) => request('/worker-payments', { method: 'POST', body: payload }),
+
+  // messages
+  getConversation: (user1Id, user2Id) =>
+    request(`/messages/conversation?user1Id=${user1Id}&user2Id=${user2Id}`),
+  getFarmerChatInfo: (farmerId) => request(`/messages/farmer/${farmerId}/supervisor-chat`),
+  sendMessage: (payload) => request('/messages', { method: 'POST', body: payload }),
+
+  // marketplace
+  getAgriBazaarConfig: () => request('/agribazaar/config'),
+  getAgriProducts: (query = '') => request(`/agribazaar/products${query}`),
+  getAgriProduct: (id) => request(`/agribazaar/products/${id}`),
+
+  // sockets
+  ensureSocketConnected: async () => {
+    const socket = connectSocket();
+    socket.emit('register', getSession());
+    return socket;
+  },
+  registerSocket: (role, userId) => emitSocket('register', { role, userId }),
+  on: (event, handler) => onSocket(event, handler),
+  off: (event, handler) => offSocket(event, handler),
+};
+
 
