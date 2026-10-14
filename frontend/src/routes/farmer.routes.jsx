@@ -23,6 +23,7 @@ import WarningsAlerts from '../pages/WarningsAlerts/WarningsAlerts';
 import WorkerManagementFarmer from '../pages/WorkerManagementFarmer/WorkerManagementFarmer';
 import ChatWithSupervisor from '../pages/ChatWithSupervisor/ChatWithSupervisor';
 import ProfileSettingFarmer from '../pages/ProfileSettingFarmer/ProfileSettingFarmer';
+import MySupervisionPlans from '../pages/MySupervisionPlans/MySupervisionPlans';
 
 // Vanilla view keys -> React paths. Unknown keys fall through to /farmer/<key>,
 // which renders the "not migrated yet" placeholder instead of a blank screen.
@@ -44,6 +45,8 @@ const VIEW_PATHS = {
   'warnings-alerts': '/farmer/warnings',
   'worker-management-farmer': '/farmer/workers',
   'chat-with-supervisor': '/farmer/chat',
+  'my-supervision-plans': '/farmer/my-plans',
+  'my-plans': '/farmer/my-plans',
 };
 
 function makeNavigator(navigate) {
@@ -88,6 +91,7 @@ const FarmWarnings = withFarmerNav(WarningsAlerts);
 const FarmWorkers = withFarmerNav(WorkerManagementFarmer);
 const FarmChat = withFarmerNav(ChatWithSupervisor);
 const FarmSettings = withFarmerNav(ProfileSettingFarmer);
+const FarmMyPlans = withFarmerNav(MySupervisionPlans);
 
 const guard = (element) => <RoleRoute roles={[ROLES.FARMER]}>{element}</RoleRoute>;
 
@@ -110,4 +114,7 @@ export default [
   { path: '/farmer/workers', element: guard(<FarmWorkers />) },
   { path: '/farmer/chat', element: guard(<FarmChat />) },
   { path: '/farmer/settings', element: guard(<FarmSettings />) },
+  // Farmer supervision plans / payment-gating page (was mis-mounted under the
+  // supervisor role where its farmer-only endpoints return 403).
+  { path: '/farmer/my-plans', element: guard(<FarmMyPlans />) },
 ];

@@ -184,7 +184,7 @@ export default function SuperAdminDashboard() {
 
   function doLogout() {
     localStorage.clear();
-    navigate('/');
+    window.location.assign('/login'); // full reload so no stale auth context survives
   }
 
   useEffect(() => {

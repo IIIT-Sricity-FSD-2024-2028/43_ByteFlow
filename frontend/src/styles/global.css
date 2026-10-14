@@ -167,6 +167,9 @@
 /* Forms */
 .form-group {
   margin-bottom: 18px;
+  /* Allow grid/flex children (e.g. .form-row columns) to shrink below their
+     intrinsic min-content width instead of forcing horizontal overflow. */
+  min-width: 0;
 }
 
 .form-group label {
@@ -211,6 +214,14 @@ textarea.input {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+}
+
+/* Stack side-by-side form columns on phones (native date/number inputs have a
+   large min-content width and caused ~9px horizontal overflow at 375px). */
+@media (max-width: 480px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .form-actions {

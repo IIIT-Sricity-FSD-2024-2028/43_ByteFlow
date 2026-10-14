@@ -698,3 +698,32 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+
+/* Phase 6: onboarding-lock notice (FarmerOnboardingGuard 403) */
+.lock-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #f0c36d;
+  background: #fdf6e3;
+  color: #7a5b00;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.lock-notice-text { flex: 1 1 auto; min-width: 200px; }
+.lock-notice-action {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: #b8860b;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lock-notice-action:hover { background: #9a6f09; }

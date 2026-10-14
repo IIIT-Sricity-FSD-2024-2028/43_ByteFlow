@@ -80,15 +80,14 @@ export default function Issues({ onBack, onNavigate }) {
 
   const handleCreateIssue = async (e) => {
     e.preventDefault();
+    // Only DTO fields (the API rejects unknown properties); priority enum is
+    // capitalized server-side while the select uses lowercase display values.
     const payload = {
       title: newTitle,
       category: newCategory,
-      priority: newPriority,
+      priority: { low: 'Low', medium: 'Medium', high: 'High' }[newPriority] || newPriority,
       location: newLocation,
       description: newDescription,
-      status: 'open',
-      date: new Date().toISOString().split('T')[0],
-      reportedBy: localStorage.getItem('userName') || 'Farmer',
     };
 
     try {
@@ -106,7 +105,7 @@ export default function Issues({ onBack, onNavigate }) {
 
   const handleResolveIssue = async (issueId) => {
     try {
-      await api.updateIssueStatus(issueId, { status: 'resolved', note: 'Marked resolved by farmer' });
+      await api.updateIssueStatus(issueId, 'resolved', 'Marked resolved by farmer');
       alert('Issue status marked as resolved.');
       setIssues((prev) =>
         prev.map((i) => (i.id === issueId ? { ...i, status: 'resolved' } : i))

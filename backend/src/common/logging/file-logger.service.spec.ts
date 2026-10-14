@@ -24,8 +24,9 @@ describe("FileLoggerService", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("should produce correct line format with ISO timestamp, level, context, and message", () => {
+  it("should produce correct line format with ISO timestamp, level, context, and message", async () => {
     logger.log("Hello world", "TestContext");
+    await logger.flush();
 
     const dateStr = getLocalDateStr();
     const appFile = path.join(tmpDir, `app-${dateStr}.log`);
@@ -35,8 +36,9 @@ describe("FileLoggerService", () => {
     expect(content).toMatch(/^\[.+\] LOG \[TestContext\] Hello world$/);
   });
 
-  it("should serialize objects as JSON rather than [object Object]", () => {
+  it("should serialize objects as JSON rather than [object Object]", async () => {
     logger.log({ foo: "bar" }, "Test");
+    await logger.flush();
 
     const dateStr = getLocalDateStr();
     const appFile = path.join(tmpDir, `app-${dateStr}.log`);
@@ -46,8 +48,9 @@ describe("FileLoggerService", () => {
     expect(content).not.toContain("[object Object]");
   });
 
-  it("should normalize multiline messages into a single line", () => {
+  it("should normalize multiline messages into a single line", async () => {
     logger.log("line1\nline2\nline3", "Test");
+    await logger.flush();
 
     const dateStr = getLocalDateStr();
     const appFile = path.join(tmpDir, `app-${dateStr}.log`);
@@ -58,8 +61,9 @@ describe("FileLoggerService", () => {
     expect(content).toContain("line1 | line2 | line3");
   });
 
-  it("should write errors to both app and error log files", () => {
+  it("should write errors to both app and error log files", async () => {
     logger.error("Something failed", undefined, "TestContext");
+    await logger.flush();
 
     const dateStr = getLocalDateStr();
     const appFile = path.join(tmpDir, `app-${dateStr}.log`);
@@ -78,9 +82,10 @@ describe("FileLoggerService", () => {
     expect(appContent).toBe(errorContent);
   });
 
-  it("should preserve stack information in the normalized log line", () => {
+  it("should preserve stack information in the normalized log line", async () => {
     const stack = "Error: fail\n    at Object.<anonymous> (test.ts:1:1)";
     logger.error("fail", stack, "TestContext");
+    await logger.flush();
 
     const dateStr = getLocalDateStr();
     const appFile = path.join(tmpDir, `app-${dateStr}.log`);
@@ -94,7 +99,7 @@ describe("FileLoggerService", () => {
     expect(lines.length).toBe(1);
   });
 
-  it("should sweep old log files and retain current ones", () => {
+  it("should sweep old log files and retain current ones", async () => {
     const oldFile = path.join(tmpDir, "app-2020-01-01.log");
     const dateStr = getLocalDateStr();
     const currentFile = path.join(tmpDir, `app-${dateStr}.log`);
@@ -102,7 +107,7 @@ describe("FileLoggerService", () => {
     fs.writeFileSync(oldFile, "old content\n", "utf-8");
     fs.writeFileSync(currentFile, "current content\n", "utf-8");
 
-    logger.sweepOldLogs();
+    await logger.sweepOldLogs();
 
     expect(fs.existsSync(oldFile)).toBe(false);
     expect(fs.existsSync(currentFile)).toBe(true);

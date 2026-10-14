@@ -98,9 +98,9 @@ export class FileLoggerService implements LoggerService {
     }
   }
 
-  public sweepOldLogs(maxAgeDays = 7): void {
-    // Run synchronously on startup only - not during request handling
-    setImmediate(() => this.sweepOldLogsAsync(maxAgeDays));
+  public sweepOldLogs(maxAgeDays = 7): Promise<void> {
+    // Non-blocking background sweep; awaitable for callers that need completion.
+    return this.sweepOldLogsAsync(maxAgeDays);
   }
 
   private async sweepOldLogsAsync(maxAgeDays = 7): Promise<void> {
@@ -144,6 +144,11 @@ export class FileLoggerService implements LoggerService {
   }
 
   // ── Internal line-writing abstraction (async, batched) ─────────────
+
+  /** Flush buffered log lines to disk now (test / shutdown hook). */
+  async flush(): Promise<void> {
+    await this.flushNow();
+  }
 
   private enqueueWrite(file: string, content: string): void {
     this.pendingWrites.push({ file, content });

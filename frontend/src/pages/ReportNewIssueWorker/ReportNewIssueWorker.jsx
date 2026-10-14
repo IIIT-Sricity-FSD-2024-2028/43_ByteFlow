@@ -12,6 +12,11 @@ import './ReportNewIssueWorker.css';
 const MIN_DESCRIPTION_LENGTH = 20;
 const MAX_DESCRIPTION_LENGTH = 500;
 
+// The API enum is capitalized (Low/Medium/High); the select uses lowercase
+// values for display. Without this mapping every submit failed validation
+// with "priority must be one of the following values: Low, Medium, High".
+const PRIORITY_API_VALUES = { low: 'Low', medium: 'Medium', high: 'High' };
+
 export default function ReportNewIssueWorker({ onNavigate }) {
   const [type, setType] = useState('');
   const [title, setTitle] = useState('');
@@ -47,14 +52,14 @@ export default function ReportNewIssueWorker({ onNavigate }) {
 
     setSubmitting(true);
     const workerId = parseInt(localStorage.getItem('userId'), 10);
+    // Only DTO fields — the API rejects unknown properties (whitelist), and the
+    // reporter is derived server-side from the x-user-id header.
     const issueData = {
       title: title.trim(),
       description: description.trim(),
       category: type,
-      priority,
+      priority: PRIORITY_API_VALUES[priority] || priority,
       location: location.trim(),
-      status: 'open',
-      reportedBy: workerId,
     };
 
     try {

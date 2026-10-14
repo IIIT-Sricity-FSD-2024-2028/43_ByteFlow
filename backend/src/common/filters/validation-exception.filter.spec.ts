@@ -73,9 +73,10 @@ describe("ValidationExceptionFilter", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("logs NotFoundException and preserves 404 response", () => {
+  it("logs NotFoundException and preserves 404 response", async () => {
     const { host, getStatus, getBody } = createHost("GET", "/api/users/9");
     filter.catch(new NotFoundException("User #9 not found"), host);
+    await logger.flush();
 
     expect(getStatus()).toBe(404);
     expect(getBody()).toEqual({
@@ -91,7 +92,7 @@ describe("ValidationExceptionFilter", () => {
     expect(log).toContain("404");
   });
 
-  it("logs ValidationError[] and preserves validation response envelope", () => {
+  it("logs ValidationError[] and preserves validation response envelope", async () => {
     const emailError = new ValidationError();
     emailError.property = "email";
     emailError.constraints = { isEmail: "email must be an email" };
@@ -105,6 +106,7 @@ describe("ValidationExceptionFilter", () => {
       "/api/auth/register",
     );
     filter.catch([emailError, passwordError], host);
+    await logger.flush();
 
     expect(getStatus()).toBe(400);
     expect(getBody()).toEqual({
@@ -125,12 +127,13 @@ describe("ValidationExceptionFilter", () => {
     expect(log).toContain("400");
   });
 
-  it("returns safe client response and logs unknown error details", () => {
+  it("returns safe client response and logs unknown error details", async () => {
     const error = new Error("boom");
     error.stack = "Error: boom\n    at unit-test.ts:1:1";
 
     const { host, getStatus, getBody } = createHost("GET", "/api/probe");
     filter.catch(error, host);
+    await logger.flush();
 
     expect(getStatus()).toBe(500);
     expect(getBody()).toEqual({
@@ -174,7 +177,7 @@ describe("ValidationExceptionFilter", () => {
     stderrSpy.mockRestore();
   });
 
-  it("truncates logged message and stack to configured limits", () => {
+  it("truncates logged message and stack to configured limits", async () => {
     const longMessage = "x".repeat(700);
     const longStack = "s".repeat(2500);
     const error = new Error(longMessage);
@@ -182,6 +185,7 @@ describe("ValidationExceptionFilter", () => {
 
     const { host } = createHost("GET", "/api/long");
     filter.catch(error, host);
+    await logger.flush();
 
     const log = readErrorLog();
     const messagePart = log.split("Error:")[1] || log;

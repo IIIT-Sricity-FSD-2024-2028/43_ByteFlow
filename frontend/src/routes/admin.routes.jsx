@@ -51,4 +51,14 @@ export default [
   { path: '/technical/dashboard', element: guard(TECH, <TechnicalAdminDashboard />) },
   { path: '/verification/dashboard', element: guard(VERIFY, <VerificationAdminDashboard />) },
   { path: '/admin3/dashboard', element: guard([ROLES.ADMIN_3, ...ADMIN_ROLES, ROLES.SUPERUSER], <Admin3Dashboard />) },
+
+  // Alias paths used by roleHome(), the dedicated console login pages and
+  // legacy deep links. Without these the user landed on the "Not migrated yet"
+  // placeholder (or bounced to /login) instead of the console dashboard.
+  { path: '/ops/dashboard', element: guard(OPS, <OperationsAdminDashboard />) },
+  { path: '/tech/dashboard', element: guard(TECH, <TechnicalAdminDashboard />) },
+  { path: '/admin/operations', element: guard(OPS, <OperationsAdminDashboard />) },
+  { path: '/admin/technical', element: guard(TECH, <TechnicalAdminDashboard />) },
+  { path: '/admin/verification', element: guard(VERIFY, <VerificationAdminDashboard />) },
+  { path: '/admin/admin3', element: guard([ROLES.ADMIN_3, ...ADMIN_ROLES, ROLES.SUPERUSER], <Admin3Dashboard />) },
 ];

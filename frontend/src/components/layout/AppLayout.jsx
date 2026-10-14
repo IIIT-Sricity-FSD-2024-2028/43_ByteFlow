@@ -51,7 +51,7 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <div className="app-body">
+      <div className={`app-body${items.length > 0 ? ' has-nav' : ''}`}>
         {items.length > 0 && (
           <nav className="app-nav">
             {items.map((item) => (

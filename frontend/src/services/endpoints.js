@@ -1,6 +1,10 @@
 /**
  * ByteFlow endpoint wrappers — thin functions over apiClient.
  * Endpoint paths copied exactly from frontend_V0/api-client.js. No redesign.
+ *
+ * NOTE (Phase 6): pass raw objects as `body` — apiClient.request() stringifies
+ * exactly once. Pre-stringifying here double-encoded every mutation payload and
+ * the API rejected them (400: body is not valid JSON / unknown properties).
  */
 import { request } from './apiClient';
 import { setSessionUser as persistSessionUser } from './storage';
@@ -47,10 +51,10 @@ export async function adminLogin(email, password, requestedRole) {
 
 // ---------- FARMERS ----------
 
-export const createFarmer = (data) => request('/farmers', { method: 'POST', body: JSON.stringify(data) });
+export const createFarmer = (data) => request('/farmers', { method: 'POST', body: data });
 export const getFarmer = (id) => request(`/farmers/${id}`);
 export const updateFarmer = (id, data) =>
-  request(`/farmers/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+  request(`/farmers/${id}`, { method: 'PATCH', body: data });
 
 // ---------- USERS ----------
 
@@ -61,11 +65,11 @@ export const getFarmersOverview = (supervisorId) =>
 export const getFarmersBySupervisor = (supervisorId) => request(`/users/supervisor/${supervisorId}/farmers`);
 export const getUsersByRole = (role) => request(`/users/role/${role}`);
 export const searchUsers = (q) => request(`/users/search/query?q=${encodeURIComponent(q || '')}`);
-export const createUser = (data) => request('/users', { method: 'POST', body: JSON.stringify(data) });
+export const createUser = (data) => request('/users', { method: 'POST', body: data });
 export const updateUser = (id, data) =>
-  request(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/users/${id}`, { method: 'PUT', body: data });
 export const updateFarmerProfile = (id, data) =>
-  request(`/users/${id}/farmer-profile`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/users/${id}/farmer-profile`, { method: 'PUT', body: data });
 export const deleteUser = (id) => request(`/users/${id}`, { method: 'DELETE' });
 export const getPendingApprovals = () => request('/users/pending-approvals');
 export const approveUser = (id) => request(`/users/${id}/approve`, { method: 'PATCH' });
@@ -76,11 +80,11 @@ export const getUserStats = () => request('/users/stats');
 
 export const getAdminAccounts = () => request('/admin/accounts');
 export const createAdminAccount = (data) =>
-  request('/admin/accounts', { method: 'POST', body: JSON.stringify(data) });
+  request('/admin/accounts', { method: 'POST', body: data });
 export const updateAdminAccount = (id, data) =>
-  request(`/admin/accounts/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/admin/accounts/${id}`, { method: 'PUT', body: data });
 export const updateAdminStatus = (id, status) =>
-  request(`/admin/accounts/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
+  request(`/admin/accounts/${id}/status`, { method: 'PATCH', body: { status } });
 export const deleteAdminAccount = (id) => request(`/admin/accounts/${id}`, { method: 'DELETE' });
 
 // ---------- SUPERVISOR APPROVAL (admin only) ----------
@@ -92,7 +96,7 @@ export const approveSupervisor = (userId) =>
 export const rejectSupervisor = (userId, rejectionReason) =>
   request(`/verifications/supervisors/${userId}/reject`, {
     method: 'PATCH',
-    body: JSON.stringify({ rejectionReason }),
+    body: { rejectionReason },
   });
 
 // ---------- WORKER-FARMER REQUESTS ----------
@@ -100,12 +104,12 @@ export const rejectSupervisor = (userId, rejectionReason) =>
 export const requestFarmer = (farmerId) =>
   request('/worker-farmer-requests/worker/request-farmer', {
     method: 'POST',
-    body: JSON.stringify({ farmerId }),
+    body: { farmerId },
   });
 export const inviteWorker = (workerIdentifier) =>
   request('/worker-farmer-requests/farmer/invite-worker', {
     method: 'POST',
-    body: JSON.stringify({ workerIdentifier }),
+    body: { workerIdentifier },
   });
 export const getWorkerRequests = () => request(`/worker-farmer-requests/worker/my-requests?t=${Date.now()}`);
 export const getWorkerInvitations = () =>
@@ -113,7 +117,7 @@ export const getWorkerInvitations = () =>
 export const respondToInvitation = (requestId, status, rejectionReason) =>
   request(`/worker-farmer-requests/worker/invitations/${requestId}/respond`, {
     method: 'PATCH',
-    body: JSON.stringify({ status, rejectionReason }),
+    body: { status, rejectionReason },
   });
 export const getFarmerRequests = () => request(`/worker-farmer-requests/farmer/my-requests?t=${Date.now()}`);
 export const getFarmerPendingRequests = () =>
@@ -121,7 +125,7 @@ export const getFarmerPendingRequests = () =>
 export const respondToWorkerRequest = (requestId, status, rejectionReason) =>
   request(`/worker-farmer-requests/farmer/requests/${requestId}/respond`, {
     method: 'PATCH',
-    body: JSON.stringify({ status, rejectionReason }),
+    body: { status, rejectionReason },
   });
 export const cancelWorkerFarmerRequest = (requestId) =>
   request(`/worker-farmer-requests/${requestId}`, { method: 'DELETE' });
@@ -135,11 +139,11 @@ export const getOnlineUsers = () => request('/presence/online');
 export const getTasks = () => request('/tasks');
 export const getTask = (id) => request(`/tasks/${id}`);
 export const getWorkerTasks = (workerId) => request(`/tasks/worker/${workerId}`);
-export const createTask = (data) => request('/tasks', { method: 'POST', body: JSON.stringify(data) });
+export const createTask = (data) => request('/tasks', { method: 'POST', body: data });
 export const updateTask = (id, data) =>
-  request(`/tasks/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/tasks/${id}`, { method: 'PUT', body: data });
 export const updateTaskStatus = (id, status) =>
-  request(`/tasks/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
+  request(`/tasks/${id}/status`, { method: 'PATCH', body: { status } });
 export const deleteTask = (id) => request(`/tasks/${id}`, { method: 'DELETE' });
 
 // ---------- CROPS ----------
@@ -148,15 +152,15 @@ export const getCrops = () => request('/crops');
 export const getCrop = (id) => request(`/crops/${id}`);
 export const getCropsByField = (field) => request(`/crops/field/${field}`);
 export const getCropsBySeason = (season) => request(`/crops/season/${season}`);
-export const createCrop = (data) => request('/crops', { method: 'POST', body: JSON.stringify(data) });
+export const createCrop = (data) => request('/crops', { method: 'POST', body: data });
 export const updateCrop = (id, data) =>
-  request(`/crops/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/crops/${id}`, { method: 'PUT', body: data });
 export const deleteCrop = (id) => request(`/crops/${id}`, { method: 'DELETE' });
 export const getCropTimeline = (id) => request(`/crops/${id}/timeline`);
 export const saveCropTimeline = (id, timeline) =>
-  request(`/crops/${id}/timeline`, { method: 'PUT', body: JSON.stringify({ timeline }) });
+  request(`/crops/${id}/timeline`, { method: 'PUT', body: { timeline } });
 export const confirmCropTimeline = (id, timeline) =>
-  request(`/crops/${id}/timeline/confirm`, { method: 'POST', body: JSON.stringify({ timeline }) });
+  request(`/crops/${id}/timeline/confirm`, { method: 'POST', body: { timeline } });
 export const requestCropTimeline = (id) => request(`/crops/${id}/timeline/request`, { method: 'POST' });
 
 // ---------- RESOURCES ----------
@@ -168,9 +172,9 @@ export const getPesticides = () => request('/resources/pesticides');
 export const getFertilizers = () => request('/resources/fertilizers');
 export const getLowStockResources = () => request('/resources/low-stock/all');
 export const createResource = (data) =>
-  request('/resources', { method: 'POST', body: JSON.stringify(data) });
+  request('/resources', { method: 'POST', body: data });
 export const updateResource = (id, data) =>
-  request(`/resources/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/resources/${id}`, { method: 'PUT', body: data });
 export const deleteResource = (id) => request(`/resources/${id}`, { method: 'DELETE' });
 
 // ---------- AGRIBAZAAR ----------
@@ -197,25 +201,25 @@ export const getIssue = (id) => request(`/issues/${id}`);
 export const getIssuesByStatus = (status) => request(`/issues/status/${status}`);
 export const getIssuesByCategory = (category) => request(`/issues/category/${category}`);
 export const getComplaintStats = () => request('/issues/stats/overview');
-export const createIssue = (data) => request('/issues', { method: 'POST', body: JSON.stringify(data) });
+export const createIssue = (data) => request('/issues', { method: 'POST', body: data });
 export const updateIssue = (id, data) =>
-  request(`/issues/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/issues/${id}`, { method: 'PUT', body: data });
 export const updateIssueStatus = (id, status, resolutionNotes, adminName) =>
   request(`/issues/${id}/status`, {
     method: 'PATCH',
-    body: JSON.stringify({
+    body: {
       status,
       resolutionNotes,
       adminName: adminName || localStorage.getItem('userName') || 'Admin',
-    }),
+    },
   });
 export const assignIssue = (id, assigneeId, adminName) =>
   request(`/issues/${id}/assign`, {
     method: 'PATCH',
-    body: JSON.stringify({
+    body: {
       assigneeId,
       adminName: adminName || localStorage.getItem('userName') || 'Admin',
-    }),
+    },
   });
 export const deleteIssue = (id) => request(`/issues/${id}`, { method: 'DELETE' });
 
@@ -224,9 +228,9 @@ export const deleteIssue = (id) => request(`/issues/${id}`, { method: 'DELETE' }
 export const getInspections = () => request('/inspections');
 export const getInspection = (id) => request(`/inspections/${id}`);
 export const createInspection = (data) =>
-  request('/inspections', { method: 'POST', body: JSON.stringify(data) });
+  request('/inspections', { method: 'POST', body: data });
 export const updateInspection = (id, data) =>
-  request(`/inspections/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/inspections/${id}`, { method: 'PUT', body: data });
 export const deleteInspection = (id) => request(`/inspections/${id}`, { method: 'DELETE' });
 
 // ---------- INSPECTION REQUESTS ----------
@@ -237,32 +241,32 @@ export const createInspectionRequest = (data) => {
   const farmerName = localStorage.getItem('userName');
   return request('/inspections/requests', {
     method: 'POST',
-    body: JSON.stringify({ ...data, farmerId, farmerName, status: 'pending' }),
+    body: { ...data, farmerId, farmerName, status: 'pending' },
   });
 };
 export const updateInspectionRequestStatus = (id, status) =>
-  request(`/inspections/requests/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
+  request(`/inspections/requests/${id}/status`, { method: 'PATCH', body: { status } });
 export const respondToInspectionRequest = (id, data) =>
-  request(`/inspections/requests/${id}/respond`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/inspections/requests/${id}/respond`, { method: 'PUT', body: data });
 
 // ---------- ATTENDANCE ----------
 
 export const checkIn = (userId) =>
-  request('/attendance/check-in', { method: 'POST', body: JSON.stringify({ userId }) });
+  request('/attendance/check-in', { method: 'POST', body: { userId } });
 export const checkOut = (userId) => {
   if (userId) {
-    return request('/attendance/check-out', { method: 'PATCH', body: JSON.stringify({ userId }) });
+    return request('/attendance/check-out', { method: 'PATCH', body: { userId } });
   }
   return request('/attendance/check-out', { method: 'PATCH' });
 };
 export const approveAttendance = (userId) =>
-  request('/attendance/approve', { method: 'PATCH', body: JSON.stringify({ userId }) });
+  request('/attendance/approve', { method: 'PATCH', body: { userId } });
 export const approveAttendanceById = (attendanceId) =>
-  request('/attendance/approve', { method: 'PATCH', body: JSON.stringify({ attendanceId }) });
+  request('/attendance/approve', { method: 'PATCH', body: { attendanceId } });
 export const rejectAttendance = (attendanceId) =>
-  request('/attendance/reject', { method: 'PATCH', body: JSON.stringify({ attendanceId }) });
+  request('/attendance/reject', { method: 'PATCH', body: { attendanceId } });
 export const rejectAttendanceByWorkerId = (workerId) =>
-  request('/attendance/reject', { method: 'PATCH', body: JSON.stringify({ workerId }) });
+  request('/attendance/reject', { method: 'PATCH', body: { workerId } });
 export const getAttendance = (userId) => request(`/attendance/user/${userId}`);
 export const getAttendanceByDate = (date) => request(`/attendance/by-date/${date}`);
 export const getAttendanceByFarmer = (farmerId) => request(`/attendance/farmer/${farmerId}`);
@@ -273,25 +277,25 @@ export const requestCheckOut = (workerId) => checkOut(workerId);
 
 export const getWages = (userId) => request(`/wages/${userId}`);
 export const calculateWage = (data) =>
-  request('/wages/calculate', { method: 'POST', body: JSON.stringify(data) });
+  request('/wages/calculate', { method: 'POST', body: data });
 export const markWagePaid = (id) => request(`/wages/${id}/paid`, { method: 'PATCH' });
 
 // ---------- LEAVES ----------
 
 export const getLeaves = (userId) => request(`/leaves/${userId}`);
 export const getPendingLeaves = () => request('/leaves/pending/all');
-export const applyLeave = (data) => request('/leaves', { method: 'POST', body: JSON.stringify(data) });
+export const applyLeave = (data) => request('/leaves', { method: 'POST', body: data });
 export const approveLeave = (id) => request(`/leaves/${id}/approve`, { method: 'PATCH' });
 export const rejectLeave = (id) => request(`/leaves/${id}/reject`, { method: 'PATCH' });
 
 // ---------- SUGGESTIONS ----------
 
 export const createSuggestion = (data) =>
-  request('/suggestions', { method: 'POST', body: JSON.stringify(data) });
+  request('/suggestions', { method: 'POST', body: data });
 export const getSuggestionsByFarmer = (farmerId) => request(`/suggestions/farmer/${farmerId}`);
 export const getSuggestionsBySupervisor = (supervisorId) => request(`/suggestions/supervisor/${supervisorId}`);
 export const updateSuggestion = (id, data) =>
-  request(`/suggestions/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/suggestions/${id}`, { method: 'PUT', body: data });
 export const deleteSuggestion = (id) => request(`/suggestions/${id}`, { method: 'DELETE' });
 
 // ---------- FINANCE ----------
@@ -299,8 +303,8 @@ export const deleteSuggestion = (id) => request(`/suggestions/${id}`, { method: 
 export const getFinance = () => request('/finance');
 export const getFinanceSummary = () => request('/finance/summary');
 export const getAnalytics = () => request('/analytics/report');
-export const saveFinance = (data) => request('/finance', { method: 'POST', body: JSON.stringify(data) });
-export const updateFinance = (data) => request('/finance', { method: 'PUT', body: JSON.stringify(data) });
+export const saveFinance = (data) => request('/finance', { method: 'POST', body: data });
+export const updateFinance = (data) => request('/finance', { method: 'PUT', body: data });
 export const getFinancialTransactions = (filter = {}) => {
   const params = new URLSearchParams();
   if (filter.type) params.append('type', filter.type);
@@ -327,11 +331,11 @@ export const getWorkerPayment = (id) => request(`/worker-payments/${id}`);
 export const getWorkerPaymentsByWorker = (workerId) => request(`/worker-payments/worker/${workerId}`);
 export const getMyWorkerPayments = () => request('/worker-payments/my-payments');
 export const calculateWorkerPayment = (data) =>
-  request('/worker-payments/calculate', { method: 'POST', body: JSON.stringify(data) });
+  request('/worker-payments/calculate', { method: 'POST', body: data });
 export const createWorkerPayment = (data) =>
-  request('/worker-payments', { method: 'POST', body: JSON.stringify(data) });
+  request('/worker-payments', { method: 'POST', body: data });
 export const confirmWorkerPayment = (id, data = {}) =>
-  request(`/worker-payments/${id}/confirm`, { method: 'POST', body: JSON.stringify(data) });
+  request(`/worker-payments/${id}/confirm`, { method: 'POST', body: data });
 export const cancelWorkerPayment = (id) => request(`/worker-payments/${id}`, { method: 'DELETE' });
 
 // ---------- MESSAGES ----------
@@ -341,9 +345,9 @@ export const getConversation = (user1Id, user2Id) =>
   request(`/messages/conversation?user1Id=${user1Id}&user2Id=${user2Id}`);
 export const getMessagesByUser = (userId) => request(`/messages/user/${userId}`);
 export const getMessage = (id) => request(`/messages/${id}`);
-export const sendMessage = (data) => request('/messages', { method: 'POST', body: JSON.stringify(data) });
+export const sendMessage = (data) => request('/messages', { method: 'POST', body: data });
 export const updateMessage = (id, data) =>
-  request(`/messages/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+  request(`/messages/${id}`, { method: 'PUT', body: data });
 export const markMessageAsRead = (id) => request(`/messages/${id}/read`, { method: 'PUT' });
 export const markConversationAsRead = (user1Id, user2Id) =>
   request(`/messages/conversation/read?user1Id=${user1Id}&user2Id=${user2Id}`, { method: 'PUT' });
@@ -386,14 +390,14 @@ export const discoverSupervisors = (filters = {}, cropArg = '') => {
 export const getSupervisorProfile = (supervisorId) =>
   request(`/supervisions/supervisor/${supervisorId}/profile`);
 export const requestSupervision = (data) =>
-  request('/supervisions/request', { method: 'POST', body: JSON.stringify(data) });
+  request('/supervisions/request', { method: 'POST', body: data });
 export const getMyFarmerSupervisions = () => request('/supervisions/my-requests');
 export const getMySupervisionStatus = () => request('/supervisions/my-status');
 export const getMySupervisorSupervisions = () => request('/supervisions/incoming');
 export const respondSupervisionRequest = (id, data) =>
-  request(`/supervisions/${id}/respond`, { method: 'PATCH', body: JSON.stringify(data) });
+  request(`/supervisions/${id}/respond`, { method: 'PATCH', body: data });
 export const cancelSupervision = (id, reason) =>
-  request(`/supervisions/${id}/cancel`, { method: 'PATCH', body: JSON.stringify({ reason }) });
+  request(`/supervisions/${id}/cancel`, { method: 'PATCH', body: { reason } });
 
 // ---------- ONBOARDING / PAYMENTS ----------
 
@@ -416,12 +420,12 @@ export const getRolePermissions = (role) => request(`/permissions/role/${role}`)
 export const checkPermission = (module, action) =>
   request(`/permissions/check?module=${module}&action=${action}`);
 export const updateRolePermission = (data) =>
-  request('/permissions/role', { method: 'PATCH', body: JSON.stringify(data) });
+  request('/permissions/role', { method: 'PATCH', body: data });
 export const bulkUpdateRolePermissions = (data) =>
-  request('/permissions/role/bulk', { method: 'POST', body: JSON.stringify(data) });
+  request('/permissions/role/bulk', { method: 'POST', body: data });
 export const getUserPermissions = (userId) => request(`/permissions/user/${userId}`);
 export const setUserPermission = (data) =>
-  request('/permissions/user', { method: 'POST', body: JSON.stringify(data) });
+  request('/permissions/user', { method: 'POST', body: data });
 export const removeUserPermission = (userId, module, action) =>
   request(`/permissions/user/${userId}/${module}/${action}`, { method: 'DELETE' });
 export const getRoles = () => request('/permissions/roles');
@@ -436,7 +440,7 @@ export const getTechnicalError = (id) => request(`/technical-errors/${id}`);
 export const updateTechnicalErrorStatus = (id, status, resolutionNote) => {
   const body = { status };
   if (resolutionNote) body.resolutionNote = resolutionNote;
-  return request(`/technical-errors/${id}/status`, { method: 'PATCH', body: JSON.stringify(body) });
+  return request(`/technical-errors/${id}/status`, { method: 'PATCH', body: body });
 };
 export const addTechnicalErrorNote = (id, note, addedBy) =>
-  request(`/technical-errors/${id}/notes`, { method: 'POST', body: JSON.stringify({ note, addedBy }) });
+  request(`/technical-errors/${id}/notes`, { method: 'POST', body: { note, addedBy } });

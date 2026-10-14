@@ -254,7 +254,7 @@ IP Address: ${modalLog.ip}`;
   function handleLogout() {
     if (window.confirm('Logout?')) {
       localStorage.clear();
-      navigate('/');
+          window.location.assign('/login'); // full reload so no stale auth context survives
     }
   }
 

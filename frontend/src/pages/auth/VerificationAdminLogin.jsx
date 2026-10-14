@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 export default function VerificationAdminLogin() {
-  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -34,7 +32,10 @@ export default function VerificationAdminLogin() {
       localStorage.setItem('userName', user.name || user.userName || 'Verification Admin');
       localStorage.setItem('userRole', user.role || 'SupervisorVerificationAdmin');
 
-      navigate('/admin/verification');
+      // Full-page navigation so AuthProvider re-initialises from the stored
+      // session; an SPA navigate here left the auth context stale (bounce to
+      // /login, or the previous user's identity still in the header).
+      window.location.assign('/admin/verification');
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {

@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../../services/apiClient';
+import { useAuth } from '../../../features/auth/useAuth';
 import './FarmerDashboard.css';
 
 export default function FarmerDashboard({ onNavigate }) {
+  const { signOut } = useAuth();
   const [userName, setUserName] = useState('Farmer');
   const [stats, setStats] = useState({ activeTasks: 0, workers: 0, highAlerts: 0 });
   const [supervisorStatus, setSupervisorStatus] = useState(null);
@@ -12,6 +14,8 @@ export default function FarmerDashboard({ onNavigate }) {
   const [warnings, setWarnings] = useState([]);
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [lockNotice, setLockNotice] = useState(null);
+  const [loadError, setLoadError] = useState(null);
 
   // Form state for inspection modal
   const [requestType, setRequestType] = useState('inspection');
@@ -25,17 +29,36 @@ export default function FarmerDashboard({ onNavigate }) {
 
     const loadData = async () => {
       try {
-        const [cropsData, tasksData, usersData, statusData, suggestionsData] = await Promise.all([
+        const farmerId = Number(localStorage.getItem('userId')) || 1;
+        const [cropsRes, tasksRes, usersRes, statusRes, suggestionsRes] = await Promise.allSettled([
           api.getCrops(),
           api.getTasks(),
           api.getUsers(),
           api.getMySupervisionStatus(),
-          api.getSuggestionsByFarmer(1),
+          api.getSuggestionsByFarmer(farmerId),
         ]);
+        const value = (r) => (r.status === 'fulfilled' ? r.value : null);
+        const cropsData = value(cropsRes) || [];
+        const tasksData = value(tasksRes) || [];
+        const usersData = value(usersRes) || [];
+        const statusData = value(statusRes);
+        const suggestionsData = value(suggestionsRes) || [];
 
-        setCrops(cropsData || []);
+        setCrops(cropsData);
         setSupervisorStatus(statusData);
-        setSuggestions(suggestionsData || []);
+        setSuggestions(suggestionsData);
+
+        // Surface the onboarding lock (403 from FarmerOnboardingGuard) instead of
+        // letting one rejected call blank the whole dashboard silently.
+        const failures = [cropsRes, tasksRes, usersRes, statusRes, suggestionsRes].filter(
+          (r) => r.status === 'rejected',
+        );
+        const lockMessage = failures
+          .map((r) => r.reason?.message || '')
+          .find((m) => /supervisor|profile|payment/i.test(m));
+        setLockNotice(lockMessage || null);
+        // Generic failures (network/5xx) surface as a retry banner instead of silence.
+        setLoadError(lockMessage || failures.length === 0 ? null : 'Some dashboard data could not be loaded.');
 
         const activeTasksCount = (tasksData || []).filter(t => t.status !== 'completed').length;
         const workersCount = (usersData || []).filter(u => u.role === 'Worker').length;
@@ -86,12 +109,12 @@ export default function FarmerDashboard({ onNavigate }) {
   };
 
   const handleLogout = () => {
-    localStorage.clear();
+    signOut(); // clears storage + socket + the auth context (no stale session)
     setShowLogoutModal(false);
     if (onNavigate) {
       onNavigate('login');
     } else {
-      window.location.reload();
+      window.location.assign('/login');
     }
   };
 
@@ -203,6 +226,32 @@ export default function FarmerDashboard({ onNavigate }) {
               </div>
             )}
           </div>
+
+          {lockNotice && (
+            <div className="lock-notice" role="alert">
+              <span className="lock-notice-text">{lockNotice}</span>
+              <button
+                className="lock-notice-action"
+                onClick={() => onNavigate && onNavigate('find-supervisor')}
+              >
+                Set up Supervisor &amp; Plan
+              </button>
+            </div>
+          )}
+
+          {loadError && (
+            <div className="error-banner" role="alert">
+              {loadError}
+              <button
+                type="button"
+                className="btn-secondary btn-small"
+                style={{ marginLeft: 12 }}
+                onClick={() => window.location.reload()}
+              >
+                Retry
+              </button>
+            </div>
+          )}
 
           {/* Stats Row */}
           <div className="stats-row">

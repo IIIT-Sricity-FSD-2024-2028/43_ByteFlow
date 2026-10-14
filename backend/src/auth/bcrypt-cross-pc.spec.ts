@@ -27,7 +27,11 @@ describe("Bcrypt Cross-PC Password Verification & Hash Inconsistency", () => {
       mockIssues,
       mockInspections,
     );
-    authService = new AuthService(usersService, { record: jest.fn() } as any);
+    authService = new AuthService(
+      usersService,
+      { record: jest.fn() } as any,
+      { logAudit: jest.fn().mockResolvedValue(undefined) } as any,
+    );
   });
 
   it("1. Differing bcrypt hashes for the same password are valid and normal due to random salt", async () => {

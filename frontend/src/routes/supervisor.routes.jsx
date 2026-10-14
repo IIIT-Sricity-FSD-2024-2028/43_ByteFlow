@@ -12,7 +12,6 @@ import InspectSupervisor from '../pages/InspectSupervisor/InspectSupervisor';
 import FarmerDetails from '../pages/FarmerDetails/FarmerDetails';
 import CropTimelines from '../pages/CropTimelines/CropTimelines';
 import FindSupervisors from '../pages/FindSupervisors/FindSupervisors';
-import MySupervisionPlans from '../pages/MySupervisionPlans/MySupervisionPlans';
 import MySchedule from '../pages/MySchedule/MySchedule';
 import WorkerAttendance from '../pages/WorkerAttendance/WorkerAttendance';
 import WorkerWages from '../pages/WorkerWages/WorkerWages';
@@ -21,6 +20,7 @@ import ChatWithSupervisor from '../pages/ChatWithSupervisor/ChatWithSupervisor';
 
 const VIEW_PATHS = {
   dashboard: '/supervisor/dashboard',
+  'farmer-dashboard': '/supervisor/dashboard', // shared ChatWithSupervisor "back" target
   'supervisor-dashboard': '/supervisor/dashboard',
   'supervisor-home': '/supervisor/home',
   'supervisor-analytics': '/supervisor/analytics',
@@ -63,7 +63,6 @@ const RouteVerification = withSupervisorNav(SupervisorVerification);
 const RouteInspections = withSupervisorNav(InspectSupervisor);
 const RouteFarmerDetails = withSupervisorNav(FarmerDetails);
 const RouteCropTimelines = withSupervisorNav(CropTimelines);
-const RouteMyPlans = withSupervisorNav(MySupervisionPlans);
 const RouteMySchedule = withSupervisorNav(MySchedule);
 const RouteWorkerAttendance = withSupervisorNav(WorkerAttendance);
 const RouteWorkerWages = withSupervisorNav(WorkerWages);
@@ -84,7 +83,6 @@ export default [
   { path: '/supervisor/inspections', element: guard(<RouteInspections />) },
   { path: '/supervisor/farmer-details', element: guard(<RouteFarmerDetails />) },
   { path: '/supervisor/crop-timelines', element: guard(<RouteCropTimelines />) },
-  { path: '/supervisor/my-plans', element: guard(<RouteMyPlans />) },
   { path: '/supervisor/find-supervisors', element: guard(<RouteFindSupervisors />) },
   { path: '/supervisor/my-schedule', element: guard(<RouteMySchedule />) },
   { path: '/supervisor/worker-attendance', element: guard(<RouteWorkerAttendance />) },

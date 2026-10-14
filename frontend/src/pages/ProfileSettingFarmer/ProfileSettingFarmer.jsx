@@ -148,9 +148,9 @@ export default function ProfileSettingFarmer({ onNavigate }) {
 
   function handleExplorePlans() {
     if (onNavigate) {
-      onNavigate('select-subscription');
+      onNavigate('find-supervisor');
     } else {
-      window.location.href = '../select-subscription/index.html';
+      window.location.href = '../find-supervisors/index.html';
     }
   }
 

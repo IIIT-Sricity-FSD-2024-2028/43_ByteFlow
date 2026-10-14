@@ -1,11 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 // Faithful conversion of frontend/admin3-login (index.html + script.js).
 // Legacy loads ../global/global.css for the login card look; like the other
 // converted admin logins, those shared styles are reproduced inline.
 export default function Admin3Login() {
-  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -54,7 +52,10 @@ export default function Admin3Login() {
       localStorage.setItem('userName', user.name || user.userName || 'Admin3');
       localStorage.setItem('userRole', user.role || 'Admin3');
 
-      navigate('/admin/admin3');
+      // Full-page navigation so AuthProvider re-initialises from the stored
+      // session; an SPA navigate here left the auth context stale (bounce to
+      // /login, or the previous user's identity still in the header).
+      window.location.assign('/admin/admin3');
     } catch (err) {
       setError(err.message || 'Login failed. Please check your credentials.');
     } finally {

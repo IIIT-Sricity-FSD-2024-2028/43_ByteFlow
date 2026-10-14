@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 export default function OperationsAdminLogin() {
-  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -34,7 +32,10 @@ export default function OperationsAdminLogin() {
       localStorage.setItem('userName', user.name || user.userName || 'Operations Admin');
       localStorage.setItem('userRole', user.role || 'OperationsAdmin');
 
-      navigate('/admin/operations');
+      // Full-page navigation so AuthProvider re-initialises from the stored
+      // session; an SPA navigate here left the auth context stale (bounce to
+      // /login, or the previous user's identity still in the header).
+      window.location.assign('/admin/operations');
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {

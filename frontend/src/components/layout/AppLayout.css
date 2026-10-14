@@ -77,11 +77,19 @@
   color: var(--color-text-secondary);
 }
 
+/* The 232px sidebar column only exists when the role renders .app-nav (the
+   worker sidebar). Without .has-nav, grid auto-placement dropped every other
+   role's <main> into the fixed 232px first column, cramming content into a
+   left strip with the rest of the viewport left blank. */
 .app-body {
   flex: 1;
   display: grid;
-  grid-template-columns: 232px 1fr;
+  grid-template-columns: 1fr;
   align-items: start;
+}
+
+.app-body.has-nav {
+  grid-template-columns: 232px 1fr;
 }
 
 .app-nav {
@@ -121,7 +129,7 @@
 }
 
 @media (max-width: 900px) {
-  .app-body {
+  .app-body.has-nav {
     grid-template-columns: 1fr;
   }
   .app-nav {

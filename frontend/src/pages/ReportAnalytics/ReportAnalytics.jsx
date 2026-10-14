@@ -84,7 +84,7 @@ export default function ReportAnalytics({ onNavigate }) {
     setErrorMessage('');
 
     try {
-      const report = await apiRequest('/analytics');
+      const report = await apiRequest('/analytics/report');
       
       const crops = report.crops || [];
       const tasks = report.tasks || [];
