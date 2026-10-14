@@ -1,0 +1,74 @@
+import { useNavigate } from 'react-router-dom';
+
+import WorkerLogin from '../pages/WorkerLogin/WorkerLogin';
+import FarmerLogin from '../pages/FarmerLogin/FarmerLogin';
+import SupervisorLogin from '../pages/SupervisorLogin/SupervisorLogin';
+import SuperAdminLogin from '../pages/SuperAdminLogin/SuperAdminLogin';
+import AdminLogin from '../pages/AdminLogin/AdminLogin';
+import Admin3Login from '../pages/Admin3Login/Admin3Login';
+import OperationsAdminLogin from '../pages/OperationsAdminLogin/OperationsAdminLogin';
+import TechnicalAdminLogin from '../pages/TechnicalAdminLogin/TechnicalAdminLogin';
+import VerificationAdminLogin from '../pages/VerificationAdminLogin/VerificationAdminLogin';
+import UnifiedLogin from '../pages/UnifiedLogin/UnifiedLogin';
+import RoleSelect from '../pages/RoleSelect/RoleSelect';
+import Register from '../pages/Register/Register';
+import GettingStarted from '../pages/GettingStarted/GettingStarted';
+
+// Vanilla view keys -> paths, so the pre-existing onNavigate calls land correctly.
+const PUBLIC_PATHS = {
+  'unified-login': '/login',
+  'worker-login': '/login/worker',
+  'farmer-login': '/login/farmer',
+  'supervisor-login': '/login/supervisor',
+  'super-admin-login': '/login/super-admin',
+  'admin-login': '/login/admin',
+  'admin3-login': '/login/admin3',
+  'operations-admin-login': '/login/ops',
+  'technical-admin-login': '/login/tech',
+  'verification-admin-login': '/login/verification',
+  'register': '/register',
+  'role-select': '/select-role',
+  'getting-started': '/getting-started',
+  'dashboard': '/login',
+  'worker-dashboard': '/worker/dashboard',
+  'farmer-dashboard': '/farmer/dashboard',
+  'supervisor-dashboard': '/supervisor/dashboard',
+  'admin-dashboard': '/admin/dashboard',
+};
+
+function withNav(Page) {
+  return function PublicPage() {
+    const navigate = useNavigate();
+    return <Page onNavigate={(view, payload) => navigate(PUBLIC_PATHS[view] || `/${view}`)} params={undefined} />;
+  };
+}
+
+const WorkerLoginRoute = withNav(WorkerLogin);
+const FarmerLoginRoute = withNav(FarmerLogin);
+const SupervisorLoginRoute = withNav(SupervisorLogin);
+const SuperAdminLoginRoute = withNav(SuperAdminLogin);
+const AdminLoginRoute = withNav(AdminLogin);
+const Admin3LoginRoute = withNav(Admin3Login);
+const OpsLoginRoute = withNav(OperationsAdminLogin);
+const TechLoginRoute = withNav(TechnicalAdminLogin);
+const VerifyLoginRoute = withNav(VerificationAdminLogin);
+const UnifiedLoginRoute = withNav(UnifiedLogin);
+const RoleSelectRoute = withNav(RoleSelect);
+const RegisterRoute = withNav(Register);
+const GettingStartedRoute = withNav(GettingStarted);
+
+export default [
+  { path: '/login/worker', element: <WorkerLoginRoute /> },
+  { path: '/login/farmer', element: <FarmerLoginRoute /> },
+  { path: '/login/supervisor', element: <SupervisorLoginRoute /> },
+  { path: '/login/super-admin', element: <SuperAdminLoginRoute /> },
+  { path: '/login/admin', element: <AdminLoginRoute /> },
+  { path: '/login/admin3', element: <Admin3LoginRoute /> },
+  { path: '/login/ops', element: <OpsLoginRoute /> },
+  { path: '/login/tech', element: <TechLoginRoute /> },
+  { path: '/login/verification', element: <VerifyLoginRoute /> },
+  { path: '/login/all', element: <UnifiedLoginRoute /> },
+  { path: '/select-role', element: <RoleSelectRoute /> },
+  { path: '/register', element: <RegisterRoute /> },
+  { path: '/getting-started', element: <GettingStartedRoute /> },
+];

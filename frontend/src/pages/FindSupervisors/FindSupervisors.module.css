@@ -1,0 +1,1228 @@
+/* FindSupervisors — port of frontend_V0/find-supervisors/styles.css.
+   Global element selectors are scoped to the page wrapper. The trailing
+   unclosed @media (max-width: 700px) quirk of the original is preserved
+   as-is (auto-closed at EOF); capacity-pill rules stay inside it. */
+.page {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #F8FAFC;
+    color: #1E293B;
+    min-height: 100vh;
+}
+
+.page * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.findSupervisorsWrapper {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 24px 110px 24px;
+}
+
+/* Sticky Selection Bar */
+.selectionBar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 900;
+    background: #FFFFFF;
+    border-top: 1px solid #E2E8F0;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 32px;
+}
+
+.selectionBarInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.selectionBarInfo #selectedSupervisorName {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.selectionBarInfo #selectedSupervisorHint {
+    font-size: 12.5px;
+    color: #64748B;
+}
+
+.nextBtn {
+    padding: 12px 32px;
+    background: #00A955;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+}
+
+.nextBtn:hover:not(:disabled) {
+    background: #008F47;
+}
+
+.nextBtn:disabled {
+    background: #CBD5E1;
+    cursor: not-allowed;
+}
+
+/* Selectable Supervisor Cards */
+.supervisorCard {
+    position: relative;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.supervisorCard:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+}
+
+.supervisorCard.selected {
+    border: 2px solid #00A955;
+    box-shadow: 0 8px 24px rgba(0, 169, 85, 0.18);
+}
+
+.supervisorCardSelect {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.selectCircle {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #CBD5E1;
+    background: #FFFFFF;
+    transition: background 0.2s, border-color 0.2s;
+    flex-shrink: 0;
+}
+
+.supervisorCard.selected .selectCircle {
+    border-color: #00A955;
+    background: #00A955;
+    box-shadow: inset 0 0 0 4px #FFFFFF;
+}
+
+.selectLabel {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.supervisorCard.selected .selectLabel {
+    color: #00A955;
+}
+
+/* Page Heading */
+.pageHeading {
+    padding: 8px 0 20px 0;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 16px;
+}
+
+.pageHeading .pageTitle {
+    font-size: 26px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 4px;
+}
+
+.pageHeading .pageSubtitle {
+    font-size: 14px;
+    color: #64748B;
+}
+
+.backLink {
+    cursor: pointer;
+}
+
+/* Success Overlay */
+.successOverlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.successOverlay.active {
+    display: flex;
+}
+
+.successCard {
+    background: #FFFFFF;
+    border-radius: 16px;
+    max-width: 420px;
+    width: 100%;
+    padding: 36px 28px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+
+.successIcon {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #DCFCE7;
+    color: #00A955;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px auto;
+}
+
+.successCard h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 8px;
+}
+
+.successCard p {
+    font-size: 14px;
+    color: #64748B;
+    margin-bottom: 22px;
+}
+
+.successCard .primaryBtn {
+    width: 100%;
+}
+
+/* Page Header */
+.pageHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 0;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 16px;
+}
+
+.headerLeft {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.backBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.backBtn:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+    border-color: #94A3B8;
+}
+
+.headerTitleGroup .pageTitle {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.headerTitleGroup .pageSubtitle {
+    font-size: 13px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.headerActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.actionBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+}
+
+.myRequestsBtn {
+    background: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #CBD5E1;
+}
+
+.myRequestsBtn:hover {
+    background: #F1F5F9;
+    border-color: #94A3B8;
+}
+
+.iconBtn {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    color: #64748B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.iconBtn:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+/* Breadcrumbs */
+.breadcrumbBar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #64748B;
+    margin-bottom: 24px;
+}
+
+.breadcrumbBar a {
+    color: #00A955;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.breadcrumbBar a:hover {
+    text-decoration: underline;
+}
+
+.breadcrumbBar .separator {
+    color: #94A3B8;
+}
+
+.breadcrumbBar .current {
+    color: #334155;
+    font-weight: 600;
+}
+
+/* View Sections */
+.viewSection {
+    display: none;
+}
+
+.viewSection.active {
+    display: block;
+}
+
+/* Search & Filter Container Card */
+.searchFilterCard {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    margin-bottom: 28px;
+}
+
+.searchInputWrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.searchInputWrapper .searchIcon {
+    position: absolute;
+    left: 14px;
+    color: #94A3B8;
+}
+
+.searchInputWrapper input {
+    width: 100%;
+    padding: 12px 42px 12px 44px;
+    font-size: 15px;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #0F172A;
+    outline: none;
+    transition: all 0.2s;
+}
+
+.searchInputWrapper input:focus {
+    border-color: #00A955;
+    box-shadow: 0 0 0 3px rgba(0, 169, 85, 0.15);
+}
+
+.clearSearchBtn {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    font-size: 16px;
+    color: #94A3B8;
+    cursor: pointer;
+    display: none;
+    padding: 4px;
+}
+
+.clearSearchBtn.active {
+    display: block;
+}
+
+.filtersRow {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr) auto;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.filterGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.filterGroup label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.filterGroup select {
+    padding: 9px 12px;
+    font-size: 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #1E293B;
+    outline: none;
+    cursor: pointer;
+}
+
+.filterGroup select:focus {
+    border-color: #00A955;
+}
+
+.resetFiltersBtn {
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    height: 38px;
+}
+
+.resetFiltersBtn:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+}
+
+.resultsMetaBar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #F1F5F9;
+    font-size: 13px;
+    color: #64748B;
+}
+
+.activeFiltersTags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.filterTag {
+    background: #E0F2FE;
+    color: #0369A1;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* SUPERVISOR GRID (3 COLUMNS DESKTOP) */
+.supervisorGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+
+/* Supervisor Card */
+.supervisorCard {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.supervisorCard:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.06);
+    border-color: #CBD5E1;
+}
+
+.supervisorCardHeader {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.supervisorAvatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00A955 0%, #059669 100%);
+    color: white;
+    font-size: 22px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 169, 85, 0.2);
+}
+
+.supervisorInfo {
+    flex-grow: 1;
+}
+
+.supervisorNameRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.supervisorName {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.verifiedBadge {
+    background: #DCFCE7;
+    color: #15803D;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.supervisorQual {
+    font-size: 13px;
+    color: #475569;
+    margin-top: 2px;
+    font-weight: 500;
+}
+
+.supervisorStatsPills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.statPill {
+    background: #F1F5F9;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 6px;
+}
+
+.cropTagsRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+.cropTag {
+    background: #FEF3C7;
+    color: #92400E;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.supervisorBioShort {
+    font-size: 13px;
+    color: #64748B;
+    line-height: 1.4;
+    margin-bottom: 16px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Compact Plan Preview Box on Card */
+.compactPlansBox {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 16px;
+}
+
+.compactPlansTitle {
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.compactPlansList {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.compactPlanItem {
+    font-size: 12.5px;
+    color: #475569;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.compactPlanMain {
+    display: flex;
+    flex-direction: column;
+}
+
+.compactPlanName {
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 170px;
+}
+
+.compactPlanPrice {
+    font-weight: 700;
+    color: #00A955;
+}
+
+.viewProfileBtn {
+    width: 100%;
+    padding: 11px;
+    background: #F0FDF4;
+    border: 1.5px solid #86EFAC;
+    color: #166534;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.viewProfileBtn:hover {
+    background: #00A955;
+    border-color: #00A955;
+    color: #FFFFFF;
+}
+
+/* DEDICATED SUPERVISOR PROFILE & PLANS VIEW */
+.profileNavHeader {
+    margin-bottom: 16px;
+}
+
+.backToGridBtn {
+    background: none;
+    border: none;
+    color: #00A955;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.backToGridBtn:hover {
+    text-decoration: underline;
+}
+
+.profileHeroCard {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 28px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    margin-bottom: 32px;
+}
+
+.profileHeroContent {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.profileAvatarLarge {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00A955 0%, #059669 100%);
+    color: white;
+    font-size: 32px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(0, 169, 85, 0.25);
+}
+
+.profileMainDetails {
+    flex-grow: 1;
+}
+
+.profileName {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.profileSubheading {
+    font-size: 15px;
+    color: #475569;
+    margin-top: 4px;
+    font-weight: 500;
+}
+
+.profileMetaRow {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 12px 0 16px 0;
+}
+
+.profileMetaItem {
+    font-size: 13.5px;
+    color: #334155;
+    background: #F1F5F9;
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+.profileBio {
+    font-size: 14px;
+    color: #475569;
+    line-height: 1.6;
+    max-width: 900px;
+}
+
+/* Full Plans Grid Section */
+.plansSectionHeader {
+    margin-bottom: 20px;
+}
+
+.plansSectionHeader h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.plansSectionHeader p {
+    font-size: 14px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.supervisorPlansGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 24px;
+}
+
+/* Detailed Plan Card */
+.fullPlanCard {
+    background: #FFFFFF;
+    border: 2px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+    position: relative;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+
+.fullPlanCard:hover {
+    border-color: #00A955;
+    box-shadow: 0 8px 24px rgba(0, 169, 85, 0.12);
+}
+
+.planCardTop {
+    margin-bottom: 20px;
+}
+
+.planTitle {
+    font-size: 19px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 8px;
+}
+
+.planPriceTag {
+    font-size: 26px;
+    font-weight: 800;
+    color: #00A955;
+    margin-bottom: 12px;
+}
+
+.planPriceTag span {
+    font-size: 14px;
+    font-weight: 500;
+    color: #64748B;
+}
+
+.planDescription {
+    font-size: 13.5px;
+    color: #475569;
+    line-height: 1.5;
+    margin-bottom: 16px;
+}
+
+.planFeaturesList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.featureItem {
+    font-size: 13px;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.featureItem .check {
+    color: #00A955;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.planMetaBox {
+    background: #F8FAFC;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #475569;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 20px;
+}
+
+.choosePlanBtn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #00A955 0%, #059669 100%);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 10px rgba(0, 169, 85, 0.2);
+}
+
+.choosePlanBtn:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(0, 169, 85, 0.3);
+}
+
+/* Modals */
+.modalOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+.modalOverlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.modalCard {
+    background: #FFFFFF;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 520px;
+    padding: 24px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.modalLg {
+    max-width: 620px;
+}
+
+.modalHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.modalTitleGroup h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.modalTitleGroup p {
+    font-size: 13px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.closeModalBtn {
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: #94A3B8;
+    cursor: pointer;
+}
+
+.closeModalBtn:hover {
+    color: #0F172A;
+}
+
+.planSummaryBox {
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+.summaryTitle {
+    font-size: 16px;
+    font-weight: 700;
+    color: #166534;
+    margin-bottom: 4px;
+}
+
+.summaryPrice {
+    font-size: 18px;
+    font-weight: 800;
+    color: #00A955;
+    margin-bottom: 8px;
+}
+
+.summaryDetails {
+    font-size: 13px;
+    color: #334155;
+    line-height: 1.5;
+}
+
+.requestForm {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.formGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.formGroup label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.formGroup input[type="text"],
+.formGroup input[type="date"],
+.formGroup textarea {
+    padding: 10px 12px;
+    font-size: 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #0F172A;
+    outline: none;
+}
+
+.formGroup input:focus,
+.formGroup textarea:focus {
+    border-color: #00A955;
+    box-shadow: 0 0 0 3px rgba(0, 169, 85, 0.15);
+}
+
+.checkboxGroup {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+.checkboxGroup label {
+    font-weight: 500;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.modalActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.primaryBtn {
+    background: #00A955;
+    color: white;
+}
+
+.primaryBtn:hover {
+    background: #059669;
+}
+
+.secondaryBtn {
+    background: #F1F5F9;
+    color: #475569;
+    border: 1px solid #CBD5E1;
+}
+
+.secondaryBtn:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+}
+
+.redBtn {
+    background: #EF4444;
+    color: white;
+}
+
+.redBtn:hover {
+    background: #DC2626;
+}
+
+/* Toast */
+.toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    background: #00A955;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: 8px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s ease;
+    z-index: 2000;
+    pointer-events: none;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Loading & Empty States */
+.loadingState, .noData {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 48px 24px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 1px dashed #CBD5E1;
+    color: #64748B;
+}
+
+.spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid #E2E8F0;
+    border-top-color: #00A955;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 12px auto;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* RESPONSIVE LAYOUT (3 columns Desktop, 2 Tablet, 1 Mobile) */
+@media (max-width: 1100px) {
+    .supervisorGrid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .filtersRow {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+    .supervisorGrid {
+        grid-template-columns: 1fr;
+    }
+    .filtersRow {
+        grid-template-columns: 1fr;
+    }
+    .profileHeroContent {
+        flex-direction: column;
+    }
+    .pageHeader {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+}
+
+/* Capacity Stats & Pills (kept inside max-width: 700px to match original rendering) */
+@media (max-width: 700px) {
+.capacityStatPill {
+    background: #EFF6FF !important;
+    color: #1D4ED8 !important;
+    border: 1px solid #BFDBFE !important;
+    font-weight: 600 !important;
+}
+
+.capacityStatPill.full {
+    background: #FEF2F2 !important;
+    color: #DC2626 !important;
+    border: 1px solid #FECACA !important;
+}
+
+.compactPlanItem {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.compactPlanMain {
+    display: flex;
+    flex-direction: column;
+}
+
+.planCapacityPill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+
+.planCapAvail {
+    background: #DCFCE7;
+    color: #15803D;
+    border: 1px solid #86EFAC;
+}
+
+.planCapFull {
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #CBD5E1;
+}
+
+.cardFullyBooked {
+    opacity: 0.85;
+    border-color: #E2E8F0;
+    background: #FAFAFA;
+}
+
+.viewProfileBtn.disabled {
+    background: #E2E8F0 !important;
+    color: #94A3B8 !important;
+    cursor: not-allowed !important;
+    border: 1px solid #CBD5E1 !important;
+}
+}

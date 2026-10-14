@@ -80,6 +80,8 @@
 .resource-management-page .add-worker-btn:hover {
   background: #063b00;
 }
+
+.resource-management-page .btn-secondary {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;

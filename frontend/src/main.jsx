@@ -5,6 +5,7 @@ import AppProviders from './app/providers';
 import router from './app/router';
 import './index.css';
 import './styles/global.css';
+import './styles/legacy-pages.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

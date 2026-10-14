@@ -1,0 +1,20 @@
+/* ByteFlow theme variables — copied from frontend_V0/global/global.css */
+:root {
+  --primary-color: #15803D;
+  --primary-dark: #14532D;
+  --primary-light: #DCFCE7;
+  --secondary-color: #4B5563;
+  --danger-color: #DC2626;
+  --warning-color: #F59E0B;
+  --success-color: #00A63E;
+  --background-color: #F9FAFB;
+  --card-background: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  --border-radius: 12px;
+  --transition: all 0.2s ease;
+}

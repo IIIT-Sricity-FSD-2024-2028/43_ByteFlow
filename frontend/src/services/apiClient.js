@@ -157,6 +157,10 @@ export const api = {
 
 export default api;
 
+// Parity helper for pages written against the offline/cached client: this client
+// does not cache GETs, so there is nothing to invalidate.
+export function invalidateCacheFor() {}
+
 // Compatibility surface for the pages written against the vanilla `apiClient`
 // object (named export) — same transport, plus the socket helpers they call.
 export const apiClient = {

@@ -8,6 +8,8 @@ const KEYS = {
   farmerProfileCompleted: 'farmerProfileCompleted',
 };
 
+export const LANDING_URL = '/login';
+
 export function getSession() {
   return {
     token: localStorage.getItem(KEYS.token),
@@ -31,6 +33,17 @@ export function saveSession({ accessToken, user }) {
 
 export function clearSession() {
   Object.values(KEYS).forEach((key) => localStorage.removeItem(key));
+}
+
+export function setSessionUser(user, extra = {}) {
+  if (!user || user.id === undefined || user.id === null) return;
+  localStorage.setItem(KEYS.userId, String(user.id));
+  localStorage.setItem(KEYS.role, user.role || '');
+  localStorage.setItem(KEYS.name, user.name || '');
+  localStorage.setItem(KEYS.email, user.email || '');
+  localStorage.setItem(KEYS.status, user.status || '');
+  localStorage.setItem(KEYS.farmerProfileCompleted, String(Boolean(user.farmerProfileCompleted)));
+  Object.entries(extra).forEach(([key, value]) => localStorage.setItem(key, String(value)));
 }
 
 export function isAuthenticated() {
