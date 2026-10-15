@@ -49,15 +49,15 @@ export default function UnifiedLogin({ onNavigate }) {
       }
       localStorage.removeItem('farmerAutoCredentials');
 
-      let target = null;
+      let targetPath = null;
 
       if (userRole === 'Worker') {
         localStorage.setItem('assignedFarmerId', user.assignedFarmerId || '');
-        target = 'dashboard';
+        targetPath = '/worker/dashboard';
       } else if (userRole === 'Supervisor') {
-        target = user.status === 'VERIFIED' || user.status === 'active' ? 'supervisor-dashboard' : 'supervisor-verification';
+        targetPath = user.status === 'VERIFIED' || user.status === 'active' ? '/supervisor/dashboard' : '/supervisor/verification';
       } else if (userRole === 'Admin') {
-        target = 'admin-dashboard';
+        targetPath = '/admin/dashboard';
       } else if (
         [
           'Superuser',
@@ -70,17 +70,17 @@ export default function UnifiedLogin({ onNavigate }) {
           'Admin3',
         ].includes(userRole)
       ) {
-        target = 'admin-dashboard';
+        targetPath = '/admin/dashboard';
       } else if (userRole === 'Farmer') {
-        toast('Farmer sign-in coming soon. You will be able to log in directly to the Farmer Dashboard once it is available.', 'info');
-        target = null;
+        targetPath = '/farmer/dashboard';
       } else {
-        target = 'dashboard';
+        targetPath = null;
       }
 
       toast('Login successful! Redirecting...', 'success');
       setTimeout(() => {
-        if (target && onNavigate) onNavigate(target);
+        // Full-page navigation so the auth context rehydrates with the new role.
+        if (targetPath) window.location.assign(targetPath);
       }, 600);
     } catch (error) {
       console.error('Login failed:', error);

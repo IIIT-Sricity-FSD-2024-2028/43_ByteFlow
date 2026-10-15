@@ -37,7 +37,8 @@ export default function Admin3Login({ onNavigate }) {
       }
       toast('Login successful! Redirecting...', 'success');
       setTimeout(() => {
-        if (onNavigate) onNavigate('admin-dashboard');
+        // Full-page navigation so the auth context rehydrates with the new role.
+        window.location.assign('/admin3/dashboard');
       }, 600);
     } catch (error) {
       console.error('Login failed:', error);

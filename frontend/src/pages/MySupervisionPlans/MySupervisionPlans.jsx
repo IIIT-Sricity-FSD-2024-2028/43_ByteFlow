@@ -115,7 +115,7 @@ export default function MySupervisionPlans({ onNavigate }) {
   }
 
   function goDiscover() {
-    if (onNavigate) onNavigate('find-supervisors');
+    if (onNavigate) onNavigate('find-supervisor');
   }
 
   function renderEmpty() {
@@ -249,7 +249,7 @@ export default function MySupervisionPlans({ onNavigate }) {
   return (
     <div className={styles.page}>
       <div className={styles.registerContainer}>
-        <a href="../farm-details/index.html" className={styles.backLink}>
+        <a href="#" onClick={(e) => { e.preventDefault(); if (onNavigate) onNavigate('dashboard'); }} className={styles.backLink}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
@@ -286,7 +286,7 @@ export default function MySupervisionPlans({ onNavigate }) {
               type="button"
               className={styles.registerButton}
               id="continueBtn"
-              onClick={() => { window.location.href = '../farmer-dashboard/index.html'; }}
+              onClick={() => { if (onNavigate) onNavigate('dashboard'); }}
             >
               Continue to Dashboard
             </button>

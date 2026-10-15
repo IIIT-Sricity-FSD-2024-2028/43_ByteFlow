@@ -20,6 +20,8 @@ import Fertilizers from '../pages/ResourceManagement/Fertilizers';
 import Pesticides from '../pages/ResourceManagement/Pesticides';
 import ReportAnalytics from '../pages/ReportAnalytics/ReportAnalytics';
 import WarningsAlerts from '../pages/WarningsAlerts/WarningsAlerts';
+import WarningsViewDetails from '../pages/WarningsAlerts/WarningsViewDetails';
+import WarningsTakeAction from '../pages/WarningsAlerts/WarningsTakeAction';
 import WorkerManagementFarmer from '../pages/WorkerManagementFarmer/WorkerManagementFarmer';
 import ChatWithSupervisor from '../pages/ChatWithSupervisor/ChatWithSupervisor';
 import ProfileSettingFarmer from '../pages/ProfileSettingFarmer/ProfileSettingFarmer';
@@ -43,16 +45,27 @@ const VIEW_PATHS = {
   fertilizers: '/farmer/fertilizers',
   pesticides: '/farmer/pesticides',
   'warnings-alerts': '/farmer/warnings',
+  'warnings-view-details': '/farmer/warnings/view-details',
+  'warnings-take-action': '/farmer/warnings/take-action',
   'worker-management-farmer': '/farmer/workers',
   'chat-with-supervisor': '/farmer/chat',
   'my-supervision-plans': '/farmer/my-plans',
   'my-plans': '/farmer/my-plans',
+  'settings': '/farmer/settings',
 };
 
 function makeNavigator(navigate) {
   return (view, payload) => {
     if (view === 'edit-resource' && payload?.resourceId) {
       navigate(`/farmer/resources/${payload.resourceId}/edit`);
+      return;
+    }
+    if (view === 'warnings-view-details' && payload != null) {
+      navigate(`/farmer/warnings/view-details/${payload}`);
+      return;
+    }
+    if (view === 'warnings-take-action' && payload != null) {
+      navigate(`/farmer/warnings/take-action/${payload}`);
       return;
     }
     navigate(VIEW_PATHS[view] || `/farmer/${view}`);
@@ -88,6 +101,8 @@ const FarmFertilizers = withFarmerNav(Fertilizers);
 const FarmPesticides = withFarmerNav(Pesticides);
 const FarmAnalytics = withFarmerNav(ReportAnalytics);
 const FarmWarnings = withFarmerNav(WarningsAlerts);
+const FarmWarningsViewDetails = withFarmerNav(WarningsViewDetails, 'warningId');
+const FarmWarningsTakeAction = withFarmerNav(WarningsTakeAction, 'warningId');
 const FarmWorkers = withFarmerNav(WorkerManagementFarmer);
 const FarmChat = withFarmerNav(ChatWithSupervisor);
 const FarmSettings = withFarmerNav(ProfileSettingFarmer);
@@ -111,6 +126,8 @@ export default [
   { path: '/farmer/pesticides', element: guard(<FarmPesticides />) },
   { path: '/farmer/analytics', element: guard(<FarmAnalytics />) },
   { path: '/farmer/warnings', element: guard(<FarmWarnings />) },
+  { path: '/farmer/warnings/view-details/:warningId', element: guard(<FarmWarningsViewDetails />) },
+  { path: '/farmer/warnings/take-action/:warningId', element: guard(<FarmWarningsTakeAction />) },
   { path: '/farmer/workers', element: guard(<FarmWorkers />) },
   { path: '/farmer/chat', element: guard(<FarmChat />) },
   { path: '/farmer/settings', element: guard(<FarmSettings />) },

@@ -35,7 +35,9 @@ export default function WorkerLogin({ onNavigate }) {
 
       toast('Login successful! Redirecting...', 'success');
       setTimeout(() => {
-        if (onNavigate) onNavigate('dashboard');
+        // Full-page navigation so the auth context rehydrates with the new role
+        // (in-app navigation would bounce off the stale-context RoleRoute guard).
+        window.location.assign('/worker/dashboard');
       }, 600);
     } catch (error) {
       console.error('Login failed:', error);

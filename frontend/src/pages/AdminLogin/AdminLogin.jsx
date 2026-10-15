@@ -9,15 +9,15 @@ const toast = (msg, type) => (window.showToast || showToast)(msg, type);
 const validAdminRoles = ['Admin', 'Superuser', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'OperationsAdmin', 'MasterAdmin', 'Admin1', 'Admin2', 'Admin3'];
 
 const roleDashboards = {
-  Superuser: '../super-admin-dashboard/index.html',
-  TechnicalAdmin: '../technical-admin-dashboard/index.html',
-  SupervisorVerificationAdmin: '../verification-admin-dashboard/index.html',
-  OperationsAdmin: '../operations-admin-dashboard/index.html',
-  MasterAdmin: '../super-admin-dashboard/index.html',
-  Admin: '../admin-dashboard/index.html',
-  Admin1: '../admin-dashboard/index.html',
-  Admin2: '../admin-dashboard/index.html',
-  Admin3: '../admin-dashboard/index.html',
+  Superuser: '/admin/dashboard',
+  MasterAdmin: '/admin/dashboard',
+  Admin: '/admin/dashboard',
+  Admin1: '/admin/dashboard',
+  Admin2: '/admin/dashboard',
+  Admin3: '/admin/dashboard',
+  TechnicalAdmin: '/technical/dashboard',
+  SupervisorVerificationAdmin: '/verification/dashboard',
+  OperationsAdmin: '/operations/dashboard',
 };
 
 export default function AdminLogin({ onNavigate }) {
@@ -47,16 +47,11 @@ export default function AdminLogin({ onNavigate }) {
         throw new Error(`Access denied. You are registered as a ${user.role}, not an Admin.`);
       }
 
-      const dashboardUrl = roleDashboards[user.role] || '../admin-dashboard/index.html';
+      const dashboardPath = roleDashboards[user.role] || '/admin/dashboard';
       toast('Login successful! Redirecting...', 'success');
       setTimeout(() => {
-        // Admin/Admin1/Admin2/Admin3 land on the React admin dashboard; other admin
-        // roles still redirect to their (legacy) HTML dashboards until ported.
-        if (dashboardUrl === '../admin-dashboard/index.html' && onNavigate) {
-          onNavigate('admin-dashboard');
-          return;
-        }
-        window.location.href = dashboardUrl;
+        // Full-page navigation so the auth context rehydrates with the new role.
+        window.location.assign(dashboardPath);
       }, 1000);
     } catch (error) {
       console.error('Login failed:', error);

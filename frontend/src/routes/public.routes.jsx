@@ -41,6 +41,9 @@ const PUBLIC_PATHS = {
   'farmer-dashboard': '/farmer/dashboard',
   'supervisor-dashboard': '/supervisor/dashboard',
   'admin-dashboard': '/admin/dashboard',
+  'technical-dashboard': '/technical/dashboard',
+  'operations-dashboard': '/operations/dashboard',
+  'verification-dashboard': '/verification/dashboard',
 };
 
 function withNav(Page) {

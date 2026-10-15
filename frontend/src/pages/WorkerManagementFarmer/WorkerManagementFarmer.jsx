@@ -103,7 +103,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
 
   function handleAssignTask(workerId) {
     if (onNavigate) {
-      onNavigate('assign-task', workerId);
+      onNavigate('tasks');
     } else {
       window.location.href = `../assign-task/index.html?workerId=${workerId}`;
     }

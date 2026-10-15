@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { loginAsRole as apiLogin } from '../../services/endpoints';
 import { validateLoginForm } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
 import styles from './FarmerLogin.module.css';
@@ -24,11 +25,20 @@ export default function FarmerLogin({ onNavigate }) {
 
     setBusy(true);
     try {
-      toast(
-        'Farmer sign-in is coming soon. You will be able to log in directly to the Farmer Dashboard once it is available.',
-        'info',
-      );
-    } finally {
+      const result = await apiLogin('Farmer', id, pw);
+      const user = result.user || result;
+      if (user.role !== 'Farmer') {
+        localStorage.clear();
+        throw new Error(`Access denied. You are registered as a ${user.role}, not a Farmer.`);
+      }
+      toast('Login successful! Redirecting...', 'success');
+      setTimeout(() => {
+        // Full-page navigation so the auth context rehydrates with the new role.
+        window.location.assign('/farmer/dashboard');
+      }, 600);
+    } catch (error) {
+      console.error('Login failed:', error);
+      toast(error.message || 'Login failed. Please check your credentials.', 'error');
       setBusy(false);
     }
   }

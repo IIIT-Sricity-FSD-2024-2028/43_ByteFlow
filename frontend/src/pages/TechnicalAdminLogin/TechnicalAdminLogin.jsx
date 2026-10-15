@@ -25,7 +25,7 @@ export default function TechnicalAdminLogin({ onNavigate }) {
     setButtonText('Signing in...');
     try {
       await adminLogin(id, pw, 'TechnicalAdmin');
-      if (onNavigate) onNavigate('admin-dashboard');
+      window.location.assign('/technical/dashboard');
     } catch (error) {
       dialog.error(error.message || 'Login failed. Please check your credentials.', { title: 'Login Failed' });
       setBusy(false);

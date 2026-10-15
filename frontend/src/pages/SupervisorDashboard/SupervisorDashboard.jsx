@@ -350,7 +350,8 @@ export default function SupervisorDashboard({ onNavigate }) {
     localStorage.setItem('chatWithUserId', farmerId.toString());
     localStorage.setItem('chatWithUserName', farmerName);
     if (planTitle) localStorage.setItem('chatWithPlanTitle', planTitle);
-    window.location.href = '../chat-with-farmer/index.html';
+    if (typeof onNavigate === 'function') onNavigate('chat-with-supervisor');
+    else window.location.href = '../chat-with-farmer/index.html';
   }
 
   function performLogout() {
@@ -954,15 +955,16 @@ export default function SupervisorDashboard({ onNavigate }) {
 
           <button
             className={styles['bottom-action-btn']}
-            onClick={() => { sessionStorage.setItem('userSource', 'supervisor'); window.location.href = '../disease-guide/index.html'; }}
+            onClick={() => (typeof onNavigate === 'function' ? onNavigate('report-issue') : null)}
           >
             <div className={styles.icon}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
               </svg>
             </div>
-            <span>Guide</span>
+            <span>Report Issue</span>
           </button>
 
           <div className={styles['bottom-chat-wrapper']} ref={dashChatWrapperRef}>

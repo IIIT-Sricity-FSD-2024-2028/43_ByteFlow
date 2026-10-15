@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import RoleRoute from './RoleRoute';
 import { ROLES } from './roles';
 
@@ -11,7 +11,6 @@ import SupervisorVerification from '../pages/SupervisorVerification/SupervisorVe
 import InspectSupervisor from '../pages/InspectSupervisor/InspectSupervisor';
 import FarmerDetails from '../pages/FarmerDetails/FarmerDetails';
 import CropTimelines from '../pages/CropTimelines/CropTimelines';
-import FindSupervisors from '../pages/FindSupervisors/FindSupervisors';
 import MySchedule from '../pages/MySchedule/MySchedule';
 import WorkerAttendance from '../pages/WorkerAttendance/WorkerAttendance';
 import WorkerWages from '../pages/WorkerWages/WorkerWages';
@@ -30,8 +29,6 @@ const VIEW_PATHS = {
   'inspect-supervisor': '/supervisor/inspections',
   'farmer-details': '/supervisor/farmer-details',
   'crop-timelines': '/supervisor/crop-timelines',
-  'my-supervision-plans': '/supervisor/my-plans',
-  'find-supervisors': '/supervisor/find-supervisors',
   'chat-with-supervisor': '/supervisor/chat',
   'my-schedule': '/supervisor/my-schedule',
   'worker-attendance': '/supervisor/worker-attendance',
@@ -69,11 +66,13 @@ const RouteWorkerWages = withSupervisorNav(WorkerWages);
 const RouteReportIssue = withSupervisorNav(ReportNewIssueWorker);
 const RouteChat = withSupervisorNav(ChatWithSupervisor);
 
-const RouteFindSupervisors = withSupervisorNav(FindSupervisors);
 
 const guard = (element) => <RoleRoute roles={[ROLES.SUPERVISOR]}>{element}</RoleRoute>;
 
 export default [
+  // The farmer-side FindSupervisors page previously mis-mounted here was unmounted;
+  // keep deep links alive by landing on the supervisor dashboard instead.
+  { path: '/supervisor/find-supervisors', element: <Navigate to="/supervisor/dashboard" replace /> },
   { path: '/supervisor/dashboard', element: guard(<RouteDashboard />) },
   { path: '/supervisor/home', element: guard(<RouteHome />) },
   { path: '/supervisor/analytics', element: guard(<RouteAnalytics />) },
@@ -83,7 +82,6 @@ export default [
   { path: '/supervisor/inspections', element: guard(<RouteInspections />) },
   { path: '/supervisor/farmer-details', element: guard(<RouteFarmerDetails />) },
   { path: '/supervisor/crop-timelines', element: guard(<RouteCropTimelines />) },
-  { path: '/supervisor/find-supervisors', element: guard(<RouteFindSupervisors />) },
   { path: '/supervisor/my-schedule', element: guard(<RouteMySchedule />) },
   { path: '/supervisor/worker-attendance', element: guard(<RouteWorkerAttendance />) },
   { path: '/supervisor/worker-wages', element: guard(<RouteWorkerWages />) },

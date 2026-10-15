@@ -226,9 +226,38 @@ function titleCase(text) {
     .trim();
 }
 
+// Demo accounts listed on the login pages map to the REAL seeded user ids/roles
+// so a mock-login session is interchangeable with a real one against the running
+// backend (previously fake ids like Farmer=100 fell through to 401s and the
+// global handler bounced the user back to /login).
+const SEEDED_DEMO_ACCOUNTS = {
+  '9876543215': { id: 7, role: 'Worker', name: 'Worker' },
+  'farmer@farmops.com': { id: 6, role: 'Farmer', name: 'Farmer John' },
+  'supervisor@farmops.com': { id: 9, role: 'Supervisor', name: 'Supervisor' },
+  'superadmin@farmops.com': { id: 1, role: 'Superuser', name: 'Super Admin' },
+  'opsadmin@farmops.com': { id: 2, role: 'OperationsAdmin', name: 'Operations Admin' },
+  'techadmin@farmops.com': { id: 4, role: 'TechnicalAdmin', name: 'Tech Admin' },
+  'verifyadmin@farmops.com': { id: 3, role: 'SupervisorVerificationAdmin', name: 'Verification Admin' },
+  'master@farmops.com': { id: 5, role: 'MasterAdmin', name: 'Master Admin' },
+};
+
 /** Build a deterministic demo user for a given role + identifier. */
 export function buildMockUser(role, identifier = 'demo') {
   const text = String(identifier || 'demo').trim();
+  const seeded = SEEDED_DEMO_ACCOUNTS[text.toLowerCase()];
+  if (seeded) {
+    return {
+      id: seeded.id,
+      name: seeded.name,
+      email: text.includes('@') ? text : `${text.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}@byteflow.local`,
+      role: seeded.role,
+      status: 'active',
+      phone: '98765432' + String(Math.abs(hashCode(text)) % 10000).padStart(4, '0'),
+      farmerProfileCompleted: true,
+      assignedFarmerId: seeded.role === 'Worker' ? 6 : undefined,
+      workingHours: 40,
+    };
+  }
   const isEmail = text.includes('@');
   const local = isEmail ? text.split('@')[0] : text;
   const name = titleCase(local) || `${titleCase(role)} User`;

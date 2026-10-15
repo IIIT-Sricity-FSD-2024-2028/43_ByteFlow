@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../../services/apiClient';
-import { useAuth } from '../../../features/auth/useAuth';
 import './FarmerDashboard.css';
 
 export default function FarmerDashboard({ onNavigate }) {
-  const { signOut } = useAuth();
   const [userName, setUserName] = useState('Farmer');
   const [stats, setStats] = useState({ activeTasks: 0, workers: 0, highAlerts: 0 });
   const [supervisorStatus, setSupervisorStatus] = useState(null);
@@ -13,7 +11,6 @@ export default function FarmerDashboard({ onNavigate }) {
   const [reminders, setReminders] = useState([]);
   const [warnings, setWarnings] = useState([]);
   const [showRequestModal, setShowRequestModal] = useState(false);
-  const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [lockNotice, setLockNotice] = useState(null);
   const [loadError, setLoadError] = useState(null);
 
@@ -108,16 +105,6 @@ export default function FarmerDashboard({ onNavigate }) {
     }
   };
 
-  const handleLogout = () => {
-    signOut(); // clears storage + socket + the auth context (no stale session)
-    setShowLogoutModal(false);
-    if (onNavigate) {
-      onNavigate('login');
-    } else {
-      window.location.assign('/login');
-    }
-  };
-
   return (
     <div className="farmer-dashboard-root">
       <div className="dashboard-wrapper">
@@ -148,7 +135,7 @@ export default function FarmerDashboard({ onNavigate }) {
             <button
               className="icon-btn"
               title="Supervisor Chat / Advisory"
-              onClick={() => onNavigate && onNavigate('find-supervisor')}
+              onClick={() => onNavigate && onNavigate('chat-with-supervisor')}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -168,13 +155,12 @@ export default function FarmerDashboard({ onNavigate }) {
             </button>
             <button
               className="icon-btn"
-              title="Logout"
-              onClick={() => setShowLogoutModal(true)}
+              title="Profile Settings"
+              onClick={() => onNavigate && onNavigate('settings')}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
             </button>
           </div>
@@ -201,7 +187,7 @@ export default function FarmerDashboard({ onNavigate }) {
                 </div>
                 <button
                   className="my-supervisor-action"
-                  onClick={() => onNavigate && onNavigate('find-supervisor')}
+                  onClick={() => onNavigate && onNavigate('my-supervision-plans')}
                 >
                   Supervisor Details &rarr;
                 </button>
@@ -384,15 +370,15 @@ export default function FarmerDashboard({ onNavigate }) {
               <div className="action-header">
                 <img src="/assets/farmer/worker.png" alt="Worker Management" />
                 <div className="action-title-group">
-                  <h4>Worker Attendance</h4>
-                  <p>Assign tasks and monitor workers</p>
+                  <h4>Worker Management</h4>
+                  <p>Manage your farm workforce and details</p>
                 </div>
               </div>
               <button
                 className="action-button"
-                onClick={() => onNavigate && onNavigate('attendance')}
+                onClick={() => onNavigate && onNavigate('worker-management-farmer')}
               >
-                Manage Attendance
+                Manage Workers
               </button>
             </div>
 
@@ -464,24 +450,59 @@ export default function FarmerDashboard({ onNavigate }) {
             </div>
           </div>
 
+          {/* Sticky Action Cards Row 3 */}
+          <div className="action-cards-row">
+            <div className="action-card">
+              <div className="action-header">
+                <img src="/assets/farmer/Attendance.png" alt="Attendance" />
+                <div className="action-title-group">
+                  <h4>Attendance</h4>
+                  <p>Track worker attendance and work shifts</p>
+                </div>
+              </div>
+              <button
+                className="action-button"
+                onClick={() => onNavigate && onNavigate('attendance')}
+              >
+                Manage Attendance
+              </button>
+            </div>
+
+            <div className="action-card">
+              <div className="action-header">
+                <img src="/assets/farmer/resource.png" alt="Resources" />
+                <div className="action-title-group">
+                  <h4>Resource Management</h4>
+                  <p>Seeds, fertilizers, pesticides and farm stock</p>
+                </div>
+              </div>
+              <button
+                className="action-button"
+                onClick={() => onNavigate && onNavigate('resource-management')}
+              >
+                Manage Resources
+              </button>
+            </div>
+
+            <div className="action-card">
+              <div className="action-header">
+                <img src="/assets/farmer/Reports.png" alt="Reports" />
+                <div className="action-title-group">
+                  <h4>Reports &amp; Analytics</h4>
+                  <p>Review farm performance and activity reports</p>
+                </div>
+              </div>
+              <button
+                className="action-button"
+                onClick={() => onNavigate && onNavigate('analytics')}
+              >
+                View Reports
+              </button>
+            </div>
+          </div>
+
           {/* Quick Actions Footer */}
           <div className="quick-actions">
-            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('tasks')}>
-              <img src="/assets/farmer/Tasks.png" alt="Tasks" />
-              Tasks
-            </button>
-            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('attendance')}>
-              <img src="/assets/farmer/Attendance.png" alt="Attendance" />
-              Attendance
-            </button>
-            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('finance')}>
-              <img src="/assets/farmer/rupee.png" alt="Wages" />
-              Wages & Finance
-            </button>
-            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('issues')}>
-              <img src="/assets/farmer/issues.png" alt="Issues" />
-              Issues
-            </button>
             <button className="quick-action-btn" onClick={() => setShowRequestModal(true)}>
               <img src="/assets/farmer/calendar.png" alt="Inspection" />
               Request Inspection
@@ -568,36 +589,6 @@ export default function FarmerDashboard({ onNavigate }) {
         </div>
       )}
 
-      {/* Logout Confirmation Modal */}
-      {showLogoutModal && (
-        <div className="modal-overlay" onClick={() => setShowLogoutModal(false)}>
-          <div className="request-modal-content" style={{ maxWidth: '400px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="request-modal-header">
-              <div>
-                <h3>Confirm Logout</h3>
-                <p>Are you sure you want to log out of your farmer account?</p>
-              </div>
-            </div>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="modal-btn modal-btn-cancel"
-                onClick={() => setShowLogoutModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="modal-btn modal-btn-confirm"
-                style={{ background: '#CC3636' }}
-                onClick={handleLogout}
-              >
-                Log Out
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

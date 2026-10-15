@@ -29,7 +29,7 @@ export default function OperationsAdminLogin({ onNavigate }) {
       console.log('Full Response:', JSON.stringify(result));
       console.log('User data:', result.user);
       console.log('Stored in localStorage, redirecting...');
-      if (onNavigate) onNavigate('admin-dashboard');
+      window.location.assign('/operations/dashboard');
     } catch (error) {
       console.error('Login error:', error);
       dialog.error(error.message || 'Login failed. Please check your credentials.', { title: 'Login Failed' });

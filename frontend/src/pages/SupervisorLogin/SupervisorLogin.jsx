@@ -39,11 +39,12 @@ export default function SupervisorLogin({ onNavigate }) {
 
       toast('Login successful! Redirecting...', 'success');
       setTimeout(() => {
-        if (user.status === 'VERIFIED' || user.status === 'active') {
-          onNavigate('supervisor-dashboard');
-        } else {
-          onNavigate('supervisor-verification');
-        }
+        // Full-page navigation so the auth context rehydrates with the new role.
+        window.location.assign(
+          user.status === 'VERIFIED' || user.status === 'active'
+            ? '/supervisor/dashboard'
+            : '/supervisor/verification',
+        );
       }, 1000);
     } catch (error) {
       console.error('Login failed:', error);

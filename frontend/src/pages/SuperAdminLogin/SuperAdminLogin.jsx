@@ -22,7 +22,8 @@ export default function SuperAdminLogin({ onNavigate }) {
     setBusy(true);
     try {
       await adminLogin(id, pw, 'Superuser');
-      if (onNavigate) onNavigate('admin-dashboard');
+      // Full-page navigation so the auth context rehydrates with the new role.
+      window.location.assign('/admin/dashboard');
     } catch (error) {
       dialog.error(error.message || 'Login failed. Please check your credentials.', { title: 'Login Failed' });
       setBusy(false);
