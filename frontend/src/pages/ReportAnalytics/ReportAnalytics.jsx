@@ -75,11 +75,10 @@ export default function ReportAnalytics({ onNavigate }) {
     }
   }, [onNavigate]);
 
-  const handleRetry = useCallback(() => {
-    loadAnalyticsData();
-  }, []);
-
-  async function loadAnalyticsData() {
+  // useCallback with [] keeps this identity stable — an unmemoized function in
+  // the effect deps below re-entered the effect after every render and hammered
+  // /analytics/report (403 -> loading -> retry -> 429 loop, stuck on "Loading").
+  const loadAnalyticsData = useCallback(async () => {
     setState('loading');
     setErrorMessage('');
 
@@ -107,7 +106,11 @@ export default function ReportAnalytics({ onNavigate }) {
       setErrorMessage(error.message || 'Unable to load agriculture report from backend service.');
       setState('error');
     }
-  }
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    loadAnalyticsData();
+  }, [loadAnalyticsData]);
 
   useEffect(() => {
     loadAnalyticsData();

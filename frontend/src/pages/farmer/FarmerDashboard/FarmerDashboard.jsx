@@ -127,7 +127,7 @@ export default function FarmerDashboard({ onNavigate }) {
             </button>
             <button
               className="action-btn alert-btn"
-              onClick={() => onNavigate && onNavigate('issues')}
+              onClick={() => onNavigate && onNavigate('warnings-alerts')}
             >
               Alerts
               <span className="alerts-badge">{stats.highAlerts}</span>
@@ -290,7 +290,12 @@ export default function FarmerDashboard({ onNavigate }) {
               </div>
               <div className="warnings-list">
                 {warnings.map((w) => (
-                  <div key={w.id} className="warning-item">
+                  <div
+                    key={w.id}
+                    className="warning-item"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => onNavigate && onNavigate('warnings-alerts')}
+                  >
                     <div>
                       <div className="warning-title">{w.title}</div>
                       <div className="warning-desc">{w.desc}</div>
@@ -399,21 +404,21 @@ export default function FarmerDashboard({ onNavigate }) {
             </div>
           </div>
 
-          {/* Sticky Action Cards Row 2 */}
+          {/* Sticky Action Cards Row 2 — matches the Vanilla grid's second row */}
           <div className="action-cards-row">
             <div className="action-card">
               <div className="action-header">
-                <img src="/assets/farmer/Tasks.png" alt="Tasks" />
+                <img src="/assets/farmer/resource.png" alt="Resources" />
                 <div className="action-title-group">
-                  <h4>Task Allocation</h4>
-                  <p>Assign field tasks to workers</p>
+                  <h4>Resource Management</h4>
+                  <p>Seeds, fertilizers, pesticides and farm stock</p>
                 </div>
               </div>
               <button
                 className="action-button"
-                onClick={() => onNavigate && onNavigate('tasks')}
+                onClick={() => onNavigate && onNavigate('resource-management')}
               >
-                Manage Tasks
+                Manage Resources
               </button>
             </div>
 
@@ -435,57 +440,6 @@ export default function FarmerDashboard({ onNavigate }) {
 
             <div className="action-card">
               <div className="action-header">
-                <img src="/assets/farmer/issues.png" alt="Issues" />
-                <div className="action-title-group">
-                  <h4>Issues & Escalations</h4>
-                  <p>Report and track farm problems</p>
-                </div>
-              </div>
-              <button
-                className="action-button"
-                onClick={() => onNavigate && onNavigate('issues')}
-              >
-                View Issues
-              </button>
-            </div>
-          </div>
-
-          {/* Sticky Action Cards Row 3 */}
-          <div className="action-cards-row">
-            <div className="action-card">
-              <div className="action-header">
-                <img src="/assets/farmer/Attendance.png" alt="Attendance" />
-                <div className="action-title-group">
-                  <h4>Attendance</h4>
-                  <p>Track worker attendance and work shifts</p>
-                </div>
-              </div>
-              <button
-                className="action-button"
-                onClick={() => onNavigate && onNavigate('attendance')}
-              >
-                Manage Attendance
-              </button>
-            </div>
-
-            <div className="action-card">
-              <div className="action-header">
-                <img src="/assets/farmer/resource.png" alt="Resources" />
-                <div className="action-title-group">
-                  <h4>Resource Management</h4>
-                  <p>Seeds, fertilizers, pesticides and farm stock</p>
-                </div>
-              </div>
-              <button
-                className="action-button"
-                onClick={() => onNavigate && onNavigate('resource-management')}
-              >
-                Manage Resources
-              </button>
-            </div>
-
-            <div className="action-card">
-              <div className="action-header">
                 <img src="/assets/farmer/Reports.png" alt="Reports" />
                 <div className="action-title-group">
                   <h4>Reports &amp; Analytics</h4>
@@ -501,8 +455,23 @@ export default function FarmerDashboard({ onNavigate }) {
             </div>
           </div>
 
-          {/* Quick Actions Footer */}
+          {/* Quick Actions Footer — restored to the Vanilla farmer dashboard's
+              bottom navigation. Wages is intentionally omitted: the React app
+              merged farmer-wages-management into Financial Management, so a
+              Wages entry would duplicate the FM card's target. */}
           <div className="quick-actions">
+            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('tasks')}>
+              <img src="/assets/farmer/Tasks.png" alt="Tasks" />
+              Tasks
+            </button>
+            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('attendance')}>
+              <img src="/assets/farmer/Attendance.png" alt="Attendance" />
+              Attendance
+            </button>
+            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('issues')}>
+              <img src="/assets/farmer/issues.png" alt="Issues" />
+              Issues
+            </button>
             <button className="quick-action-btn" onClick={() => setShowRequestModal(true)}>
               <img src="/assets/farmer/calendar.png" alt="Inspection" />
               Request Inspection

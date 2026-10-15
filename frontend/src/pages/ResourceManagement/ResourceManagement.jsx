@@ -82,8 +82,15 @@ export default function ResourceManagement({ onNavigate }) {
     setAgriLoading(true);
     setAgriError(null);
     try {
-      const config = await apiClient.getAgriBazaarConfig().catch(() => agriConfig);
-      setAgriConfig(config);
+      const config = await apiClient.getAgriBazaarConfig().catch(() => null);
+      if (config) {
+        // Only replace the state when values actually changed — a fresh object
+        // identity here used to re-create this callback, which re-fired the
+        // mount effect in an endless loop (stuck "Loading resources..." + 429s).
+        setAgriConfig((prev) =>
+          JSON.stringify(prev) === JSON.stringify(config) ? prev : config,
+        );
+      }
 
       const products = await apiClient.getAgriProducts(agriFilters);
       setAgriProducts(products || []);
@@ -93,7 +100,7 @@ export default function ResourceManagement({ onNavigate }) {
     } finally {
       setAgriLoading(false);
     }
-  }, [agriConfig, agriFilters]);
+  }, [agriFilters]);
 
   const handleAgriSearch = useCallback((value) => {
     if (agriSearchDebounce) clearTimeout(agriSearchDebounce);
@@ -189,12 +196,13 @@ export default function ResourceManagement({ onNavigate }) {
 
   useEffect(() => {
     loadResources();
-    loadAgriData();
-  }, [loadResources, loadAgriData]);
+  }, [loadResources]);
 
   useEffect(() => {
+    // loadAgriData is stable except when the filters change, so this fires on
+    // mount and on filter changes only (never in a loop).
     loadAgriData();
-  }, [agriFilters, loadAgriData]);
+  }, [loadAgriData]);
 
   useEffect(() => {
     return () => {
