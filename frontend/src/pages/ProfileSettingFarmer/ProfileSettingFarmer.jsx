@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import Modal from '../../components/Modal/Modal';
+import * as api from '../../services/endpoints';
 import './ProfileSettingFarmer.css';
 
 const FALLBACK_USER = {
@@ -75,12 +76,69 @@ function formatLocation(location) {
 }
 
 export default function ProfileSettingFarmer({ onNavigate }) {
-  const [userData] = useState(FALLBACK_USER);
+  const [userData, setUserData] = useState(FALLBACK_USER);
   const [farmerProfile, setFarmerProfile] = useState(FALLBACK_FARMER_PROFILE);
-  const [supervisionDetails] = useState(FALLBACK_SUPERVISION);
+  const [supervisionDetails, setSupervisionDetails] = useState(FALLBACK_SUPERVISION);
   const [farmModalOpen, setFarmModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
+  const loadedProfileRef = useRef(null);
+
+  // Load the signed-in farmer's real record + supervision state (the V0 page
+  // read these from the API; the port previously rendered static fallbacks).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        await api.ensureFarmerUser();
+        const userId = parseInt(localStorage.getItem('userId') || '', 10);
+        if (!userId) return;
+        const user = await api.getUser(userId);
+        if (cancelled || !user) return;
+        setUserData({
+          name: user.name || FALLBACK_USER.name,
+          email: user.email || FALLBACK_USER.email,
+          phone: user.phone || FALLBACK_USER.phone,
+        });
+        const storedProfile = user.farmerProfile;
+        loadedProfileRef.current = storedProfile && typeof storedProfile === 'object' ? storedProfile : null;
+        if (storedProfile && typeof storedProfile === 'object') {
+          setFarmerProfile((prev) => ({
+            ...prev,
+            ...storedProfile,
+            location: { ...prev.location, ...(storedProfile.location || {}) },
+            farmArea:
+              storedProfile.farmArea ||
+              (storedProfile.landSize ? `${storedProfile.landSize} Acres` : prev.farmArea),
+          }));
+        }
+        try {
+          const sups = await api.getMyFarmerSupervisions();
+          const list = Array.isArray(sups) ? sups : [];
+          const active =
+            list.find((s) => s.status === 'accepted') ||
+            list.find((s) => s.status === 'pending');
+          if (active && !cancelled) {
+            setSupervisionDetails({
+              supervisorName: active.supervisorName || FALLBACK_SUPERVISION.supervisorName,
+              supervisorEmail: active.supervisorEmail || '—',
+              supervisorPhone: active.supervisorPhone || '—',
+              planTitle: active.planSnapshot?.title || FALLBACK_SUPERVISION.planTitle,
+              price: active.totalPrice ?? active.planSnapshot?.price ?? null,
+              status: active.status,
+            });
+          }
+        } catch {
+          /* keep fallback supervision card */
+        }
+      } catch (err) {
+        console.warn('Profile settings fell back to default data:', err && err.message);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [farmFormData, setFarmFormData] = useState({
     location: '',
@@ -131,19 +189,39 @@ export default function ProfileSettingFarmer({ onNavigate }) {
     setProfileFormData(prev => ({ ...prev, [name]: value }));
   }
 
-  function handleSaveProfile(e) {
+  async function handleSaveProfile(e) {
     e.preventDefault();
+    const nextProfile = {
+      ...farmerProfile,
+      fullName: profileFormData.fullName,
+      phone: profileFormData.phone,
+      preferredLanguage: profileFormData.preferredLanguage,
+    };
+    // Never persist the placeholder crops shown before a real profile exists —
+    // the backend syncs profile.crops into the live crop records, and saving
+    // the fallback created phantom Wheat/Rice records (found in the E2E audit).
+    if (!loadedProfileRef.current?.crops) {
+      delete nextProfile.crops;
+    }
     setUserData(prev => ({
       ...prev,
       name: profileFormData.fullName,
       phone: profileFormData.phone,
     }));
-    setFarmerProfile(prev => ({
-      ...prev,
-      preferredLanguage: profileFormData.preferredLanguage,
-    }));
-    showToast('Profile updated successfully!');
+    setFarmerProfile(nextProfile);
     setProfileModalOpen(false);
+    try {
+      const userId = parseInt(localStorage.getItem('userId') || '', 10);
+      if (userId) {
+        await api.updateFarmerProfile(userId, nextProfile);
+        localStorage.setItem('userName', profileFormData.fullName);
+        localStorage.setItem('farmerProfileCompleted', 'true');
+      }
+      showToast('Profile updated successfully!');
+    } catch (err) {
+      console.error('Failed to save profile:', err);
+      showToast(err.message || 'Failed to save profile', 'error');
+    }
   }
 
   function handleExplorePlans() {
@@ -178,15 +256,16 @@ export default function ProfileSettingFarmer({ onNavigate }) {
     setFarmFormData(prev => ({ ...prev, [name]: value }));
   }
 
-  function handleSaveFarmDetails(e) {
+  async function handleSaveFarmDetails(e) {
     e.preventDefault();
-    setFarmerProfile(prev => ({
-      ...prev,
+    const nextProfile = {
+      ...farmerProfile,
       location: {
-        ...prev.location,
+        ...farmerProfile.location,
         villageTown: farmFormData.location,
       },
-      farmArea: farmFormData.landSize,
+      landSize: farmFormData.landSize,
+      farmArea: /Acres$/.test(farmFormData.landSize) ? farmFormData.landSize : `${farmFormData.landSize} Acres`,
       soilType: farmFormData.soilType,
       irrigationSource: farmFormData.waterSupply,
       ownership: farmFormData.ownership,
@@ -194,9 +273,31 @@ export default function ProfileSettingFarmer({ onNavigate }) {
       financialCondition: farmFormData.financialCondition,
       soilColour: farmFormData.soilColour,
       landProblem: farmFormData.landProblem,
-    }));
-    showToast('Farm details updated successfully!');
+    };
+    if (!loadedProfileRef.current?.crops) {
+      delete nextProfile.crops;
+    }
+    setFarmerProfile(nextProfile);
     setFarmModalOpen(false);
+    try {
+      localStorage.setItem(
+        'farmDetails',
+        JSON.stringify({
+          landSize: farmFormData.landSize,
+          soilType: farmFormData.soilType,
+          waterSupply: farmFormData.waterSupply,
+          ownership: farmFormData.ownership,
+          pastCrop: farmFormData.pastCrop,
+          financialCondition: farmFormData.financialCondition,
+        }),
+      );
+      const userId = parseInt(localStorage.getItem('userId') || '', 10);
+      if (userId) await api.updateFarmerProfile(userId, nextProfile);
+      showToast('Farm details updated successfully!');
+    } catch (err) {
+      console.error('Failed to save farm details:', err);
+      showToast(err.message || 'Failed to save farm details', 'error');
+    }
   }
 
   function renderCrops() {

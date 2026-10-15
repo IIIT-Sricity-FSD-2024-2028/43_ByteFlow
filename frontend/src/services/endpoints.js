@@ -403,9 +403,9 @@ export const cancelSupervision = (id, reason) =>
 
 export const getOnboardingStatus = () => request('/onboarding/status');
 export const getPaymentStatus = () => request('/payments/status');
-export const initiatePayment = () => request('/payments/initiate', { method: 'POST', body: '{}' });
+export const initiatePayment = () => request('/payments/initiate', { method: 'POST', body: {} });
 export const confirmPayment = (paymentId) =>
-  request(`/payments/${paymentId}/confirm`, { method: 'POST', body: '{}' });
+  request(`/payments/${paymentId}/confirm`, { method: 'POST', body: {} });
 export const getSupervisorConnectedFarmers = () => request('/payments/supervisor/farmers');
 export const getSupervisorPayments = (supervisorId) =>
   supervisorId ? request(`/payments/supervisor/${supervisorId}`) : request('/payments/supervisor');

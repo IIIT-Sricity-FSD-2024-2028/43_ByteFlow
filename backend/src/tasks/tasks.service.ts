@@ -154,6 +154,7 @@ export class TasksService {
     status: TaskStatus,
     userId?: number,
     role?: UserRole,
+    progress?: number,
   ): Promise<Task> {
     const existingTask = await this.tasksRepository.findById(id);
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
@@ -167,7 +168,12 @@ export class TasksService {
       throw new ForbiddenException("You can only update tasks assigned to you");
     }
 
-    const task = await this.tasksRepository.update(id, { status });
+    const patch: any = { status };
+    if (progress !== undefined && progress !== null && !Number.isNaN(Number(progress))) {
+      patch.progress = Math.max(0, Math.min(100, Number(progress)));
+    }
+
+    const task = await this.tasksRepository.update(id, patch);
     this.broadcastGateway.broadcastTaskChange("updated", task);
     return task;
   }

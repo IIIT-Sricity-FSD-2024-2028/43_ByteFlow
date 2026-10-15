@@ -441,11 +441,14 @@ async function loadQueue() {
     const json = await res.json();
     const data = json.data || json;
     allQueue = Array.isArray(data) ? data : [];
-    filterAndRender();
+    // NOTE: filterAndRender() used to be called here, but it is defined inside
+    // the QueueSection component scope — calling it from this module-level
+    // loader always threw a ReferenceError (caught silently). The queue UI is
+    // re-rendered from React state via `.then(setQueue)`, so the call is gone.
   } catch (e) {
     console.error('Failed to load queue:', e);
   }
-  return [];
+  return allQueue;
 }
 
 async function loadSupervisors() {
@@ -459,7 +462,7 @@ async function loadSupervisors() {
   } catch (e) {
     console.error('Failed to load supervisors:', e);
   }
-  return [];
+  return allSupervisors;
 }
 
 async function loadHistory() {
@@ -473,7 +476,7 @@ async function loadHistory() {
   } catch (e) {
     console.error('Failed to load history:', e);
   }
-  return [];
+  return allHistory;
 }
 
 async function loadStats() {
@@ -514,8 +517,17 @@ async function loadDashboardQueue() {
 }
 
 function getAuthHeaders() {
+  // Match the app-wide header-trust contract (see services/apiClient buildHeaders):
+  // send the JWT when present AND the x-role / x-user-id headers every other page
+  // uses, so the console works for demo/mock sessions that only carry those.
   const token = localStorage.getItem('accessToken');
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  const role = localStorage.getItem('userRole');
+  const userId = localStorage.getItem('userId');
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(role ? { 'x-role': role } : {}),
+    ...(userId ? { 'x-user-id': String(userId) } : {}),
+  };
 }
 
 function escapeHtml(text) {
@@ -733,15 +745,17 @@ function viewDetail(id, type) {
 }
 
 function openRejectModal(id) {
-  setRejectContext({ type: 'verification', id });
+  rejectContext = { type: 'verification', id };
   setRejectReason('');
   setRejectAction(() => confirmReject);
-  document.getElementById('vaRejectModal').classList.remove('hidden');
+  const modal = document.getElementById('vaRejectModal');
+  if (modal) modal.classList.remove('hidden');
 }
 
 function closeRejectModal() {
-  setRejectContext(null);
-  document.getElementById('vaRejectModal').classList.add('hidden');
+  rejectContext = null;
+  const modal = document.getElementById('vaRejectModal');
+  if (modal) modal.classList.add('hidden');
 }
 
 function confirmReject() {
@@ -835,13 +849,15 @@ async function approveSupervisor(id) {
 }
 
 function openApprovalModal(id) {
-  setApprovalId(id);
-  document.getElementById('vaApprovalModal').classList.add('active');
+  approvalId = id;
+  const modal = document.getElementById('vaApprovalModal');
+  if (modal) modal.classList.add('active');
 }
 
 function closeApprovalModal() {
-  setApprovalId(null);
-  document.getElementById('vaApprovalModal').classList.remove('active');
+  approvalId = null;
+  const modal = document.getElementById('vaApprovalModal');
+  if (modal) modal.classList.remove('active');
 }
 
 function showSuccessModal() {
@@ -983,7 +999,7 @@ function RejectModal() {
         <textarea id="vaRejectReasonTextarea" className="va-reject-textarea" placeholder="Enter rejection reason..." />
         <div className="va-reject-actions">
           <button className="va-btn va-btn-secondary" onClick={closeRejectModal}>Cancel</button>
-          <button className="va-btn va-btn-reject" id="vaConfirmRejectBtn">Reject Supervisor</button>
+          <button className="va-btn va-btn-reject" id="vaConfirmRejectBtn" onClick={confirmRejectSupervisor}>Reject Supervisor</button>
         </div>
       </div>
     </div>

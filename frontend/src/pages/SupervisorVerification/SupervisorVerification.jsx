@@ -242,9 +242,11 @@ export default function SupervisorVerification({ onNavigate }) {
 
     setSubmitting(true);
     try {
+      // Pass the raw object: apiClient.request() stringifies the body exactly
+      // once (pre-stringifying here double-encoded it and the API rejected it).
       await apiRequest('/verifications/submit', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: payload,
       });
       localStorage.setItem('userStatus', 'PENDING_VERIFICATION');
       applyStatusView({

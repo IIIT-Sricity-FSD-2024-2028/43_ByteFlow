@@ -18,7 +18,10 @@ export default function TaskDetails() {
   async function update(status, extra = {}) {
     setBusy(true);
     try {
-      await saveTask(taskId, { ...extra, status });
+      // Status transitions must go through PATCH /tasks/:id/status — PUT
+      // /tasks/:id is Farmer/Supervisor/Admin-only and returns 403 for
+      // workers (E2E audit: "Start Task" never persisted for the worker).
+      await setTaskStatus(taskId, status, extra.progress);
       await reload();
       showToast('Task updated');
     } catch (err) {
@@ -31,7 +34,7 @@ export default function TaskDetails() {
   async function saveProgress() {
     setBusy(true);
     try {
-      await saveTask(taskId, { progress: Number(currentProgress) });
+      await setTaskStatus(taskId, task?.status || 'in-progress', Number(currentProgress));
       await reload();
       showToast('Progress saved');
     } catch (err) {

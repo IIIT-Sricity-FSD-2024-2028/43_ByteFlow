@@ -23,9 +23,13 @@ import WarningsAlerts from '../pages/WarningsAlerts/WarningsAlerts';
 import WarningsViewDetails from '../pages/WarningsAlerts/WarningsViewDetails';
 import WarningsTakeAction from '../pages/WarningsAlerts/WarningsTakeAction';
 import WorkerManagementFarmer from '../pages/WorkerManagementFarmer/WorkerManagementFarmer';
+import AddWorker from '../pages/WorkerManagementFarmer/AddWorker';
+import WorkerDetails from '../pages/WorkerManagementFarmer/WorkerDetails';
 import ChatWithSupervisor from '../pages/ChatWithSupervisor/ChatWithSupervisor';
 import ProfileSettingFarmer from '../pages/ProfileSettingFarmer/ProfileSettingFarmer';
 import MySupervisionPlans from '../pages/MySupervisionPlans/MySupervisionPlans';
+import SubscribePlan from '../pages/farmer/SubscribePlan/SubscribePlan';
+import FarmerPayment from '../pages/farmer/Payment/FarmerPayment';
 
 // Vanilla view keys -> React paths. Unknown keys fall through to /farmer/<key>,
 // which renders the "not migrated yet" placeholder instead of a blank screen.
@@ -48,16 +52,27 @@ const VIEW_PATHS = {
   'warnings-view-details': '/farmer/warnings/view-details',
   'warnings-take-action': '/farmer/warnings/take-action',
   'worker-management-farmer': '/farmer/workers',
+  'add-worker': '/farmer/workers/add',
   'chat-with-supervisor': '/farmer/chat',
   'my-supervision-plans': '/farmer/my-plans',
   'my-plans': '/farmer/my-plans',
-  'settings': '/farmer/settings',
+  'subscribe-plan': '/farmer/subscribe',
+  payment: '/farmer/payment',
+  settings: '/farmer/settings',
 };
 
 function makeNavigator(navigate) {
   return (view, payload) => {
     if (view === 'edit-resource' && payload?.resourceId) {
       navigate(`/farmer/resources/${payload.resourceId}/edit`);
+      return;
+    }
+    if (view === 'subscribe-plan' && payload?.supervisorId) {
+      navigate(`/farmer/subscribe?supervisorId=${payload.supervisorId}`);
+      return;
+    }
+    if (view === 'view-worker' && payload) {
+      navigate(`/farmer/workers/${payload}`);
       return;
     }
     if (view === 'warnings-view-details' && payload != null) {
@@ -104,9 +119,13 @@ const FarmWarnings = withFarmerNav(WarningsAlerts);
 const FarmWarningsViewDetails = withFarmerNav(WarningsViewDetails, 'warningId');
 const FarmWarningsTakeAction = withFarmerNav(WarningsTakeAction, 'warningId');
 const FarmWorkers = withFarmerNav(WorkerManagementFarmer);
+const FarmAddWorker = withFarmerNav(AddWorker);
+const FarmWorkerDetails = withFarmerNav(WorkerDetails, 'workerId');
 const FarmChat = withFarmerNav(ChatWithSupervisor);
 const FarmSettings = withFarmerNav(ProfileSettingFarmer);
 const FarmMyPlans = withFarmerNav(MySupervisionPlans);
+const FarmSubscribe = withFarmerNav(SubscribePlan);
+const FarmPayment = withFarmerNav(FarmerPayment);
 
 const guard = (element) => <RoleRoute roles={[ROLES.FARMER]}>{element}</RoleRoute>;
 
@@ -129,9 +148,13 @@ export default [
   { path: '/farmer/warnings/view-details/:warningId', element: guard(<FarmWarningsViewDetails />) },
   { path: '/farmer/warnings/take-action/:warningId', element: guard(<FarmWarningsTakeAction />) },
   { path: '/farmer/workers', element: guard(<FarmWorkers />) },
+  { path: '/farmer/workers/add', element: guard(<FarmAddWorker />) },
+  { path: '/farmer/workers/:workerId', element: guard(<FarmWorkerDetails />) },
   { path: '/farmer/chat', element: guard(<FarmChat />) },
   { path: '/farmer/settings', element: guard(<FarmSettings />) },
   // Farmer supervision plans / payment-gating page (was mis-mounted under the
   // supervisor role where its farmer-only endpoints return 403).
   { path: '/farmer/my-plans', element: guard(<FarmMyPlans />) },
+  { path: '/farmer/subscribe', element: guard(<FarmSubscribe />) },
+  { path: '/farmer/payment', element: guard(<FarmPayment />) },
 ];

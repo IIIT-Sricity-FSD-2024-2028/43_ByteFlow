@@ -156,7 +156,7 @@ export default function MySupervisionPlans({ onNavigate }) {
                 </div>
               </div>
             </div>
-            <button className={styles.actionBtn} onClick={() => { window.location.href = '../farmer-payment/index.html'; }}>💳 Complete Payment</button>
+            <button className={styles.actionBtn} onClick={() => { if (onNavigate) onNavigate('payment'); else window.location.assign('/farmer/payment'); }}>💳 Complete Payment</button>
           </div>
         )}
         {activeList.length > 0 && paymentInfo && paymentInfo.paymentStatus === 'paid' && (

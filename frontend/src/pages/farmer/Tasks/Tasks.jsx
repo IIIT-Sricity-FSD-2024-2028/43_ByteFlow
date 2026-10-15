@@ -22,6 +22,7 @@ export default function Tasks({ onBack, onNavigate }) {
   const [fieldSize, setFieldSize] = useState('5 acres');
   const [deadline, setDeadline] = useState('');
   const [assignedWorker, setAssignedWorker] = useState('Ramesh Kumar');
+  const [workerRoster, setWorkerRoster] = useState([]);
 
   const fetchTasks = async () => {
     setLoading(true);
@@ -37,6 +38,30 @@ export default function Tasks({ onBack, onNavigate }) {
 
   useEffect(() => {
     fetchTasks();
+  }, []);
+
+  // Real worker roster for task assignment (the backend links task ownership
+  // to worker IDs; the legacy template names could never be started by anyone).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const users = await api.getUsers();
+        const list = (Array.isArray(users) ? users : users?.data || []).filter((u) => u && u.role === 'Worker');
+        const roster = list
+          .map((u) => ({
+            id: u.id,
+            name: u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.phone || `Worker ${u.id}`,
+          }))
+          .filter((w) => w.id != null);
+        if (!cancelled && roster.length > 0) setWorkerRoster(roster);
+      } catch (err) {
+        console.warn('Worker roster unavailable, using template names:', err && err.message);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const stats = useMemo(() => {
@@ -102,8 +127,16 @@ export default function Tasks({ onBack, onNavigate }) {
       priority,
       fieldSize,
       deadline,
-      assignedWorkers: [assignedWorker],
     };
+    // Numeric value = a real registered worker id → send it as the task owner
+    // (the backend normalises workerId into assignedWorkers[userId]); template
+    // names stay supported for the legacy demo data.
+    if (/^\d+$/.test(String(assignedWorker))) {
+      payload.workerId = Number(assignedWorker);
+      payload.assignedWorkers = [Number(assignedWorker)];
+    } else {
+      payload.assignedWorkers = [assignedWorker];
+    }
 
     try {
       if (editingTask) {
@@ -362,6 +395,11 @@ export default function Tasks({ onBack, onNavigate }) {
                     value={assignedWorker}
                     onChange={(e) => setAssignedWorker(e.target.value)}
                   >
+                    {workerRoster.map((w) => (
+                      <option key={`w-${w.id}`} value={String(w.id)}>
+                        {w.name}
+                      </option>
+                    ))}
                     <option value="Ramesh Kumar">Ramesh Kumar</option>
                     <option value="Suresh Patel">Suresh Patel</option>
                     <option value="Sunita Devi">Sunita Devi</option>

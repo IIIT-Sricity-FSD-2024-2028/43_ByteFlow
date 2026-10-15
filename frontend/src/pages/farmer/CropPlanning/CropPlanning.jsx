@@ -27,6 +27,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
   const [cropArea, setCropArea] = useState('');
   const [sowingDate, setSowingDate] = useState('');
   const [harvestDate, setHarvestDate] = useState('');
+  const [cropSeason, setCropSeason] = useState('Rabi');
   const [cropStatus, setCropStatus] = useState('growing');
 
   const fetchCrops = async () => {
@@ -83,6 +84,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
     setCropArea(crop.area || '');
     setSowingDate(crop.sowingDate || crop.plantingDate || '');
     setHarvestDate(crop.harvestDate || '');
+    setCropSeason(crop.season || 'Rabi');
     setCropStatus(crop.status || 'growing');
     setShowAddEditModal(true);
   };
@@ -93,6 +95,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
       name: cropName,
       cropName: cropName,
       area: parseFloat(cropArea) || 0,
+      season: cropSeason,
       sowingDate,
       harvestDate,
       status: cropStatus,
@@ -308,6 +311,15 @@ export default function CropPlanning({ onBack, onNavigate }) {
                   onChange={(e) => setHarvestDate(e.target.value)}
                   required
                 />
+              </div>
+
+              <div className="form-group">
+                <label>Season</label>
+                <select value={cropSeason} onChange={(e) => setCropSeason(e.target.value)}>
+                  <option value="Kharif">Kharif</option>
+                  <option value="Rabi">Rabi</option>
+                  <option value="Zaid">Zaid</option>
+                </select>
               </div>
 
               <div className="form-group">

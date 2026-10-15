@@ -1,10 +1,11 @@
 /**
  * Register — React port of frontend_V0/register/index.html (Create Account).
  * Body rendered against the original Unsplash background. Validation and
- * submit/redirect behaviour mirror the legacy script.js exactly.
+ * submit/redirect behaviour mirror the legacy script.js; the account is
+ * created through the real backend (POST /auth/register), like V0's page did.
  */
 import { useState } from 'react';
-import { register as apiRegister } from '../../services/endpoints';
+import { request as apiRequest } from '../../services/apiClient';
 import { validateEmail, validatePhone, validatePassword, validateNonEmpty } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
 import styles from './Register.module.css';
@@ -86,7 +87,7 @@ export default function Register({ onNavigate }) {
 
     setBusy(true);
     try {
-      const result = await apiRegister(payload);
+      const result = await apiRequest('/auth/register', { method: 'POST', body: payload });
       console.log('Registration successful:', result);
 
       const user = result.user || result;
@@ -108,10 +109,13 @@ export default function Register({ onNavigate }) {
 
       toast('Registration successful! Redirecting...', 'success');
       setTimeout(() => {
+        // Full-page navigation: the role guards read the auth context captured
+        // at app mount, so an in-app navigate() right after registering would
+        // bounce through RoleRoute back to /login (same pattern as the login pages).
         if (role === 'Supervisor') {
-          go('supervisor-verification');
+          window.location.assign('/supervisor/verification');
         } else {
-          go('unified-login');
+          window.location.assign('/login');
         }
       }, 1000);
     } catch (error) {

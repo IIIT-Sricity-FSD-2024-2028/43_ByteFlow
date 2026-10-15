@@ -1,0 +1,132 @@
+/* Farmer payment page — visual language matches MySupervisionPlans panel. */
+
+.paymentState {
+  text-align: center;
+  padding: 28px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.paymentState h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 10px 0 6px;
+}
+
+.paymentState p {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0 0 16px;
+}
+
+.paymentStateSuccess {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+
+.paymentStateIcon {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.paymentBtn {
+  display: inline-block;
+  padding: 10px 22px;
+  border: none;
+  border-radius: 8px;
+  background: #266210;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.paymentBtn:hover {
+  background: #1e4e0c;
+}
+
+.paymentBtnSolid {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px 22px;
+  border: none;
+  border-radius: 10px;
+  background: #00a955;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.paymentBtnSolid:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.paymentAmountRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: #eef6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 14px;
+}
+
+.paymentAmountRow strong {
+  font-size: 20px;
+  color: #1d4ed8;
+}
+
+.paymentPlanName {
+  margin: 10px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.paymentQrBox {
+  margin-top: 14px;
+  padding: 18px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  text-align: center;
+  background: #f8fafc;
+}
+
+.paymentQrLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 10px;
+}
+
+.paymentQrImg {
+  width: 190px;
+  height: 190px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.paymentQrMeta {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #475569;
+  display: grid;
+  gap: 4px;
+}
+
+.paymentHelp {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: #94a3b8;
+  text-align: center;
+}

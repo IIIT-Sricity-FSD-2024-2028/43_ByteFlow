@@ -85,7 +85,11 @@ export const api = {
   getWorkerTasks: (workerId) => request(`/tasks/worker/${workerId}`),
   getTask: (id) => request(`/tasks/${id}`),
   updateTask: (id, data) => request(`/tasks/${id}`, { method: 'PUT', body: data }),
-  updateTaskStatus: (id, status) => request(`/tasks/${id}/status`, { method: 'PATCH', body: { status } }),
+  updateTaskStatus: (id, status, progress) =>
+    request(`/tasks/${id}/status`, {
+      method: 'PATCH',
+      body: progress === undefined ? { status } : { status, progress },
+    }),
 
   getAttendance: (userId) => request(`/attendance/user/${userId}`),
   checkIn: (userId) => request('/attendance/check-in', { method: 'POST', body: { userId } }),

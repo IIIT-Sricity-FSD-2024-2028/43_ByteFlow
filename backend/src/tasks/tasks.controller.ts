@@ -136,15 +136,16 @@ export class TasksController {
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   updateStatus(
     @Param("id") id: string,
-    @Body("status") status: TaskStatus,
+    @Body() body: { status: TaskStatus; progress?: number },
     @Headers("x-user-id") userId: string,
     @Headers("x-role") role: string,
   ) {
     return this.tasksService.updateTaskStatus(
       +id,
-      status,
+      body?.status,
       userId ? parseInt(userId, 10) : undefined,
       role as any,
+      body?.progress,
     );
   }
 

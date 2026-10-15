@@ -28,6 +28,7 @@ function getWorkerId() {
 export default function MySchedule({ onNavigate }) {
   const [tasks, setTasks] = useState(null); // null = loading
   const [currentDate, setCurrentDate] = useState('');
+  const [expandedId, setExpandedId] = useState(null);
 
   const loadTasks = useCallback(async () => {
     const workerId = getWorkerId();
@@ -170,9 +171,9 @@ export default function MySchedule({ onNavigate }) {
                   <div className="task-actions">
                     <button
                       className="btn-action btn-details"
-                      onClick={() => onNavigate && onNavigate('view-details', task.id)}
+                      onClick={() => setExpandedId(expandedId === task.id ? null : task.id)}
                     >
-                      View Details
+                      {expandedId === task.id ? 'Hide Details' : 'View Details'}
                     </button>
                     {isCompleted ? (
                       <button className="btn-action btn-complete" disabled>
@@ -184,6 +185,21 @@ export default function MySchedule({ onNavigate }) {
                       </button>
                     )}
                   </div>
+
+                  {expandedId === task.id && (
+                    <div
+                      className="task-expanded-details"
+                      style={{ marginTop: 12, padding: '12px 14px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10, fontSize: 13, color: '#334155', display: 'grid', gap: 4 }}
+                    >
+                      <div><strong>Status:</strong> {getStatusLabel(task.status)}</div>
+                      {task.description ? <div><strong>Description:</strong> {task.description}</div> : null}
+                      {task.location ? <div><strong>Location:</strong> {task.location}</div> : null}
+                      {task.deadline || task.deadlineTime ? (
+                        <div><strong>Due:</strong> {[task.deadline, task.deadlineTime].filter(Boolean).join(' ')}</div>
+                      ) : null}
+                      {task.workerName || task.assignedTo ? <div><strong>Assigned:</strong> {task.workerName || task.assignedTo}</div> : null}
+                    </div>
+                  )}
                 </div>
               );
             })

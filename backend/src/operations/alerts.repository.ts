@@ -40,13 +40,21 @@ export class AlertsRepository {
     const errors: SystemError[] = inMemoryStore.systemErrors || [];
     const alerts = inMemoryStore.alerts || [];
 
-    // Build signature -> count map for real system errors
+    // Build signature -> count map for real system errors.
+    // NOTE: createdAt values round-trip through JSON as strings, so never call
+    // Date methods on them directly — normalize before use (see dateToMs).
+    const dateToMs = (value: unknown): number => {
+      const ms =
+        value instanceof Date ? value.getTime() : new Date(value as string).getTime();
+      return Number.isFinite(ms) ? ms : Date.now();
+    };
+
     const bySignature = new Map<string, { count: number; last: Date }>();
     for (const e of errors) {
       const sig = `${e.module}:${e.type}`;
-      const existing = bySignature.get(sig) || { count: 0, last: e.createdAt };
+      const existing = bySignature.get(sig) || { count: 0, last: new Date(dateToMs(e.createdAt)) };
       existing.count += 1;
-      existing.last = new Date(Math.max(existing.last.getTime(), new Date(e.createdAt).getTime()));
+      existing.last = new Date(Math.max(dateToMs(existing.last), dateToMs(e.createdAt)));
       bySignature.set(sig, existing);
     }
 

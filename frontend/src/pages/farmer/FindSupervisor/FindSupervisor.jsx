@@ -99,9 +99,11 @@ export default function FindSupervisor({ onBack, onNavigate }) {
 
   const handleProceed = () => {
     if (!selectedSupervisor) return;
-    alert(`Supervision request initiated for ${selectedSupervisor.name}! You will receive farm planning advisory shortly.`);
-    if (onBack) onBack();
-    else if (onNavigate) onNavigate('dashboard');
+    if (onNavigate) {
+      onNavigate('subscribe-plan', { supervisorId: selectedSupervisor.id });
+    } else {
+      window.location.href = `../select-subscription/index.html?supervisorId=${selectedSupervisor.id}`;
+    }
   };
 
   return (
