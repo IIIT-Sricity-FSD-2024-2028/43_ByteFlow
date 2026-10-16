@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import DashboardCard from '../../components/DashboardCard/DashboardCard';
 import Chart from '../../components/ui/Chart';
+import api from '../../services/apiClient';
 import PerformanceScoreCard from './components/PerformanceScoreCard';
 import OverviewCard from './components/OverviewCard';
 import ConditionCard from './components/ConditionCard';
@@ -11,27 +12,16 @@ import RecommendationsList from './components/RecommendationsList';
 import './ReportAnalytics.css';
 
 const NA = 'No data yet';
-const API_BASE = window.BYTEFLOW_API_BASE || window.__API_BASE__ || '/api';
 
-async function apiRequest(endpoint, options = {}) {
-  const token = localStorage.getItem('accessToken');
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-role': localStorage.getItem('userRole') || 'Farmer',
-      'x-user-id': localStorage.getItem('userId') || '',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
-  const text = await response.text();
-  const payload = text ? JSON.parse(text) : {};
-  if (!response.ok || payload.success === false) {
-    throw new Error(payload.message || 'Request failed');
-  }
-  return payload.data ?? payload;
-}
+// Backend onboarding state -> existing farmer route. The analytics API is
+// guarded by FarmerOnboardingGuard, so a locked farmer must be sent to the
+// exact step they are missing instead of a generic failure.
+const LOCK_ACTIONS = {
+  profile_incomplete: { view: 'settings', label: 'Complete Your Profile' },
+  no_supervisor: { view: 'find-supervisor', label: 'Choose a Supervisor' },
+  request_pending: { view: 'my-supervision-plans', label: 'View Supervision Requests' },
+  payment_pending: { view: 'payment', label: 'Complete Payment' },
+};
 
 function formatDate(dateStr) {
   if (!dateStr) return '';
@@ -60,6 +50,7 @@ export default function ReportAnalytics({ onNavigate }) {
   const [state, setState] = useState('loading');
   const [reportData, setReportData] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [lockInfo, setLockInfo] = useState(null);
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((message, type = 'success') => {
@@ -83,8 +74,8 @@ export default function ReportAnalytics({ onNavigate }) {
     setErrorMessage('');
 
     try {
-      const report = await apiRequest('/analytics/report');
-      
+      const report = await api.getAnalyticsReport();
+
       const crops = report.crops || [];
       const tasks = report.tasks || [];
       const resources = report.resources || [];
@@ -94,7 +85,18 @@ export default function ReportAnalytics({ onNavigate }) {
       const financeSummary = report.financeSummary || null;
       const kpis = report.kpis || {};
 
-      if (crops.length === 0 && issues.length === 0 && tasks.length === 0 && resources.length === 0 && !financeSummary) {
+      const hasFinance = !!(
+        financeSummary
+        && ((financeSummary.revenue || 0) > 0
+          || Object.values(financeSummary.expenses || {}).some((v) => (Number(v) || 0) > 0))
+      );
+      if (
+        crops.length === 0
+        && issues.length === 0
+        && tasks.length === 0
+        && resources.length === 0
+        && !hasFinance
+      ) {
         setState('noData');
         return;
       }
@@ -103,6 +105,35 @@ export default function ReportAnalytics({ onNavigate }) {
       setState('content');
     } catch (error) {
       console.error('Failed to load agriculture report:', error);
+
+      // 403 = the backend FarmerOnboardingGuard blocked the call. Ask the
+      // existing onboarding-status endpoint which step is missing and route the
+      // farmer there, instead of blaming a generic load failure.
+      if (error.status === 403) {
+        let info = { state: 'locked', message: error.message };
+        try {
+          const onboarding = await api.getFarmerProfileStatus();
+          if (onboarding) {
+            info = {
+              state: onboarding.state || 'locked',
+              message: onboarding.message || error.message,
+            };
+          }
+        } catch {
+          // Keep the 403 message when the onboarding status cannot be read.
+        }
+        setLockInfo(info);
+        setState('locked');
+        return;
+      }
+
+      // 401 is already handled by the shared session logic in apiClient.
+      if (error.status === 401) {
+        setErrorMessage('Your session expired. Please log in again.');
+        setState('error');
+        return;
+      }
+
       setErrorMessage(error.message || 'Unable to load agriculture report from backend service.');
       setState('error');
     }
@@ -163,14 +194,14 @@ export default function ReportAnalytics({ onNavigate }) {
     const scoreMetrics = [
       { label: 'Crop Health', value: avgHealth != null ? `${avgHealth}%` : NA, percentage: avgHealth || 0 },
       { label: 'Yield Performance', value: yieldPerfScore ? `${yieldPerfScore}%` : NA, percentage: yieldPerfScore },
-      { label: 'Water Efficiency', value: '—', percentage: 0 },
+      { label: 'Water Efficiency', value: NA, percentage: 0 },
       { label: 'Resource Efficiency', value: `${resourceEffScore}%`, percentage: resourceEffScore },
       { label: 'Profitability', value: profitabilityScore ? `${profitabilityScore}%` : NA, percentage: profitabilityScore },
     ];
 
     // Overview Boxes
     const harvestedCrop = (crops || []).find(c => (c.status || '').toLowerCase() === 'harvested') || (crops || [])[0];
-    let lastHarvest = { crop: NA, date: NA, totalYield: NA, yieldPerAcre: NA, quality: '—' };
+    let lastHarvest = { crop: NA, date: NA, totalYield: NA, yieldPerAcre: NA, quality: NA };
     if (harvestedCrop) {
       const totalYield = parseFloat(harvestedCrop.actualYield) || parseFloat(harvestedCrop.expectedYield) || 0;
       const area = parseFloat(harvestedCrop.area) || 0;
@@ -180,20 +211,20 @@ export default function ReportAnalytics({ onNavigate }) {
         date: harvestedCrop.harvestDate ? `Harvested: ${formatDate(harvestedCrop.harvestDate)}` : NA,
         totalYield: totalYield ? `${totalYield} Quintals` : NA,
         yieldPerAcre: `${ypa} Q/acre`,
-        quality: harvestedCrop.quality || '—',
+        quality: harvestedCrop.quality || NA,
       };
     }
 
     const currentCrop = (crops || []).find(c => ['growing', 'planned'].includes((c.status || '').toLowerCase())) || (crops || [])[0];
-    let currentCropData = { name: NA, stage: '—', age: '—', area: NA, health: NA };
+    let currentCropData = { name: NA, stage: NA, age: NA, area: NA, health: NA };
     if (currentCrop) {
       const sowing = currentCrop.sowingDate || currentCrop.plantingDate;
       const daysAge = sowing ? calculateDaysAge(sowing) : null;
       const health = currentCrop.health != null ? currentCrop.health : null;
       currentCropData = {
         name: currentCrop.name || currentCrop.cropName || NA,
-        stage: currentCrop.growthStage || (daysAge != null ? growthStageFromDays(daysAge) : '—'),
-        age: daysAge != null ? `${daysAge} Days` : '—',
+        stage: currentCrop.growthStage || (daysAge != null ? growthStageFromDays(daysAge) : NA),
+        age: daysAge != null ? `${daysAge} Days` : NA,
         area: currentCrop.area ? `${currentCrop.area} Acres` : NA,
         health: health != null ? `${health}%` : NA,
       };
@@ -220,19 +251,47 @@ export default function ReportAnalytics({ onNavigate }) {
     let fertilizerQty = 0;
     let pesticideQty = 0;
     let seedsQty = 0;
+    let waterQty = 0;
+    let waterUnit = '';
     resList.forEach(r => {
       const type = (r.type || '').toLowerCase();
       const qty = parseFloat(r.quantity) || 0;
       if (type.includes('fertilizer')) fertilizerQty += qty;
       else if (type.includes('pesticide')) pesticideQty += qty;
       else if (type.includes('seed')) seedsQty += qty;
+      else if (type.includes('water')) {
+        waterQty += qty;
+        if (!waterUnit && r.unit) waterUnit = r.unit;
+      }
     });
+
+    // Stock health for a resource category, derived from the farmer's own
+    // inventory (status or quantity vs. threshold) instead of a fixed label.
+    const stockStatusFor = (keyword) => {
+      const items = resList.filter(r => (r.type || '').toLowerCase().includes(keyword));
+      if (items.length === 0) return { status: NA, badgeClass: '' };
+      const low = items.some(
+        r => (r.status || '').toLowerCase() === 'low'
+          || (parseFloat(r.quantity) || 0) <= (parseFloat(r.threshold) || 0),
+      );
+      return low
+        ? { status: 'Low', badgeClass: 'badge-yellow' }
+        : { status: 'Good', badgeClass: 'badge-green' };
+    };
+    const waterStock = stockStatusFor('water');
+    const nutrientStock = stockStatusFor('fertilizer');
 
     // Financial Summary
     const revenue = financeSummary ? (financeSummary.revenue || 0) : 0;
     const totalExpenses = kpis.totalExpenses || 0;
     const netProfit = kpis.netIncome || 0;
     const margin = kpis.profitMargin != null ? kpis.profitMargin : null;
+
+    const hasFinancialData = revenue > 0 || totalExpenses > 0;
+    const financialStatus = hasFinancialData
+      ? (netProfit > 0 ? 'Profitable' : netProfit < 0 ? 'Loss' : 'Break-even')
+      : NA;
+    const financialStatusClass = financialStatus === 'Profitable' ? 'text-success' : '';
 
     // Crop Condition
     const healthEl = avgHealth != null ? `${avgHealth}% — ${avgHealth >= 80 ? 'Healthy' : 'Moderate'}` : NA;
@@ -323,7 +382,12 @@ export default function ReportAnalytics({ onNavigate }) {
         badge: yieldPerfBadge,
         summary: yieldPerfSummary,
       },
-      water: { total: '—', expected: '—', savings: '—', efficiency: '—' },
+      water: {
+        total: waterQty ? `${waterQty} ${waterUnit || ''}`.trim() : NA,
+        expected: NA,
+        savings: NA,
+        efficiency: NA,
+      },
       resources: {
         fertilizer: fertilizerQty ? `${fertilizerQty} kg` : NA,
         pesticide: pesticideQty ? `${pesticideQty} Liters` : NA,
@@ -335,14 +399,16 @@ export default function ReportAnalytics({ onNavigate }) {
         revenue: revenue ? `₹${revenue.toLocaleString('en-IN')}` : NA,
         profit: netProfit ? `₹${netProfit.toLocaleString('en-IN')}` : NA,
         margin: margin != null ? `Profit Margin: ${margin}%` : NA,
+        status: financialStatus,
+        statusClass: financialStatusClass,
       },
       conditions: [
         { icon: '🌿', label: 'Crop Health', status: healthEl, badgeClass: healthBadge },
-        { icon: '💧', label: 'Soil Moisture', status: '—', badgeClass: '' },
+        { icon: '💧', label: 'Soil Moisture', status: NA, badgeClass: '' },
         { icon: '🐛', label: 'Pest Risk', status: pestRisk, badgeClass: pestBadge },
         { icon: '🦠', label: 'Disease Risk', status: diseaseRisk, badgeClass: diseaseBadge },
-        { icon: '🚰', label: 'Water Req.', status: 'Normal', badgeClass: 'badge-blue' },
-        { icon: '🧪', label: 'Nutrients', status: 'Good', badgeClass: 'badge-green' },
+        { icon: '🚰', label: 'Water Req.', status: waterStock.status, badgeClass: waterStock.badgeClass },
+        { icon: '🧪', label: 'Nutrients', status: nutrientStock.status, badgeClass: nutrientStock.badgeClass },
       ],
       issues,
       recommendations: (() => {
@@ -399,6 +465,50 @@ export default function ReportAnalytics({ onNavigate }) {
             <div className="spinner" />
             <h3 className="state-title">Loading agriculture report...</h3>
             <p className="state-desc">Fetching live crop, harvest, resource, and financial analytics from existing APIs...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (state === 'locked') {
+    const action = LOCK_ACTIONS[lockInfo?.state];
+    return (
+      <div className="report-analytics-page">
+        <header className="page-header">
+          <div className="page-header-content">
+            <div className="header-left">
+              <BackButton onClick={handleBack} />
+              <div className="header-title-group">
+                <h1 className="page-title">
+                  Agriculture Report & Analytics
+                </h1>
+              </div>
+            </div>
+          </div>
+        </header>
+        <div className="analytics-container">
+          <div className="state-container">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#D97706" strokeWidth="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <h3 className="state-title">Analytics locked</h3>
+            <p className="state-desc">
+              {lockInfo?.message || 'Complete your farmer onboarding to view analytics.'}
+            </p>
+            {action && onNavigate && (
+              <button className="retry-btn" onClick={() => onNavigate(action.view)}>
+                {action.label}
+              </button>
+            )}
+            <button className="retry-btn" onClick={handleRetry}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M23 4v6h-6M1 20v-6h6" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              Retry
+            </button>
           </div>
         </div>
       </div>
@@ -469,8 +579,15 @@ export default function ReportAnalytics({ onNavigate }) {
               <line x1="16" y1="13" x2="8" y2="13" />
               <line x1="16" y1="17" x2="8" y2="17" />
             </svg>
-            <h3 className="state-title">No agriculture report available.</h3>
-            <p className="state-desc">No crop or harvest records were found in the system.</p>
+            <h3 className="state-title">No agriculture report available yet.</h3>
+            <p className="state-desc">You have no crop, resource, or financial records yet. Analytics will appear once you add farm data.</p>
+            <button className="retry-btn" onClick={handleRetry}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M23 4v6h-6M1 20v-6h6" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              Retry
+            </button>
           </div>
         </div>
       </div>
@@ -621,9 +738,9 @@ export default function ReportAnalytics({ onNavigate }) {
                 metrics={[
                   { name: 'Cultivation Cost:', value: finance.cost },
                   { name: 'Total Revenue:', value: finance.revenue },
-                  { name: 'Financial Status:', value: 'Profitable', className: 'text-success' },
+                  { name: 'Financial Status:', value: finance.status },
                 ]}
-                metricValueClasses={{ 'Financial Status:': 'text-success' }}
+                metricValueClasses={{ 'Financial Status:': finance.statusClass }}
               />
             </div>
           </DashboardCard>

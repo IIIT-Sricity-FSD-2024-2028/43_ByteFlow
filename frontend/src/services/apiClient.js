@@ -57,7 +57,9 @@ async function parse(response, requestPath) {
   const isAuthCall = typeof requestPath === 'string' && requestPath.startsWith('/auth/');
   if (response.status === 401 && !isAuthCall) {
     handleSessionExpired();
-    throw new Error('Your session expired. Please log in again.');
+    const error = new Error('Your session expired. Please log in again.');
+    error.status = 401;
+    throw error;
   }
   const text = await response.text();
   let payload = {};
@@ -68,7 +70,9 @@ async function parse(response, requestPath) {
   }
   if (!response.ok) {
     const message = payload?.message || `Request failed (${response.status})`;
-    throw new Error(Array.isArray(message) ? message.join(', ') : message);
+    const error = new Error(Array.isArray(message) ? message.join(', ') : message);
+    error.status = response.status;
+    throw error;
   }
   return payload?.data !== undefined ? payload.data : payload;
 }

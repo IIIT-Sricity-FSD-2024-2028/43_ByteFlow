@@ -39,6 +39,9 @@ export class AnalyticsController {
         "You do not have permission to view analytics",
       );
     }
-    return this.analyticsService.getReport();
+    return this.analyticsService.getReport(
+      userId ? parseInt(userId, 10) : undefined,
+      role as UserRole,
+    );
   }
 }
