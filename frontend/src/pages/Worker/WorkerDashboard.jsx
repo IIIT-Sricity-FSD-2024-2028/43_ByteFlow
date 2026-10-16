@@ -24,7 +24,7 @@ function hoursBetween(checkIn, checkOut) {
 }
 
 export default function WorkerDashboard() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -74,20 +74,8 @@ export default function WorkerDashboard() {
     type: 'blue',
   }));
 
-  const firstName = (user?.name || 'Worker').split(' ')[0];
-  const initials = (user?.name || 'Worker')
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-
-  function handleLogout() {
-    signOut();
-    navigate('/select-role', { replace: true });
-  }
-
-  async function handleMarkComplete(taskId) {    try {
+  async function handleMarkComplete(taskId) {
+    try {
       await setTaskStatus(taskId, 'completed');
       showToast('Task marked complete');
       await reloadTasks();
@@ -97,16 +85,13 @@ export default function WorkerDashboard() {
   }
 
   return (
-    <div className="worker-dash">
-      <header className="wd-header">
-        <div className="wd-identity">
-          <div className="wd-avatar" aria-hidden="true">{initials}</div>
-          <div>
-            <h1>Welcome back, {firstName}!</h1>
-            <p className="wd-role">Worker</p>
-          </div>
+    <div className="page">
+      <header className="dashboard-topbar">
+        <div>
+          <h1>Welcome back, {(user?.name || 'Worker').split(' ')[0]}!</h1>
+          <p className="muted">Worker · {activeTasks.length} active task{activeTasks.length === 1 ? '' : 's'}</p>
         </div>
-        <div className="wd-actions">
+        <div className="header-right">
           {today?.status === 'pending_checkin' && (
             <span className="status-info status-pending">
               <span className="status-title">Checked in</span>
@@ -142,13 +127,6 @@ export default function WorkerDashboard() {
           >
             {today?.checkOut ? 'Checked Out' : 'Check Out'}
           </button>
-          <button type="button" className="wd-logout" title="Logout" aria-label="Logout" onClick={handleLogout}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </button>
         </div>
       </header>
 
@@ -163,7 +141,7 @@ export default function WorkerDashboard() {
           <div className="stat-content">
             <span className="stat-value">{stats.completed}</span>
             <span className="stat-label">Tasks Completed</span>
-            <span className="stat-sub">This month</span>
+            <span className="stat-sub">All time</span>
           </div>
         </div>
 
@@ -193,7 +171,7 @@ export default function WorkerDashboard() {
           <div className="stat-content">
             <span className="stat-value">
               {stats.weekHours}
-              <span className="stat-total">/40</span>
+              <span className="stat-total">h</span>
             </span>
             <span className="stat-label">Hours This Week</span>
             <div className="stat-progress">
@@ -218,7 +196,7 @@ export default function WorkerDashboard() {
             {tasksError && <div className="error-banner">{tasksError}</div>}
             {tasksLoading && <div className="loading-state">Loading tasks…</div>}
             {!tasksLoading && tasks.length === 0 && (
-              <div className="empty-state">No tasks assigned yet</div>
+              <div className="empty-state">No tasks assigned yet. Once your farmer assigns work it will appear here.</div>
             )}
 
             <div className="tasks-list">
@@ -242,34 +220,15 @@ export default function WorkerDashboard() {
             <h3>Quick Actions</h3>
             <div className="quick-actions">
               <button type="button" className="btn-quick-action" onClick={() => navigate('/worker/schedule')}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                  <line x1="16" y1="2" x2="16" y2="6" />
-                  <line x1="8" y1="2" x2="8" y2="6" />
-                  <line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
                 View My Schedule
               </button>
               <button type="button" className="btn-quick-action" onClick={() => navigate('/worker/attendance')}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
                 Attendance
               </button>
               <button type="button" className="btn-quick-action" onClick={() => navigate('/worker/issues/new')}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                  <line x1="12" y1="9" x2="12" y2="13" />
-                  <line x1="12" y1="17" x2="12.01" y2="17" />
-                </svg>
                 Report Issue
               </button>
               <button type="button" className="btn-quick-action" onClick={() => navigate('/worker/wages')}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="12" y1="1" x2="12" y2="23" />
-                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                </svg>
                 My Wages
               </button>
             </div>

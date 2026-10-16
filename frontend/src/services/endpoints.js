@@ -11,56 +11,33 @@ import { saveSession } from './storage';
 
 export { setSessionUser, ensureFarmerUser } from './socket';
 
-// ---------- AUTH (real backend) ----------
-//
-// These wrappers authenticate against POST /auth/login and
-// POST /auth/admin-login and persist the returned JWT + user through
-// storage.saveSession(). The role-specific sign-in pages keep their own role
-// checks; this layer only establishes a genuine, backend-issued session.
+// ---------- AUTH ----------
+// All sign-in pages go through the backend so the session carries the real
+// user id and a signed JWT. (The former offline mock accepted any password and
+// gave every non-demo account a fixed id, so the API rejected their requests.)
 
-function persistLoginResult(result) {
-  const user = (result && (result.user || result)) || null;
-  if (user && user.id !== undefined && user.id !== null) {
-    saveSession({ accessToken: result && result.accessToken, user });
-    if (user.assignedFarmerId !== undefined && user.assignedFarmerId !== null) {
-      localStorage.setItem('assignedFarmerId', String(user.assignedFarmerId));
-    }
-  }
-  return result;
-}
-
-/** Login with a free-form identifier (email or phone). */
-export async function login(identifier, password) {
-  return persistLoginResult(await apiLogin(identifier, password));
-}
+/** Login by email or phone; the backend decides the role. */
+export const login = (identifier, password) => apiLogin(identifier, password);
 
 /**
- * Login used by the role-specific sign-in pages. The page validates that the
- * authenticated account's role matches the page it was submitted from.
+ * Login from a role-specific sign-in page. The page checks the returned
+ * user's role itself and shows "registered as X" when it doesn't match.
  */
-export async function loginAsRole(role, identifier, password) {
-  return persistLoginResult(await apiLogin(identifier, password));
-}
+export const loginAsRole = (role, identifier, password) => apiLogin(identifier, password);
 
-/** Create an account through the real backend. */
-export async function register(userData) {
-  return request('/auth/register', { method: 'POST', body: userData });
-}
+export const register = (userData) => request('/auth/register', { method: 'POST', body: userData });
 
-/** Change the signed-in user's password on the backend. */
 export const changePassword = (currentPassword, newPassword) =>
   request('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
 
-/**
- * Admin-console login. The backend verifies that the account's real role
- * matches the requested console role before issuing a session.
- */
+/** Admin-area login: the backend rejects the account unless it has requestedRole. */
 export async function adminLogin(email, password, requestedRole) {
-  const result = await request('/auth/admin-login', {
+  const payload = await request('/auth/admin-login', {
     method: 'POST',
-    body: { email, password, requestedRole },
+    body: { email: String(email || '').trim(), password, requestedRole },
   });
-  return persistLoginResult(result);
+  if (payload?.user) saveSession({ accessToken: payload.accessToken, user: payload.user });
+  return payload;
 }
 
 // ---------- FARMERS ----------

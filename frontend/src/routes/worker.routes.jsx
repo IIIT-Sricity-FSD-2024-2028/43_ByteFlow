@@ -1,5 +1,6 @@
 import RoleRoute from './RoleRoute';
 import { ROLES } from './roles';
+import WorkerDashboard from '../pages/Worker/WorkerDashboard';
 import MySchedule from '../pages/Worker/MySchedule';
 import TaskDetails from '../pages/Worker/TaskDetails';
 import Attendance from '../pages/Worker/Attendance';
@@ -13,6 +14,7 @@ import ApplyLeave from '../pages/Worker/ApplyLeave';
 const guard = (element) => <RoleRoute roles={[ROLES.WORKER]}>{element}</RoleRoute>;
 
 export default [
+  { path: '/worker/dashboard', element: guard(<WorkerDashboard />) },
   { path: '/worker/schedule', element: guard(<MySchedule />) },
   { path: '/worker/tasks/:taskId', element: guard(<TaskDetails />) },
   { path: '/worker/attendance', element: guard(<Attendance />) },

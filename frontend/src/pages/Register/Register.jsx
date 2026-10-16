@@ -114,13 +114,8 @@ export default function Register({ onNavigate }) {
         // bounce through RoleRoute back to /login (same pattern as the login pages).
         if (role === 'Supervisor') {
           window.location.assign('/supervisor/verification');
-        } else if (role === 'Farmer') {
-          // shortcut: V0 goes to complete-farmer-profile (no React port yet), use the profile page that completes it; split into a dedicated page when one exists.
-          window.location.assign('/farmer/settings');
-        } else if (role === 'Worker') {
-          window.location.assign('/login/worker');
         } else {
-          window.location.assign('/select-role');
+          window.location.assign('/login');
         }
       }, 1000);
     } catch (error) {
@@ -133,7 +128,7 @@ export default function Register({ onNavigate }) {
   return (
     <div className={styles.page}>
       <div className={styles['register-container']}>
-        <button className={styles['back-link']} onClick={() => go('role-select')}>
+        <button className={styles['back-link']} onClick={() => go('unified-login')}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>

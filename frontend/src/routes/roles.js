@@ -29,7 +29,7 @@ const HOME_BY_ROLE = {
 };
 
 export function roleHome(role) {
-  return HOME_BY_ROLE[role] || '/select-role';
+  return HOME_BY_ROLE[role] || '/login';
 }
 
 export const ADMIN_ROLES = [

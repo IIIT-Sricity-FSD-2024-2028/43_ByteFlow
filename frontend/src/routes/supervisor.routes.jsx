@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import RoleRoute from './RoleRoute';
-import SupervisorStatusRoute from './SupervisorStatusRoute';
 import { ROLES } from './roles';
 
 import SupervisorDashboard from '../pages/SupervisorDashboard/SupervisorDashboard';
@@ -94,31 +93,23 @@ const RouteIssues = withSupervisorNav(Issues);
 
 const guard = (element) => <RoleRoute roles={[ROLES.SUPERVISOR]}>{element}</RoleRoute>;
 
-// Supervisor pages other than the verification flow additionally require an
-// admin-approved (verified) supervisor account; pending/rejected supervisors are
-// redirected to /supervisor/verification by the guard.
-const approvedGuard = (element) =>
-  guard(<SupervisorStatusRoute>{element}</SupervisorStatusRoute>);
-
 export default [
   // The farmer-side FindSupervisors page previously mis-mounted here was unmounted;
   // keep deep links alive by landing on the supervisor dashboard instead.
   { path: '/supervisor/find-supervisors', element: <Navigate to="/supervisor/dashboard" replace /> },
-  { path: '/supervisor/dashboard', element: approvedGuard(<RouteDashboard />) },
-  { path: '/supervisor/home', element: approvedGuard(<RouteHome />) },
-  { path: '/supervisor/analytics', element: approvedGuard(<RouteAnalytics />) },
-  { path: '/supervisor/plans', element: approvedGuard(<RoutePlans />) },
-  { path: '/supervisor/settings', element: approvedGuard(<RouteSettings />) },
-  // The verification page must stay reachable for unapproved supervisors —
-  // it is where they submit, and later monitor, their application.
+  { path: '/supervisor/dashboard', element: guard(<RouteDashboard />) },
+  { path: '/supervisor/home', element: guard(<RouteHome />) },
+  { path: '/supervisor/analytics', element: guard(<RouteAnalytics />) },
+  { path: '/supervisor/plans', element: guard(<RoutePlans />) },
+  { path: '/supervisor/settings', element: guard(<RouteSettings />) },
   { path: '/supervisor/verification', element: guard(<RouteVerification />) },
-  { path: '/supervisor/inspections', element: approvedGuard(<RouteInspections />) },
-  { path: '/supervisor/farmer-details', element: approvedGuard(<RouteFarmerDetails />) },
-  { path: '/supervisor/crop-timelines', element: approvedGuard(<RouteCropTimelines />) },
-  { path: '/supervisor/my-schedule', element: approvedGuard(<RouteMySchedule />) },
-  { path: '/supervisor/worker-attendance', element: approvedGuard(<RouteWorkerAttendance />) },
-  { path: '/supervisor/worker-wages', element: approvedGuard(<RouteWorkerWages />) },
-  { path: '/supervisor/report-issue', element: approvedGuard(<RouteReportIssue />) },
-  { path: '/supervisor/issues', element: approvedGuard(<RouteIssues />) },
-  { path: '/supervisor/chat', element: approvedGuard(<RouteChat />) },
+  { path: '/supervisor/inspections', element: guard(<RouteInspections />) },
+  { path: '/supervisor/farmer-details', element: guard(<RouteFarmerDetails />) },
+  { path: '/supervisor/crop-timelines', element: guard(<RouteCropTimelines />) },
+  { path: '/supervisor/my-schedule', element: guard(<RouteMySchedule />) },
+  { path: '/supervisor/worker-attendance', element: guard(<RouteWorkerAttendance />) },
+  { path: '/supervisor/worker-wages', element: guard(<RouteWorkerWages />) },
+  { path: '/supervisor/report-issue', element: guard(<RouteReportIssue />) },
+  { path: '/supervisor/issues', element: guard(<RouteIssues />) },
+  { path: '/supervisor/chat', element: guard(<RouteChat />) },
 ];

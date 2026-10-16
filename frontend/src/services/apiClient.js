@@ -77,25 +77,17 @@ async function parse(response, requestPath) {
   return payload?.data !== undefined ? payload.data : payload;
 }
 
-export async function request(path, { method = 'GET', body, retries = 1, timeout = 15000 } = {}) {
+export async function request(path, { method = 'GET', body, retries = 1 } = {}) {
   let attempt = 0;
   for (;;) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
     try {
       const response = await fetch(`${API_BASE}${path}`, {
         method,
         headers: buildHeaders(path),
         body: body === undefined ? undefined : JSON.stringify(body),
-        signal: controller.signal,
       });
-      clearTimeout(timer);
       return await parse(response, path);
     } catch (error) {
-      clearTimeout(timer);
-      if (error && error.name === 'AbortError') {
-        throw new Error('Request timed out. Please check your connection and try again.');
-      }
       const isNetworkError = error instanceof TypeError;
       if (isNetworkError && attempt < retries) {
         attempt += 1;

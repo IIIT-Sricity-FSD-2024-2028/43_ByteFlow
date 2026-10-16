@@ -43,7 +43,7 @@ const VIEW_PATHS = {
   'find-supervisor': '/farmer/supervisors',
   issues: '/farmer/issues',
   tasks: '/farmer/tasks',
-  login: '/select-role',
+  login: '/login',
   'resource-management': '/farmer/resources',
   'add-new-resource': '/farmer/resources/new',
   fertilizers: '/farmer/fertilizers',
