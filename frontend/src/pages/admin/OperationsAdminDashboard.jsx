@@ -36,7 +36,7 @@ export default function OperationsAdminDashboard() {
 
   function logout() {
     localStorage.clear();
-    window.location.assign('/login'); // full reload so no stale auth context survives
+    window.location.assign('/select-role'); // full reload so no stale auth context survives
   }
 
   return (

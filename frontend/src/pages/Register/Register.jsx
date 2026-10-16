@@ -117,8 +117,10 @@ export default function Register({ onNavigate }) {
         } else if (role === 'Farmer') {
           // shortcut: V0 goes to complete-farmer-profile (no React port yet), use the profile page that completes it; split into a dedicated page when one exists.
           window.location.assign('/farmer/settings');
+        } else if (role === 'Worker') {
+          window.location.assign('/login/worker');
         } else {
-          window.location.assign('/login');
+          window.location.assign('/select-role');
         }
       }, 1000);
     } catch (error) {

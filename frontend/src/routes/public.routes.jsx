@@ -23,7 +23,7 @@ import AuthAdmin3Login from '../pages/auth/Admin3Login';
 
 // Vanilla view keys -> paths, so the pre-existing onNavigate calls land correctly.
 const PUBLIC_PATHS = {
-  'unified-login': '/login',
+  'unified-login': '/select-role',
   'worker-login': '/login/worker',
   'farmer-login': '/login/farmer',
   'supervisor-login': '/login/supervisor',
@@ -36,7 +36,7 @@ const PUBLIC_PATHS = {
   'register': '/register',
   'role-select': '/select-role',
   'getting-started': '/getting-started',
-  'dashboard': '/login',
+  'dashboard': '/select-role',
   'worker-dashboard': '/worker/dashboard',
   'farmer-dashboard': '/farmer/dashboard',
   'supervisor-dashboard': '/supervisor/dashboard',

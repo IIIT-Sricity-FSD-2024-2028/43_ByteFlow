@@ -279,7 +279,7 @@ export default function Admin3Dashboard() {
   // ---- legacy doLogout() ----
   function doLogout() {
     localStorage.clear();
-    window.location.assign('/login'); // full reload so no stale auth context survives
+    window.location.assign('/select-role'); // full reload so no stale auth context survives
   }
 
   return (

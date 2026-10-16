@@ -29,7 +29,7 @@ export default function AppLayout() {
 
   function handleLogout() {
     signOut();
-    navigate('/login', { replace: true });
+    navigate('/select-role', { replace: true });
   }
 
   return (

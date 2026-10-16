@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 const ToastContext = createContext(null);
 
@@ -10,6 +10,15 @@ export function ToastProvider({ children }) {
     setToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => setToasts((prev) => prev.filter((toast) => toast.id !== id)), 3200);
   }, []);
+
+  // Pages call window.showToast directly (legacy pattern); expose it app-wide
+  // so toasts work on every route, not just where <ToastHost /> is mounted.
+  useEffect(() => {
+    window.showToast = showToast;
+    return () => {
+      if (window.showToast === showToast) delete window.showToast;
+    };
+  }, [showToast]);
 
   const value = useMemo(() => ({ showToast }), [showToast]);
 

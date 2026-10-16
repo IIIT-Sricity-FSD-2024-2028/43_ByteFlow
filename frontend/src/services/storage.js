@@ -8,7 +8,7 @@ const KEYS = {
   farmerProfileCompleted: 'farmerProfileCompleted',
 };
 
-export const LANDING_URL = '/login';
+export const LANDING_URL = '/select-role';
 
 export function getSession() {
   return {
