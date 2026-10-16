@@ -47,6 +47,10 @@ export async function register(userData) {
   return request('/auth/register', { method: 'POST', body: userData });
 }
 
+/** Change the signed-in user's password on the backend. */
+export const changePassword = (currentPassword, newPassword) =>
+  request('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
+
 /**
  * Admin-console login. The backend verifies that the account's real role
  * matches the requested console role before issuing a session.
