@@ -1071,7 +1071,7 @@ export default function SupervisorDashboard({ onNavigate }) {
       )}
 
       {showLogoutModal && (
-        <div id="logoutModal" className={`${styles['modal-overlay']} ${styles.active}`} onClick={(e) => { if (e.target === e.currentTarget) { setShowLogoutModal(false); document.body.style.overflow = ''; } }}>
+        <div id="logoutModal" className={`${styles['modal-overlay']} ${styles.active} ${styles['logout-modal']}`} onClick={(e) => { if (e.target === e.currentTarget) { setShowLogoutModal(false); document.body.style.overflow = ''; } }}>
           <div className={styles['modal-content']}>
             <div className={styles['modal-icon']}>
               <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
