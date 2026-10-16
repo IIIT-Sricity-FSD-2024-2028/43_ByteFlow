@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './SuperAdminAudit.css';
+import './superAdminShared.css';
 
 const API_BASE = '/api';
 const PAGE_SIZE = 50;
@@ -28,7 +29,7 @@ export default function SuperAdminAudit() {
 
   useEffect(() => {
     const userRole = localStorage.getItem('userRole');
-    const allowedRoles = ['Superuser', 'Admin', 'MasterAdmin'];
+    const allowedRoles = ['Superuser', 'Admin'];
 
     if (!allowedRoles.includes(userRole)) {
       navigate('/admin-role-select');
@@ -170,7 +171,7 @@ export default function SuperAdminAudit() {
 
   function logout() {
     localStorage.clear();
-    navigate('/');
+    window.location.assign('/select-role');
   }
 
   function targetText(log) {
@@ -198,7 +199,7 @@ export default function SuperAdminAudit() {
         : `Showing ${entries.length} entries`;
 
   return (
-    <div className="super-admin-audit-page">
+    <div className="super-admin-audit-page sa-page">
       <style>{`
         @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
         @keyframes slideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(20px); } }
@@ -210,7 +211,7 @@ export default function SuperAdminAudit() {
           <div className="header-left">
             <div className="logo">
               <svg viewBox="0 0 32 32" fill="none" width="40" height="40">
-                <rect width="32" height="32" rx="6" fill="#D97706" />
+                <rect width="32" height="32" rx="6" fill="#266210" />
                 <path d="M16 6L18.5 11L24 12L20 16L21 22L16 19L11 22L12 16L8 12L13.5 11L16 6Z" fill="white" />
               </svg>
             </div>
@@ -220,12 +221,13 @@ export default function SuperAdminAudit() {
             </div>
           </div>
           <div className="header-actions">
-            <button className="icon-btn" title="Logout" onClick={logout}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <button className="sa-logout-btn" onClick={logout}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />
               </svg>
+            Logout
             </button>
           </div>
         </header>
@@ -239,10 +241,6 @@ export default function SuperAdminAudit() {
             <div className="card">
               <div className="card-header">
                 <h2 className="card-title">Audit Logs</h2>
-                <div className="live-indicator">
-                  <span className="live-dot" />
-                  <span>Live</span>
-                </div>
               </div>
               <div className="filters-bar">
                 <input type="text" className="search-input" placeholder="Search logs..." value={search} onChange={handleSearchChange} />

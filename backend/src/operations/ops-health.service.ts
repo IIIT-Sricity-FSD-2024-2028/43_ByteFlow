@@ -76,23 +76,35 @@ export class OpsHealthService {
       name: string;
       status: "OPERATIONAL" | "DEGRADED" | "DOWN";
       detail: string;
-    }> = [
-      {
-        name: "API / Backend",
-        status: "OPERATIONAL",
-        detail: `uptime ${this.formatUptime(process.uptime())}`,
-      },
-    ];
+    }> = [];
     const errors = inMemoryStore.systemErrors || [];
-    const critical = errors.filter((e) => e.severity === "Critical").length;
-    const recent = errors.filter(
-      (e) => Date.now() - new Date(e.createdAt).getTime() < 60 * 60 * 1000,
-    ).length;
+    const now = Date.now();
+    const within = (e: any, ms: number) =>
+      now - new Date(e.createdAt).getTime() < ms;
 
+    // The API is degraded when the server itself failed (HTTP 5xx) recently;
+    // 4xx errors are client mistakes, not an outage.
+    const recentServerErrors = errors.filter(
+      (e) => Number(e.statusCode) >= 500 && within(e, 15 * 60 * 1000),
+    ).length;
+    services.push({
+      name: "API / Backend",
+      status: recentServerErrors > 0 ? "DEGRADED" : "OPERATIONAL",
+      detail: `uptime ${this.formatUptime(process.uptime())} · ${recentServerErrors} server errors in last 15 min`,
+    });
+
+    // Same rule as the overall status: only unresolved critical errors count.
+    const openCritical = errors.filter(
+      (e) =>
+        e.severity === "Critical" &&
+        e.status !== "Resolved" &&
+        e.status !== "Closed",
+    ).length;
+    const recent = errors.filter((e) => within(e, 60 * 60 * 1000)).length;
     services.push({
       name: "Error Pipeline",
-      status: critical > 0 ? "DEGRADED" : "OPERATIONAL",
-      detail: `${recent} errors in last hour`,
+      status: openCritical > 0 ? "DEGRADED" : "OPERATIONAL",
+      detail: `${recent} errors in last hour · ${openCritical} unresolved critical`,
     });
 
     return services;

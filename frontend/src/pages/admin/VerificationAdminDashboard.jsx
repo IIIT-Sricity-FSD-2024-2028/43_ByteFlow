@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './VerificationAdminDashboard.css';
 
@@ -8,16 +8,24 @@ export default function VerificationAdminDashboard() {
   const [userName, setUserName] = useState('');
   const [userRole, setUserRole] = useState('');
 
+  // Modals state
+  const [selectedVerification, setSelectedVerification] = useState(null);
+  const [previewDoc, setPreviewDoc] = useState(null);
+  const [approvalTarget, setApprovalTarget] = useState(null);
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [actionInProgress, setActionInProgress] = useState(false);
+
+  // Global refresh trigger to coordinate sections when an approval/rejection happens
+  const [refreshKey, setRefreshKey] = useState(0);
+
   useEffect(() => {
-    const name = localStorage.getItem('userName') || 'Admin';
-    const role = localStorage.getItem('userRole');
+    const name = localStorage.getItem('userName') || 'Verification Admin';
+    const role = localStorage.getItem('userRole') || 'SupervisorVerificationAdmin';
     setUserName(name);
     setUserRole(role);
-
-    if (!role) {
-      alert('Session expired. Please login again.');
-      navigate('/admin-role-select');
-    }
   }, [navigate]);
 
   const tabs = [
@@ -27,16 +35,139 @@ export default function VerificationAdminDashboard() {
     { id: 'history', label: 'History' },
   ];
 
-  const sectionsById = {
-    dashboard: <DashboardSection userName={userName} />,
-    queue: <QueueSection />,
-    supervisors: <SupervisorsSection />,
-    history: <HistorySection />,
-  };
-
   function logout() {
     localStorage.clear();
-    navigate('/');
+    window.location.assign('/select-role');
+  }
+
+  // Open detail modal by fetching fresh data from backend
+  async function handleReview(id) {
+    try {
+      const res = await fetch(`/api/verification-admin/verification/${id}`, { headers: getAuthHeaders() });
+      if (!res.ok) throw new Error(`Status ${res.status}`);
+      const json = await res.json();
+      const body = (json.data !== undefined ? json.data : json) || {};
+      setSelectedVerification(body);
+    } catch (err) {
+      console.error('Failed to load verification detail:', err);
+      alert('Unable to load verification details. Please check the network.');
+    }
+  }
+
+  // Process approval from detail modal or table
+  function initiateApprove(target) {
+    setApprovalTarget(target);
+  }
+
+  async function confirmApprove() {
+    if (!approvalTarget) return;
+    setActionInProgress(true);
+    const id = approvalTarget.id || approvalTarget.userId;
+    try {
+      // If it's a verification request id
+      const res = approvalTarget.userId && !approvalTarget.documents
+        ? await fetch(`/api/verification-admin/supervisors/${id}/approve`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+          })
+        : await fetch(`/api/verification-admin/verification/${id}/process`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+            body: JSON.stringify({ action: 'APPROVED' }),
+          });
+
+      if (res.ok) {
+        setApprovalTarget(null);
+        setSelectedVerification(null);
+        setSuccessMessage('Supervisor verification request has been successfully approved.');
+        setShowSuccess(true);
+        setRefreshKey((k) => k + 1);
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        alert(errorData.message || 'Failed to approve supervisor.');
+      }
+    } catch (e) {
+      console.error('Error approving supervisor:', e);
+      alert('Network error while approving supervisor.');
+    } finally {
+      setActionInProgress(false);
+    }
+  }
+
+  // Process rejection from detail modal or table
+  function initiateReject(target) {
+    setRejectTarget(target);
+    setRejectReason('');
+  }
+
+  async function confirmReject() {
+    if (!rejectTarget) return;
+    const reason = rejectReason.trim();
+    if (!reason) {
+      alert('Please provide a reason for rejection.');
+      return;
+    }
+    setActionInProgress(true);
+    const id = rejectTarget.id || rejectTarget.userId;
+    try {
+      const res = rejectTarget.userId && !rejectTarget.documents
+        ? await fetch(`/api/verification-admin/supervisors/${id}/reject`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+            body: JSON.stringify({ rejectionReason: reason }),
+          })
+        : await fetch(`/api/verification-admin/verification/${id}/process`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+            body: JSON.stringify({ action: 'REJECTED', rejectionReason: reason }),
+          });
+
+      if (res.ok) {
+        setRejectTarget(null);
+        setSelectedVerification(null);
+        alert('Supervisor verification has been rejected.');
+        setRefreshKey((k) => k + 1);
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        alert(errorData.message || 'Failed to reject supervisor.');
+      }
+    } catch (e) {
+      console.error('Error rejecting supervisor:', e);
+      alert('Network error while rejecting supervisor.');
+    } finally {
+      setActionInProgress(false);
+    }
+  }
+
+  async function handleRequestInfo(id) {
+    const reason = prompt('Please specify what additional information is required:');
+    if (!reason) return;
+    try {
+      const res = await fetch(`/api/verification-admin/verification/${id}/process`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ action: 'REQUEST_INFO', infoRequestReason: reason }),
+      });
+      if (res.ok) {
+        alert('Request for additional information sent.');
+        setSelectedVerification(null);
+        setRefreshKey((k) => k + 1);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || 'Failed to request info.');
+      }
+    } catch (e) {
+      console.error('Error requesting info:', e);
+      alert('Network error while requesting info.');
+    }
+  }
+
+  function handleViewDoc(doc) {
+    if (!doc || !doc.url) {
+      alert('No document URL available for this file.');
+      return;
+    }
+    setPreviewDoc(doc);
   }
 
   return (
@@ -45,12 +176,18 @@ export default function VerificationAdminDashboard() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <svg width="32" height="32" viewBox="0 0 56 56" fill="none">
             <rect width="56" height="56" rx="12" fill="#DCFCE7" />
-            <path d="M28 12L12 22l16 10 16-10-16-10zM12 34l16 10 16-10M12 28l16 10 16-10" stroke="#008236" strokeWidth="2.67" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="M28 12L12 22l16 10 16-10-16-10zM12 34l16 10 16-10M12 28l16 10 16-10"
+              stroke="#008236"
+              strokeWidth="2.67"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
           <h1 className="va-header-title">{userName || 'Verification Admin'}</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <span className="va-role-badge">{userRole === 'SupervisorVerificationAdmin' ? 'Verification Admin' : userRole}</span>
+          <span className="va-role-badge">Verification Admin</span>
           <button className="va-logout-btn" onClick={logout}>Logout</button>
         </div>
       </header>
@@ -68,39 +205,129 @@ export default function VerificationAdminDashboard() {
       </nav>
 
       <div className="va-container">
-        {sectionsById[activeSection]}
+        {activeSection === 'dashboard' && (
+          <DashboardSection
+            userName={userName}
+            onReview={handleReview}
+            refreshKey={refreshKey}
+          />
+        )}
+        {activeSection === 'queue' && (
+          <QueueSection
+            onReview={handleReview}
+            refreshKey={refreshKey}
+          />
+        )}
+        {activeSection === 'supervisors' && (
+          <SupervisorsSection
+            onApprove={initiateApprove}
+            onReject={initiateReject}
+            refreshKey={refreshKey}
+          />
+        )}
+        {activeSection === 'history' && (
+          <HistorySection
+            refreshKey={refreshKey}
+          />
+        )}
       </div>
 
-      <VerificationDetailModal />
-      <RejectModal />
-      <ApprovalModal />
-      <SuccessModal />
+      {/* Detail Review Modal */}
+      {selectedVerification && (
+        <VerificationDetailModal
+          verification={selectedVerification}
+          onClose={() => setSelectedVerification(null)}
+          onApprove={() => initiateApprove(selectedVerification)}
+          onReject={() => initiateReject(selectedVerification)}
+          onRequestInfo={() => handleRequestInfo(selectedVerification.id)}
+          onViewDoc={handleViewDoc}
+        />
+      )}
+
+      {/* User Submitted Document Preview Lightbox Modal */}
+      {previewDoc && (
+        <DocumentPreviewModal
+          doc={previewDoc}
+          onClose={() => setPreviewDoc(null)}
+        />
+      )}
+
+      {/* Approval Confirmation Modal */}
+      {approvalTarget && (
+        <ApprovalModal
+          target={approvalTarget}
+          inProgress={actionInProgress}
+          onConfirm={confirmApprove}
+          onCancel={() => setApprovalTarget(null)}
+        />
+      )}
+
+      {/* Reject Modal */}
+      {rejectTarget && (
+        <RejectModal
+          target={rejectTarget}
+          reason={rejectReason}
+          onReasonChange={setRejectReason}
+          inProgress={actionInProgress}
+          onConfirm={confirmReject}
+          onCancel={() => setRejectTarget(null)}
+        />
+      )}
+
+      {/* Success Modal */}
+      {showSuccess && (
+        <SuccessModal
+          message={successMessage}
+          onClose={() => setShowSuccess(false)}
+        />
+      )}
     </div>
   );
 }
 
-// ===================== Dashboard =====================
+// ===================== 1. Dashboard Section =====================
 
-function DashboardSection({ userName }) {
+function DashboardSection({ userName, onReview, refreshKey }) {
   const [stats, setStats] = useState(null);
   const [queue, setQueue] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+
+  const fetchDashboardData = useCallback((manual = false) => {
+    if (manual) setRefreshing(true);
+    return Promise.all([loadStats(), loadDashboardQueue(), minRefreshDelay(manual)])
+      .then(([s, q]) => {
+        setStats(s);
+        setLastUpdated(new Date());
+        // This is the *pending* queue: approved and rejected requests belong
+        // in All Requests / History, not here. Newest first.
+        const pending = (Array.isArray(q) ? q : [])
+          .filter((item) => normalizeStatus(item.status) === 'pending')
+          .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+        setQueue(pending);
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
+  }, []);
 
   useEffect(() => {
-    Promise.all([loadStats(), loadDashboardQueue()]).then(([s, q]) => {
-      setStats(s);
-      setQueue(q);
-      setLoading(false);
-    });
-  }, [userName]);
+    fetchDashboardData();
+    const interval = setInterval(() => {
+      fetchDashboardData();
+    }, 15000); // Poll every 15s: faster polling exceeded the API rate limit (100 req/min)
+    return () => clearInterval(interval);
+  }, [fetchDashboardData, refreshKey]);
 
-  if (loading) return <div className="va-section">{loadingText('Loading...')}</div>;
+  if (loading) return <div className="va-section active">{loadingText('Loading dashboard...')}</div>;
 
   return (
     <div id="section-dashboard" className="va-section active">
       <div className="va-welcome-card">
         <h2 id="welcomeTitle">Welcome, {userName}</h2>
-        <p>Review and approve verification requests</p>
+        <p>Review and verify incoming agricultural supervisor applications & documents</p>
       </div>
 
       <div className="va-stats-grid">
@@ -116,6 +343,21 @@ function DashboardSection({ userName }) {
       <div className="va-card">
         <div className="va-card-header">
           <h2>Pending Verification Queue</h2>
+          <div className="va-refresh-group">
+            <LastUpdated at={lastUpdated} />
+            <button
+              className={`va-btn-refresh ${refreshing ? 'spinning' : ''}`}
+              onClick={() => fetchDashboardData(true)}
+              title="Refresh queue"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
+          </div>
         </div>
         <div id="dashboardQueue">
           {queue.length === 0 ? (
@@ -125,115 +367,8 @@ function DashboardSection({ userName }) {
                 <circle cx="12" cy="12" r="10" />
               </svg>
               <p>No pending verifications</p>
-              <p style={{ fontSize: 14, marginTop: 8 }}>All verification requests have been processed</p>
+              <p style={{ fontSize: 14, marginTop: 8 }}>All verification requests have been processed.</p>
             </div>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Type</th>
-                  <th>Status</th>
-                  <th>Submitted</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {queue.slice(0, 10).map((item) => (
-                  <tr key={item.id}>
-                    <td>{escapeHtml(getDisplayName(item))}</td>
-                    <td>{escapeHtml(item.email || item.user?.email || item.phone || item.user?.phone || 'N/A')}</td>
-                    <td><span className="va-badge">{item.type || 'supervisor'}</span></td>
-                    <td><span className={`va-badge ${normalizeStatus(item.status)}`}>{normalizeStatus(item.status)}</span></td>
-                    <td>{item.createdAt ? formatDate(item.createdAt) : 'N/A'}</td>
-                    <td>
-                      <button className="va-btn va-btn-approve" onClick={() => viewDetail(item.id, item.type || 'supervisor')}>Review</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ===================== Queue =====================
-
-function QueueSection() {
-  const [queue, setQueue] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const searchRef = useRef(null);
-  const typeRef = useRef(null);
-  const statusRef = useRef(null);
-
-  useEffect(() => {
-    loadQueue().then(setQueue).finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    if (!searchRef.current || !typeRef.current || !statusRef.current) return;
-    const debounce = setTimeout(() => filterAndRender(), 200);
-    return () => clearTimeout(debounce);
-  }, [searchRef.current?.value, typeRef.current?.value, statusRef.current?.value]);
-
-  function filterAndRender() {
-    const search = (searchRef.current?.value || '').toLowerCase();
-    const typeFilter = typeRef.current?.value || '';
-    const statusFilter = statusRef.current?.value || '';
-
-    const filtered = (allQueue || [])
-      .filter((item) => {
-        const displayName = getDisplayName(item).toLowerCase();
-        const email = (item.email || item.user?.email || '').toLowerCase();
-        const phone = (item.phone || item.user?.phone || '').toLowerCase();
-        const matchSearch = !search || displayName.includes(search) || email.includes(search) || phone.includes(search);
-        const matchType = !typeFilter || (item.type || 'supervisor') === typeFilter;
-        const matchStatus = !statusFilter || normalizeStatus(item.status) === statusFilter;
-        return matchSearch && matchType && matchStatus;
-      });
-
-    if (filtered.length === 0) {
-      setQueue([]);
-    } else {
-      setQueue(filtered);
-    }
-  }
-
-  if (loading) return <div className="va-section">{loadingText('Loading...')}</div>;
-
-  return (
-    <div id="section-queue" className="va-section">
-      <div className="va-card">
-        <div className="va-card-header">
-          <h2>All Requests</h2>
-          <input
-            type="text"
-            className="va-search-input"
-            placeholder="Search by name, email, phone..."
-            ref={searchRef}
-          />
-        </div>
-        <div className="va-filters">
-          <select className="va-filter-select" ref={typeRef}>
-            <option value="">All Types</option>
-            <option value="supervisor">Supervisor Verification</option>
-            <option value="certification">Certification</option>
-            <option value="document">Document Review</option>
-          </select>
-          <select className="va-filter-select" ref={statusRef}>
-            <option value="">All Status</option>
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-          </select>
-        </div>
-        <div className="va-table-container" id="queueList">
-          {queue.length === 0 ? (
-            <div className="va-empty-state"><p>No verifications found</p></div>
           ) : (
             <table>
               <thead>
@@ -242,20 +377,22 @@ function QueueSection() {
                   <th>Email/Phone</th>
                   <th>Type</th>
                   <th>Status</th>
-                  <th>Submitted</th>
+                  <th>Submitted Date & Time</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {queue.map((item) => (
+                {queue.slice(0, 10).map((item) => (
                   <tr key={item.id}>
-                    <td>{escapeHtml(getDisplayName(item))}</td>
+                    <td><strong>{escapeHtml(getDisplayName(item))}</strong></td>
                     <td>{escapeHtml(item.email || item.user?.email || item.phone || item.user?.phone || 'N/A')}</td>
                     <td><span className="va-badge">{item.type || 'supervisor'}</span></td>
                     <td><span className={`va-badge ${normalizeStatus(item.status)}`}>{normalizeStatus(item.status)}</span></td>
-                    <td>{item.createdAt ? formatDate(item.createdAt) : 'N/A'}</td>
+                    <td>{formatDateTime(item.createdAt)}</td>
                     <td>
-                      <button className="va-btn va-btn-approve" onClick={() => viewDetail(item.id, item.type || 'supervisor')}>Review</button>
+                      <button className="va-btn va-btn-approve" onClick={() => onReview(item.id)}>
+                        Review & Documents
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -268,49 +405,286 @@ function QueueSection() {
   );
 }
 
-// ===================== Supervisors =====================
+// ===================== 2. Queue Section (All Requests) =====================
 
-function SupervisorsSection() {
-  const [supervisors, setSupervisors] = useState([]);
+function QueueSection({ onReview, refreshKey }) {
+  const [rawQueue, setRawQueue] = useState([]);
   const [loading, setLoading] = useState(true);
-  const statusRef = useRef(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
-  useEffect(() => {
-    loadSupervisors().then(setSupervisors).finally(() => setLoading(false));
+  // Filters and Sort State
+  const [searchTerm, setSearchTerm] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [sortBy, setSortBy] = useState('recent'); // Default to recent data!
+
+  const fetchQueueData = useCallback((manual = false) => {
+    if (manual) setRefreshing(true);
+    return Promise.all([loadQueue(), minRefreshDelay(manual)])
+      .then(([data]) => {
+        setRawQueue(Array.isArray(data) ? data : []);
+        setLastUpdated(new Date());
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
   }, []);
 
   useEffect(() => {
-    if (!statusRef.current) return;
-    const debounce = setTimeout(() => {
-      const statusFilter = statusRef.current.value;
-      const filtered = (allSupervisors || []).filter((s) => {
-        const approvalState = s.approvalState || normalizeStatus(s.status);
-        return !statusFilter || approvalState === statusFilter;
-      });
-      setSupervisors(filtered);
-    }, 200);
-    return () => clearTimeout(debounce);
-  }, [statusRef.current?.value]);
+    fetchQueueData();
+    const interval = setInterval(() => {
+      fetchQueueData();
+    }, 15000); // Poll every 15s: faster polling exceeded the API rate limit (100 req/min)
+    return () => clearInterval(interval);
+  }, [fetchQueueData, refreshKey]);
 
-  if (loading) return <div className="va-section">{loadingText('Loading...')}</div>;
+  // Filter & Sort
+  const processedQueue = rawQueue
+    .filter((item) => {
+      const name = getDisplayName(item).toLowerCase();
+      const email = (item.email || item.user?.email || '').toLowerCase();
+      const phone = (item.phone || item.user?.phone || '').toLowerCase();
+      const search = searchTerm.toLowerCase().trim();
+      const matchSearch = !search || name.includes(search) || email.includes(search) || phone.includes(search);
+      const matchType = !typeFilter || (item.type || 'supervisor') === typeFilter;
+      const matchStatus = !statusFilter || normalizeStatus(item.status) === statusFilter;
+      return matchSearch && matchType && matchStatus;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'recent') {
+        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      }
+      if (sortBy === 'oldest') {
+        return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+      }
+      return 0;
+    });
+
+  if (loading) return <div className="va-section active">{loadingText('Loading requests queue...')}</div>;
 
   return (
-    <div id="section-supervisors" className="va-section">
+    <div id="section-queue" className="va-section active">
       <div className="va-card">
         <div className="va-card-header">
-          <h2>All Supervisors</h2>
+          <h2>All Verification Requests</h2>
+          <div className="va-refresh-group">
+            <LastUpdated at={lastUpdated} />
+            <button
+              className={`va-btn-refresh ${refreshing ? 'spinning' : ''}`}
+              onClick={() => fetchQueueData(true)}
+              title="Refresh requests"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
+          </div>
         </div>
-        <div className="va-filters">
-          <select className="va-filter-select" ref={statusRef}>
+
+        <div className="va-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+          <input
+            type="text"
+            className="va-search-input"
+            placeholder="Search by name, email, phone..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ minWidth: 260 }}
+          />
+
+          <select
+            className="va-filter-select"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+          >
+            <option value="">All Types</option>
+            <option value="supervisor">Supervisor Verification</option>
+            <option value="certification">Certification</option>
+            <option value="document">Document Review</option>
+          </select>
+
+          <select
+            className="va-filter-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
             <option value="">All Status</option>
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
           </select>
+
+          {/* Sort Option (Recent Data default) */}
+          <select
+            className="va-filter-select"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            style={{ fontWeight: 600, color: '#15803D', borderColor: '#86EFAC' }}
+          >
+            <option value="recent">Sort: Most Recent (Newest First)</option>
+            <option value="oldest">Sort: Oldest First</option>
+          </select>
+
+          <span style={{ marginLeft: 'auto', fontSize: 13, color: '#6B7280' }}>
+            Showing <strong>{processedQueue.length}</strong> of {rawQueue.length} requests
+          </span>
         </div>
+
+        <div className="va-table-container" id="queueList">
+          {processedQueue.length === 0 ? (
+            <div className="va-empty-state"><p>No verification requests match your filter.</p></div>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email/Phone</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Submitted Date & Time</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {processedQueue.map((item) => (
+                  <tr key={item.id}>
+                    <td><strong>{escapeHtml(getDisplayName(item))}</strong></td>
+                    <td>{escapeHtml(item.email || item.user?.email || item.phone || item.user?.phone || 'N/A')}</td>
+                    <td><span className="va-badge">{item.type || 'supervisor'}</span></td>
+                    <td><span className={`va-badge ${normalizeStatus(item.status)}`}>{normalizeStatus(item.status)}</span></td>
+                    <td>{formatDateTime(item.createdAt)}</td>
+                    <td>
+                      <button className="va-btn va-btn-approve" onClick={() => onReview(item.id)}>
+                        Review & Documents
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===================== 3. Supervisors Section =====================
+
+function SupervisorsSection({ onApprove, onReject, refreshKey }) {
+  const [supervisors, setSupervisors] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState('recent');
+
+  const fetchSupervisors = useCallback((manual = false) => {
+    if (manual) setRefreshing(true);
+    return Promise.all([loadSupervisors(), minRefreshDelay(manual)])
+      .then(([data]) => {
+        setSupervisors(Array.isArray(data) ? data : []);
+        setLastUpdated(new Date());
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    fetchSupervisors();
+    const interval = setInterval(() => {
+      fetchSupervisors();
+    }, 15000); // Poll every 15s: faster polling exceeded the API rate limit (100 req/min)
+    return () => clearInterval(interval);
+  }, [fetchSupervisors, refreshKey]);
+
+  const filtered = supervisors
+    .filter((s) => {
+      const approvalState = s.approvalState || normalizeStatus(s.status);
+      const matchStatus = !statusFilter || approvalState === statusFilter;
+      const search = searchTerm.toLowerCase().trim();
+      const name = getDisplayName(s).toLowerCase();
+      const email = (s.email || s.user?.email || '').toLowerCase();
+      const phone = (s.phone || s.user?.phone || '').toLowerCase();
+      const matchSearch = !search || name.includes(search) || email.includes(search) || phone.includes(search);
+      return matchStatus && matchSearch;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'recent') {
+        return new Date(b.createdAt || b.user?.createdAt || 0).getTime() - new Date(a.createdAt || a.user?.createdAt || 0).getTime();
+      }
+      if (sortBy === 'oldest') {
+        return new Date(a.createdAt || a.user?.createdAt || 0).getTime() - new Date(b.createdAt || b.user?.createdAt || 0).getTime();
+      }
+      return 0;
+    });
+
+  if (loading) return <div className="va-section active">{loadingText('Loading supervisors...')}</div>;
+
+  return (
+    <div id="section-supervisors" className="va-section active">
+      <div className="va-card">
+        <div className="va-card-header">
+          <h2>All Supervisors</h2>
+          <div className="va-refresh-group">
+            <LastUpdated at={lastUpdated} />
+            <button
+              className={`va-btn-refresh ${refreshing ? 'spinning' : ''}`}
+              onClick={() => fetchSupervisors(true)}
+              title="Refresh supervisors"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
+          </div>
+        </div>
+
+        <div className="va-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+          <input
+            type="text"
+            className="va-search-input"
+            placeholder="Search supervisors..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ minWidth: 260 }}
+          />
+
+          <select
+            className="va-filter-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+
+          <select
+            className="va-filter-select"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            style={{ fontWeight: 600, color: '#15803D', borderColor: '#86EFAC' }}
+          >
+            <option value="recent">Sort: Most Recent</option>
+            <option value="oldest">Sort: Oldest First</option>
+          </select>
+        </div>
+
         <div className="va-table-container" id="supervisorsList">
-          {supervisors.length === 0 ? (
-            <div className="va-empty-state"><p>No supervisors found</p></div>
+          {filtered.length === 0 ? (
+            <div className="va-empty-state"><p>No supervisors found.</p></div>
           ) : (
             <table>
               <thead>
@@ -323,23 +697,23 @@ function SupervisorsSection() {
                 </tr>
               </thead>
               <tbody>
-                {supervisors.map((s) => {
+                {filtered.map((s) => {
                   const approvalState = s.approvalState || normalizeStatus(s.status);
                   const isPending = approvalState === 'pending';
                   return (
-                    <tr key={s.userId}>
-                      <td>{escapeHtml(getDisplayName(s))}</td>
+                    <tr key={s.userId || s.id}>
+                      <td><strong>{escapeHtml(getDisplayName(s))}</strong></td>
                       <td>{escapeHtml(s.email || s.user?.email || 'N/A')}</td>
                       <td>{escapeHtml(s.phone || s.user?.phone || 'N/A')}</td>
                       <td><span className={`va-badge ${approvalState}`}>{approvalState}</span></td>
                       <td>
                         {isPending ? (
-                          <>
-                            <button className="va-btn va-btn-approve" onClick={() => approveSupervisor(s.userId)}>Approve</button>
-                            <button className="va-btn va-btn-reject" onClick={() => rejectSupervisor(s.userId)}>Reject</button>
-                          </>
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button className="va-btn va-btn-approve" onClick={() => onApprove(s)}>Approve</button>
+                            <button className="va-btn va-btn-reject" onClick={() => onReject(s)}>Reject</button>
+                          </div>
                         ) : (
-                          <span style={{ color: '#6B7280', fontSize: 12 }}>Processed</span>
+                          <span style={{ color: '#6B7280', fontSize: 13 }}>Processed</span>
                         )}
                       </td>
                     </tr>
@@ -354,37 +728,108 @@ function SupervisorsSection() {
   );
 }
 
-// ===================== History =====================
+// ===================== 4. History Dashboard Section (Dynamic Logs & Sorting) =====================
 
-function HistorySection() {
+function HistorySection({ refreshKey }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
-  const actionRef = useRef(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
-  useEffect(() => {
-    loadHistory().then(setHistory).finally(() => setLoading(false));
+  // Filters and sorting
+  const [actionFilter, setActionFilter] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState('recent'); // Default: recent data!
+
+  const fetchHistoryData = useCallback((manual = false) => {
+    if (manual) setRefreshing(true);
+    return Promise.all([loadHistory(), minRefreshDelay(manual)])
+      .then(([data]) => {
+        setHistory(Array.isArray(data) ? data : []);
+        setLastUpdated(new Date());
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
   }, []);
 
   useEffect(() => {
-    if (!actionRef.current) return;
-    const debounce = setTimeout(() => {
-      const actionFilter = actionRef.current.value;
-      const filtered = (allHistory || []).filter((h) => !actionFilter || h.action === actionFilter);
-      setHistory(filtered);
-    }, 200);
-    return () => clearTimeout(debounce);
-  }, [actionRef.current?.value]);
+    fetchHistoryData();
+    const interval = setInterval(() => {
+      fetchHistoryData();
+    }, 15000); // Poll every 15s: faster polling exceeded the API rate limit (100 req/min)
+    return () => clearInterval(interval);
+  }, [fetchHistoryData, refreshKey]);
 
-  if (loading) return <div className="va-section">{loadingText('Loading...')}</div>;
+  // Filter and Sort history logs
+  const processedHistory = history
+    .filter((h) => {
+      const matchAction = !actionFilter || (h.action || '').toUpperCase() === actionFilter.toUpperCase();
+      const search = searchTerm.toLowerCase().trim();
+      const supervisor = (h.userName || '').toLowerCase();
+      const email = (h.userEmail || '').toLowerCase();
+      const admin = (h.performedByName || '').toLowerCase();
+      const details = (h.details || '').toLowerCase();
+      const matchSearch =
+        !search ||
+        supervisor.includes(search) ||
+        email.includes(search) ||
+        admin.includes(search) ||
+        details.includes(search);
+      return matchAction && matchSearch;
+    })
+    .sort((a, b) => {
+      const timeA = new Date(a.timestamp || 0).getTime();
+      const timeB = new Date(b.timestamp || 0).getTime();
+      if (sortBy === 'recent') {
+        return timeB - timeA; // Newest first
+      }
+      if (sortBy === 'oldest') {
+        return timeA - timeB; // Oldest first
+      }
+      return 0;
+    });
+
+  if (loading) return <div className="va-section active">{loadingText('Loading verification history logs...')}</div>;
 
   return (
-    <div id="section-history" className="va-section">
+    <div id="section-history" className="va-section active">
       <div className="va-card">
         <div className="va-card-header">
-          <h2>Verification History</h2>
+          <h2>Verification History &amp; Audit Logs</h2>
+          <div className="va-refresh-group">
+            <LastUpdated at={lastUpdated} />
+            <button
+              className={`va-btn-refresh ${refreshing ? 'spinning' : ''}`}
+              onClick={() => fetchHistoryData(true)}
+              title="Refresh history logs"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
+          </div>
         </div>
-        <div className="va-filters">
-          <select className="va-filter-select" ref={actionRef}>
+
+        <div className="va-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+          <input
+            type="text"
+            className="va-search-input"
+            placeholder="Search by supervisor, email, admin, details..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ minWidth: 280 }}
+          />
+
+          <select
+            className="va-filter-select"
+            value={actionFilter}
+            onChange={(e) => setActionFilter(e.target.value)}
+          >
             <option value="">All Actions</option>
             <option value="APPROVED">Approved</option>
             <option value="REJECTED">Rejected</option>
@@ -392,10 +837,32 @@ function HistorySection() {
             <option value="SUPERVISOR_REJECTED">Supervisor Rejected</option>
             <option value="REQUEST_INFO">Requested Info</option>
           </select>
+
+          {/* Sort Option for History Dashboard (Recent data default) */}
+          <select
+            className="va-filter-select"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            style={{ fontWeight: 600, color: '#15803D', borderColor: '#86EFAC' }}
+          >
+            <option value="recent">Sort: Most Recent (Newest First)</option>
+            <option value="oldest">Sort: Oldest First</option>
+          </select>
+
+          <span style={{ marginLeft: 'auto', fontSize: 13, color: '#6B7280' }}>
+            Showing <strong>{processedHistory.length}</strong> of {history.length} log entries
+          </span>
         </div>
+
         <div className="va-table-container" id="historyList">
-          {history.length === 0 ? (
-            <div className="va-empty-state"><p>No history found</p></div>
+          {processedHistory.length === 0 ? (
+            <div className="va-empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ width: 48, height: 48, opacity: 0.5, marginBottom: 12 }}>
+                <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <p>No verification history logs found</p>
+              <p style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>Audit logs are recorded automatically as verifications are processed.</p>
+            </div>
           ) : (
             <table>
               <thead>
@@ -404,19 +871,19 @@ function HistorySection() {
                   <th>Email</th>
                   <th>Action</th>
                   <th>Processed By</th>
-                  <th>Date</th>
+                  <th>Date &amp; Time</th>
                   <th>Details</th>
                 </tr>
               </thead>
               <tbody>
-                {history.map((h) => (
-                  <tr key={h.id || h.timestamp}>
-                    <td>{escapeHtml(h.userName || 'N/A')}</td>
+                {processedHistory.map((h, i) => (
+                  <tr key={h.id || `${h.timestamp}-${i}`}>
+                    <td><strong>{escapeHtml(h.userName || 'N/A')}</strong></td>
                     <td>{escapeHtml(h.userEmail || 'N/A')}</td>
                     <td><span className={`va-badge ${normalizeStatus(h.action || 'pending')}`}>{h.action || 'N/A'}</span></td>
                     <td>{escapeHtml(h.performedByName || 'System')}</td>
-                    <td>{h.timestamp ? formatDate(h.timestamp) : 'N/A'}</td>
-                    <td>{escapeHtml(h.details || '-')}</td>
+                    <td>{formatDateTime(h.timestamp)}</td>
+                    <td style={{ maxWidth: 280, wordBreak: 'break-word' }}>{escapeHtml(h.details || '—')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -428,64 +895,540 @@ function HistorySection() {
   );
 }
 
-// Shared state refs for filter re-rendering without remounting data loads
-let allQueue = [];
-let allSupervisors = [];
-let allHistory = [];
+// ===================== 5. Verification Detail & Documents Modal =====================
+
+function VerificationDetailModal({
+  verification,
+  onClose,
+  onApprove,
+  onReject,
+  onRequestInfo,
+  onViewDoc,
+}) {
+  const v = verification || {};
+  const status = normalizeStatus(v.status);
+  const isPending = status === 'pending';
+
+  const documents = Array.isArray(v.documents) ? v.documents : [];
+  const certs = Array.isArray(v.certifications) ? v.certifications : [];
+  const edu = v.education || {};
+  const exp = v.experience || {};
+
+  return (
+    <div id="vaDetailModal" className="va-detail-modal" style={{ display: 'flex' }}>
+      <div className="va-detail-content">
+        <div className="va-detail-header">
+          <h2 id="vaModalTitle">Supervisor Verification Details #{v.id}</h2>
+          <button
+            onClick={onClose}
+            style={{ background: 'none', border: 'none', fontSize: 26, cursor: 'pointer', color: '#6B7280' }}
+            title="Close"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div id="vaModalBody">
+          {v.status === 'REJECTED' && v.rejectionReason && (
+            <div className="va-status-reason">
+              <div className="va-status-reason-label">Rejection Reason</div>
+              <div className="va-status-reason-text">{escapeHtml(v.rejectionReason)}</div>
+            </div>
+          )}
+
+          {/* Basic Information */}
+          <div className="va-modal-section">
+            <div className="va-modal-section-title">Basic Information</div>
+            <div className="va-detail-grid">
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Full Name</span>
+                <span className="va-detail-value"><strong>{escapeHtml(getDisplayName(v))}</strong></span>
+              </div>
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Email</span>
+                <span className="va-detail-value">{escapeHtml(v.email || v.user?.email || 'N/A')}</span>
+              </div>
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Phone</span>
+                <span className="va-detail-value">{escapeHtml(v.phone || v.user?.phone || 'N/A')}</span>
+              </div>
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Current Status</span>
+                <span className="va-detail-value">
+                  <span className={`va-badge ${status}`}>{status}</span>
+                </span>
+              </div>
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Submitted Date &amp; Time</span>
+                <span className="va-detail-value">{formatDateTime(v.createdAt)}</span>
+              </div>
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Last Updated</span>
+                <span className="va-detail-value">{formatDateTime(v.updatedAt)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* User Submitted Documents (Crucial Feature) */}
+          <div className="va-modal-section">
+            <div className="va-modal-section-title" style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>User Submitted Documents ({documents.length})</span>
+              <span style={{ fontSize: 12, fontWeight: 'normal', color: '#15803D' }}>Click "View Document" to inspect</span>
+            </div>
+
+            {documents.length === 0 ? (
+              <p style={{ color: '#6B7280', fontSize: 13, fontStyle: 'italic', padding: '8px 0' }}>
+                No verification documents submitted.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {documents.map((doc, idx) => (
+                  <div className="va-doc-card" key={idx} style={{ background: '#F0FDF4', borderColor: '#BBF7D0' }}>
+                    <div className="va-doc-card-header">
+                      <span className="va-doc-type" style={{ background: '#DCFCE7', color: '#15803D' }}>
+                        {escapeHtml(doc.typeLabel || doc.type || 'Identity Proof / Land Record')}
+                      </span>
+                      <span style={{ fontSize: 12, color: '#6B7280' }}>Document #{idx + 1}</span>
+                    </div>
+                    <div className="va-doc-name" style={{ fontSize: 15, fontWeight: 600, color: '#111827', margin: '4px 0' }}>
+                      📄 {escapeHtml(doc.name || 'Submitted Document')}
+                    </div>
+                    <div className="va-doc-actions" style={{ marginTop: 10 }}>
+                      <button
+                        className="va-doc-btn va-doc-btn-view"
+                        onClick={() => onViewDoc(doc)}
+                        style={{ padding: '6px 16px', fontSize: 13 }}
+                      >
+                        👁 View Document
+                      </button>
+                      <button
+                        className="va-doc-btn va-doc-btn-download"
+                        onClick={() => openDocumentInNewTab(doc.url, doc.name)}
+                        style={{ padding: '6px 16px', fontSize: 13 }}
+                      >
+                        ↗ Open in New Tab
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Certifications */}
+          <div className="va-modal-section">
+            <div className="va-modal-section-title">Certifications &amp; Accreditations ({certs.length})</div>
+            {certs.length === 0 ? (
+              <p style={{ color: '#6B7280', fontSize: 13 }}>No certifications submitted</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {certs.map((cert, idx) => (
+                  <div className="va-cert-card" key={idx}>
+                    <div className="va-cert-name">🏆 {escapeHtml(cert.name || 'Unnamed Certification')}</div>
+                    <div className="va-cert-desc">{escapeHtml(cert.description || 'No description provided')}</div>
+                    {cert.documentUrl ? (
+                      <button
+                        className="va-doc-btn va-doc-btn-view"
+                        onClick={() => onViewDoc({ url: cert.documentUrl, name: cert.documentName || cert.name, typeLabel: 'Certificate' })}
+                      >
+                        👁 View Certificate Document
+                      </button>
+                    ) : (
+                      <span style={{ fontSize: 12, color: '#9ca3af' }}>No document attached to certificate</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Education & Qualifications */}
+          <div className="va-modal-section">
+            <div className="va-modal-section-title">Education &amp; Qualifications</div>
+            {Object.keys(edu).some((k) => edu[k]) ? (
+              <div className="va-detail-grid">
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Highest Qualification</span>
+                  <span className="va-detail-value">{escapeHtml(edu.highestQualification || '—')}</span>
+                </div>
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Institution</span>
+                  <span className="va-detail-value">{escapeHtml(edu.institution || '—')}</span>
+                </div>
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Field of Study</span>
+                  <span className="va-detail-value">{escapeHtml(edu.fieldOfStudy || '—')}</span>
+                </div>
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Graduation Year</span>
+                  <span className="va-detail-value">{escapeHtml(edu.graduationYear || '—')}</span>
+                </div>
+              </div>
+            ) : (
+              <p style={{ color: '#6B7280', fontSize: 13 }}>No education information submitted</p>
+            )}
+          </div>
+
+          {/* Professional Experience */}
+          <div className="va-modal-section">
+            <div className="va-modal-section-title">Professional Experience</div>
+            {Object.keys(exp).some((k) => exp[k]) ? (
+              <div className="va-detail-grid">
+                <div className="va-detail-grid-item va-detail-full">
+                  <span className="va-detail-label">Previous Employers</span>
+                  <span className="va-detail-value">{escapeHtml(exp.previousEmployers || '—')}</span>
+                </div>
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Years of Experience</span>
+                  <span className="va-detail-value">{escapeHtml(exp.yearsOfExperience || '—')}</span>
+                </div>
+                <div className="va-detail-grid-item va-detail-full">
+                  <span className="va-detail-label">Skills</span>
+                  <span className="va-detail-value">{escapeHtml(exp.skills || '—')}</span>
+                </div>
+              </div>
+            ) : (
+              <p style={{ color: '#6B7280', fontSize: 13 }}>No experience information submitted</p>
+            )}
+          </div>
+        </div>
+
+        {/* Modal Action Buttons */}
+        <div className="va-detail-actions">
+          {isPending ? (
+            <>
+              <button className="va-btn va-btn-approve" onClick={onApprove}>
+                ✓ Approve Supervisor
+              </button>
+              <button className="va-btn va-btn-secondary" onClick={onRequestInfo}>
+                ✉ Request More Info
+              </button>
+              <button className="va-btn va-btn-reject" onClick={onReject}>
+                ✕ Reject
+              </button>
+            </>
+          ) : (
+            <button className="va-btn va-btn-secondary" onClick={onClose}>
+              Close
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===================== 6. User Submitted Document Preview Lightbox Modal =====================
+
+function DocumentPreviewModal({ doc, onClose }) {
+  const url = doc?.url || '';
+  const name = doc?.name || 'Document';
+  const typeLabel = doc?.typeLabel || doc?.type || 'User Document';
+  const mime = documentMime(url, name);
+
+  const isImage = mime.startsWith('image/');
+  const isPdf = mime === 'application/pdf';
+  const isText = mime.startsWith('text/');
+
+  // Browsers won't render large data: URLs in an iframe (and Chrome blocks
+  // opening them in a tab), so preview through a blob: URL instead.
+  const [blobUrl, setBlobUrl] = useState('');
+  useEffect(() => {
+    const next = toBlobUrl(url, name);
+    setBlobUrl(next);
+    return () => { if (next && next !== url) URL.revokeObjectURL(next); };
+  }, [url, name]);
+
+  let textContent = '';
+  if (isText && url.startsWith('data:')) {
+    try {
+      textContent = decodeDataUrlText(url);
+    } catch {
+      textContent = 'Unable to decode text document content.';
+    }
+  }
+
+  return (
+    <div className="va-doc-preview-modal" onClick={onClose}>
+      <div className="va-doc-preview-content" onClick={(e) => e.stopPropagation()}>
+        <div className="va-doc-preview-header">
+          <div className="va-doc-preview-title">
+            <span>📄 {escapeHtml(name)}</span>
+            <span className="va-badge">{escapeHtml(typeLabel)}</span>
+          </div>
+          <button
+            onClick={onClose}
+            style={{ background: 'none', border: 'none', fontSize: 24, cursor: 'pointer', color: '#6B7280' }}
+          >
+            &times;
+          </button>
+        </div>
+
+        <div className="va-doc-preview-body">
+          {!blobUrl ? (
+            <p style={{ color: '#6B7280', fontSize: 14 }}>Loading document...</p>
+          ) : isImage ? (
+            <img
+              src={blobUrl}
+              alt={name}
+              style={{ maxWidth: '100%', maxHeight: '65vh', objectFit: 'contain', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+            />
+          ) : isPdf ? (
+            <iframe
+              src={blobUrl}
+              title={name}
+              style={{ width: '100%', height: '65vh', border: 'none', borderRadius: 8 }}
+            />
+          ) : isText ? (
+            <div className="va-doc-text-preview">
+              <div style={{ color: '#94A3B8', marginBottom: 12, borderBottom: '1px solid #334155', paddingBottom: 6 }}>
+                Content of {escapeHtml(name)}:
+              </div>
+              <pre style={{ margin: 0, fontFamily: 'inherit', whiteSpace: 'pre-wrap' }}>{textContent}</pre>
+            </div>
+          ) : (
+            <div style={{ textAlign: 'center', padding: 32 }}>
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#15803D" strokeWidth="1.5">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              <h4 style={{ margin: '16px 0 8px', fontSize: 16 }}>{escapeHtml(name)}</h4>
+              <p style={{ color: '#6B7280', fontSize: 14 }}>This file type (e.g. Word) can&apos;t be previewed in the browser. Download it to view.</p>
+            </div>
+          )}
+        </div>
+
+        <div className="va-doc-preview-actions">
+          {(isImage || isPdf || isText) && (
+            <button className="va-doc-btn va-doc-btn-view" onClick={() => openDocumentInNewTab(url, name)}>
+              ↗ Open in New Tab
+            </button>
+          )}
+          <button className="va-doc-btn va-doc-btn-download" onClick={() => downloadDocument(url, name)}>
+            ⬇ Download
+          </button>
+          <button className="va-btn va-btn-secondary" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- document helpers: submitted files are stored as base64 data: URLs ----
+
+const EXTENSION_MIME = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  txt: 'text/plain',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
+// Prefer the MIME type recorded in the data URL; fall back to the file
+// extension when the browser stored a generic type (or none at all).
+function documentMime(url, name) {
+  const declared = url.startsWith('data:') ? (url.slice(5).split(/[;,]/)[0] || '') : '';
+  if (declared && declared !== 'application/octet-stream') return declared;
+  const ext = (String(name || url).split('?')[0].split('.').pop() || '').toLowerCase();
+  return EXTENSION_MIME[ext] || declared || 'application/octet-stream';
+}
+
+function dataUrlBytes(url) {
+  const [header, payload = ''] = url.split(',');
+  return header.includes(';base64')
+    ? Uint8Array.from(atob(payload), (c) => c.charCodeAt(0))
+    : new TextEncoder().encode(decodeURIComponent(payload));
+}
+
+function dataUrlToBlob(url, name) {
+  return new Blob([dataUrlBytes(url)], { type: documentMime(url, name) });
+}
+
+function decodeDataUrlText(url) {
+  return new TextDecoder().decode(dataUrlBytes(url));
+}
+
+// Returns a blob: URL for data: URLs (caller revokes it); other URLs pass through.
+function toBlobUrl(url, name) {
+  if (!url) return '';
+  if (!url.startsWith('data:')) return url;
+  try {
+    return URL.createObjectURL(dataUrlToBlob(url, name));
+  } catch {
+    return '';
+  }
+}
+
+function openDocumentInNewTab(url, name) {
+  const target = toBlobUrl(url, name);
+  if (!target) return;
+  window.open(target, '_blank', 'noopener');
+  if (target !== url) setTimeout(() => URL.revokeObjectURL(target), 60000);
+}
+
+function downloadDocument(url, name) {
+  const target = toBlobUrl(url, name);
+  if (!target) return;
+  const a = document.createElement('a');
+  a.href = target;
+  a.download = name || 'document';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  if (target !== url) setTimeout(() => URL.revokeObjectURL(target), 10000);
+}
+
+// ===================== 7. Confirmation Modals =====================
+
+function ApprovalModal({ target, inProgress, onConfirm, onCancel }) {
+  const name = getDisplayName(target);
+  return (
+    <div className="va-approval-modal-overlay active">
+      <div className="va-approval-modal">
+        <div className="va-approval-icon-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+        </div>
+        <h3 className="va-approval-title">Approve Supervisor Verification?</h3>
+        <p className="va-approval-message">
+          You are about to approve <strong>{escapeHtml(name)}</strong>. Make sure you have reviewed the submitted documents and qualifications.
+        </p>
+        <div className="va-approval-actions">
+          <button className="va-approval-btn va-approval-btn-cancel" onClick={onCancel} disabled={inProgress}>
+            Cancel
+          </button>
+          <button className="va-approval-btn va-approval-btn-confirm" onClick={onConfirm} disabled={inProgress}>
+            <span className="va-btn-text">{inProgress ? 'Approving...' : 'Approve Supervisor'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RejectModal({ target, reason, onReasonChange, inProgress, onConfirm, onCancel }) {
+  const name = getDisplayName(target);
+  return (
+    <div className="va-reject-modal">
+      <div className="va-reject-content">
+        <h3>Reject Verification for {escapeHtml(name)}</h3>
+        <p style={{ fontSize: 14, color: '#6B7280', marginBottom: 16 }}>
+          Please provide a reason for rejecting this supervisor's verification request. This reason will be recorded in the audit log.
+        </p>
+        <textarea
+          className="va-reject-textarea"
+          placeholder="Enter reason for rejection (e.g. invalid identification document, missing certification)..."
+          value={reason}
+          onChange={(e) => onReasonChange(e.target.value)}
+        />
+        <div className="va-reject-actions">
+          <button className="va-btn va-btn-secondary" onClick={onCancel} disabled={inProgress}>
+            Cancel
+          </button>
+          <button className="va-btn va-btn-reject" onClick={onConfirm} disabled={inProgress}>
+            {inProgress ? 'Rejecting...' : 'Reject Supervisor'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SuccessModal({ message, onClose }) {
+  return (
+    <div className="va-success-modal-overlay active">
+      <div className="va-success-modal">
+        <div className="va-success-icon-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+        </div>
+        <h3 className="va-success-title">Success!</h3>
+        <p className="va-success-message">{message}</p>
+        <button className="va-success-btn" onClick={onClose}>Done</button>
+      </div>
+    </div>
+  );
+}
+
+// ===================== Data Loading Helpers =====================
+
+// The backend derives the caller from the JWT, so send the real session token
+// (this used to fall back to a hard-coded SupervisorVerificationAdmin id without a token).
+function getAuthHeaders() {
+  const token = localStorage.getItem('accessToken');
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
+// The API answers in a few milliseconds and the data rarely changes between
+// clicks, so a manual refresh looked like it did nothing. Keep the spinner up
+// briefly and show when the data was last updated.
+const MIN_REFRESH_MS = 600;
+const minRefreshDelay = (manual) =>
+  manual ? new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_MS)) : Promise.resolve();
+
+function LastUpdated({ at }) {
+  if (!at) return null;
+  return <span className="va-last-updated">Updated {at.toLocaleTimeString()}</span>;
+}
 
 async function loadQueue() {
   const headers = getAuthHeaders();
   try {
     const res = await fetch('/api/verification-admin/queue', { headers });
-    if (!res.ok) throw new Error();
+    if (!res.ok) throw new Error(`Queue returned ${res.status}`);
     const json = await res.json();
-    const data = json.data || json;
-    allQueue = Array.isArray(data) ? data : [];
-    // NOTE: filterAndRender() used to be called here, but it is defined inside
-    // the QueueSection component scope — calling it from this module-level
-    // loader always threw a ReferenceError (caught silently). The queue UI is
-    // re-rendered from React state via `.then(setQueue)`, so the call is gone.
+    return json.data !== undefined ? json.data : json;
   } catch (e) {
     console.error('Failed to load queue:', e);
+    return [];
   }
-  return allQueue;
 }
 
 async function loadSupervisors() {
   const headers = getAuthHeaders();
   try {
     const res = await fetch('/api/verification-admin/supervisors', { headers });
-    if (!res.ok) throw new Error();
+    if (!res.ok) throw new Error(`Supervisors returned ${res.status}`);
     const json = await res.json();
-    const data = json.data || json;
-    allSupervisors = Array.isArray(data) ? data : [];
+    return json.data !== undefined ? json.data : json;
   } catch (e) {
     console.error('Failed to load supervisors:', e);
+    return [];
   }
-  return allSupervisors;
 }
 
 async function loadHistory() {
   const headers = getAuthHeaders();
   try {
-    const res = await fetch('/api/verification-admin/history?limit=100', { headers });
-    if (!res.ok) throw new Error();
+    const res = await fetch('/api/verification-admin/history?limit=200', { headers });
+    if (!res.ok) throw new Error(`History returned ${res.status}`);
     const json = await res.json();
-    const data = json.data || json;
-    allHistory = data.entries || [];
+    const data = json.data !== undefined ? json.data : json;
+    return (data && data.entries) ? data.entries : (Array.isArray(data) ? data : []);
   } catch (e) {
     console.error('Failed to load history:', e);
+    return [];
   }
-  return allHistory;
 }
 
 async function loadStats() {
   const headers = getAuthHeaders();
   try {
     const res = await fetch('/api/verification-admin/stats', { headers });
-    if (!res.ok) throw new Error();
+    if (!res.ok) throw new Error(`Stats returned ${res.status}`);
     const json = await res.json();
-    const stats = json.data || json;
+    const stats = (json.data !== undefined ? json.data : json) || {};
     return {
       pending: stats.pending || 0,
       approvedToday: stats.approvedToday || 0,
@@ -505,37 +1448,25 @@ async function loadDashboardQueue() {
   const headers = getAuthHeaders();
   try {
     const res = await fetch('/api/verification-admin/queue', { headers });
-    if (!res.ok) throw new Error();
+    if (!res.ok) throw new Error(`Dashboard queue returned ${res.status}`);
     const json = await res.json();
-    const data = json.data || json;
-    const queue = Array.isArray(data) ? data : [];
-    return queue;
+    const data = json.data !== undefined ? json.data : json;
+    return Array.isArray(data) ? data : [];
   } catch (e) {
     console.error('Failed to load dashboard queue:', e);
     return [];
   }
 }
 
-function getAuthHeaders() {
-  // Match the app-wide header-trust contract (see services/apiClient buildHeaders):
-  // send the JWT when present AND the x-role / x-user-id headers every other page
-  // uses, so the console works for demo/mock sessions that only carry those.
-  const token = localStorage.getItem('accessToken');
-  const role = localStorage.getItem('userRole');
-  const userId = localStorage.getItem('userId');
-  return {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(role ? { 'x-role': role } : {}),
-    ...(userId ? { 'x-user-id': String(userId) } : {}),
-  };
-}
+// ===================== UI Formatters =====================
 
 function escapeHtml(text) {
   if (!text && text !== 0) return '';
-  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  return String(text);
 }
 
 function getDisplayName(item) {
+  if (!item) return 'N/A';
   if (item.name && item.name !== 'N/A') return item.name;
   if (item.user?.name && item.user.name !== 'N/A') return item.user.name;
   const first = item.firstName || item.user?.firstName || '';
@@ -544,7 +1475,7 @@ function getDisplayName(item) {
   if (first) return first;
   if (item.email) return item.email;
   if (item.user?.email) return item.user.email;
-  if (item.userId) return `User #${item.userId}`;
+  if (item.userId) return `Supervisor #${item.userId}`;
   return 'N/A';
 }
 
@@ -557,13 +1488,22 @@ function normalizeStatus(status) {
   return s.toLowerCase();
 }
 
-function formatDate(dateStr) {
+function formatDateTime(dateStr) {
   if (!dateStr) return 'N/A';
-  return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return dateStr;
+  return d.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
 }
 
 function loadingText(text) {
-  return <div className="va-loading">{text}</div>;
+  return <div className="va-loading" style={{ textAlign: 'center', padding: '40px 0', color: '#6B7280' }}>{text}</div>;
 }
 
 function StatCard({ label, value, warning, danger, success }) {
@@ -572,475 +1512,6 @@ function StatCard({ label, value, warning, danger, success }) {
     <div className={`va-stat-card${cls}`}>
       <div className="va-stat-value">{value}</div>
       <div className="va-stat-label">{label}</div>
-    </div>
-  );
-}
-
-function viewDetail(id, type) {
-  fetch(`/api/verification-admin/verification/${id}`, { headers: getAuthHeaders() })
-    .then((res) => res.json())
-    .then((data) => {
-      const body = (data.data || data) || {};
-      const status = normalizeStatus(body.status);
-
-      let docsHtml = '';
-      if (body.documents && body.documents.length > 0) {
-        docsHtml = body.documents.map((doc) => (
-          <div className="va-doc-card" key={doc.url}>
-            <div className="va-doc-card-header">
-              <span className="va-doc-type">{escapeHtml(doc.typeLabel || doc.type || 'Document')}</span>
-            </div>
-            <div className="va-doc-name">{escapeHtml(doc.name || 'Unnamed Document')}</div>
-            <div className="va-doc-actions" style={{ marginTop: 8 }}>
-              {doc.url ? (
-                <button className="va-doc-btn va-doc-btn-view" onClick={() => viewDocument(doc.url, doc.name)}>View</button>
-              ) : null}
-            </div>
-          </div>
-        ));
-      } else {
-        docsHtml = <p style={{ color: '#6B7280', fontSize: 13 }}>No documents submitted</p>;
-      }
-
-      let certsHtml = '';
-      if (body.certifications && body.certifications.length > 0) {
-        certsHtml = body.certifications.map((cert) => (
-          <div className="va-cert-card" key={cert.documentUrl}>
-            <div className="va-cert-name">{escapeHtml(cert.name || 'Unnamed Certification')}</div>
-            <div className="va-cert-desc">{escapeHtml(cert.description || 'No description provided')}</div>
-            {cert.documentUrl ? (
-              <button className="va-doc-btn va-doc-btn-view" onClick={() => viewDocument(cert.documentUrl, cert.documentName || cert.name || 'Certificate Document')}>View</button>
-            ) : (
-              <span style={{ fontSize: 12, color: '#9ca3af' }}>No document attached</span>
-            )}
-          </div>
-        ));
-      } else {
-        certsHtml = <p style={{ color: '#6B7280', fontSize: 13 }}>No certifications submitted</p>;
-      }
-
-      let eduHtml = '';
-      if (body.education && Object.keys(body.education).some((k) => body.education[k])) {
-        eduHtml = (
-          <div className="va-detail-grid">
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Highest Qualification</span>
-              <span className="va-detail-value">{escapeHtml(body.education.highestQualification || '—')}</span>
-            </div>
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Institution</span>
-              <span className="va-detail-value">{escapeHtml(body.education.institution || '—')}</span>
-            </div>
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Field of Study</span>
-              <span className="va-detail-value">{escapeHtml(body.education.fieldOfStudy || '—')}</span>
-            </div>
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Graduation Year</span>
-              <span className="va-detail-value">{escapeHtml(body.education.graduationYear || '—')}</span>
-            </div>
-          </div>
-        );
-      } else {
-        eduHtml = <p style={{ color: '#6B7280', fontSize: 13 }}>No education information submitted</p>;
-      }
-
-      let expHtml = '';
-      if (body.experience && Object.keys(body.experience).some((k) => body.experience[k])) {
-        expHtml = (
-          <div className="va-detail-grid">
-            <div className="va-detail-grid-item va-detail-full">
-              <span className="va-detail-label">Previous Employers</span>
-              <span className="va-detail-value">{escapeHtml(body.experience.previousEmployers || '—')}</span>
-            </div>
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Years of Experience</span>
-              <span className="va-detail-value">{escapeHtml(body.experience.yearsOfExperience || '—')}</span>
-            </div>
-            <div className="va-detail-grid-item va-detail-full">
-              <span className="va-detail-label">Skills</span>
-              <span className="va-detail-value">{escapeHtml(body.experience.skills || '—')}</span>
-            </div>
-          </div>
-        );
-      } else {
-        expHtml = <p style={{ color: '#6B7280', fontSize: 13 }}>No experience information submitted</p>;
-      }
-
-      let rejectionHtml = '';
-      if (body.status === 'REJECTED' && body.rejectionReason) {
-        rejectionHtml = (
-          <div className="va-status-reason">
-            <div className="va-status-reason-label">Rejection Reason</div>
-            <div className="va-status-reason-text">{escapeHtml(body.rejectionReason)}</div>
-          </div>
-        );
-      }
-
-      setModalBody(
-        rejectionHtml,
-        <div className="va-modal-section">
-          <div className="va-modal-section-title">Basic Information</div>
-          <div className="va-detail-grid">
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Full Name</span>
-              <span className="va-detail-value">{escapeHtml(body.name || body.user?.name || 'N/A')}</span>
-            </div>
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Email</span>
-              <span className="va-detail-value">{escapeHtml(body.email || body.user?.email || 'N/A')}</span>
-            </div>
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Phone</span>
-              <span className="va-detail-value">{escapeHtml(body.phone || body.user?.phone || 'N/A')}</span>
-            </div>
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Status</span>
-              <span className="va-detail-value"><span className={`va-badge ${normalizeStatus(body.status)}`}>{normalizeStatus(body.status)}</span></span>
-            </div>
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Submitted Date</span>
-              <span className="va-detail-value">{body.createdAt ? formatDate(body.createdAt) : 'N/A'}</span>
-            </div>
-            <div className="va-detail-grid-item">
-              <span className="va-detail-label">Last Updated</span>
-              <span className="va-detail-value">{body.updatedAt ? formatDate(body.updatedAt) : 'N/A'}</span>
-            </div>
-          </div>
-        </div>,
-        <div className="va-modal-section">
-          <div className="va-modal-section-title">Education &amp; Qualifications</div>
-          {eduHtml}
-        </div>,
-        <div className="va-modal-section">
-          <div className="va-modal-section-title">Professional Experience</div>
-          {expHtml}
-        </div>,
-        <div className="va-modal-section">
-          <div className="va-modal-section-title">Certifications ({body.certifications?.length || 0})</div>
-          {certsHtml}
-        </div>,
-        <div className="va-modal-section">
-          <div className="va-modal-section-title">Verification Documents ({body.documents?.length || 0})</div>
-          {docsHtml}
-        </div>
-      );
-
-      setModalActions(() => {
-        if (status === 'pending') {
-          return (
-            <>
-              <button className="va-btn va-btn-approve" onClick={() => processVerification(id, 'APPROVED')}>Approve Supervisor</button>
-              <button className="va-btn va-btn-secondary" onClick={() => processVerification(id, 'REQUEST_INFO')}>Request More Info</button>
-              <button className="va-btn va-btn-reject" onClick={() => openRejectModal(id)}>Reject</button>
-            </>
-          );
-        }
-        return <button className="va-btn va-btn-secondary" onClick={() => closeModal()}>Close</button>;
-      });
-      setModalTitle('Supervisor Verification Details');
-      document.getElementById('vaDetailModal').classList.remove('hidden');
-    })
-    .catch(() => alert('Failed to load details'));
-}
-
-function openRejectModal(id) {
-  rejectContext = { type: 'verification', id };
-  setRejectReason('');
-  setRejectAction(() => confirmReject);
-  const modal = document.getElementById('vaRejectModal');
-  if (modal) modal.classList.remove('hidden');
-}
-
-function closeRejectModal() {
-  rejectContext = null;
-  const modal = document.getElementById('vaRejectModal');
-  if (modal) modal.classList.add('hidden');
-}
-
-function confirmReject() {
-  const reason = document.getElementById('vaRejectReasonTextarea').value.trim();
-  if (!reason) {
-    alert('Please provide a rejection reason.');
-    return;
-  }
-  if (rejectContext && rejectContext.type === 'verification') {
-    closeRejectModal();
-    processVerification(rejectContext.id, 'REJECTED', reason);
-  }
-}
-
-let rejectContext = null;
-let rejectAction = null;
-let rejectReason = '';
-
-async function processVerification(id, action, reason) {
-  if (action === 'REJECTED' && !reason) {
-    alert('Rejection reason is required.');
-    return;
-  }
-
-  try {
-    const res = await fetch(`/api/verification-admin/verification/${id}/process`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ action, rejectionReason: reason || '' }),
-    });
-
-    if (res.ok) {
-      const actionText = action === 'APPROVED' ? 'approved' : action === 'REJECTED' ? 'rejected' : 'updated';
-      alert(`Supervisor ${actionText} successfully`);
-      closeModal();
-      loadDashboard();
-      loadStats().then(loadDashboardQueue);
-      loadQueue();
-      loadSupervisors();
-      loadHistory();
-    } else {
-      const data = await res.json().catch(() => ({}));
-      alert(data.message || 'Failed to process verification');
-    }
-  } catch (e) {
-    console.error('Error processing verification:', e);
-    alert('Error processing verification. Please try again.');
-  }
-}
-
-function viewDocument(url, name) {
-  if (!url) {
-    alert('No document URL available.');
-    return;
-  }
-  if (url.startsWith('data:')) {
-    const win = window.open();
-    if (win) {
-      if (url.startsWith('data:image')) {
-        const imgType = url.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
-        win.document.write(`<html><head><title>${escapeHtml(name || 'Document')}</title></head><body style="margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;background:#f3f4f6;"><img src="${url}" style="max-width:90%;max-height:90%"/></body></html>`);
-      } else if (url.startsWith('data:application/pdf')) {
-        win.document.write(`<html><head><title>${escapeHtml(name || 'Document')}</title></head><body style="margin:20px;font-family:system-ui;"><embed src="${url}" width="100%" height="90vh" type="application/pdf"/></body></html>`);
-      } else {
-        const blob = dataURLtoBlob(url);
-        const blobUrl = URL.createObjectURL(blob);
-        win.location.href = blobUrl;
-      }
-    }
-  } else {
-    window.open(url, '_blank');
-  }
-}
-
-function dataURLtoBlob(dataurl) {
-  const arr = dataurl.split(',');
-  const mime = arr[0].match(/:(.*?);/)?.[1] || 'application/octet-stream';
-  const bstr = atob(arr[1]);
-  let n = bstr.length;
-  const u8arr = new Uint8Array(n);
-  while (n--) u8arr[n] = bstr.charCodeAt(n);
-  return new Blob([u8arr], { type: mime });
-}
-
-function closeModal() {
-  document.getElementById('vaDetailModal').classList.add('hidden');
-}
-
-async function approveSupervisor(id) {
-  openApprovalModal(id);
-}
-
-function openApprovalModal(id) {
-  approvalId = id;
-  const modal = document.getElementById('vaApprovalModal');
-  if (modal) modal.classList.add('active');
-}
-
-function closeApprovalModal() {
-  approvalId = null;
-  const modal = document.getElementById('vaApprovalModal');
-  if (modal) modal.classList.remove('active');
-}
-
-function showSuccessModal() {
-  document.getElementById('vaSuccessModal').classList.add('active');
-}
-
-function closeSuccessModal() {
-  document.getElementById('vaSuccessModal').classList.remove('active');
-}
-
-let approvalId = null;
-
-async function confirmApproval() {
-  if (!approvalId) return;
-  try {
-    const res = await fetch(`/api/verification-admin/supervisors/${approvalId}/approve`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-    });
-    closeApprovalModal();
-    if (res.ok) {
-      showSuccessModal();
-      loadSupervisors();
-      loadStats().then(loadDashboardQueue);
-      loadQueue();
-      loadHistory();
-    } else {
-      const data = await res.json().catch(() => ({}));
-      alert(data.message || 'Failed to approve supervisor');
-    }
-  } catch (e) {
-    closeApprovalModal();
-    console.error('Error approving supervisor:', e);
-    alert('Error approving supervisor. Please try again.');
-  }
-}
-
-async function rejectSupervisor(id) {
-  rejectContext = { type: 'supervisor', id };
-  setRejectReason('');
-  setRejectAction(() => confirmRejectSupervisor);
-  document.getElementById('vaRejectModal').classList.remove('hidden');
-}
-
-async function confirmRejectSupervisor() {
-  const reason = document.getElementById('vaRejectReasonTextarea').value.trim();
-  if (!reason) {
-    alert('Please provide a rejection reason.');
-    return;
-  }
-  if (rejectContext && rejectContext.type === 'supervisor') {
-    const userId = rejectContext.id;
-    closeRejectModal();
-
-    try {
-      const res = await fetch(`/api/verification-admin/supervisors/${userId}/reject`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ rejectionReason: reason }),
-      });
-      if (res.ok) {
-        alert('Supervisor rejected');
-        await loadSupervisors();
-        await loadStats().then(loadDashboardQueue);
-        await loadQueue();
-        await loadHistory();
-      } else {
-        const errorData = await res.json().catch(() => ({}));
-        alert(errorData.message || 'Failed to reject supervisor');
-      }
-    } catch (e) {
-      console.error('Error rejecting supervisor:', e);
-      alert('Error rejecting supervisor. Please try again.');
-    }
-  }
-}
-
-function setModalBody(...parts) {
-  const { show } = useShowModal();
-  if (!show) return;
-  const container = document.getElementById('vaModalBody');
-  if (!container) return;
-  container.innerHTML = parts.map((part) => (part ? part : '')).join('');
-}
-
-function useShowModal() {
-  const [show] = useState(false);
-  return { show };
-}
-
-function setModalTitle(title) {
-  const titleEl = document.getElementById('vaModalTitle');
-  if (titleEl) titleEl.textContent = title;
-}
-
-function setModalActions(getActions) {
-  const actionsEl = document.getElementById('vaModalActions');
-  if (!actionsEl) return;
-  actionsEl.innerHTML = getActions ? getActions().props?.children ? getActions().props.children : '' : '';
-  // Render directly using innerHTML with button onclick handlers rendered server-side
-  // Fallback: store ref and render via React portal is overkill — use direct DOM for modals
-}
-
-// Modal state using direct DOM refs (matches original dashboard behavior)
-function setRejectReason(val) {
-  const el = document.getElementById('vaRejectReasonTextarea');
-  if (el) el.value = val;
-}
-
-function setRejectAction(action) {
-  rejectAction = action;
-  const confirmBtn = document.getElementById('vaConfirmRejectBtn');
-  if (confirmBtn) confirmBtn.onclick = action;
-}
-
-// React modal components rendered as static overlays
-
-function VerificationDetailModal() {
-  return (
-    <div id="vaDetailModal" className="va-detail-modal hidden">
-      <div className="va-detail-content">
-        <div className="va-detail-header">
-          <h2 id="vaModalTitle">Verification Details</h2>
-          <button onClick={closeModal} style={{ background: 'none', border: 'none', fontSize: 24, cursor: 'pointer' }}>&times;</button>
-        </div>
-        <div id="vaModalBody" />
-        <div className="va-detail-actions" id="vaModalActions" />
-      </div>
-    </div>
-  );
-}
-
-function RejectModal() {
-  return (
-    <div id="vaRejectModal" className="va-reject-modal hidden">
-      <div className="va-reject-content">
-        <h3>Reject Verification</h3>
-        <p style={{ fontSize: 14, color: '#6B7280', marginBottom: 16 }}>Please provide a reason for rejecting this supervisor's verification. This will be visible to the supervisor.</p>
-        <textarea id="vaRejectReasonTextarea" className="va-reject-textarea" placeholder="Enter rejection reason..." />
-        <div className="va-reject-actions">
-          <button className="va-btn va-btn-secondary" onClick={closeRejectModal}>Cancel</button>
-          <button className="va-btn va-btn-reject" id="vaConfirmRejectBtn" onClick={confirmRejectSupervisor}>Reject Supervisor</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ApprovalModal() {
-  return (
-    <div id="vaApprovalModal" className="va-approval-modal-overlay">
-      <div className="va-approval-modal">
-        <div className="va-approval-icon-wrapper">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 6L9 17l-5-5" />
-          </svg>
-        </div>
-        <h3 className="va-approval-title">Approve Supervisor Verification?</h3>
-        <p className="va-approval-message">You are about to approve this supervisor's verification request. Make sure you have reviewed the submitted information and documents before continuing.</p>
-        <div className="va-approval-actions">
-          <button className="va-approval-btn va-approval-btn-cancel" onClick={closeApprovalModal}>Cancel</button>
-          <button className="va-approval-btn va-approval-btn-confirm" id="vaApprovalConfirmBtn" onClick={confirmApproval}>
-            <span className="va-btn-text">Approve Supervisor</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SuccessModal() {
-  return (
-    <div id="vaSuccessModal" className="va-success-modal-overlay">
-      <div className="va-success-modal">
-        <div className="va-success-icon-wrapper">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 6L9 17l-5-5" />
-          </svg>
-        </div>
-        <h3 className="va-success-title">Supervisor Approved!</h3>
-        <p className="va-success-message">The supervisor verification request has been successfully approved.</p>
-        <button className="va-success-btn" id="vaSuccessDoneBtn" onClick={closeSuccessModal}>Done</button>
-      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import './SuperAdminTransactionDetails.css';
+import './superAdminShared.css';
 
 export default function SuperAdminTransactionDetails() {
   const [searchParams] = useSearchParams();
@@ -110,7 +111,7 @@ export default function SuperAdminTransactionDetails() {
   const isPaid = txnStatus.paid;
 
   return (
-    <div className="transaction-details-wrapper sa-transaction-details-page">
+    <div className="transaction-details-wrapper sa-transaction-details-page sa-page">
       <header className="main-header">
         <div className="header-left">
           <Link to="/admin/super/payment-records" className="back-btn" title="Back to Dashboard">

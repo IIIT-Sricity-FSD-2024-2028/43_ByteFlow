@@ -1,12 +1,16 @@
 import { createContext, useCallback, useMemo, useState } from 'react';
 import { login as loginRequest } from '../../services/apiClient';
 import { disconnectSocket } from '../../services/socket';
-import { clearSession, getSession } from '../../services/storage';
+import { clearSession, getSession, hasValidToken } from '../../services/storage';
 
 export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
+    if (!hasValidToken()) {
+      clearSession();
+      return null;
+    }
     const session = getSession();
     return session.userId ? { id: session.userId, name: session.name, email: session.email, role: session.role } : null;
   });

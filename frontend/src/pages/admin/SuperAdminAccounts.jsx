@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './SuperAdminAccounts.css';
+import './superAdminShared.css';
 
 const EMPTY_CREATE_FORM = { name: '', email: '', password: '', role: '', status: 'active' };
 
@@ -9,7 +10,6 @@ const CREATE_ROLE_OPTIONS = [
   { value: 'TechnicalAdmin', label: 'Technical Admin' },
   { value: 'SupervisorVerificationAdmin', label: 'Verification Admin' },
   { value: 'OperationsAdmin', label: 'Operations Admin' },
-  { value: 'MasterAdmin', label: 'Master Admin' },
   { value: 'Admin', label: 'Admin' },
 ];
 
@@ -18,7 +18,6 @@ const EDIT_ROLE_OPTIONS = CREATE_ROLE_OPTIONS.filter((o) => o.value !== '');
 const FILTER_ROLE_OPTIONS = [
   { value: '', label: 'All Roles' },
   { value: 'Superuser', label: 'Super Admin' },
-  { value: 'MasterAdmin', label: 'Master Admin' },
   { value: 'Admin', label: 'Admin' },
   { value: 'TechnicalAdmin', label: 'Technical Admin' },
   { value: 'SupervisorVerificationAdmin', label: 'Verification Admin' },
@@ -37,7 +36,6 @@ function formatRole(role) {
     TechnicalAdmin: 'Technical Admin',
     SupervisorVerificationAdmin: 'Verification Admin',
     OperationsAdmin: 'Operations Admin',
-    MasterAdmin: 'Master Admin',
     Admin: 'Admin',
     Admin1: 'Admin 1',
     Admin2: 'Admin 2',
@@ -62,7 +60,6 @@ function getDepartment(role) {
     TechnicalAdmin: 'Technical',
     SupervisorVerificationAdmin: 'Verification',
     OperationsAdmin: 'Operations',
-    MasterAdmin: 'Administration',
     Admin: 'Administration',
     Superuser: 'System',
   };
@@ -90,7 +87,7 @@ export default function SuperAdminAccounts() {
 
   useEffect(() => {
     const role = localStorage.getItem('userRole');
-    if (role !== 'Superuser' && role !== 'Admin' && role !== 'MasterAdmin') {
+    if (role !== 'Superuser' && role !== 'Admin') {
       showToast('Access denied.', 'error');
       const timer = setTimeout(() => navigate('/admin-role-select'), 1500);
       return () => clearTimeout(timer);
@@ -338,7 +335,7 @@ export default function SuperAdminAccounts() {
 
   function logout() {
     localStorage.clear();
-    navigate('/');
+    window.location.assign('/select-role');
   }
 
   function renderAdminTable(list) {
@@ -480,13 +477,13 @@ export default function SuperAdminAccounts() {
   }
 
   return (
-    <div className="super-admin-accounts-page">
+    <div className="super-admin-accounts-page sa-page">
       <div className="dashboard-wrapper">
         <header className="main-header">
           <div className="header-left">
             <div className="logo">
               <svg viewBox="0 0 32 32" fill="none" width="40" height="40">
-                <rect width="32" height="32" rx="6" fill="#D97706" />
+                <rect width="32" height="32" rx="6" fill="#266210" />
                 <path
                   d="M16 6L18.5 11L24 12L20 16L21 22L16 19L11 22L12 16L8 12L13.5 11L16 6Z"
                   fill="white"
@@ -499,7 +496,7 @@ export default function SuperAdminAccounts() {
             </div>
           </div>
           <div className="header-actions">
-            <button className="icon-btn" title="Logout" onClick={logout}>
+            <button className="sa-logout-btn" onClick={logout}>
               <svg
                 width="20"
                 height="20"
@@ -512,6 +509,7 @@ export default function SuperAdminAccounts() {
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />
               </svg>
+            Logout
             </button>
           </div>
         </header>

@@ -31,7 +31,7 @@ export class TechnicalErrorsController {
   constructor(private readonly service: TechnicalErrorsService) {}
 
   @Get()
-  @Roles(UserRole.TECHNICAL_ADMIN)
+  @Roles(UserRole.TECHNICAL_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get all technical errors" })
   @ApiResponse({ status: 200, description: "Returns list of technical errors" })
   findAll() {
@@ -39,7 +39,7 @@ export class TechnicalErrorsController {
   }
 
   @Get("stats")
-  @Roles(UserRole.TECHNICAL_ADMIN)
+  @Roles(UserRole.TECHNICAL_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get error statistics" })
   @ApiResponse({
     status: 200,
@@ -50,7 +50,7 @@ export class TechnicalErrorsController {
   }
 
   @Get(":id")
-  @Roles(UserRole.TECHNICAL_ADMIN)
+  @Roles(UserRole.TECHNICAL_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get technical error by ID" })
   @ApiResponse({ status: 200, description: "Returns error details" })
   @ApiResponse({ status: 404, description: "Error not found" })
@@ -59,7 +59,7 @@ export class TechnicalErrorsController {
   }
 
   @Patch(":id/status")
-  @Roles(UserRole.TECHNICAL_ADMIN)
+  @Roles(UserRole.TECHNICAL_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Update error status (OPEN/RESOLVED)" })
   @ApiResponse({ status: 200, description: "Error status updated" })
   @ApiResponse({ status: 404, description: "Error not found" })
@@ -71,7 +71,7 @@ export class TechnicalErrorsController {
   }
 
   @Post(":id/notes")
-  @Roles(UserRole.TECHNICAL_ADMIN)
+  @Roles(UserRole.TECHNICAL_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Add admin note to an error" })
   @ApiResponse({ status: 201, description: "Note added" })
   @ApiResponse({ status: 404, description: "Error not found" })

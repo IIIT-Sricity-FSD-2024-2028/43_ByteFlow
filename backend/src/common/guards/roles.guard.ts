@@ -86,7 +86,6 @@ export class RolesGuard implements CanActivate {
         UserRole.ADMIN1,
         UserRole.ADMIN2,
         UserRole.ADMIN3,
-        UserRole.MASTER,
         UserRole.SUPERUSER,
         UserRole.TECHNICAL_ADMIN,
         UserRole.SUPERVISOR_VERIFICATION_ADMIN,

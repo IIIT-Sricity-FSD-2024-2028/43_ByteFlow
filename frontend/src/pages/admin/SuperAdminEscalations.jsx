@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './SuperAdminEscalations.css';
+import './superAdminShared.css';
 
 export default function SuperAdminEscalations() {
   const navigate = useNavigate();
@@ -80,7 +81,7 @@ export default function SuperAdminEscalations() {
 
   function logout() {
     localStorage.clear();
-    navigate('/');
+    window.location.assign('/select-role');
   }
 
   const roleCounts = {};
@@ -91,13 +92,13 @@ export default function SuperAdminEscalations() {
   const pendingUsers = users.filter((u) => u.status === 'pending' || u.status === 'PENDING_VERIFICATION').length;
 
   return (
-    <div className="super-admin-escalations-page">
+    <div className="super-admin-escalations-page sa-page">
       <div className="dashboard-wrapper">
         <header className="main-header">
           <div className="header-left">
             <div className="logo">
               <svg viewBox="0 0 32 32" fill="none" width="40" height="40">
-                <rect width="32" height="32" rx="6" fill="#D97706" />
+                <rect width="32" height="32" rx="6" fill="#266210" />
                 <path d="M16 6L18.5 11L24 12L20 16L21 22L16 19L11 22L12 16L8 12L13.5 11L16 6Z" fill="white" />
               </svg>
             </div>
@@ -107,12 +108,13 @@ export default function SuperAdminEscalations() {
             </div>
           </div>
           <div className="header-actions">
-            <button className="icon-btn" title="Logout" onClick={logout}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <button className="sa-logout-btn" onClick={logout}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />
               </svg>
+            Logout
             </button>
           </div>
         </header>
@@ -275,7 +277,7 @@ function formatRole(role) {
   const roleMap = {
     'Superuser': 'Super Admin', 'TechnicalAdmin': 'Technical Admin',
     'SupervisorVerificationAdmin': 'Verification Admin', 'OperationsAdmin': 'Operations Admin',
-    'MasterAdmin': 'Master Admin', 'Admin': 'Admin', 'Admin1': 'Admin 1',
+    'Admin': 'Admin', 'Admin1': 'Admin 1',
     'Admin2': 'Admin 2', 'Admin3': 'Admin 3', 'Supervisor': 'Supervisor',
     'Farmer': 'Farmer', 'Worker': 'Worker',
     'OPERATIONS_ADMIN': 'Operations Admin', 'TECHNICAL_ADMIN': 'Technical Admin',

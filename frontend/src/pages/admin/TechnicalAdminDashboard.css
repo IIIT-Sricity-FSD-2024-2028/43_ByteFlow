@@ -1,1 +1,63 @@
 @import '../../styles/legacy/technical-admin.css';
+
+/* Ensure header container stretches full width, keeping title on left and logout on right */
+.technical-admin-page .header {
+  display: block !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%) !important;
+  padding: 16px 32px !important;
+  border-radius: 14px !important;
+  margin-bottom: 24px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
+}
+
+.technical-admin-page .header-container {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  box-sizing: border-box !important;
+}
+
+.technical-admin-page .header-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  flex: 0 0 auto !important;
+}
+
+.technical-admin-page .header-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 20px !important;
+  margin-left: auto !important;
+  flex: 0 0 auto !important;
+}
+
+.technical-admin-page .dash-view-link {
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-weight: 600 !important;
+  color: #4F46E5 !important;
+  text-decoration: none !important;
+  transition: all 0.2s ease !important;
+}
+
+.technical-admin-page .dash-view-link:hover {
+  color: #3730A3 !important;
+  text-decoration: underline !important;
+  transform: translateX(2px);
+}
+
+/* "Updated hh:mm:ss" next to the Live badge, so a refresh is visible */
+.technical-admin-page .last-updated {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #6B7280;
+  white-space: nowrap;
+}

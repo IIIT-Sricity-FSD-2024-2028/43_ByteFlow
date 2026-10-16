@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { loginAsRole as apiLogin } from '../../services/endpoints';
+// Real backend login: the offline mock assigned a fixed demo user id, so any
+// registered supervisor got another user's id and every API call was rejected.
+import { login as apiLogin } from '../../services/apiClient';
 import { validateLoginForm } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
 import styles from './SupervisorLogin.module.css';
@@ -25,7 +27,7 @@ export default function SupervisorLogin({ onNavigate }) {
 
     setBusy(true);
     try {
-      const result = await apiLogin('Supervisor', id, pw);
+      const result = await apiLogin(id, pw);
 
       const user = result.user || result;
       if (user.role !== 'Supervisor') {

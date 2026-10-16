@@ -1,7 +1,7 @@
 /**
  * SupervisorSettings — React port of frontend_V0/settings-supervisor/.
- * Preserves layout, strings, API contracts, validation messages, and the
- * dead Update Password button exactly.
+ * Preserves layout, strings, API contracts and validation messages; the
+ * Update Password button (dead in the original) now changes the password.
  */
 import { useEffect, useState } from 'react';
 import * as api from '../../services/endpoints';
@@ -23,6 +23,7 @@ export default function SupervisorSettings({ onNavigate }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [invalid, setInvalid] = useState({});
   const [saving, setSaving] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,11 +53,9 @@ export default function SupervisorSettings({ onNavigate }) {
   }
 
   async function handleSave() {
-    // Mirrors original: every non-disabled .form-input (account + password
-    // cards) must be non-empty; empty ones get a red border, silent return.
-    const values = {
-      fullName, email, phone, currentPassword, newPassword, confirmPassword,
-    };
+    // Only the account fields: requiring the password card here meant a name
+    // change could not be saved without typing passwords.
+    const values = { fullName, email, phone };
     const bad = {};
     Object.entries(values).forEach(([key, value]) => {
       if (!String(value || '').trim()) bad[key] = true;
@@ -84,6 +83,40 @@ export default function SupervisorSettings({ onNavigate }) {
       await showDialog('error', 'Failed to save settings: ' + (err.message || 'Unknown error'), { title: 'Error' });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleChangePassword() {
+    const values = { currentPassword, newPassword, confirmPassword };
+    const bad = {};
+    Object.entries(values).forEach(([key, value]) => {
+      if (!String(value || '').trim()) bad[key] = true;
+    });
+    setInvalid(bad);
+    if (Object.keys(bad).length > 0) return;
+
+    if (newPassword.length < 6) {
+      setInvalid({ newPassword: true });
+      await showDialog('warning', 'New password must be at least 6 characters', { title: 'Password' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setInvalid({ newPassword: true, confirmPassword: true });
+      await showDialog('warning', 'New password and confirmation do not match', { title: 'Password' });
+      return;
+    }
+
+    try {
+      setChangingPassword(true);
+      await api.changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      await showDialog('success', 'Password updated successfully!', { title: 'Success' });
+    } catch (err) {
+      await showDialog('error', err.message || 'Failed to update password', { title: 'Error' });
+    } finally {
+      setChangingPassword(false);
     }
   }
 
@@ -216,7 +249,13 @@ export default function SupervisorSettings({ onNavigate }) {
                 </div>
               </div>
               <div className={styles.formActions}>
-                <button className={`${styles.btn} ${styles.btnPrimary}`}>Update Password</button>
+                <button
+                  className={`${styles.btn} ${styles.btnPrimary}`}
+                  onClick={handleChangePassword}
+                  disabled={changingPassword}
+                >
+                  {changingPassword ? 'Updating...' : 'Update Password'}
+                </button>
               </div>
             </div>
           </div>

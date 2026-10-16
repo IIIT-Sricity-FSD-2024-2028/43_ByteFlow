@@ -507,7 +507,7 @@ export default function InspectSupervisor({ onNavigate, params }) {
             <h2>Inspection Submitted!</h2>
             <p id="successMessage">{successMessage}</p>
             <div className={styles.successActions}>
-              <button className={styles.btnViewReport} id="btnViewReport" onClick={() => { window.location.href = '../report-analytics/index.html'; }}>View Report</button>
+              <button className={styles.btnViewReport} id="btnViewReport" onClick={() => onNavigate && onNavigate('supervisor-analytics')}>View Report</button>
               <button className={styles.btnBackDashboard} id="btnBackDashboard" onClick={closeSuccessToDashboard}>Back to Dashboard</button>
             </div>
           </div>

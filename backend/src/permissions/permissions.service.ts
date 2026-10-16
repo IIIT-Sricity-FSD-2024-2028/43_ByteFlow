@@ -14,12 +14,15 @@ import {
 } from "./entities/permission.entity";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { UsersService } from "../users/users.service";
+import { ModuleRef } from "@nestjs/core";
+import { AdminService } from "../admin/admin.service";
 
 @Injectable()
 export class PermissionsService {
   constructor(
     @Inject(forwardRef(() => UsersService))
     private readonly usersService: UsersService,
+    private readonly moduleRef: ModuleRef,
   ) {
     this.initializeDefaultPermissions();
   }
@@ -457,49 +460,6 @@ export class PermissionsService {
         [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
         [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW],
       },
-      [UserRole.MASTER]: {
-        [PermissionModule.USER_MANAGEMENT]: [
-          PermissionAction.VIEW,
-          PermissionAction.EDIT,
-          PermissionAction.CREATE,
-          PermissionAction.DELETE,
-          PermissionAction.EXPORT,
-        ],
-        [PermissionModule.TASK_MANAGEMENT]: [
-          PermissionAction.VIEW,
-          PermissionAction.EDIT,
-          PermissionAction.CREATE,
-        ],
-        [PermissionModule.REPORTS_ANALYTICS]: [
-          PermissionAction.VIEW,
-          PermissionAction.EXPORT,
-        ],
-        [PermissionModule.SYSTEM_SETTINGS]: [PermissionAction.VIEW],
-        [PermissionModule.AUDIT_LOGS]: [
-          PermissionAction.VIEW,
-          PermissionAction.EXPORT,
-        ],
-        [PermissionModule.CROP_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.FINANCE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ATTENDANCE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.LEAVE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.WAGE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.ISSUE_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.INSPECTION_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.SUPERVISION_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.MESSAGE_MANAGEMENT]: [
-          PermissionAction.VIEW,
-          PermissionAction.CREATE,
-        ],
-        [PermissionModule.PAYMENT_MANAGEMENT]: [PermissionAction.VIEW],
-        [PermissionModule.AGRIBAZAAR]: [PermissionAction.VIEW],
-        [PermissionModule.ONBOARDING]: [PermissionAction.VIEW],
-        [PermissionModule.VERIFICATION]: [PermissionAction.VIEW],
-        [PermissionModule.PLANS]: [PermissionAction.VIEW],
-        [PermissionModule.PRESENCE]: [PermissionAction.VIEW],
-        [PermissionModule.SUGGESTIONS]: [PermissionAction.VIEW],
-      },
       [UserRole.SUPERVISOR]: {
         [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW],
         [PermissionModule.TASK_MANAGEMENT]: [
@@ -731,6 +691,45 @@ export class PermissionsService {
     );
   }
 
+  // Only the Super Admin manages permissions, and the Super Admin's own row is
+  // fixed: letting it be edited would allow locking every admin out for good.
+  private async assertCanManagePermissions(actorId?: number): Promise<any> {
+    const actor = actorId
+      ? await this.usersService.getUserById(actorId).catch(() => null)
+      : null;
+    if (!actor || actor.role !== UserRole.SUPERUSER) {
+      throw new ForbiddenException("Only the Super Admin can change permissions");
+    }
+    return actor;
+  }
+
+  private assertRoleEditable(role: UserRole) {
+    if (role === UserRole.SUPERUSER) {
+      throw new ForbiddenException(
+        "Super Admin permissions are fixed and cannot be changed",
+      );
+    }
+  }
+
+  // AdminModule depends on UsersModule, so resolve AdminService lazily.
+  private audit(actor: any, action: string, targetId: string, metadata: any) {
+    try {
+      const admin = this.moduleRef.get(AdminService, { strict: false });
+      void admin.logAudit({
+        actorId: actor?.id,
+        actorRole: actor?.role || "unknown",
+        actorEmail: actor?.email,
+        action,
+        targetType: "Permission",
+        targetId,
+        result: "SUCCESS",
+        metadata,
+      });
+    } catch {
+      // Auditing must never block the change itself.
+    }
+  }
+
   async updateRolePermission(
     role: UserRole,
     module: PermissionModule,
@@ -739,19 +738,19 @@ export class PermissionsService {
     description?: string,
     updatedBy?: number,
   ): Promise<RolePermission> {
-    const user = updatedBy
-      ? await this.usersService.getUserById(updatedBy)
-      : null;
-    if (
-      user &&
-      user.role !== UserRole.SUPERUSER &&
-      user.role !== UserRole.ADMIN1 &&
-      user.role !== UserRole.ADMIN2 &&
-      user.role !== UserRole.ADMIN3
-    ) {
-      throw new ForbiddenException("Only admins can update role permissions");
-    }
+    const actor = await this.assertCanManagePermissions(updatedBy);
+    this.assertRoleEditable(role);
+    return this.writeRolePermission(actor, role, module, action, enabled, description);
+  }
 
+  private async writeRolePermission(
+    actor: any,
+    role: UserRole,
+    module: PermissionModule,
+    action: PermissionAction,
+    enabled: boolean,
+    description?: string,
+  ): Promise<RolePermission> {
     let permission = await this.getPermission(role, module, action);
     if (!permission) {
       permission = {
@@ -766,6 +765,15 @@ export class PermissionsService {
       } as RolePermission;
       inMemoryStore.rolePermissions!.push(permission);
     } else {
+      if (permission.enabled !== enabled) {
+        this.audit(actor, "ROLE_PERMISSION_CHANGED", `${role}:${module}:${action}`, {
+          role,
+          module,
+          permissionAction: action,
+          from: permission.enabled,
+          to: enabled,
+        });
+      }
       permission.enabled = enabled;
       permission.description = description || permission.description;
       permission.updatedAt = new Date();
@@ -784,17 +792,21 @@ export class PermissionsService {
     }>,
     updatedBy?: number,
   ): Promise<RolePermission[]> {
+    // Validate once up front so a rejected request changes nothing.
+    const actor = await this.assertCanManagePermissions(updatedBy);
+    this.assertRoleEditable(role);
     const results: RolePermission[] = [];
     for (const perm of permissions) {
-      const result = await this.updateRolePermission(
-        role,
-        perm.module,
-        perm.action,
-        perm.enabled,
-        perm.description,
-        updatedBy,
+      results.push(
+        await this.writeRolePermission(
+          actor,
+          role,
+          perm.module,
+          perm.action,
+          perm.enabled,
+          perm.description,
+        ),
       );
-      results.push(result);
     }
     return results;
   }
@@ -827,18 +839,19 @@ export class PermissionsService {
     const user = await this.usersService.getUserById(userId);
     if (!user) throw new NotFoundException(`User #${userId} not found`);
 
-    const granter = grantedBy
-      ? await this.usersService.getUserById(grantedBy)
-      : null;
-    if (
-      granter &&
-      granter.role !== UserRole.SUPERUSER &&
-      granter.role !== UserRole.ADMIN1 &&
-      granter.role !== UserRole.ADMIN2 &&
-      granter.role !== UserRole.ADMIN3
-    ) {
-      throw new ForbiddenException("Only admins can grant user permissions");
+    const granter = await this.assertCanManagePermissions(grantedBy);
+    if (user.role === UserRole.SUPERUSER) {
+      throw new ForbiddenException(
+        "Super Admin permissions are fixed and cannot be changed",
+      );
     }
+    this.audit(granter, "USER_PERMISSION_SET", `${userId}:${module}:${action}`, {
+      userId,
+      module,
+      permissionAction: action,
+      enabled,
+      expiresAt,
+    });
 
     let permission = await this.getUserPermission(userId, module, action);
     if (!permission) {
@@ -868,7 +881,14 @@ export class PermissionsService {
     userId: number,
     module: PermissionModule,
     action: PermissionAction,
+    removedBy?: number,
   ): Promise<boolean> {
+    const actor = await this.assertCanManagePermissions(removedBy);
+    this.audit(actor, "USER_PERMISSION_REMOVED", `${userId}:${module}:${action}`, {
+      userId,
+      module,
+      permissionAction: action,
+    });
     const index = inMemoryStore.userPermissions!.findIndex(
       (p) => p.userId === userId && p.module === module && p.action === action,
     );

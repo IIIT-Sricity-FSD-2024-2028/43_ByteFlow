@@ -79,7 +79,7 @@ describe("Bcrypt Cross-PC Password Verification & Hash Inconsistency", () => {
   it("4. AuthService.validateUser rejects incorrect passwords", async () => {
     await expect(
       authService.validateUser("verifyadmin@farmops.com", "wrongpassword"),
-    ).rejects.toThrow("Invalid credentials");
+    ).rejects.toThrow("Incorrect email/phone or password");
   });
 
   it("5. Restart/initStore does not mutate or re-hash existing password hashes", async () => {

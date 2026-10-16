@@ -41,12 +41,16 @@ export class AuthService {
     );
 
     if (!user) {
-      throw new UnauthorizedException("Invalid credentials");
+      throw new UnauthorizedException(
+        "Incorrect email/phone or password. Please check and try again.",
+      );
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password || "");
     if (!isPasswordValid) {
-      throw new UnauthorizedException("Invalid credentials");
+      throw new UnauthorizedException(
+        "Incorrect email/phone or password. Please check and try again.",
+      );
     }
 
     // Block login for pending accounts (e.g., supervisors awaiting approval)
@@ -213,7 +217,6 @@ export class AuthService {
       UserRole.TECHNICAL_ADMIN,
       UserRole.SUPERVISOR_VERIFICATION_ADMIN,
       UserRole.OPERATIONS_ADMIN,
-      UserRole.MASTER,
       UserRole.SUPERUSER,
     ];
     if (PRIVILEGED_ROLES.includes(requestedRole)) {
@@ -331,6 +334,34 @@ export class AuthService {
         "If an account exists with this email/phone, a reset code has been sent.",
       resetToken: resetToken,
     };
+  }
+
+  /** Change the password of the signed-in user after checking the current one. */
+  async changePassword(
+    userId: number,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const user = (inMemoryStore.users || []).find(
+      (u: any) => Number(u.id) === Number(userId),
+    );
+    if (!user) {
+      throw new UnauthorizedException("User not found");
+    }
+    // 400 rather than 401: the session is fine, only the typed password is wrong.
+    const matches = await bcrypt.compare(currentPassword, user.password || "");
+    if (!matches) {
+      throw new BadRequestException("Current password is incorrect");
+    }
+    if (currentPassword === newPassword) {
+      throw new BadRequestException(
+        "New password must be different from the current password",
+      );
+    }
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.updatedAt = new Date();
+    await saveStore();
+    return { message: "Password updated successfully" };
   }
 
   async resetPassword(

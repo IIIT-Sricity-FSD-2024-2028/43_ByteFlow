@@ -3,7 +3,6 @@ export enum UserRole {
   TECHNICAL_ADMIN = "TechnicalAdmin",
   SUPERVISOR_VERIFICATION_ADMIN = "SupervisorVerificationAdmin",
   OPERATIONS_ADMIN = "OperationsAdmin",
-  MASTER = "MasterAdmin",
   SUPERVISOR = "Supervisor",
   FARMER = "Farmer",
   WORKER = "Worker",

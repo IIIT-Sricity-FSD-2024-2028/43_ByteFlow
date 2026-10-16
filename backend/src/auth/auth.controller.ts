@@ -6,6 +6,7 @@ import {
   UseGuards,
   Request,
   BadRequestException,
+  UnauthorizedException,
 } from "@nestjs/common";
 import {
   IsString,
@@ -148,6 +149,19 @@ class ResetPasswordDto {
   newPassword: string;
 }
 
+class ChangePasswordDto {
+  @ApiProperty({ example: "oldpassword123" })
+  @IsString()
+  @IsNotEmpty()
+  currentPassword: string;
+
+  @ApiProperty({ example: "newpassword123" })
+  @IsString()
+  @MinLength(6, { message: "Password must be at least 6 characters" })
+  @IsNotEmpty()
+  newPassword: string;
+}
+
 @ApiTags("Authentication")
 @Controller("auth")
 export class AuthController {
@@ -245,6 +259,25 @@ export class AuthController {
     const result = await this.authService.resetPassword(
       dto.identifier,
       dto.resetToken,
+      dto.newPassword,
+    );
+    return { success: true, data: result };
+  }
+
+  @Post("change-password")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Change the signed-in user's password" })
+  @ApiResponse({ status: 200, description: "Password updated" })
+  async changePassword(@Body() dto: ChangePasswordDto, @Request() req: any) {
+    // JwtAuthGuard lets token-less requests through, so require a user here.
+    const userId = req.user?.id ?? req.user?.sub;
+    if (!userId) {
+      throw new UnauthorizedException("Please sign in again");
+    }
+    const result = await this.authService.changePassword(
+      Number(userId),
+      dto.currentPassword,
       dto.newPassword,
     );
     return { success: true, data: result };

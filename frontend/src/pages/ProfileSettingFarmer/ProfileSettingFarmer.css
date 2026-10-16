@@ -450,7 +450,8 @@
   border-radius: 6px;
 }
 
-.loading, .error {
+/* Scoped: an unscoped .error rule here broke every error toast in the app */
+.profile-setting-farmer .loading, .profile-setting-farmer .error {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -465,7 +466,7 @@
   font-size: 14px;
 }
 
-.error {
+.profile-setting-farmer .error {
   color: #cc3636;
 }
 

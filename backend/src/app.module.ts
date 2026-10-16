@@ -56,6 +56,7 @@ import { TechnicalErrorsService } from "./technical-errors/technical-errors.serv
 import { FileLoggerService } from "./common/logging/file-logger.service";
 import { SecurityEventsService } from "./security-events/security-events.service";
 import { ApiMetricsService } from "./technical-admin/api-metrics.service";
+import { AuthIdentityMiddleware } from "./common/middleware/auth-identity.middleware";
 
 @Module({
   imports: [
@@ -138,6 +139,9 @@ import { ApiMetricsService } from "./technical-admin/api-metrics.service";
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
+    // Must cover every route: identity headers are only trusted after this runs.
+    consumer.apply(AuthIdentityMiddleware).forRoutes("*");
+
     consumer
       .apply(RequestLoggingMiddleware)
       .exclude({

@@ -404,7 +404,8 @@
   background: #9e2626;
 }
 
-.loading, .error {
+/* Scoped: an unscoped .error rule here broke every error toast in the app */
+.worker-management-page .loading, .worker-management-page .error {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -419,11 +420,11 @@
   font-size: 14px;
 }
 
-.loading {
+.worker-management-page .loading {
   color: #266210;
 }
 
-.error {
+.worker-management-page .error {
   color: #cc3636;
 }
 

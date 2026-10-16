@@ -3,7 +3,17 @@ import { connectSocket, emitSocket, offSocket, onSocket } from './socket';
 
 export const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 
-function buildHeaders() {
+// Auth endpoints used by signed-in users still need the session token.
+const SIGNED_IN_AUTH_PATHS = ['/auth/change-password', '/auth/me'];
+
+function buildHeaders(requestPath) {
+  const isAuthCall =
+    typeof requestPath === 'string' &&
+    requestPath.startsWith('/auth/') &&
+    !SIGNED_IN_AUTH_PATHS.includes(requestPath);
+  if (isAuthCall) {
+    return { 'Content-Type': 'application/json' };
+  }
   const { token, userId, role } = getSession();
   return {
     'Content-Type': 'application/json',
@@ -15,9 +25,30 @@ function buildHeaders() {
 
 function handleSessionExpired() {
   clearSession();
-  if (window.location.pathname !== '/login') {
-    window.location.assign('/login');
+  if (window.location.pathname !== '/select-role' && window.location.pathname !== '/login') {
+    window.location.assign('/select-role');
   }
+}
+
+// Many admin pages call fetch('/api/...') directly instead of request(), so a
+// 401 there used to leave the page stuck on "Failed to load". Send any 401 from
+// the API (other than a failed sign-in) back to the sign-in screen.
+if (typeof window !== 'undefined' && !window.__byteflowFetch401) {
+  window.__byteflowFetch401 = true;
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const response = await nativeFetch(input, init);
+    // Only when there was a session to expire: public pages (the landing
+    // page) call the API anonymously and must not be bounced to sign-in.
+    if (response.status === 401 && getSession().token) {
+      const url = typeof input === 'string' ? input : input?.url || '';
+      const path = url.replace(window.location.origin, '');
+      if (path.startsWith(API_BASE) && !path.startsWith(`${API_BASE}/auth/`)) {
+        handleSessionExpired();
+      }
+    }
+    return response;
+  };
 }
 
 async function parse(response, requestPath) {
@@ -48,7 +79,7 @@ export async function request(path, { method = 'GET', body, retries = 1 } = {}) 
     try {
       const response = await fetch(`${API_BASE}${path}`, {
         method,
-        headers: buildHeaders(),
+        headers: buildHeaders(path),
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       return await parse(response, path);

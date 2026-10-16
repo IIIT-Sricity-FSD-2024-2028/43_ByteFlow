@@ -4,19 +4,28 @@ import './OperationsAdminDashboard.css';
 
 export default function OperationsAdminDashboard() {
   const navigate = useNavigate();
-  const [activeSection, setActiveSection] = useState('overview');
+  const [activeSection, setActiveSection] = useState(() => {
+    const hash = window.location.hash.replace('#', '');
+    return ['overview', 'incidents', 'errors', 'alerts', 'system-health'].includes(hash) ? hash : 'overview';
+  });
   const [userName, setUserName] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     const storedRole = localStorage.getItem('userRole');
-    if (storedRole !== 'OperationsAdmin') {
+    if (storedRole !== 'OperationsAdmin' && storedRole !== 'Superuser') {
       alert('Access denied');
       navigate('/admin-role-select');
       return;
     }
     setUserName(localStorage.getItem('userName') || 'Admin');
   }, [navigate]);
+
+  useEffect(() => {
+    window.history.replaceState(null, '', `#${activeSection}`);
+    window.__opsSetSection = setActiveSection;
+    return () => { delete window.__opsSetSection; };
+  }, [activeSection]);
 
   const tabs = [
     { id: 'overview', label: 'Overview' },
@@ -36,7 +45,7 @@ export default function OperationsAdminDashboard() {
 
   function logout() {
     localStorage.clear();
-    window.location.assign('/login'); // full reload so no stale auth context survives
+    window.location.assign('/select-role'); // full reload so no stale auth context survives
   }
 
   return (
@@ -89,22 +98,20 @@ export default function OperationsAdminDashboard() {
   );
 }
 
+// The backend derives the caller from the JWT, so send the real session token
+// (this used to fall back to a hard-coded OperationsAdmin id without a token).
 function useAuthHeaders() {
   const token = localStorage.getItem('accessToken');
-  const role = 'OperationsAdmin';
-  const userId = localStorage.getItem('userId') || '';
   return {
-    Authorization: token ? `Bearer ${token}` : '',
-    'x-role': role,
-    'x-user-id': userId,
     'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
 
 async function fetchJson(url, headers) {
   const res = await fetch(url, { headers });
   if (!res.ok) throw new Error(`API returned ${res.status}`);
-  return res.json();
+  return unwrapData(await res.json());
 }
 
 function unwrapData(json) {
@@ -112,6 +119,11 @@ function unwrapData(json) {
     return json.data;
   }
   return json;
+}
+
+function toList(data) {
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data?.items) ? data.items : [];
 }
 
 function escapeHtml(text) {
@@ -225,7 +237,7 @@ function OverviewSection({ refreshKey }) {
               <thead><tr><th>ID</th><th>Title</th><th>Severity</th><th>Status</th><th>Module</th></tr></thead>
               <tbody>
                 {incidents.slice(0, 8).map((i) => (
-                  <tr key={i.incidentId}>
+                  <tr key={i.id}>
                     <td><code style={{ fontSize: 12, color: '#4F46E5' }}>{escapeHtml(i.incidentId)}</code></td>
                     <td>{escapeHtml(i.title)}</td>
                     <td><span className={`ops-badge ${i.severity}`}>{i.severity}</span></td>
@@ -252,7 +264,7 @@ function OverviewSection({ refreshKey }) {
               <thead><tr><th>ID</th><th>Title</th><th>Severity</th><th>Source</th><th>Occurrences</th></tr></thead>
               <tbody>
                 {alerts.slice(0, 8).map((a) => (
-                  <tr key={a.alertId}>
+                  <tr key={a.id}>
                     <td><code style={{ fontSize: 12, color: '#4F46E5' }}>{escapeHtml(a.alertId)}</code></td>
                     <td>{escapeHtml(a.title)}</td>
                     <td><span className={`ops-badge ${a.severity}`}>{a.severity}</span></td>
@@ -279,7 +291,7 @@ function OverviewSection({ refreshKey }) {
               <thead><tr><th>Error ID</th><th>Title</th><th>Module</th><th>Severity</th><th>Status</th><th>Created</th></tr></thead>
               <tbody>
                 {errors.slice(0, 10).map((e) => (
-                  <tr key={e.errorId} className={e.severity === 'Critical' ? 'ops-error-row-critical' : ''}>
+                  <tr key={e.id} className={e.severity === 'Critical' ? 'ops-error-row-critical' : ''}>
                     <td><code style={{ fontSize: 12, color: '#4F46E5' }}>{escapeHtml(e.errorId)}</code></td>
                     <td>{escapeHtml(e.title)}</td>
                     <td><span className="ops-badge">{escapeHtml(e.module)}</span></td>
@@ -298,10 +310,7 @@ function OverviewSection({ refreshKey }) {
 }
 
 function setActiveTab(section) {
-  document.querySelectorAll('.ops-section').forEach((s) => s.classList.remove('active'));
-  document.querySelectorAll('.ops-nav-tab').forEach((t) => t.classList.remove('active'));
-  const secEl = document.getElementById(`section-${section}`);
-  if (secEl) secEl.classList.add('active');
+  if (window.__opsSetSection) window.__opsSetSection(section);
 }
 
 async function loadOverview() {
@@ -360,71 +369,94 @@ async function loadRecentErrors() {
 
 // ===================== Incidents =====================
 
-function IncidentsSection({ refreshKey }) {
-  const [incidents, setIncidents] = useState([]);
+// Shared list loader for the filterable sections: refetches whenever the
+// filters change (debounced so typing in a search box doesn't spam the API)
+// and exposes a manual refresh that reports back to the user.
+function useFilteredList(load, filters, refreshKey) {
+  const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const searchRef = useRef(null);
-  const severityRef = useRef(null);
-  const statusRef = useRef(null);
-  const categoryRef = useRef(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [tick, setTick] = useState(0);
+  const manualRef = useRef(false);
+  const filterKey = JSON.stringify(filters);
 
   useEffect(() => {
-    loadIncidents(page).then((data) => {
-      setIncidents(data?.items || data || []);
-      setPage(data?.page || 1);
-      setTotalPages(data?.totalPages || 1);
-      setLoading(false);
-    });
-  }, [refreshKey, page]);
-
-  useEffect(() => {
-    if (!searchRef.current) return;
+    let cancelled = false;
     const debounce = setTimeout(() => {
-      loadIncidents(page).then((data) => {
-        setIncidents(data?.items || data || []);
-        setPage(data?.page || page);
+      load(filters).then((data) => {
+        if (cancelled) return;
+        setResult(data);
+        setLoading(false);
+        setRefreshing(false);
+        if (manualRef.current) {
+          manualRef.current = false;
+          showToast(data.failed ? 'Refresh failed' : 'Data refreshed', data.failed ? 'error' : 'success');
+        }
       });
-    }, 200);
-    return () => clearTimeout(debounce);
-  }, [searchRef.current?.value]);
+    }, manualRef.current ? 0 : 300);
+    return () => { cancelled = true; clearTimeout(debounce); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterKey, refreshKey, tick]);
 
-  useEffect(() => {
-    if (!severityRef.current && !statusRef.current && !categoryRef.current) return;
-    loadIncidents(page).then((data) => {
-      setIncidents(data?.items || data || []);
-      setPage(data?.page || 1);
-    });
-  }, [severityRef.current?.value, statusRef.current?.value, categoryRef.current?.value]);
+  const refresh = () => {
+    manualRef.current = true;
+    setRefreshing(true);
+    setTick((t) => t + 1);
+  };
+
+  return { result, loading, refreshing, refresh };
+}
+
+function RefreshButton({ refreshing, onClick }) {
+  return (
+    <button className="ops-btn ops-btn-secondary ops-btn-sm" onClick={onClick} disabled={refreshing}>
+      {refreshing ? 'Refreshing...' : 'Refresh'}
+    </button>
+  );
+}
+
+function IncidentsSection({ refreshKey }) {
+  const [search, setSearch] = useState('');
+  const [severity, setSeverity] = useState('');
+  const [status, setStatus] = useState('');
+  const [category, setCategory] = useState('');
+  const [page, setPage] = useState(1);
+  const { result, loading, refreshing, refresh } = useFilteredList(
+    loadIncidents, { search, severity, status, category, page }, refreshKey,
+  );
+  const incidents = result?.items || [];
+  const totalPages = result?.totalPages || 1;
+
+  // Any filter change starts again from the first page.
+  const filterSetter = (setter) => (e) => { setter(e.target.value); setPage(1); };
 
   return (
-    <div id="section-incidents" className="ops-section">
+    <div id="section-incidents" className="ops-section active">
       <div className="ops-card">
         <div className="ops-card-header">
           <h2>Operational Incidents</h2>
           <div className="ops-btn-group">
-            <button className="ops-btn ops-btn-secondary ops-btn-sm" onClick={() => loadIncidents(page).then((data) => setIncidents(data?.items || []))}>Refresh</button>
+            <RefreshButton refreshing={refreshing} onClick={refresh} />
             <button className="ops-btn ops-btn-primary ops-btn-sm" onClick={openCreateIncidentModal}>New Incident</button>
           </div>
         </div>
         <div className="ops-filters">
-          <input type="text" className="ops-search-input" placeholder="Search by ID or title..." id="incSearch" ref={searchRef} />
-          <select className="ops-filter-select" id="incSeverityFilter" ref={severityRef}>
+          <input type="text" className="ops-search-input" placeholder="Search by ID or title..." value={search} onChange={filterSetter(setSearch)} />
+          <select className="ops-filter-select" value={severity} onChange={filterSetter(setSeverity)}>
             <option value="">All Severity</option>
             <option value="LOW">LOW</option>
             <option value="MEDIUM">MEDIUM</option>
             <option value="HIGH">HIGH</option>
             <option value="CRITICAL">CRITICAL</option>
           </select>
-          <select className="ops-filter-select" id="incStatusFilter" ref={statusRef}>
+          <select className="ops-filter-select" value={status} onChange={filterSetter(setStatus)}>
             <option value="">All Status</option>
             <option value="OPEN">OPEN</option>
             <option value="INVESTIGATING">INVESTIGATING</option>
             <option value="RESOLVED">RESOLVED</option>
             <option value="IGNORED">IGNORED</option>
           </select>
-          <select className="ops-filter-select" id="incCategoryFilter" ref={categoryRef}>
+          <select className="ops-filter-select" value={category} onChange={filterSetter(setCategory)}>
             <option value="">All Categories</option>
             <option value="API">API</option>
             <option value="DATABASE">DATABASE</option>
@@ -472,22 +504,20 @@ function IncidentsSection({ refreshKey }) {
             </table>
           )}
         </div>
-        <div className="ops-pagination" id="incPagination"></div>
+        {totalPages > 1 && (
+          <div className="ops-pagination">
+            {page > 1 && <button className="ops-btn ops-btn-secondary ops-btn-sm" onClick={() => setPage(page - 1)}>Previous</button>}
+            <span>Page {page} of {totalPages}</span>
+            {page < totalPages && <button className="ops-btn ops-btn-secondary ops-btn-sm" onClick={() => setPage(page + 1)}>Next</button>}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-async function loadIncidents(page = 1) {
-  const container = document.getElementById('incidentsList');
-  if (container) container.innerHTML = loadingText('Loading...');
-
+async function loadIncidents({ search, severity, status, category, page = 1 }) {
   try {
-    const severity = document.getElementById('incSeverityFilter')?.value || '';
-    const status = document.getElementById('incStatusFilter')?.value || '';
-    const category = document.getElementById('incCategoryFilter')?.value || '';
-    const search = document.getElementById('incSearch')?.value || '';
-
     const params = new URLSearchParams({ page, limit: 10 });
     if (severity) params.set('severity', severity);
     if (status) params.set('status', status);
@@ -498,103 +528,55 @@ async function loadIncidents(page = 1) {
     if (!res.ok) throw new Error();
     const json = await res.json();
     const data = unwrapData(json);
-    return data;
+    return { items: toList(data), totalPages: data?.totalPages || 1 };
   } catch (e) {
     console.error('loadIncidents failed', e);
-    return { items: [], page: 1, totalPages: 1 };
+    return { items: [], totalPages: 1, failed: true };
   }
 }
-
-function renderIncPagination() {
-  const el = document.getElementById('incPagination');
-  if (!el) return;
-  const totalPages = parseInt(el.dataset?.totalPages || '1', 10);
-  const page = parseInt(el.dataset?.page || '1', 10);
-  if (totalPages <= 1) { el.innerHTML = ''; return; }
-  let html = '';
-  if (page > 1) html += `<button class="ops-btn ops-btn-secondary ops-btn-sm" onclick="window.__opsPrevPage()">Previous</button>`;
-  html += `<span>Page ${page} of ${totalPages}</span>`;
-  if (page < totalPages) html += `<button class="ops-btn ops-btn-secondary ops-btn-sm" onclick="window.__opsNextPage()">Next</button>`;
-  el.innerHTML = html;
-}
-
-window.__opsPrevPage = () => {
-  const page = parseInt(document.getElementById('incPagination')?.dataset?.page || '1', 10);
-  if (page > 1) loadIncidents(page - 1);
-};
-window.__opsNextPage = () => {
-  const totalPages = parseInt(document.getElementById('incPagination')?.dataset?.totalPages || '1', 10);
-  const page = parseInt(document.getElementById('incPagination')?.dataset?.page || '1', 10);
-  if (page < totalPages) loadIncidents(page + 1);
-};
 
 // ===================== Errors =====================
 
 function ErrorsSection({ refreshKey }) {
-  const [errors, setErrors] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const searchRef = useRef(null);
-  const severityRef = useRef(null);
-  const statusRef = useRef(null);
-  const moduleRef = useRef(null);
+  const [search, setSearch] = useState('');
+  const [severity, setSeverity] = useState('');
+  const [status, setStatus] = useState('');
+  const [module, setModule] = useState('');
+  const [modules, setModules] = useState([]);
+  const { result, loading, refreshing, refresh } = useFilteredList(
+    loadSystemErrors, { search, severity, status, module }, refreshKey,
+  );
+  // The API matches modules by substring ("admin" also returns "technical-admin");
+  // the dropdown picks one module, so narrow to an exact match.
+  const errors = (result?.items || []).filter((e) => !module || e.module === module);
 
+  // Module options come from the data itself; keep every module seen so the
+  // dropdown doesn't shrink to the current selection once a filter is applied.
   useEffect(() => {
-    loadSystemErrors().then((data) => {
-      setErrors(data || []);
-      setLoading(false);
+    const seen = errors.map((e) => e.module).filter(Boolean);
+    setModules((prev) => {
+      const next = Array.from(new Set([...prev, ...seen])).sort();
+      return next.length === prev.length ? prev : next;
     });
-  }, [refreshKey]);
-
-  useEffect(() => {
-    if (!searchRef.current && !severityRef.current && !statusRef.current && !moduleRef.current) return;
-    const debounce = setTimeout(() => {
-      loadSystemErrors().then(setErrors);
-    }, 200);
-    return () => clearTimeout(debounce);
-  }, [searchRef.current?.value, severityRef.current?.value, statusRef.current?.value, moduleRef.current?.value]);
-
-  function loadSystemErrors() {
-    try {
-      const search = document.getElementById('errorSearch')?.value || '';
-      const severity = document.getElementById('errorSeverityFilter')?.value || '';
-      const status = document.getElementById('errorStatusFilter')?.value || '';
-      const module = document.getElementById('errorModuleFilter')?.value || '';
-
-      const params = new URLSearchParams({ limit: 100 });
-      if (search) params.set('search', search);
-      if (severity) params.set('severity', severity);
-      if (status) params.set('status', status);
-      if (module) params.set('module', module);
-
-      return fetch(`/api/operations/system-errors?${params.toString()}`, { headers: useAuthHeaders() })
-        .then((res) => res.json())
-        .then((json) => {
-          const data = Array.isArray(json) ? json : (json.data || []);
-          return data;
-        });
-    } catch (e) {
-      console.error('loadSystemErrors failed', e);
-      return [];
-    }
-  }
+  }, [errors]);
 
   return (
-    <div id="section-errors" className="ops-section">
+    <div id="section-errors" className="ops-section active">
       <div className="ops-card">
         <div className="ops-card-header">
           <h2>Error Monitoring</h2>
-          <button className="ops-btn ops-btn-secondary ops-btn-sm" onClick={() => loadSystemErrors().then(setErrors)}>Refresh</button>
+          <RefreshButton refreshing={refreshing} onClick={refresh} />
         </div>
         <div className="ops-filters">
-          <input type="text" className="ops-search-input" placeholder="Search by Error ID or Title..." id="errorSearch" ref={searchRef} />
-          <select className="ops-filter-select" id="errorSeverityFilter" ref={severityRef}>
+          <input type="text" className="ops-search-input" placeholder="Search by Error ID or Title..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <select className="ops-filter-select" value={severity} onChange={(e) => setSeverity(e.target.value)}>
             <option value="">All Severity</option>
             <option value="Critical">Critical</option>
             <option value="High">High</option>
             <option value="Medium">Medium</option>
             <option value="Low">Low</option>
           </select>
-          <select className="ops-filter-select" id="errorStatusFilter" ref={statusRef}>
+          <select className="ops-filter-select" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All Status</option>
             <option value="Open">Open</option>
             <option value="Investigating">Investigating</option>
@@ -602,10 +584,13 @@ function ErrorsSection({ refreshKey }) {
             <option value="Resolved">Resolved</option>
             <option value="Closed">Closed</option>
           </select>
-          <select className="ops-filter-select" id="errorModuleFilter" ref={moduleRef} />
+          <select className="ops-filter-select" value={module} onChange={(e) => setModule(e.target.value)}>
+            <option value="">All Modules</option>
+            {modules.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
         </div>
         <div className="ops-table-container-large" id="systemErrorsList">
-          {loading ? loadingText('Loading...') : errors.length === 0 ? emptyState('No system errors recorded yet') : (
+          {loading ? loadingText('Loading...') : errors.length === 0 ? emptyState('No system errors match these filters') : (
             <table className="ops-table">
               <thead>
                 <tr>
@@ -641,78 +626,62 @@ function ErrorsSection({ refreshKey }) {
   );
 }
 
+async function loadSystemErrors({ search, severity, status, module }) {
+  try {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (severity) params.set('severity', severity);
+    if (status) params.set('status', status);
+    if (module) params.set('module', module);
+
+    const res = await fetch(`/api/operations/system-errors?${params.toString()}`, { headers: useAuthHeaders() });
+    if (!res.ok) throw new Error();
+    return { items: toList(unwrapData(await res.json())) };
+  } catch (e) {
+    console.error('loadSystemErrors failed', e);
+    return { items: [], failed: true };
+  }
+}
+
 // ===================== Alerts =====================
 
 function AlertsSection({ refreshKey }) {
-  const [alerts, setAlerts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const searchRef = useRef(null);
-  const severityRef = useRef(null);
-  const statusRef = useRef(null);
-  const sourceRef = useRef(null);
+  const [search, setSearch] = useState('');
+  const [severity, setSeverity] = useState('');
+  const [status, setStatus] = useState('');
+  const [source, setSource] = useState('');
+  const { result, loading, refreshing, refresh } = useFilteredList(
+    loadAlerts, { severity, status, source }, refreshKey,
+  );
 
-  useEffect(() => {
-    loadAlerts().then((data) => {
-      setAlerts(data || []);
-      setLoading(false);
-    });
-  }, [refreshKey]);
-
-  useEffect(() => {
-    if (!searchRef.current && !severityRef.current && !statusRef.current && !sourceRef.current) return;
-    const debounce = setTimeout(() => {
-      loadAlerts().then(setAlerts);
-    }, 200);
-    return () => clearTimeout(debounce);
-  }, [searchRef.current?.value, severityRef.current?.value, statusRef.current?.value, sourceRef.current?.value]);
-
-  function loadAlerts() {
-    try {
-      const search = document.getElementById('altSearch')?.value || '';
-      const severity = document.getElementById('altSeverityFilter')?.value || '';
-      const status = document.getElementById('altStatusFilter')?.value || '';
-      const source = document.getElementById('altSourceFilter')?.value || '';
-
-      const params = new URLSearchParams({ limit: 100 });
-      if (severity) params.set('severity', severity);
-      if (status) params.set('status', status);
-      if (source) params.set('source', source);
-
-      return fetch(`/api/operations/alerts?${params.toString()}`, { headers: useAuthHeaders() })
-        .then((res) => res.json())
-        .then((json) => {
-          const data = Array.isArray(json) ? json : (json.data || []);
-          return data;
-        });
-    } catch (e) {
-      console.error('loadAlerts failed', e);
-      return [];
-    }
-  }
+  // The alerts API has no search parameter, so search filters the loaded rows.
+  const term = search.trim().toLowerCase();
+  const alerts = (result?.items || []).filter((a) => !term
+    || [a.alertId, a.title, a.message, a.module].some((v) => String(v || '').toLowerCase().includes(term)));
 
   return (
-    <div id="section-alerts" className="ops-section">
+    <div id="section-alerts" className="ops-section active">
       <div className="ops-card">
         <div className="ops-card-header">
           <h2>Operational Alerts</h2>
-          <button className="ops-btn ops-btn-secondary ops-btn-sm" onClick={() => loadAlerts().then(setAlerts)}>Refresh</button>
+          <RefreshButton refreshing={refreshing} onClick={refresh} />
         </div>
         <div className="ops-filters">
-          <input type="text" className="ops-search-input" placeholder="Search by ID or title..." id="altSearch" ref={searchRef} />
-          <select className="ops-filter-select" id="altSeverityFilter" ref={severityRef}>
+          <input type="text" className="ops-search-input" placeholder="Search by ID or title..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <select className="ops-filter-select" value={severity} onChange={(e) => setSeverity(e.target.value)}>
             <option value="">All Severity</option>
             <option value="LOW">LOW</option>
             <option value="MEDIUM">MEDIUM</option>
             <option value="HIGH">HIGH</option>
             <option value="CRITICAL">CRITICAL</option>
           </select>
-          <select className="ops-filter-select" id="altStatusFilter" ref={statusRef}>
+          <select className="ops-filter-select" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All Status</option>
             <option value="OPEN">OPEN</option>
             <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
             <option value="RESOLVED">RESOLVED</option>
           </select>
-          <select className="ops-filter-select" id="altSourceFilter" ref={sourceRef}>
+          <select className="ops-filter-select" value={source} onChange={(e) => setSource(e.target.value)}>
             <option value="">All Sources</option>
             <option value="SYSTEM_ERROR">System Error</option>
             <option value="REPEATED_FAILURE">Repeated Failure</option>
@@ -762,19 +731,45 @@ function AlertsSection({ refreshKey }) {
   );
 }
 
+async function loadAlerts({ severity, status, source }) {
+  try {
+    const params = new URLSearchParams({ limit: 100 });
+    if (severity) params.set('severity', severity);
+    if (status) params.set('status', status);
+    if (source) params.set('source', source);
+
+    const res = await fetch(`/api/operations/alerts?${params.toString()}`, { headers: useAuthHeaders() });
+    if (!res.ok) throw new Error();
+    return { items: toList(unwrapData(await res.json())) };
+  } catch (e) {
+    console.error('loadAlerts failed', e);
+    return { items: [], failed: true };
+  }
+}
+
 // ===================== System Health =====================
 
 function SystemHealthSection({ refreshKey }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refresh = () => {
+    setRefreshing(true);
+    loadSystemHealth().then((next) => {
+      if (next) setData(next);
+      setRefreshing(false);
+      showToast(next ? 'Data refreshed' : 'Refresh failed', next ? 'success' : 'error');
+    });
+  };
 
   useEffect(() => {
     loadSystemHealth().then(setData).finally(() => setLoading(false));
   }, [refreshKey]);
 
-  if (loading) return <div className="ops-section">{loadingText('Loading...')}</div>;
+  if (loading) return <div className="ops-section active">{loadingText('Loading...')}</div>;
 
-  if (!data) return <div className="ops-section">{emptyState('Failed to load system health')}</div>;
+  if (!data) return <div className="ops-section active">{emptyState('Failed to load system health')}</div>;
 
   const mem = data?.memory ? `${data.memory.heapUsedMb} MB` : 'N/A';
   const statusBadge = data?.overall === 'OPERATIONAL' ? (
@@ -784,11 +779,11 @@ function SystemHealthSection({ refreshKey }) {
   );
 
   return (
-    <div id="section-system-health" className="ops-section">
+    <div id="section-system-health" className="ops-section active">
       <div className="ops-card">
         <div className="ops-card-header">
           <h2>System Health</h2>
-          <button className="ops-btn ops-btn-secondary ops-btn-sm" onClick={() => loadSystemHealth().then(setData)}>Refresh</button>
+          <RefreshButton refreshing={refreshing} onClick={refresh} />
         </div>
         <div className="ops-alert" style={{ background: data?.overall === 'OPERATIONAL' ? '#D1FAE5' : '#FEF3C7', color: data?.overall === 'OPERATIONAL' ? '#059669' : '#92400E' }}>
           Overall Status: {statusBadge}
@@ -854,7 +849,7 @@ async function loadSystemHealth() {
     return unwrapData(json);
   } catch (e) {
     console.error('loadSystemHealth failed', e);
-    return {};
+    return null;
   }
 }
 
@@ -883,7 +878,7 @@ function closeModal() {
 
 function openErrorModal(id) {
   document.getElementById('opsErrorDetailModal').classList.add('active');
-  document.getElementById('opsModalErrorBody').innerHTML = loadingText('Loading...');
+  document.getElementById('opsModalErrorBody').innerHTML = '<div class="ops-loading">Loading...</div>';
   document.getElementById('opsModalErrorFooter').innerHTML = '';
 
   fetchJson(`/api/operations/system-errors/${id}`, useAuthHeaders())
@@ -913,8 +908,8 @@ function openErrorModal(id) {
       if (error.status !== 'Resolved' && error.status !== 'Closed') {
         footer.innerHTML = `
           <button class="ops-btn ops-btn-secondary" onclick="document.getElementById('opsErrorDetailModal').classList.remove('active')">Close</button>
-          <button class="ops-btn ops-btn-primary" onclick="document.getElementById('opsErrorDetailModal').classList.remove('active'); openNoteModal(${error.id})">Add Note</button>
-          <button class="ops-btn ops-btn-secondary" onclick="document.getElementById('opsErrorDetailModal').classList.remove('active'); openAssignModal(${error.id})">Assign</button>
+          <button class="ops-btn ops-btn-primary" onclick="document.getElementById('opsErrorDetailModal').classList.remove('active'); window.__ops.openNoteModal(${error.id})">Add Note</button>
+          <button class="ops-btn ops-btn-secondary" onclick="document.getElementById('opsErrorDetailModal').classList.remove('active'); window.__ops.openAssignModal(${error.id})">Assign</button>
           <select class="ops-filter-select" id="quickStatusSelect" style="margin-right:8px;">
             <option value="">Change Status</option>
             <option value="Open">Open</option>
@@ -922,18 +917,18 @@ function openErrorModal(id) {
             <option value="In Progress">In Progress</option>
             <option value="Closed">Close</option>
           </select>
-          <button class="ops-btn ops-btn-primary" onclick="quickStatusUpdate(${error.id})">Update Status</button>
-          <button class="ops-btn ops-btn-success" onclick="document.getElementById('opsErrorDetailModal').classList.remove('active'); openResolveModal(${error.id})">Mark Resolved</button>
+          <button class="ops-btn ops-btn-primary" onclick="window.__ops.quickStatusUpdate(${error.id})">Update Status</button>
+          <button class="ops-btn ops-btn-success" onclick="document.getElementById('opsErrorDetailModal').classList.remove('active'); window.__ops.openResolveModal(${error.id})">Mark Resolved</button>
         `;
       } else {
         footer.innerHTML = `
           <button class="ops-btn ops-btn-secondary" onclick="document.getElementById('opsErrorDetailModal').classList.remove('active')">Close</button>
-          <button class="ops-btn ops-btn-primary" onclick="document.getElementById('opsErrorDetailModal').classList.remove('active'); openNoteModal(${error.id})">Add Note</button>
+          <button class="ops-btn ops-btn-primary" onclick="document.getElementById('opsErrorDetailModal').classList.remove('active'); window.__ops.openNoteModal(${error.id})">Add Note</button>
         `;
       }
     })
     .catch(() => {
-      document.getElementById('opsModalErrorBody').innerHTML = emptyState('Failed to load error details');
+      document.getElementById('opsModalErrorBody').innerHTML = '<div class="ops-empty-state">Failed to load error details</div>';
     });
 }
 
@@ -950,7 +945,6 @@ async function quickStatusUpdate(id) {
     showToast('Status updated', 'success');
     document.getElementById('opsErrorDetailModal')?.classList.remove('active');
     window.location.reload();
-    loadSystemErrors().then(setErrors);
   } catch (e) {
     showToast('Failed to update status', 'error');
   }
@@ -1136,7 +1130,7 @@ function closeIncidentModal() {
 function openIncidentModal(id) {
   currentIncidentId = id;
   document.getElementById('opsIncidentDetailModal').classList.add('active');
-  document.getElementById('opsModalIncidentBody').innerHTML = loadingText('Loading...');
+  document.getElementById('opsModalIncidentBody').innerHTML = '<div class="ops-loading">Loading...</div>';
   document.getElementById('opsModalIncidentFooter').innerHTML = '';
 
   fetchJson(`/api/operations/incidents/${id}`, useAuthHeaders())
@@ -1163,9 +1157,9 @@ function openIncidentModal(id) {
       if (incident.status !== 'RESOLVED' && incident.status !== 'IGNORED') {
         footer.innerHTML = `
           <button class="ops-btn ops-btn-secondary" onclick="document.getElementById('opsIncidentDetailModal').classList.remove('active')">Close</button>
-          <button class="ops-btn ops-btn-primary" onclick="document.getElementById('opsIncidentDetailModal').classList.remove('active'); openIncidentNoteModal(${incident.id})">Add Note</button>
-          <button class="ops-btn ops-btn-secondary" onclick="document.getElementById('opsIncidentDetailModal').classList.remove('active'); openIncidentAssignModal(${incident.id})">Assign</button>
-          <button class="ops-btn ops-btn-success" onclick="document.getElementById('opsIncidentDetailModal').classList.remove('active'); openIncidentResolveModal(${incident.id})">Mark Resolved</button>
+          <button class="ops-btn ops-btn-primary" onclick="document.getElementById('opsIncidentDetailModal').classList.remove('active'); window.__ops.openIncidentNoteModal(${incident.id})">Add Note</button>
+          <button class="ops-btn ops-btn-secondary" onclick="document.getElementById('opsIncidentDetailModal').classList.remove('active'); window.__ops.openIncidentAssignModal(${incident.id})">Assign</button>
+          <button class="ops-btn ops-btn-success" onclick="document.getElementById('opsIncidentDetailModal').classList.remove('active'); window.__ops.openIncidentResolveModal(${incident.id})">Mark Resolved</button>
         `;
       } else {
         footer.innerHTML = `
@@ -1174,7 +1168,7 @@ function openIncidentModal(id) {
       }
     })
     .catch(() => {
-      document.getElementById('opsModalIncidentBody').innerHTML = emptyState('Failed to load incident details');
+      document.getElementById('opsModalIncidentBody').innerHTML = '<div class="ops-empty-state">Failed to load incident details</div>';
     });
 }
 
@@ -1448,7 +1442,7 @@ function closeAlertModal() {
 function openAlertModal(id) {
   currentAlertId = id;
   document.getElementById('opsAlertModal').classList.add('active');
-  document.getElementById('opsAlertModalBody').innerHTML = loadingText('Loading...');
+  document.getElementById('opsAlertModalBody').innerHTML = '<div class="ops-loading">Loading...</div>';
   document.getElementById('opsAlertModalFooter').innerHTML = '';
 
   fetchJson(`/api/operations/alerts/${id}`, useAuthHeaders())
@@ -1485,11 +1479,11 @@ function openAlertModal(id) {
 
       footer.innerHTML = `
         <button class="ops-btn ops-btn-secondary" onclick="document.getElementById('opsAlertModal').classList.remove('active')">Close</button>
-        <button class="ops-btn ops-btn-primary" onclick="submitAlertStatus()">Update Status</button>
+        <button class="ops-btn ops-btn-primary" onclick="window.__ops.submitAlertStatus()">Update Status</button>
       `;
     })
     .catch(() => {
-      document.getElementById('opsAlertModalBody').innerHTML = emptyState('Failed to load alert');
+      document.getElementById('opsAlertModalBody').innerHTML = '<div class="ops-empty-state">Failed to load alert</div>';
     });
 }
 
@@ -1513,15 +1507,15 @@ async function submitAlertStatus() {
   }
 }
 
-// ===================== Refresh =====================
-
-async function refreshAll() {
-  loadOverview();
-  if (allIncidents && allIncidents.length) loadIncidents(1);
-  if (allAlerts && allAlerts.length) loadAlerts();
-  if (allSystemErrors && allSystemErrors.length) loadSystemErrors();
-}
-
-let allIncidents = [];
-let allAlerts = [];
-let allSystemErrors = [];
+// Detail-modal footers are built as HTML strings, so their onclick handlers
+// resolve against window rather than this module's scope.
+window.__ops = {
+  openNoteModal,
+  openAssignModal,
+  quickStatusUpdate,
+  openResolveModal,
+  openIncidentNoteModal,
+  openIncidentAssignModal,
+  openIncidentResolveModal,
+  submitAlertStatus,
+};

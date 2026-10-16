@@ -1,4 +1,5 @@
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useMemo } from 'react';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import RoleRoute from './RoleRoute';
 import { ROLES } from './roles';
 
@@ -39,14 +40,34 @@ const VIEW_PATHS = {
   'supervisor-login': '/login/supervisor',
 };
 
+// Pages pass ids as a payload (e.g. { farm: 12 } for an inspection, { id } for
+// farmer details). Carry it in the query string and hand it back as `params`;
+// dropping it opened those pages with nothing selected.
+function toQuery(payload) {
+  if (!payload || typeof payload !== 'object') return '';
+  const search = new URLSearchParams();
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value));
+  });
+  const query = search.toString();
+  return query ? `?${query}` : '';
+}
+
 function withSupervisorNav(Page) {
   return function SupervisorRoute() {
     const navigate = useNavigate();
-    const params = useParams();
+    const routeParams = useParams();
+    const [searchParams] = useSearchParams();
+    const query = searchParams.toString();
+    // Memoised: pages re-run their data effects whenever `params` changes.
+    const params = useMemo(
+      () => ({ ...Object.fromEntries(new URLSearchParams(query)), ...routeParams }),
+      [query, routeParams],
+    );
     return (
       <Page
         onBack={() => navigate('/supervisor/dashboard')}
-        onNavigate={(view, payload) => navigate(VIEW_PATHS[view] || `/supervisor/${view}`)}
+        onNavigate={(view, payload) => navigate(`${VIEW_PATHS[view] || `/supervisor/${view}`}${toQuery(payload)}`)}
         params={params}
       />
     );

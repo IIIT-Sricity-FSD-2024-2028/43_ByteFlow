@@ -8,7 +8,7 @@ const KEYS = {
   farmerProfileCompleted: 'farmerProfileCompleted',
 };
 
-export const LANDING_URL = '/login';
+export const LANDING_URL = '/select-role';
 
 export function getSession() {
   return {
@@ -46,7 +46,22 @@ export function setSessionUser(user, extra = {}) {
   Object.entries(extra).forEach(([key, value]) => localStorage.setItem(key, String(value)));
 }
 
+// True only for a signed JWT that hasn't expired. Old offline "demo-token-…"
+// sessions and expired tokens are rejected by the API, so treat them as
+// logged out instead of letting pages load and fail with 401s.
+export function hasValidToken() {
+  const token = localStorage.getItem(KEYS.token);
+  const parts = (token || '').split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return !payload.exp || payload.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+}
+
 export function isAuthenticated() {
-  const { token, userId, role } = getSession();
-  return Boolean(token && userId && role);
+  const { userId, role } = getSession();
+  return Boolean(hasValidToken() && userId && role);
 }

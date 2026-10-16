@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
 import { ROLES } from '../../routes/roles';
 import './AppLayout.css';
@@ -16,9 +16,41 @@ const NAV_BY_ROLE = {
   ],
 };
 
+// Pages that already show their own Logout in their header; showing the
+// top-bar one there as well gave two Logout buttons on the same screen.
+const PAGES_WITH_OWN_LOGOUT = new Set([
+  '/admin/super',
+  '/admin/dashboard',
+  '/admin/super/accounts',
+  '/admin/super/users',
+  '/admin/super/permissions',
+  '/admin/super/audit',
+  '/admin/super/escalations',
+  '/admin/super/payment-records',
+  '/admin/users',
+  '/admin/management',
+  '/admin/roles-permissions',
+  '/admin/audit-logs',
+  '/operations/dashboard',
+  '/ops/dashboard',
+  '/admin/operations',
+  '/technical/dashboard',
+  '/tech/dashboard',
+  '/admin/technical',
+  '/verification/dashboard',
+  '/admin/verification',
+  '/admin3/dashboard',
+  '/admin/admin3',
+  '/farmer/dashboard',
+  '/supervisor/dashboard',
+  '/supervisor/verification',
+]);
+
 export default function AppLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const showLogout = !PAGES_WITH_OWN_LOGOUT.has(pathname.replace(/\/+$/, ''));
   const items = NAV_BY_ROLE[user?.role] || [];
   const initials = (user?.name || 'User')
     .split(' ')
@@ -29,7 +61,7 @@ export default function AppLayout() {
 
   function handleLogout() {
     signOut();
-    navigate('/login', { replace: true });
+    navigate('/select-role', { replace: true });
   }
 
   return (
@@ -45,9 +77,11 @@ export default function AppLayout() {
             <span className="app-user-name">{user?.name || 'User'}</span>
             <span className="app-user-role">{user?.role}</span>
           </div>
-          <button type="button" className="btn-secondary btn-small" onClick={handleLogout}>
-            Logout
-          </button>
+          {showLogout && (
+            <button type="button" className="btn-secondary btn-small" onClick={handleLogout}>
+              Logout
+            </button>
+          )}
         </div>
       </header>
 

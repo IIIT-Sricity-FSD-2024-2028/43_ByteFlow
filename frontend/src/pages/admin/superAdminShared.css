@@ -1,0 +1,133 @@
+/*
+ * Shared Super Admin layout fixes. Several legacy stylesheets from other pages
+ * use unscoped selectors (.header-title-group, .stat-card, .back-btn …) that
+ * leak into these pages, so rules here use `.sa-page.sa-page` to win.
+ */
+
+/* Header: title with its subtitle left-aligned underneath */
+.sa-page.sa-page .main-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.sa-page.sa-page .header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sa-page.sa-page .header-title-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+.sa-page.sa-page .header-title-group h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #111827;
+}
+.sa-page.sa-page .header-title-group p {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  color: #6B7280;
+}
+
+/* Labelled red Logout button (was an unlabelled icon) */
+.sa-page.sa-page .sa-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #EF4444;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.sa-page.sa-page .sa-logout-btn:hover {
+  background: #DC2626;
+}
+
+/* Small "Back to Dashboard" link instead of a full-width bar */
+.sa-page.sa-page .back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  align-self: flex-start;
+  padding: 6px 12px;
+  margin: 0 0 16px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 999px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: none;
+  transition: border-color 0.2s, color 0.2s;
+}
+.sa-page.sa-page .back-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.sa-page.sa-page .back-btn:hover {
+  border-color: #266210;
+  color: #266210;
+}
+.sa-page.sa-page .main-header .back-btn {
+  margin: 0;
+}
+
+/* Dashboard stat tiles: icon, label and value stacked and centred together
+   (the value used to sit left while the icon and label were centred) */
+.sa-page.sa-page .stats-row {
+  margin-bottom: 16px;
+}
+.sa-page.sa-page .stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+.sa-page.sa-page .stat-card > * {
+  width: 100%;
+  text-align: center;
+}
+.sa-page.sa-page .stat-card > svg {
+  width: 28px;
+  flex-shrink: 0;
+}
+.sa-page.sa-page .stat-card .stat-label {
+  margin-bottom: 2px;
+}
+.sa-page.sa-page .action-cards-grid {
+  margin-top: 0;
+}
+
+/* Payment Records has four tiles; the dashboard grid has six columns */
+.sa-page.sa-payment-records-page .stats-row {
+  grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 900px) {
+  .sa-page.sa-payment-records-page .stats-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Keep role / status badges on one line in tables */
+.sa-page.sa-page table .badge,
+.sa-page.sa-page table [class*="badge"] {
+  white-space: nowrap;
+}

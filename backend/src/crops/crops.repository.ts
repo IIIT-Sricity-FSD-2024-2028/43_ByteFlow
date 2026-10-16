@@ -13,7 +13,6 @@ export class CropsRepository {
       role === UserRole.ADMIN1 ||
       role === UserRole.ADMIN2 ||
       role === UserRole.ADMIN3 ||
-      role === UserRole.MASTER ||
       role === UserRole.SUPERUSER ||
       role === UserRole.TECHNICAL_ADMIN ||
       role === UserRole.SUPERVISOR_VERIFICATION_ADMIN ||

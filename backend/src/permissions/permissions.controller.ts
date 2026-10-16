@@ -95,7 +95,7 @@ export class PermissionsController {
   }
 
   @Patch("role")
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN1, UserRole.ADMIN2, UserRole.ADMIN3)
+  @Roles(UserRole.SUPERUSER)
   @ApiOperation({ summary: "Update a single role permission" })
   @ApiResponse({ status: 200, description: "Permission updated" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -114,7 +114,7 @@ export class PermissionsController {
   }
 
   @Post("role/bulk")
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN1, UserRole.ADMIN2, UserRole.ADMIN3)
+  @Roles(UserRole.SUPERUSER)
   @ApiOperation({ summary: "Bulk update role permissions" })
   @ApiResponse({ status: 200, description: "Permissions updated" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -138,7 +138,7 @@ export class PermissionsController {
   }
 
   @Post("user")
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN1, UserRole.ADMIN2, UserRole.ADMIN3)
+  @Roles(UserRole.SUPERUSER)
   @ApiOperation({ summary: "Set a user-specific permission override" })
   @ApiResponse({ status: 200, description: "User permission set" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
@@ -157,10 +157,11 @@ export class PermissionsController {
   }
 
   @Delete("user/:userId/:module/:action")
-  @Roles(UserRole.SUPERUSER, UserRole.ADMIN1, UserRole.ADMIN2, UserRole.ADMIN3)
+  @Roles(UserRole.SUPERUSER)
   @ApiOperation({ summary: "Remove a user-specific permission override" })
   @ApiResponse({ status: 200, description: "User permission removed" })
   async removeUserPermission(
+    @Headers("x-user-id") actorId: string,
     @Param("userId") userId: string,
     @Param("module") module: PermissionModule,
     @Param("action") action: PermissionAction,
@@ -169,6 +170,7 @@ export class PermissionsController {
       parseInt(userId, 10),
       module,
       action,
+      actorId ? parseInt(actorId, 10) : undefined,
     );
   }
 

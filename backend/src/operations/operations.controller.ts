@@ -90,7 +90,7 @@ class RespondRequestDto {
 @ApiTags("Operations Admin")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.OPERATIONS_ADMIN)
+@Roles(UserRole.OPERATIONS_ADMIN, UserRole.SUPERUSER)
 @Controller("operations")
 export class OperationsController {
   constructor(

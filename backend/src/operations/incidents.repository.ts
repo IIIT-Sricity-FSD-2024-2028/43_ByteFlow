@@ -98,7 +98,13 @@ export class IncidentsRepository {
       investigating: items.filter((i) => i.status === "INVESTIGATING").length,
       resolved: items.filter((i) => i.status === "RESOLVED").length,
       ignored: items.filter((i) => i.status === "IGNORED").length,
-      critical: items.filter((i) => i.severity === "CRITICAL").length,
+      // Shown next to the unresolved count, so a resolved critical incident
+      // must not keep the "Critical Incidents" card lit.
+      critical: items.filter(
+        (i) =>
+          i.severity === "CRITICAL" &&
+          (i.status === "OPEN" || i.status === "INVESTIGATING"),
+      ).length,
       high: items.filter((i) => i.severity === "HIGH").length,
       unresolved: items.filter(
         (i) => i.status === "OPEN" || i.status === "INVESTIGATING",

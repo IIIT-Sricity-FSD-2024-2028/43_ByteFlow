@@ -19,7 +19,7 @@ export class SecurityEventsController {
   constructor(private readonly service: SecurityEventsService) {}
 
   @Get()
-  @Roles(UserRole.TECHNICAL_ADMIN)
+  @Roles(UserRole.TECHNICAL_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get all security events" })
   @ApiResponse({ status: 200, description: "Returns list of security events" })
   findAll() {

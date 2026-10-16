@@ -19,7 +19,6 @@ export class AdminService {
       UserRole.TECHNICAL_ADMIN,
       UserRole.SUPERVISOR_VERIFICATION_ADMIN,
       UserRole.OPERATIONS_ADMIN,
-      UserRole.MASTER,
       UserRole.ADMIN,
       UserRole.ADMIN1,
       UserRole.ADMIN2,
@@ -71,7 +70,6 @@ export class AdminService {
       UserRole.TECHNICAL_ADMIN,
       UserRole.SUPERVISOR_VERIFICATION_ADMIN,
       UserRole.OPERATIONS_ADMIN,
-      UserRole.MASTER,
       UserRole.ADMIN,
       UserRole.ADMIN1,
       UserRole.ADMIN2,
@@ -79,7 +77,7 @@ export class AdminService {
     ];
     if (!allowedRoles.includes(data.role)) {
       throw new BadRequestException(
-        "Can only create these admin roles: TechnicalAdmin, SupervisorVerificationAdmin, OperationsAdmin, MasterAdmin, Admin, Admin1, Admin2, Admin3",
+        "Can only create these admin roles: TechnicalAdmin, SupervisorVerificationAdmin, OperationsAdmin, Admin, Admin1, Admin2, Admin3",
       );
     }
 
@@ -166,7 +164,6 @@ export class AdminService {
         UserRole.TECHNICAL_ADMIN,
         UserRole.SUPERVISOR_VERIFICATION_ADMIN,
         UserRole.OPERATIONS_ADMIN,
-        UserRole.MASTER,
         UserRole.ADMIN,
         UserRole.ADMIN1,
         UserRole.ADMIN2,
@@ -418,7 +415,6 @@ export class AdminService {
       UserRole.TECHNICAL_ADMIN,
       UserRole.SUPERVISOR_VERIFICATION_ADMIN,
       UserRole.OPERATIONS_ADMIN,
-      UserRole.MASTER,
       UserRole.ADMIN,
       UserRole.ADMIN1,
       UserRole.ADMIN2,

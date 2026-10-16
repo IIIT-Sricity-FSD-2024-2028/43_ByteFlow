@@ -23,7 +23,7 @@ export class TechnicalAdminController {
   ) {}
 
   @Get("health")
-  @Roles(UserRole.TECHNICAL_ADMIN)
+  @Roles(UserRole.TECHNICAL_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get API health status" })
   @ApiResponse({ status: 200, description: "Returns API health status" })
   getHealth() {
@@ -31,7 +31,7 @@ export class TechnicalAdminController {
   }
 
   @Get("api-metrics")
-  @Roles(UserRole.TECHNICAL_ADMIN)
+  @Roles(UserRole.TECHNICAL_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get API monitoring metrics" })
   @ApiResponse({
     status: 200,
@@ -42,7 +42,7 @@ export class TechnicalAdminController {
   }
 
   @Get("configuration")
-  @Roles(UserRole.TECHNICAL_ADMIN)
+  @Roles(UserRole.TECHNICAL_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get read-only application configuration" })
   @ApiResponse({
     status: 200,

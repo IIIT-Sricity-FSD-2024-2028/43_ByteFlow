@@ -59,18 +59,6 @@ export function getSeedData() {
         createdAt: new Date(),
       },
       {
-        id: 5,
-        firstName: "Master",
-        lastName: "Admin",
-        name: "Master Admin",
-        email: "master@farmops.com",
-        phone: "",
-        password: "masteradmin",
-        role: "MasterAdmin",
-        status: "active",
-        createdAt: new Date(),
-      },
-      {
         id: 6,
         firstName: "Farmer",
         lastName: "John",
@@ -682,7 +670,7 @@ export async function initStore(): Promise<void> {
     // set or manual edits).  Missing admins are injected with their
     // default passwords so login pages keep working.
     const seedUsers = getSeedData().users;
-    const ADMIN_SEED_IDS = [1, 2, 3, 4, 5]; // Super, Ops, Verify, Tech, Master
+    const ADMIN_SEED_IDS = [1, 2, 3, 4]; // Super, Ops, Verify, Tech
     let addedAdmins = false;
     for (const seedUser of seedUsers) {
       if (!ADMIN_SEED_IDS.includes(seedUser.id)) continue;

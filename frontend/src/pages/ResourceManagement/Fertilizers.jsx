@@ -12,11 +12,11 @@ const CATEGORY_CONFIG = {
   organic: { label: 'ORGANIC FERTILIZERS', icon: '🌾', class: 'organic' },
 };
 
+// Disease and weed guides (and per-product detail pages) were never converted
+// from the old HTML app, so links to them only reached "Not migrated yet".
 const TABS = [
-  { id: 'diseases', label: 'Diseases' },
   { id: 'pesticides', label: 'Pesticides' },
   { id: 'fertilizers', label: 'Fertilizers', active: true },
-  { id: 'weeds', label: 'Weeds' },
 ];
 
 export default function Fertilizers({ onNavigate }) {
@@ -36,12 +36,8 @@ export default function Fertilizers({ onNavigate }) {
 
   const handleTabChange = useCallback((tabId) => {
     setActiveTab(tabId);
-    if (tabId === 'diseases') {
-      onNavigate('disease-guide');
-    } else if (tabId === 'pesticides') {
+    if (tabId === 'pesticides') {
       onNavigate('pesticides');
-    } else if (tabId === 'weeds') {
-      onNavigate('view-guide-weeds');
     }
   }, [onNavigate]);
 
@@ -134,25 +130,6 @@ export default function Fertilizers({ onNavigate }) {
     return div.innerHTML;
   }, []);
 
-  const viewFertilizerDetail = useCallback((name) => {
-    const slug = name.toLowerCase().trim();
-    const mappings = {
-      'urea': 'urea',
-      'dap (diammonium phosphate)': 'dap-diammonium-phosphate',
-      'dap diammonium phosphate': 'dap-diammonium-phosphate',
-      'mop (muriate of potash)': 'mop-muriate-of-potash',
-      'mop muriate of potash': 'mop-muriate-of-potash',
-      'npk 10-26-26': 'npk-10-26-26',
-      'zinc sulphate': 'zinc-sulphate',
-      'vermicompost': 'vermicompost',
-    };
-    if (mappings[slug]) {
-      onNavigate('fertilizer-detail', { fertilizerId: mappings[slug] });
-    } else {
-      const cleanSlug = slug.replace(/[()]/g, '').replace(/\s+/g, '-').replace(/^-|-$/g, '');
-      onNavigate('fertilizer-detail', { fertilizerId: cleanSlug });
-    }
-  }, [onNavigate]);
 
   if (loading) {
     return (
@@ -329,9 +306,6 @@ export default function Fertilizers({ onNavigate }) {
                               <span className="detail-text">{escapeHtml(f.notes || 'All soil types')}</span>
                             </div>
                           </div>
-                          <button className="guide-button" onClick={() => viewFertilizerDetail(f.name)}>
-                            View Guide
-                          </button>
                         </article>
                       ))}
                     </div>

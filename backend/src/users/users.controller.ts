@@ -26,6 +26,16 @@ import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { UsersService } from "./users.service";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
+import { ModuleRef } from "@nestjs/core";
+import { AdminService } from "../admin/admin.service";
+import {
+  Requester,
+  assertCanCreateUser,
+  assertCanDeleteUser,
+  assertCanUpdateUser,
+} from "./user-access.policy";
+
+const ALL_ROLES = Object.values(UserRole);
 
 @ApiTags("Users")
 @Controller("users")
@@ -42,13 +52,37 @@ import { UpdateUserDto } from "./dto/update-user.dto";
   required: false,
 })
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly moduleRef: ModuleRef,
+  ) {}
+
+  private requester(userId?: string, role?: string): Requester {
+    return { id: userId ? parseInt(userId, 10) : undefined, role };
+  }
+
+  // AdminModule imports UsersModule, so resolve AdminService lazily.
+  private audit(requester: Requester, action: string, targetId: number, metadata?: any) {
+    try {
+      const admin = this.moduleRef.get(AdminService, { strict: false });
+      void admin.logAudit({
+        actorId: requester.id,
+        actorRole: requester.role || "unknown",
+        action,
+        targetType: "User",
+        targetId: String(targetId),
+        result: "SUCCESS",
+        metadata,
+      });
+    } catch {
+      // Auditing must never block the user action itself.
+    }
+  }
 
   @Get()
   @Roles(
     UserRole.SUPERUSER,
     UserRole.ADMIN,
-    UserRole.MASTER,
     UserRole.FARMER,
   )
   @ApiOperation({ summary: "Get all users" })
@@ -64,6 +98,7 @@ export class UsersController {
   }
 
   @Get(":id")
+  @Roles(...ALL_ROLES)
   @ApiOperation({ summary: "Get user by ID" })
   @ApiResponse({ status: 200, description: "User found" })
   @ApiResponse({ status: 404, description: "User not found" })
@@ -93,6 +128,7 @@ export class UsersController {
   }
 
   @Get("search/query")
+  @Roles(...ALL_ROLES)
   @ApiOperation({ summary: "Search users by name, email, or phone" })
   @ApiQuery({ name: "q", description: "Search query" })
   @ApiResponse({ status: 200, description: "Search results" })
@@ -132,12 +168,14 @@ export class UsersController {
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   async create(
     @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
     @Body() createUserDto: CreateUserDto,
   ) {
-    return this.usersService.createUser(
-      createUserDto,
-      userId ? parseInt(userId, 10) : undefined,
-    );
+    const requester = this.requester(userId, role);
+    assertCanCreateUser(requester, createUserDto.role);
+    const user = await this.usersService.createUser(createUserDto, requester.id);
+    this.audit(requester, "USER_CREATED", user.id, { role: user.role });
+    return user;
   }
 
   @Put(":id")
@@ -153,14 +191,24 @@ export class UsersController {
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   async update(
     @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
     @Param("id") id: string,
     @Body() updateUserDto: UpdateUserDto,
   ) {
-    return this.usersService.updateUser(
-      +id,
-      updateUserDto,
-      userId ? parseInt(userId, 10) : undefined,
-    );
+    const requester = this.requester(userId, role);
+    const target = await this.usersService.getUserById(+id);
+    assertCanUpdateUser(requester, target as any, updateUserDto as any);
+    const updated = await this.usersService.updateUser(+id, updateUserDto, requester.id);
+    const changed = Object.keys(updateUserDto).filter((k) => k !== "password");
+    const roleChange =
+      updateUserDto.role && updateUserDto.role !== target.role
+        ? { from: target.role, to: updateUserDto.role }
+        : undefined;
+    this.audit(requester, roleChange ? "USER_ROLE_CHANGED" : "USER_UPDATED", +id, {
+      fields: changed,
+      ...(roleChange ? { role: roleChange } : {}),
+    });
+    return updated;
   }
 
   @Delete(":id")
@@ -174,11 +222,12 @@ export class UsersController {
     @Headers("x-role") role: string,
     @Param("id") id: string,
   ) {
-    return this.usersService.deleteUser(
-      +id,
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
-    );
+    const requester = this.requester(userId, role);
+    const target = await this.usersService.getUserById(+id);
+    assertCanDeleteUser(requester, target as any);
+    const result = await this.usersService.deleteUser(+id, requester.id, role as any);
+    this.audit(requester, "USER_DELETED", +id, { email: target.email, role: target.role });
+    return result;
   }
 
   @Get("pending-approvals")

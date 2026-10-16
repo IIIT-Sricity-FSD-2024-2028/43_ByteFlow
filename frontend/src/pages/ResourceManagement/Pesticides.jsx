@@ -9,11 +9,11 @@ const CATEGORY_CONFIG = {
   fungicides: { label: 'FUNGICIDE', icon: '🍄', class: 'fungicides' },
 };
 
+// Disease and weed guides (and per-product detail pages) were never converted
+// from the old HTML app, so links to them only reached "Not migrated yet".
 const TABS = [
-  { id: 'diseases', label: 'Diseases' },
   { id: 'pesticides', label: 'Pesticides', active: true },
   { id: 'fertilizers', label: 'Fertilizers' },
-  { id: 'weeds', label: 'Weeds' },
 ];
 
 export default function Pesticides({ onNavigate }) {
@@ -33,12 +33,8 @@ export default function Pesticides({ onNavigate }) {
 
   const handleTabChange = useCallback((tabId) => {
     setActiveTab(tabId);
-    if (tabId === 'diseases') {
-      onNavigate('disease-guide');
-    } else if (tabId === 'fertilizers') {
+    if (tabId === 'fertilizers') {
       onNavigate('fertilizers');
-    } else if (tabId === 'weeds') {
-      onNavigate('view-guide-weeds');
     }
   }, [onNavigate]);
 
@@ -119,10 +115,6 @@ export default function Pesticides({ onNavigate }) {
     return div.innerHTML;
   }, []);
 
-  const viewPesticideDetail = useCallback((name) => {
-    const slug = name.toLowerCase().replace(/\s+/g, '-');
-    onNavigate('pesticide-detail', { pesticideId: slug });
-  }, [onNavigate]);
 
   if (loading) {
     return (
@@ -291,9 +283,6 @@ export default function Pesticides({ onNavigate }) {
                       <div className="effectiveness-badge">
                         <span>Effectiveness: {p.effectiveness || 0}%</span>
                       </div>
-                      <button className="safety-button" onClick={() => viewPesticideDetail(p.name)}>
-                        View Detail
-                      </button>
                     </div>
                   </div>
                 );

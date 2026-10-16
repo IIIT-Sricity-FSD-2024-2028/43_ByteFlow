@@ -108,7 +108,6 @@ export class PaymentsController {
   @Roles(
     UserRole.SUPERUSER,
     UserRole.ADMIN,
-    UserRole.MASTER,
     UserRole.TECHNICAL_ADMIN,
     UserRole.OPERATIONS_ADMIN,
     UserRole.SUPERVISOR_VERIFICATION_ADMIN,
@@ -128,7 +127,6 @@ export class PaymentsController {
   @Roles(
     UserRole.SUPERUSER,
     UserRole.ADMIN,
-    UserRole.MASTER,
     UserRole.TECHNICAL_ADMIN,
     UserRole.OPERATIONS_ADMIN,
     UserRole.SUPERVISOR_VERIFICATION_ADMIN,

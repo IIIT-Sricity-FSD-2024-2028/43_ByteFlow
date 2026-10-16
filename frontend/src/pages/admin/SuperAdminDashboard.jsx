@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './SuperAdminDashboard.css';
+import './superAdminShared.css';
 
 export default function SuperAdminDashboard() {
   const navigate = useNavigate();
@@ -17,7 +18,7 @@ export default function SuperAdminDashboard() {
   useEffect(() => {
     const role = localStorage.getItem('userRole');
     const validAdminRoles = [
-      'Superuser', 'Admin', 'MasterAdmin', 'TechnicalAdmin',
+      'Superuser', 'Admin', 'TechnicalAdmin',
       'SupervisorVerificationAdmin', 'OperationsAdmin', 'Admin1', 'Admin2', 'Admin3',
     ];
 
@@ -60,7 +61,7 @@ export default function SuperAdminDashboard() {
     try {
       setUsers(users);
 
-      const adminRoleKeys = ['Superuser', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'OperationsAdmin', 'MasterAdmin', 'Admin', 'Admin1', 'Admin2', 'Admin3'];
+      const adminRoleKeys = ['Superuser', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'OperationsAdmin', 'Admin', 'Admin1', 'Admin2', 'Admin3'];
 
       const totalUsers = users.length || stats.totalUsers || 0;
       const totalFarmers = users.length
@@ -184,7 +185,7 @@ export default function SuperAdminDashboard() {
 
   function doLogout() {
     localStorage.clear();
-    window.location.assign('/login'); // full reload so no stale auth context survives
+    window.location.assign('/select-role'); // full reload so no stale auth context survives
   }
 
   useEffect(() => {
@@ -219,7 +220,7 @@ export default function SuperAdminDashboard() {
   const isExpanded = expandedCard === 'payments';
 
   return (
-    <div className="dashboard-wrapper sa-dashboard-page">
+    <div className="dashboard-wrapper sa-dashboard-page sa-page">
       <header className="main-header">
         <div className="header-left">
           <div className="logo">
@@ -234,12 +235,13 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
         <div className="header-actions">
-          <button className="icon-btn" title="Logout" onClick={logout}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <button className="sa-logout-btn" onClick={logout}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
               <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
+            Logout
           </button>
         </div>
       </header>

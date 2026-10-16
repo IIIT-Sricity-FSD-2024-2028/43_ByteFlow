@@ -67,7 +67,7 @@ export default function TaskCard({ task, onStartTask, onMarkComplete, onViewDeta
             </button>
           )}
           {task.status === 'in-progress' && (
-            <button className="btn-action btn-update-progress">
+            <button className="btn-action btn-update-progress" onClick={() => onViewDetails?.(task.id)}>
               Update Progress
             </button>
           )}

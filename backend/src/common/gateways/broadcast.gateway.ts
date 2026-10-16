@@ -88,9 +88,6 @@ export class BroadcastGateway
       .to("role:Supervisor")
       .emit("users:change", { action, data: user });
     this.server.to("role:Admin").emit("users:change", { action, data: user });
-    this.server
-      .to("role:MasterAdmin")
-      .emit("users:change", { action, data: user });
   }
 
   broadcastTaskChange(action: "created" | "updated" | "deleted", task: any) {
@@ -305,8 +302,5 @@ export class BroadcastGateway
       .to("role:Superuser")
       .emit("audit:change", { action, data: log });
     this.server.to("role:Admin").emit("audit:change", { action, data: log });
-    this.server
-      .to("role:MasterAdmin")
-      .emit("audit:change", { action, data: log });
   }
 }

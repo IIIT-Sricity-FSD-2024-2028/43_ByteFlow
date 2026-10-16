@@ -6,47 +6,38 @@
  * exactly once. Pre-stringifying here double-encoded every mutation payload and
  * the API rejected them (400: body is not valid JSON / unknown properties).
  */
-import { request } from './apiClient';
-import { setSessionUser as persistSessionUser } from './storage';
-import { buildMockUser, demoRoleForIdentifier } from './mockData';
+import { request, login as apiLogin } from './apiClient';
+import { saveSession } from './storage';
 
 export { setSessionUser, ensureFarmerUser } from './socket';
 
-// ---------- AUTH (offline) ----------
+// ---------- AUTH ----------
+// All sign-in pages go through the backend so the session carries the real
+// user id and a signed JWT. (The former offline mock accepted any password and
+// gave every non-demo account a fixed id, so the API rejected their requests.)
 
-function persistAndReturn(user) {
-  const token = 'demo-token-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-  persistSessionUser(user);
-  localStorage.setItem('accessToken', token);
-  if (user && user.status) localStorage.setItem('userStatus', user.status);
-  return { user, accessToken: token };
-}
+/** Login by email or phone; the backend decides the role. */
+export const login = (identifier, password) => apiLogin(identifier, password);
 
-/** Login where the role is part of the identifier (used by UnifiedLogin). */
-export async function login(identifier, password) {
-  const role = demoRoleForIdentifier(identifier);
-  const user = buildMockUser(role, identifier);
-  return persistAndReturn(user);
-}
+/**
+ * Login from a role-specific sign-in page. The page checks the returned
+ * user's role itself and shows "registered as X" when it doesn't match.
+ */
+export const loginAsRole = (role, identifier, password) => apiLogin(identifier, password);
 
-/** Login forced to a specific role (used by role-specific sign-in pages). */
-export async function loginAsRole(role, identifier, password) {
-  const user = buildMockUser(role, identifier);
-  return persistAndReturn(user);
-}
+export const register = (userData) => request('/auth/register', { method: 'POST', body: userData });
 
-export async function register(userData) {
-  const role = (userData && userData.role) || 'Farmer';
-  const identifier = (userData && (userData.email || userData.phone)) || 'newuser';
-  const user = buildMockUser(role, identifier);
-  return { success: true, user };
-}
+export const changePassword = (currentPassword, newPassword) =>
+  request('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
 
-/** Admin-area login forced to the requested role (offline). */
+/** Admin-area login: the backend rejects the account unless it has requestedRole. */
 export async function adminLogin(email, password, requestedRole) {
-  const role = requestedRole || 'Admin';
-  const user = buildMockUser(role, email);
-  return persistAndReturn(user);
+  const payload = await request('/auth/admin-login', {
+    method: 'POST',
+    body: { email: String(email || '').trim(), password, requestedRole },
+  });
+  if (payload?.user) saveSession({ accessToken: payload.accessToken, user: payload.user });
+  return payload;
 }
 
 // ---------- FARMERS ----------

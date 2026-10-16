@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './SuperAdminUsers.css';
+import './superAdminShared.css';
 
 const ROLE_OPTIONS = [
   { value: 'Farmer', label: 'Farmer' },
@@ -10,7 +11,6 @@ const ROLE_OPTIONS = [
   { value: 'TechnicalAdmin', label: 'Technical Admin' },
   { value: 'OperationsAdmin', label: 'Operations Admin' },
   { value: 'SupervisorVerificationAdmin', label: 'Verification Admin' },
-  { value: 'MasterAdmin', label: 'Master Admin' },
   { value: 'Superuser', label: 'Super Admin' },
 ];
 
@@ -38,7 +38,7 @@ export default function SuperAdminUsers() {
 
   useEffect(() => {
     const role = localStorage.getItem('userRole');
-    if (role !== 'Superuser' && role !== 'Admin' && role !== 'MasterAdmin') {
+    if (role !== 'Superuser' && role !== 'Admin') {
       showToast('Access denied.', 'error');
       setTimeout(() => navigate('/admin-role-select'), 1500);
       return;
@@ -194,7 +194,10 @@ export default function SuperAdminUsers() {
       return;
     }
 
-    const body = { name, email, role, status };
+    // Disabled selects aren't submitted; keep the stored values for protected accounts.
+    const body = isProtectedUser(editingUser)
+      ? { name, email }
+      : { name, email, role, status };
     if (phone) body.phone = phone;
     if (password) body.password = password;
 
@@ -217,6 +220,7 @@ export default function SuperAdminUsers() {
   }
 
   async function deleteUser(user) {
+    if (isProtectedUser(user)) return;
     if (
       !window.confirm(
         `Are you sure you want to permanently delete the user "${user.name || user.email || ''}"?\n\nThis action cannot be undone.`
@@ -274,7 +278,8 @@ export default function SuperAdminUsers() {
               <button
                 className="btn btn-sm btn-danger"
                 onClick={() => deleteUser(u)}
-                title="Delete"
+                title={isProtectedUser(u) ? 'The Super Admin and your own account cannot be deleted' : 'Delete'}
+                disabled={isProtectedUser(u)}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="3 6 5 6 21 6" />
@@ -288,7 +293,7 @@ export default function SuperAdminUsers() {
     : null;
 
   return (
-    <div className="super-admin-users-page">
+    <div className="super-admin-users-page sa-page">
       <div className="dashboard-wrapper">
         <header className="main-header">
           <div className="header-left">
@@ -304,12 +309,13 @@ export default function SuperAdminUsers() {
             </div>
           </div>
           <div className="header-actions">
-            <button className="icon-btn" title="Logout" onClick={logout}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <button className="sa-logout-btn" onClick={logout}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />
               </svg>
+            Logout
             </button>
           </div>
         </header>
@@ -551,8 +557,13 @@ export default function SuperAdminUsers() {
               </div>
               <div className="form-group">
                 <label>Role *</label>
-                <select name="role" defaultValue={editingUser ? editingUser.role || 'Farmer' : 'Farmer'} required>
-                  {ROLE_OPTIONS.map((r) => (
+                <select
+                  name="role"
+                  defaultValue={editingUser ? editingUser.role || 'Farmer' : 'Farmer'}
+                  disabled={isProtectedUser(editingUser)}
+                  required
+                >
+                  {(editingUser && editingUser.role === 'Superuser' ? ROLE_OPTIONS : CREATE_ROLE_OPTIONS).map((r) => (
                     <option key={r.value} value={r.value}>
                       {r.label}
                     </option>
@@ -563,7 +574,11 @@ export default function SuperAdminUsers() {
             <div className="form-row">
               <div className="form-group">
                 <label>Status</label>
-                <select name="status" defaultValue={editingUser ? editingUser.status || 'active' : 'active'}>
+                <select
+                  name="status"
+                  defaultValue={editingUser ? editingUser.status || 'active' : 'active'}
+                  disabled={isProtectedUser(editingUser)}
+                >
                   {STATUS_OPTIONS.map((s) => (
                     <option key={s} value={s}>
                       {s.charAt(0).toUpperCase() + s.slice(1)}
@@ -675,7 +690,7 @@ export default function SuperAdminUsers() {
 
   function logout() {
     localStorage.clear();
-    navigate('/');
+    window.location.assign('/select-role');
   }
 }
 
@@ -685,7 +700,6 @@ function formatRole(role) {
     TechnicalAdmin: 'Technical Admin',
     SupervisorVerificationAdmin: 'Verification Admin',
     OperationsAdmin: 'Operations Admin',
-    MasterAdmin: 'Master Admin',
     Admin: 'Admin',
     Supervisor: 'Supervisor',
     Farmer: 'Farmer',
@@ -698,7 +712,7 @@ function roleBadgeClass(role) {
   if (role === 'Farmer') return 'badge-farmer';
   if (role === 'Worker') return 'badge-worker';
   if (role === 'Supervisor') return 'badge-supervisor';
-  if (['Admin', 'MasterAdmin', 'Superuser'].includes(role)) return 'badge-admin';
+  if (['Admin', 'Superuser'].includes(role)) return 'badge-admin';
   if (['TechnicalAdmin', 'OperationsAdmin', 'SupervisorVerificationAdmin'].includes(role)) return 'badge-admin';
   return '';
 }
@@ -737,4 +751,11 @@ async function readError(res) {
   } catch (e) {
     return `API returned ${res.status}`;
   }
+}
+
+// The Super Admin account and the signed-in user's own account can't be
+// deleted or have their role/status changed (the API enforces this too).
+function isProtectedUser(user) {
+  if (!user) return false;
+  return user.role === 'Superuser' || String(user.id) === localStorage.getItem('userId');
 }

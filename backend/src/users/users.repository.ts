@@ -25,7 +25,6 @@ export class UsersRepository {
     TECHNICAL_ADMIN: "TechnicalAdmin",
     SUPERVISOR_VERIFICATION_ADMIN: "SupervisorVerificationAdmin",
     OPERATIONS_ADMIN: "OperationsAdmin",
-    MASTER: "MasterAdmin",
     ADMIN: "Admin",
     ADMIN1: "Admin1",
     ADMIN2: "Admin2",
@@ -41,7 +40,6 @@ export class UsersRepository {
       UserRole.TECHNICAL_ADMIN,
       UserRole.SUPERVISOR_VERIFICATION_ADMIN,
       UserRole.OPERATIONS_ADMIN,
-      UserRole.MASTER,
       UserRole.ADMIN,
       UserRole.ADMIN1,
       UserRole.ADMIN2,
@@ -87,8 +85,7 @@ export class UsersRepository {
   ): Promise<User[]> {
     if (
       roleType === UserRole.ADMIN ||
-      roleType === UserRole.SUPERVISOR ||
-      roleType === UserRole.MASTER
+      roleType === UserRole.SUPERVISOR
     ) {
       return inMemoryStore.users
         .filter((u) => u.role === role)
@@ -236,6 +233,13 @@ export class UsersRepository {
 
     const user = inMemoryStore.users[index];
     const updateData: any = { ...dto };
+    // create() hashes passwords; without this an admin-set password was stored
+    // as plain text and bcrypt login always failed for that user.
+    if (dto.password) {
+      updateData.password = await bcrypt.hash(dto.password, 10);
+    } else {
+      delete updateData.password;
+    }
     if (dto.name) {
       updateData.name = dto.name.trim();
     } else if (dto.firstName !== undefined || dto.lastName !== undefined) {

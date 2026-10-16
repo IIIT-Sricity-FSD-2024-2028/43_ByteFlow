@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './SuperAdminPermissions.css';
+import './superAdminShared.css';
 
 // ── Permission Levels ──────────────────────────────────────────
 // Access levels: none, view, create, edit, delete, full
@@ -43,123 +44,12 @@ const ALL_MODULES = [
 
 // ── Roles (editable) ───────────────────────────────────────────
 
-const ROLES = ['Superuser', 'OperationsAdmin', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'Farmer'];
+const ROLES = ['Superuser', 'OperationsAdmin', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'Supervisor', 'Farmer', 'Worker'];
 
-// ── Default Permission Matrix ──────────────────────────────────
-// Based on actual business logic and user requirements
-
-const DEFAULT_MATRIX = {
-  Superuser: {
-    user_management: 'full',
-    task_management: 'full',
-    crop_management: 'full',
-    issue_management: 'full',
-    inspection_management: 'full',
-    finance_management: 'full',
-    payment_management: 'full',
-    resource_management: 'full',
-    attendance_management: 'full',
-    leave_management: 'full',
-    wage_management: 'full',
-    supervision_management: 'full',
-    message_management: 'full',
-    reports_analytics: 'full',
-    agribazaar: 'full',
-    onboarding: 'full',
-    verification: 'full',
-    plans: 'full',
-    audit_logs: 'full',
-    system_settings: 'full',
-  },
-  OperationsAdmin: {
-    user_management: 'view',
-    task_management: 'edit',
-    crop_management: 'view',
-    issue_management: 'edit',
-    inspection_management: 'edit',
-    finance_management: 'view',
-    payment_management: 'view',
-    resource_management: 'edit',
-    attendance_management: 'view',
-    leave_management: 'view',
-    wage_management: 'view',
-    supervision_management: 'edit',
-    message_management: 'view',
-    reports_analytics: 'view',
-    agribazaar: 'view',
-    onboarding: 'edit',
-    verification: 'view',
-    plans: 'view',
-    audit_logs: 'view',
-    system_settings: 'none',
-  },
-  TechnicalAdmin: {
-    user_management: 'view',
-    task_management: 'view',
-    crop_management: 'none',
-    issue_management: 'edit',
-    inspection_management: 'none',
-    finance_management: 'none',
-    payment_management: 'none',
-    resource_management: 'view',
-    attendance_management: 'none',
-    leave_management: 'none',
-    wage_management: 'none',
-    supervision_management: 'none',
-    message_management: 'view',
-    reports_analytics: 'view',
-    agribazaar: 'none',
-    onboarding: 'none',
-    verification: 'none',
-    plans: 'none',
-    audit_logs: 'view',
-    system_settings: 'edit',
-  },
-  SupervisorVerificationAdmin: {
-    user_management: 'view',
-    task_management: 'view',
-    crop_management: 'none',
-    issue_management: 'view',
-    inspection_management: 'edit',
-    finance_management: 'none',
-    payment_management: 'none',
-    resource_management: 'none',
-    attendance_management: 'none',
-    leave_management: 'none',
-    wage_management: 'none',
-    supervision_management: 'edit',
-    message_management: 'view',
-    reports_analytics: 'view',
-    agribazaar: 'none',
-    onboarding: 'edit',
-    verification: 'edit',
-    plans: 'view',
-    audit_logs: 'view',
-    system_settings: 'none',
-  },
-  Farmer: {
-    user_management: 'full',
-    task_management: 'full',
-    crop_management: 'full',
-    issue_management: 'create',
-    inspection_management: 'create',
-    finance_management: 'view',
-    payment_management: 'view',
-    resource_management: 'full',
-    attendance_management: 'full',
-    leave_management: 'create',
-    wage_management: 'view',
-    supervision_management: 'view',
-    message_management: 'full',
-    reports_analytics: 'view',
-    agribazaar: 'view',
-    onboarding: 'full',
-    verification: 'none',
-    plans: 'view',
-    audit_logs: 'none',
-    system_settings: 'none',
-  },
-};
+// The Super Admin always has full access; the API rejects changes to this row,
+// because editing it could lock every administrator out.
+const LOCKED_ROLES = ['Superuser'];
+const isLocked = (role) => LOCKED_ROLES.includes(role);
 
 const ALL_ACTIONS = ['view','edit','create','delete','export','configure','reset','filter','approve','reject','assign','manage'];
 
@@ -180,7 +70,7 @@ export default function SuperAdminPermissions() {
 
   useEffect(() => {
     const role = localStorage.getItem('userRole');
-    if (role !== 'Superuser' && role !== 'Admin' && role !== 'MasterAdmin') {
+    if (role !== 'Superuser' && role !== 'Admin') {
       showToast('Access denied.', 'error');
       setDenied(true);
       setTimeout(() => navigate('/admin-role-select'), 1500);
@@ -210,7 +100,7 @@ export default function SuperAdminPermissions() {
 
   function logout() {
     localStorage.clear();
-    navigate('/');
+    window.location.assign('/select-role');
   }
 
   // ── Load ─────────────────────────────────────────────────────
@@ -221,28 +111,25 @@ export default function SuperAdminPermissions() {
 
     try {
       // Try loading from backend, fall back to defaults
-      let serverMatrix = null;
-      try {
-        const res = await fetch('/api/permissions/matrix', { headers: getAuthHeaders() });
-        if (res.ok) {
-          const json = await res.json();
-          serverMatrix = unwrapData(json);
-        }
-      } catch (e) {
-        serverMatrix = null;
-      }
+      // Show the real server state or an error; silently falling back to
+      // built-in defaults made made-up values look like saved permissions.
+      const res = await fetch('/api/permissions/matrix', { headers: getAuthHeaders() });
+      if (!res.ok) throw new Error(`Could not load permissions (HTTP ${res.status})`);
+      const serverMatrix = unwrapData(await res.json());
 
       // Build current matrix from server or defaults
       const built = {};
       ROLES.forEach((role) => {
         built[role] = {};
         ALL_MODULES.forEach((mod) => {
-          if (serverMatrix && serverMatrix[role] && serverMatrix[role][mod]) {
+          if (isLocked(role)) {
+            built[role][mod] = 'full';
+          } else if (serverMatrix && serverMatrix[role] && serverMatrix[role][mod]) {
             // Extract highest access level from the actions map
             const actions = serverMatrix[role][mod];
             built[role][mod] = extractAccessLevel(actions);
           } else {
-            built[role][mod] = (DEFAULT_MATRIX[role] && DEFAULT_MATRIX[role][mod]) || 'none';
+            built[role][mod] = 'none';
           }
         });
       });
@@ -259,6 +146,7 @@ export default function SuperAdminPermissions() {
   // ── Cycle Permission ─────────────────────────────────────────
 
   function cyclePerm(role, mod) {
+    if (isLocked(role)) return;
     const current = (matrix[role] && matrix[role][mod]) || 'none';
     const idx = ACCESS_LEVELS.indexOf(current);
     const nextIdx = (idx + 1) % ACCESS_LEVELS.length;
@@ -291,8 +179,8 @@ export default function SuperAdminPermissions() {
 
     setSaving(true);
 
-    // Convert each change to API calls
-    let errors = 0;
+    // Convert each change to API calls; keep the ones that fail so they can be retried
+    const failed = [];
     for (let i = 0; i < pendingChanges.length; i++) {
       const c = pendingChanges[i];
       try {
@@ -313,14 +201,14 @@ export default function SuperAdminPermissions() {
         if (!res.ok) throw new Error(`API returned ${res.status}`);
       } catch (e) {
         console.error('Failed to save:', c.role, c.module, e);
-        errors++;
+        failed.push(c);
       }
     }
 
-    setPendingChanges([]);
+    setPendingChanges(failed);
 
-    if (errors > 0) {
-      showToast('Saved with ' + errors + ' error(s)', 'error');
+    if (failed.length > 0) {
+      showToast(failed.length + ' change(s) failed to save and are still pending', 'error');
     } else {
       showToast('All permissions saved successfully!', 'success');
     }
@@ -349,7 +237,7 @@ export default function SuperAdminPermissions() {
   const hasMatrix = Object.keys(matrix).length > 0;
 
   return (
-    <div className="super-admin-permissions-page">
+    <div className="super-admin-permissions-page sa-page">
       <div className="dashboard-wrapper">
         <header className="main-header">
           <div className="header-left">
@@ -365,12 +253,13 @@ export default function SuperAdminPermissions() {
             </div>
           </div>
           <div className="header-actions">
-            <button className="icon-btn" title="Logout" onClick={logout}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <button className="sa-logout-btn" onClick={logout}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />
               </svg>
+            Logout
             </button>
           </div>
         </header>
@@ -474,14 +363,16 @@ export default function SuperAdminPermissions() {
                             {visibleRoles.map((role) => {
                               const level = (matrix[role] && matrix[role][mod]) || 'none';
                               const info = ACCESS_LABELS[level] || ACCESS_LABELS.none;
+                              const locked = isLocked(role);
                               return (
                                 <td key={role} className="perm-cell">
                                   <div className="perm-dropdown-wrap">
                                     <button
                                       className="perm-badge"
-                                      style={{ background: info.color, color: info.textColor }}
+                                      style={{ background: info.color, color: info.textColor, cursor: locked ? 'not-allowed' : undefined }}
                                       onClick={() => cyclePerm(role, mod)}
-                                      title="Click to change"
+                                      disabled={locked}
+                                      title={locked ? 'Super Admin always has full access (fixed)' : 'Click to change'}
                                     >
                                       <span className="perm-icon">{info.icon}</span>
                                       <span className="perm-text">{info.label}</span>
@@ -545,7 +436,6 @@ function formatRole(role) {
     TechnicalAdmin: 'Technical Admin',
     SupervisorVerificationAdmin: 'Verification Admin',
     OperationsAdmin: 'Operations Admin',
-    MasterAdmin: 'Master Admin',
     Admin: 'Admin',
     Supervisor: 'Supervisor',
     Farmer: 'Farmer',
