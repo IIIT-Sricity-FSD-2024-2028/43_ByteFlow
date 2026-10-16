@@ -1,7 +1,6 @@
 import { useState } from 'react';
-// Real backend login: the offline mock assigned a fixed demo user id, so any
-// registered supervisor got another user's id and every API call was rejected.
-import { login as apiLogin } from '../../services/apiClient';
+import { loginAsRole as apiLogin } from '../../services/endpoints';
+import { supervisorLandingPath } from '../../features/auth/landing';
 import { validateLoginForm } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
 import styles from './SupervisorLogin.module.css';
@@ -40,13 +39,12 @@ export default function SupervisorLogin({ onNavigate }) {
       }
 
       toast('Login successful! Redirecting...', 'success');
+      // Only an approved supervisor reaches the dashboard; everyone else is
+      // sent to the verification / registration flow for their current state.
+      const targetPath = supervisorLandingPath(user);
       setTimeout(() => {
         // Full-page navigation so the auth context rehydrates with the new role.
-        window.location.assign(
-          user.status === 'VERIFIED' || user.status === 'active'
-            ? '/supervisor/dashboard'
-            : '/supervisor/verification',
-        );
+        window.location.assign(targetPath);
       }, 1000);
     } catch (error) {
       console.error('Login failed:', error);

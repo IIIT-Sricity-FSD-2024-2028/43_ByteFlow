@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { request as apiRequest } from '../../services/apiClient';
 import { LANDING_URL } from '../../services/storage';
+import { invalidateSupervisorStatusCache } from '../../features/auth/landing';
 import styles from './SupervisorVerification.module.css';
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
@@ -110,6 +111,9 @@ export default function SupervisorVerification({ onNavigate }) {
     setRecord(rec);
     if (rec.status === 'VERIFIED') {
       localStorage.setItem('userStatus', 'VERIFIED');
+      // The supervisor just became approved — let the supervisor route guard
+      // re-read the live state instead of trusting a stale cached 'blocked'.
+      invalidateSupervisorStatusCache();
       return;
     }
     if (rec.status === 'REJECTED') {
@@ -144,6 +148,7 @@ export default function SupervisorVerification({ onNavigate }) {
 
   function handleGoToDashboard() {
     localStorage.setItem('userStatus', 'VERIFIED');
+    invalidateSupervisorStatusCache();
     if (typeof onNavigate === 'function') onNavigate('supervisor-dashboard');
     else window.location.href = '../supervisor-dashboard/index.html';
   }

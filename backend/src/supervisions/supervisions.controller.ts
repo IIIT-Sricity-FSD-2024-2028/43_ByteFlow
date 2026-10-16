@@ -20,6 +20,7 @@ import {
 import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { SupervisorApprovalGuard } from "../common/supervisors/supervisor-approval.guard";
 import {
   SupervisionsService,
   RequestSupervisionDto,
@@ -28,7 +29,7 @@ import {
 
 @ApiTags("Supervisions")
 @Controller("supervisions")
-@UseGuards(RolesGuard)
+@UseGuards(RolesGuard, SupervisorApprovalGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",

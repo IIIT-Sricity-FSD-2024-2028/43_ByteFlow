@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { loginAsRole as apiLogin } from '../../services/endpoints';
+import { farmerLandingPath } from '../../features/auth/landing';
 import { validateLoginForm } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
 import styles from './FarmerLogin.module.css';
@@ -32,9 +33,13 @@ export default function FarmerLogin({ onNavigate }) {
         throw new Error(`Access denied. You are registered as a ${user.role}, not a Farmer.`);
       }
       toast('Login successful! Redirecting...', 'success');
+      // Route to the farmer's first incomplete onboarding step (profile ->
+      // supervisor -> plan -> payment) instead of assuming the dashboard is
+      // unlocked. The backend persists the status this reads.
+      const targetPath = await farmerLandingPath();
       setTimeout(() => {
         // Full-page navigation so the auth context rehydrates with the new role.
-        window.location.assign('/farmer/dashboard');
+        window.location.assign(targetPath);
       }, 600);
     } catch (error) {
       console.error('Login failed:', error);
