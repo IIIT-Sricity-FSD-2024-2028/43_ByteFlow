@@ -21,8 +21,10 @@ export default function Tasks({ onBack, onNavigate }) {
   const [priority, setPriority] = useState('medium');
   const [fieldSize, setFieldSize] = useState('5 acres');
   const [deadline, setDeadline] = useState('');
-  const [assignedWorker, setAssignedWorker] = useState('Ramesh Kumar');
+  const [assignedWorker, setAssignedWorker] = useState('');
   const [workerRoster, setWorkerRoster] = useState([]);
+  const [workerRosterLoading, setWorkerRosterLoading] = useState(true);
+  const [workerRosterError, setWorkerRosterError] = useState('');
 
   const fetchTasks = async () => {
     setLoading(true);
@@ -40,23 +42,30 @@ export default function Tasks({ onBack, onNavigate }) {
     fetchTasks();
   }, []);
 
-  // Real worker roster for task assignment (the backend links task ownership
-  // to worker IDs; the legacy template names could never be started by anyone).
+  // Load only workers assigned to or created by the current farmer.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const users = await api.getUsers();
-        const list = (Array.isArray(users) ? users : users?.data || []).filter((u) => u && u.role === 'Worker');
+        const users = await api.getUsersByRole('Worker');
+        const list = (Array.isArray(users) ? users : users?.data || [])
+          .filter((u) => u && u.role === 'Worker');
         const roster = list
           .map((u) => ({
             id: u.id,
             name: u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.phone || `Worker ${u.id}`,
           }))
           .filter((w) => w.id != null);
-        if (!cancelled && roster.length > 0) setWorkerRoster(roster);
+        if (!cancelled) {
+          setWorkerRoster(roster);
+        }
       } catch (err) {
-        console.warn('Worker roster unavailable, using template names:', err && err.message);
+        if (!cancelled) {
+          console.error('Failed to load workers for task assignment:', err);
+          setWorkerRosterError('Could not load workers. Refresh the page to try again.');
+        }
+      } finally {
+        if (!cancelled) setWorkerRosterLoading(false);
       }
     })();
     return () => {
@@ -96,7 +105,7 @@ export default function Tasks({ onBack, onNavigate }) {
     setPriority('medium');
     setFieldSize('5 acres');
     setDeadline('2026-10-18');
-    setAssignedWorker('Ramesh Kumar');
+    setAssignedWorker(workerRoster[0] ? String(workerRoster[0].id) : '');
     setShowAddEditModal(true);
   };
 
@@ -109,11 +118,13 @@ export default function Tasks({ onBack, onNavigate }) {
     setPriority(task.priority || 'medium');
     setFieldSize(task.fieldSize || '5 acres');
     setDeadline(task.deadline || '');
-    setAssignedWorker(
-      Array.isArray(task.assignedWorkers) && task.assignedWorkers[0]
-        ? task.assignedWorkers[0]
-        : 'Ramesh Kumar'
+    const assignedValue = (Array.isArray(task.assignedWorkers) ? task.assignedWorkers[0] : null)
+      ?? task.workerId
+      ?? '';
+    const matchingWorker = workerRoster.find(
+      (worker) => String(worker.id) === String(assignedValue) || worker.name === assignedValue
     );
+    setAssignedWorker(matchingWorker ? String(matchingWorker.id) : '');
     setShowAddEditModal(true);
   };
 
@@ -128,14 +139,10 @@ export default function Tasks({ onBack, onNavigate }) {
       fieldSize,
       deadline,
     };
-    // Numeric value = a real registered worker id → send it as the task owner
-    // (the backend normalises workerId into assignedWorkers[userId]); template
-    // names stay supported for the legacy demo data.
-    if (/^\d+$/.test(String(assignedWorker))) {
+    // The backend links assigned task ownership to registered worker IDs.
+    if (assignedWorker && /^\d+$/.test(String(assignedWorker))) {
       payload.workerId = Number(assignedWorker);
       payload.assignedWorkers = [Number(assignedWorker)];
-    } else {
-      payload.assignedWorkers = [assignedWorker];
     }
 
     try {
@@ -394,17 +401,21 @@ export default function Tasks({ onBack, onNavigate }) {
                   <select
                     value={assignedWorker}
                     onChange={(e) => setAssignedWorker(e.target.value)}
+                    disabled={workerRosterLoading || Boolean(workerRosterError)}
                   >
+                    <option value="">
+                      {workerRosterLoading ? 'Loading workers...' : 'Select a worker'}
+                    </option>
                     {workerRoster.map((w) => (
                       <option key={`w-${w.id}`} value={String(w.id)}>
                         {w.name}
                       </option>
                     ))}
-                    <option value="Ramesh Kumar">Ramesh Kumar</option>
-                    <option value="Suresh Patel">Suresh Patel</option>
-                    <option value="Sunita Devi">Sunita Devi</option>
-                    <option value="Amit Singh">Amit Singh</option>
                   </select>
+                  {workerRosterError && <p className="worker-roster-error">{workerRosterError}</p>}
+                  {!workerRosterLoading && !workerRosterError && workerRoster.length === 0 && (
+                    <p className="worker-roster-empty">No workers have been added to your farm yet.</p>
+                  )}
                 </div>
 
                 <div className="form-group full-width">
