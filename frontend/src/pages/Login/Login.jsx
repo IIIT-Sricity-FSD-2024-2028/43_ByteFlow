@@ -26,7 +26,14 @@ export default function Login() {
     setError(null);
     try {
       const user = await signIn(identifier.trim(), password);
-      navigate(location.state?.from || roleHome(user.role), { replace: true });
+      // Only honour a stored "return to" target inside THIS role's own home
+      // area — a stale path left by another persona's session (e.g. the
+      // verification console) must not hijack this login's landing page.
+      const home = roleHome(user.role);
+      const from = location.state?.from;
+      const homeArea = home.split('/').slice(0, 2).join('/'); // '/admin', '/farmer', ...
+      const safeFrom = typeof from === 'string' && from.startsWith(homeArea) ? from : home;
+      navigate(safeFrom, { replace: true });
     } catch (err) {
       setError(err?.message || 'Login failed');
     } finally {

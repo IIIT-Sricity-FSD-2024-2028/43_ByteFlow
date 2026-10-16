@@ -28,11 +28,12 @@ export default function Attendance({ onBack, onNavigate }) {
         const att = attMap.get(w.id);
         return {
           workerId: w.id,
+          attendanceId: att ? att.id : null,
           workerName: w.name,
           status: att ? att.status : 'absent',
           checkIn: att ? att.checkIn : '-',
           checkOut: att ? att.checkOut : '-',
-          hours: att ? att.hours : 0,
+          hours: att ? att.hoursWorked || 0 : 0,
           date: todayStr,
         };
       });
@@ -83,22 +84,22 @@ export default function Attendance({ onBack, onNavigate }) {
     }
   };
 
-  const handleToggleStatus = (workerId) => {
-    setAttendanceRecords((prev) =>
-      prev.map((r) => {
-        if (r.workerId === workerId) {
-          const newStatus = r.status === 'present' ? 'absent' : 'present';
-          return {
-            ...r,
-            status: newStatus,
-            checkIn: newStatus === 'present' ? '08:00 AM' : '-',
-            checkOut: newStatus === 'present' ? '05:00 PM' : '-',
-            hours: newStatus === 'present' ? 8 : 0,
-          };
-        }
-        return r;
-      })
-    );
+  // Real approval flow (V0 parity): pending check-ins grant 8 hours on
+  // approval, rejections count 0. Persists through the attendance API.
+  const handleAttendanceAction = async (record, action) => {
+    if (!record.attendanceId) return;
+    try {
+      if (action === 'approve') {
+        await api.approveAttendance(record.attendanceId);
+        alert('Attendance approved — 8 hours counted.');
+      } else {
+        await api.rejectAttendance(record.attendanceId);
+        alert('Attendance rejected — 0 hours.');
+      }
+      await loadAttendanceData();
+    } catch (err) {
+      alert(err?.message || `Failed to ${action} attendance.`);
+    }
   };
 
   return (
@@ -246,12 +247,18 @@ export default function Attendance({ onBack, onNavigate }) {
                     <td>{r.hours > 0 ? `${r.hours} hrs` : '-'}</td>
                     <td>{r.date}</td>
                     <td>
-                      <button
-                        className="table-action-btn"
-                        onClick={() => handleToggleStatus(r.workerId)}
-                      >
-                        {r.status === 'present' ? 'Mark Absent' : 'Mark Present'}
-                      </button>
+                      {String(r.status || '').startsWith('pending') ? (
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button className="btn-sm btn-approve" onClick={() => handleAttendanceAction(r, 'approve')}>
+                            Approve
+                          </button>
+                          <button className="btn-sm btn-reject" onClick={() => handleAttendanceAction(r, 'reject')}>
+                            Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span style={{ color: '#94A3B8' }}>—</span>
+                      )}
                     </td>
                   </tr>
                 ))}

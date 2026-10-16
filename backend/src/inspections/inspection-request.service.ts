@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
   Inject,
   forwardRef,
 } from "@nestjs/common";
@@ -59,7 +60,15 @@ export class InspectionRequestService {
     farmerId: number,
   ): Promise<InspectionRequest> {
     const farmer = await this.usersService.getUserById(farmerId);
-    const supervisorId = farmer.assignedSupervisorId || 1;
+    const supervisorId = farmer.assignedSupervisorId;
+    if (!supervisorId) {
+      // Previously fell back to supervisor id 1 (the Superuser), so requests
+      // from supervisor-less farmers were routed to nobody. Block with a
+      // clear message instead — the farmer journey requires a supervisor.
+      throw new BadRequestException(
+        "Choose a supervisor before requesting an inspection. Use Find Supervisor to establish a supervision.",
+      );
+    }
 
     const request = await this.repository.create(
       dto,

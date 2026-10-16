@@ -27,7 +27,10 @@ function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
     normalized.lastName = parts.slice(1).join(" ");
   }
 
-  if (!normalized.name) {
+  if (!normalized.name && (normalized.firstName || normalized.lastName)) {
+    // Only derive a display name when the patch actually carries name parts.
+    // Deriving from an empty partial update would compute '' and blank the
+    // stored name on every unrelated update (e.g. verification submit).
     normalized.name = buildDisplayName(
       normalized.firstName,
       normalized.lastName,

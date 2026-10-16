@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { login as apiLogin } from '../../services/endpoints';
+import { login as apiLogin } from '../../services/apiClient';
 import { validateLoginForm } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
+import ToastHost from '../../components/feedback/Toast';
 import styles from './UnifiedLogin.module.css';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
@@ -126,6 +127,9 @@ export default function UnifiedLogin({ onNavigate }) {
           </div>
         </div>
       </div>
+      {/* ToastHost activates showToast() on this page — without it, invalid
+          credentials failed SILENTLY (the error toast was dropped). */}
+      <ToastHost />
     </div>
   );
 }

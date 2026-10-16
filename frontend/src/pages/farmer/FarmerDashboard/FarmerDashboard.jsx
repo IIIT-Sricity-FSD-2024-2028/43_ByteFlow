@@ -13,6 +13,7 @@ export default function FarmerDashboard({ onNavigate }) {
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [lockNotice, setLockNotice] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  const [inspectionRequests, setInspectionRequests] = useState([]);
 
   // Form state for inspection modal
   const [requestType, setRequestType] = useState('inspection');
@@ -27,12 +28,13 @@ export default function FarmerDashboard({ onNavigate }) {
     const loadData = async () => {
       try {
         const farmerId = Number(localStorage.getItem('userId')) || 1;
-        const [cropsRes, tasksRes, usersRes, statusRes, suggestionsRes] = await Promise.allSettled([
+        const [cropsRes, tasksRes, usersRes, statusRes, suggestionsRes, inspectionsRes] = await Promise.allSettled([
           api.getCrops(),
           api.getTasks(),
           api.getUsers(),
           api.getMySupervisionStatus(),
           api.getSuggestionsByFarmer(farmerId),
+          api.getInspectionRequests(),
         ]);
         const value = (r) => (r.status === 'fulfilled' ? r.value : null);
         const cropsData = value(cropsRes) || [];
@@ -44,15 +46,23 @@ export default function FarmerDashboard({ onNavigate }) {
         setCrops(cropsData);
         setSupervisorStatus(statusData);
         setSuggestions(suggestionsData);
+        setInspectionRequests(value(inspectionsRes) || []);
 
         // Surface the onboarding lock (403 from FarmerOnboardingGuard) instead of
         // letting one rejected call blank the whole dashboard silently.
-        const failures = [cropsRes, tasksRes, usersRes, statusRes, suggestionsRes].filter(
+        // The authoritative signal is /supervisions/my-status (`locked` + message);
+        // the 403-message scan stays as a fallback for other error shapes.
+        const failures = [cropsRes, tasksRes, usersRes, statusRes, suggestionsRes, inspectionsRes].filter(
           (r) => r.status === 'rejected',
         );
-        const lockMessage = failures
-          .map((r) => r.reason?.message || '')
-          .find((m) => /supervisor|profile|payment/i.test(m));
+        const statusLocked = !!(statusData && statusData.locked);
+        const lockMessage =
+          (statusLocked
+            ? statusData.message || 'Complete the required onboarding steps to unlock your dashboard.'
+            : null) ||
+          failures
+            .map((r) => r.reason?.message || '')
+            .find((m) => /supervisor|profile|payment/i.test(m));
         setLockNotice(lockMessage || null);
         // Generic failures (network/5xx) surface as a retry banner instead of silence.
         setLoadError(lockMessage || failures.length === 0 ? null : 'Some dashboard data could not be loaded.');
@@ -90,7 +100,7 @@ export default function FarmerDashboard({ onNavigate }) {
     e.preventDefault();
     try {
       await api.requestInspection({
-        type: requestType,
+        requestType,
         message: requestMessage,
         preferredDate,
         farmName,
@@ -100,9 +110,24 @@ export default function FarmerDashboard({ onNavigate }) {
       setRequestMessage('');
       setPreferredDate('');
       setFarmName('');
+      // Refresh the status list so the new request is immediately visible.
+      try {
+        setInspectionRequests((await api.getInspectionRequests()) || []);
+      } catch {
+        /* list refreshes on next load */
+      }
     } catch (err) {
-      alert('Failed to submit request.');
+      alert(err?.message || 'Failed to submit request.');
     }
+  };
+
+  // V0 parity: locked farmers get the lock notice instead of the request form.
+  const handleRequestInspectionClick = () => {
+    if (lockNotice) {
+      alert(lockNotice);
+      return;
+    }
+    setShowRequestModal(true);
   };
 
   return (
@@ -455,6 +480,27 @@ export default function FarmerDashboard({ onNavigate }) {
             </div>
           </div>
 
+          {/* Inspection requests status — closes the loop with the supervisor's
+              response so farmers can see pending/accepted without leaving the page. */}
+          {inspectionRequests.length > 0 && (
+            <div className="inspection-requests-card">
+              <h4>Inspection Requests</h4>
+              <ul>
+                {inspectionRequests.slice(0, 5).map((r) => (
+                  <li key={r.id}>
+                    <span className="ir-type">
+                      {r.requestType === 'overview' ? 'Seasonal Overview' : 'Field Inspection'}
+                    </span>
+                    {r.preferredDate && <span className="ir-date">· {String(r.preferredDate).slice(0, 10)}</span>}
+                    <span className={`ir-status ir-${r.status || 'pending'}`}>
+                      {String(r.status || 'pending').toUpperCase()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Quick Actions Footer — restored to the Vanilla farmer dashboard's
               bottom navigation. Wages is intentionally omitted: the React app
               merged farmer-wages-management into Financial Management, so a
@@ -472,7 +518,7 @@ export default function FarmerDashboard({ onNavigate }) {
               <img src="/assets/farmer/issues.png" alt="Issues" />
               Issues
             </button>
-            <button className="quick-action-btn" onClick={() => setShowRequestModal(true)}>
+            <button className="quick-action-btn" onClick={handleRequestInspectionClick}>
               <img src="/assets/farmer/calendar.png" alt="Inspection" />
               Request Inspection
             </button>
@@ -482,7 +528,7 @@ export default function FarmerDashboard({ onNavigate }) {
 
       {/* Request Inspection Modal */}
       {showRequestModal && (
-        <div className="modal-overlay" onClick={() => setShowRequestModal(false)}>
+        <div className="modal-overlay active" onClick={() => setShowRequestModal(false)}>
           <div className="request-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="request-modal-header">
               <div className="request-icon">
@@ -505,7 +551,6 @@ export default function FarmerDashboard({ onNavigate }) {
                 <select value={requestType} onChange={(e) => setRequestType(e.target.value)}>
                   <option value="inspection">Field Inspection (Diagnostic)</option>
                   <option value="overview">Seasonal Advisory Overview</option>
-                  <option value="emergency">Pest / Disease Emergency</option>
                 </select>
               </div>
 

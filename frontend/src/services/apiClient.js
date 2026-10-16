@@ -20,8 +20,11 @@ function handleSessionExpired() {
   }
 }
 
-async function parse(response) {
-  if (response.status === 401) {
+async function parse(response, requestPath) {
+  // A 401 from the auth endpoints means "bad credentials", not an expired
+  // session — surface the backend's message instead of hijacking it.
+  const isAuthCall = typeof requestPath === 'string' && requestPath.startsWith('/auth/');
+  if (response.status === 401 && !isAuthCall) {
     handleSessionExpired();
     throw new Error('Your session expired. Please log in again.');
   }
@@ -48,7 +51,7 @@ export async function request(path, { method = 'GET', body, retries = 1 } = {}) 
         headers: buildHeaders(),
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      return await parse(response);
+      return await parse(response, path);
     } catch (error) {
       const isNetworkError = error instanceof TypeError;
       if (isNetworkError && attempt < retries) {
@@ -69,7 +72,7 @@ export async function login(identifier, password) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  const payload = await parse(response);
+  const payload = await parse(response, '/auth/login');
   if (payload?.user) saveSession({ accessToken: payload.accessToken, user: payload.user });
   return payload;
 }
@@ -128,6 +131,8 @@ export const api = {
   requestCropTimeline: (id, payload = {}) =>
     request(`/crops/${id}/timeline/request`, { method: 'POST', body: payload }),
   getAttendanceByDate: (date) => request(`/attendance/by-date/${date}`),
+  approveAttendance: (attendanceId) => request('/attendance/approve', { method: 'PATCH', body: { attendanceId } }),
+  rejectAttendance: (attendanceId) => request('/attendance/reject', { method: 'PATCH', body: { attendanceId } }),
   updateIssueStatus: (id, status, resolutionNotes, adminName) =>
     request(`/issues/${id}/status`, { method: 'PATCH', body: { status, resolutionNotes, adminName } }),
   getPendingLeaves: () => request('/leaves/pending/all'),
@@ -149,6 +154,7 @@ export const api = {
   getSystemPlans: () => request('/plans/system'),
   getSuggestionsByFarmer: (farmerId) => request(`/suggestions/farmer/${farmerId}`),
   requestInspection: (payload) => request('/inspections/requests', { method: 'POST', body: payload }),
+  getInspectionRequests: () => request('/inspections/requests/all'),
   getResources: () => request('/resources'),
   getLowStock: () => request('/resources/low-stock/all'),
   getPaymentStatus: () => request('/payments/status'),

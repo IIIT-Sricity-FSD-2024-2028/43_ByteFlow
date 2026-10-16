@@ -105,7 +105,7 @@ export default function Issues({ onBack, onNavigate }) {
 
   const handleResolveIssue = async (issueId) => {
     try {
-      await api.updateIssueStatus(issueId, 'resolved', 'Marked resolved by farmer');
+      await api.updateIssueStatus(issueId, 'resolved', `Marked resolved by ${(localStorage.getItem('userRole') || 'Farmer').toLowerCase()}`);
       alert('Issue status marked as resolved.');
       setIssues((prev) =>
         prev.map((i) => (i.id === issueId ? { ...i, status: 'resolved' } : i))
@@ -291,7 +291,7 @@ export default function Issues({ onBack, onNavigate }) {
 
       {/* Report Issue Modal */}
       {showCreateModal && (
-        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
+        <div className="modal-overlay active" onClick={() => setShowCreateModal(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">Report New Issue</h3>
             <form onSubmit={handleCreateIssue}>
@@ -373,7 +373,7 @@ export default function Issues({ onBack, onNavigate }) {
 
       {/* View Issue Details Modal */}
       {selectedIssue && (
-        <div className="modal-overlay" onClick={() => setSelectedIssue(null)}>
+        <div className="modal-overlay active" onClick={() => setSelectedIssue(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">{selectedIssue.title}</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px' }}>

@@ -24,6 +24,7 @@ import { VerificationsService } from "./verifications.service";
 
 @ApiTags("Verifications")
 @Controller("verifications")
+@UseGuards(RolesGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
@@ -39,6 +40,7 @@ export class VerificationsController {
   constructor(private readonly verificationsService: VerificationsService) {}
 
   @Post("submit")
+  @Roles(UserRole.SUPERVISOR)
   @ApiOperation({
     summary: "Submit supervisor verification documents & qualifications",
   })
@@ -64,6 +66,7 @@ export class VerificationsController {
   }
 
   @Get("my-status")
+  @Roles(UserRole.SUPERVISOR)
   @ApiOperation({ summary: "Get verification status for logged-in supervisor" })
   @ApiResponse({ status: 200, description: "Verification status retrieved" })
   async getMyStatus(@Headers("x-user-id") userIdStr: string) {
@@ -83,6 +86,7 @@ export class VerificationsController {
   }
 
   @Get("supervisors/pending")
+  @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary:
       "Get every supervisor awaiting admin approval, including those who have not uploaded documents",
@@ -93,6 +97,7 @@ export class VerificationsController {
   }
 
   @Get("supervisors")
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Get all supervisors with their approval state" })
   @ApiResponse({ status: 200, description: "Supervisors retrieved" })
   async getAllSupervisors() {
@@ -100,6 +105,7 @@ export class VerificationsController {
   }
 
   @Patch("supervisors/:userId/approve")
+  @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary: "Approve a supervisor so they become visible to farmers",
   })
@@ -109,6 +115,7 @@ export class VerificationsController {
   }
 
   @Patch("supervisors/:userId/reject")
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Reject a supervisor application" })
   @ApiResponse({ status: 200, description: "Supervisor rejected" })
   async rejectSupervisor(

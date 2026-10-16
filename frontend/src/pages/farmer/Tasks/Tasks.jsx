@@ -324,7 +324,7 @@ export default function Tasks({ onBack, onNavigate }) {
 
       {/* Create / Edit Task Modal */}
       {showAddEditModal && (
-        <div className="modal-overlay" onClick={() => setShowAddEditModal(false)}>
+        <div className="modal-overlay active" onClick={() => setShowAddEditModal(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">{editingTask ? 'Edit Task' : 'Create New Task'}</h3>
             <form onSubmit={handleSaveTask}>
@@ -437,7 +437,7 @@ export default function Tasks({ onBack, onNavigate }) {
 
       {/* Task Details Modal */}
       {detailsTask && (
-        <div className="modal-overlay" onClick={() => setDetailsTask(null)}>
+        <div className="modal-overlay active" onClick={() => setDetailsTask(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">{detailsTask.title}</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '14px' }}>

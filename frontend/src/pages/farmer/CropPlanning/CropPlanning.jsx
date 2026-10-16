@@ -266,7 +266,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
       {/* Add / Edit Modal */}
       {showAddEditModal && (
-        <div className="modal-overlay" onClick={() => setShowAddEditModal(false)}>
+        <div className="modal-overlay active" onClick={() => setShowAddEditModal(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">{editingCrop ? 'Edit Crop' : 'Plan New Crop'}</h3>
             <form onSubmit={handleSaveCrop}>
@@ -351,7 +351,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
       {/* Crop Details Modal */}
       {detailsCrop && (
-        <div className="modal-overlay" onClick={() => setDetailsCrop(null)}>
+        <div className="modal-overlay active" onClick={() => setDetailsCrop(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">
               {detailsCrop.name || detailsCrop.cropName} Details

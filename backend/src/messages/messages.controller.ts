@@ -7,8 +7,11 @@ import {
   Body,
   Param,
   Query,
+  Headers,
+  UseGuards,
   UsePipes,
   ValidationPipe,
+  ForbiddenException,
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
@@ -19,6 +22,9 @@ import {
   ApiOperation,
   ApiResponse,
 } from "@nestjs/swagger";
+import { UserRole } from "../common/enums/role.enum";
+import { Roles } from "../common/decorators/roles.decorator";
+import { RolesGuard } from "../common/guards/roles.guard";
 import { MessagesService } from "./messages.service";
 import { CreateMessageDto } from "./dto/create-message.dto";
 import { UpdateMessageDto } from "./dto/update-message.dto";
@@ -32,10 +38,22 @@ import { Message } from "./entities/message.entity";
   required: true,
 })
 @Controller("messages")
+@UseGuards(RolesGuard)
 export class MessagesController {
   constructor(private readonly messagesService: MessagesService) {}
 
+  /** Role-scope guard for self-owned resources (farmers/workers read only their own). */
+  private assertSelfOrAdmin(role: string, callerId: number, targetId: number) {
+    const selfRoles = [UserRole.FARMER, UserRole.SUPERVISOR, UserRole.WORKER];
+    if (selfRoles.includes(role as any) && targetId !== callerId) {
+      throw new ForbiddenException(
+        "You can only access your own conversations.",
+      );
+    }
+  }
+
   @Get("supervisor/:supervisorId/conversations")
+  @Roles(UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @ApiOperation({
     summary:
       "Get conversation summaries with all assigned farmers for a supervisor",
@@ -44,11 +62,16 @@ export class MessagesController {
     status: 200,
     description: "Returns list of active farmer conversations",
   })
-  getSupervisorConversations(@Param("supervisorId") supervisorIdStr: string) {
+  getSupervisorConversations(
+    @Param("supervisorId") supervisorIdStr: string,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
+  ) {
     const supervisorId = parseInt(supervisorIdStr, 10);
     if (isNaN(supervisorId)) {
       throw new BadRequestException("Invalid supervisor ID");
     }
+    this.assertSelfOrAdmin(callerRole || "", parseInt(callerId, 10), supervisorId);
     return {
       success: true,
       data: this.messagesService.getSupervisorConversations(supervisorId),
@@ -56,16 +79,22 @@ export class MessagesController {
   }
 
   @Get("farmer/:farmerId/supervisor-chat")
+  @Roles(UserRole.FARMER, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get supervisor chat info for a farmer" })
   @ApiResponse({
     status: 200,
     description: "Returns supervisor chat details if active",
   })
-  getFarmerSupervisorChat(@Param("farmerId") farmerIdStr: string) {
+  getFarmerSupervisorChat(
+    @Param("farmerId") farmerIdStr: string,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
+  ) {
     const farmerId = parseInt(farmerIdStr, 10);
     if (isNaN(farmerId)) {
       throw new BadRequestException("Invalid farmer ID");
     }
+    this.assertSelfOrAdmin(callerRole || "", parseInt(callerId, 10), farmerId);
     return {
       success: true,
       data: this.messagesService.getFarmerSupervisorChat(farmerId),
@@ -73,6 +102,7 @@ export class MessagesController {
   }
 
   @Get("conversation")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get conversation between two users" })
   @ApiResponse({ status: 200, description: "Returns list of messages" })
   getConversation(
@@ -93,9 +123,14 @@ export class MessagesController {
   }
 
   @Get("user/:userId")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.WORKER, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get messages for a specific user" })
   @ApiResponse({ status: 200, description: "Returns list of messages" })
-  getByUser(@Param("userId") userId: string): {
+  getByUser(
+    @Param("userId") userId: string,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
+  ): {
     success: boolean;
     data: Message[];
   } {
@@ -103,6 +138,7 @@ export class MessagesController {
     if (isNaN(uid)) {
       throw new BadRequestException("Invalid user ID");
     }
+    this.assertSelfOrAdmin(callerRole || "", parseInt(callerId, 10), uid);
 
     return {
       success: true,
@@ -111,6 +147,7 @@ export class MessagesController {
   }
 
   @Get(":id")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get message by ID" })
   @ApiResponse({ status: 200, description: "Returns message details" })
   @ApiResponse({ status: 404, description: "Message not found" })
@@ -132,6 +169,7 @@ export class MessagesController {
   }
 
   @Post()
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({ summary: "Send a new message" })
   @ApiResponse({ status: 201, description: "Message sent successfully" })
@@ -147,6 +185,7 @@ export class MessagesController {
   }
 
   @Put(":id")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({ summary: "Update a message" })
   @ApiResponse({ status: 200, description: "Message updated successfully" })
@@ -172,6 +211,7 @@ export class MessagesController {
   }
 
   @Put(":id/read")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Mark a message as read" })
   @ApiResponse({ status: 200, description: "Message marked as read" })
   @ApiResponse({ status: 404, description: "Message not found" })
@@ -193,6 +233,7 @@ export class MessagesController {
   }
 
   @Put("conversation/read")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Mark all messages in a conversation as read" })
   @ApiResponse({ status: 200, description: "Messages marked as read" })
   markConversationAsRead(
@@ -214,6 +255,7 @@ export class MessagesController {
   }
 
   @Delete(":id")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Delete a message" })
   @ApiResponse({ status: 200, description: "Message deleted successfully" })
   @ApiResponse({ status: 404, description: "Message not found" })

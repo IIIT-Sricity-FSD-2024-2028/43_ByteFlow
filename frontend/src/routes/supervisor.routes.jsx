@@ -16,6 +16,7 @@ import WorkerAttendance from '../pages/WorkerAttendance/WorkerAttendance';
 import WorkerWages from '../pages/WorkerWages/WorkerWages';
 import ReportNewIssueWorker from '../pages/ReportNewIssueWorker/ReportNewIssueWorker';
 import ChatWithSupervisor from '../pages/ChatWithSupervisor/ChatWithSupervisor';
+import Issues from '../pages/farmer/Issues/Issues';
 
 const VIEW_PATHS = {
   dashboard: '/supervisor/dashboard',
@@ -34,6 +35,7 @@ const VIEW_PATHS = {
   'worker-attendance': '/supervisor/worker-attendance',
   'worker-wages': '/supervisor/worker-wages',
   'report-issue': '/supervisor/report-issue',
+  'issues': '/supervisor/issues',
   'supervisor-login': '/login/supervisor',
 };
 
@@ -65,6 +67,7 @@ const RouteWorkerAttendance = withSupervisorNav(WorkerAttendance);
 const RouteWorkerWages = withSupervisorNav(WorkerWages);
 const RouteReportIssue = withSupervisorNav(ReportNewIssueWorker);
 const RouteChat = withSupervisorNav(ChatWithSupervisor);
+const RouteIssues = withSupervisorNav(Issues);
 
 
 const guard = (element) => <RoleRoute roles={[ROLES.SUPERVISOR]}>{element}</RoleRoute>;
@@ -86,5 +89,6 @@ export default [
   { path: '/supervisor/worker-attendance', element: guard(<RouteWorkerAttendance />) },
   { path: '/supervisor/worker-wages', element: guard(<RouteWorkerWages />) },
   { path: '/supervisor/report-issue', element: guard(<RouteReportIssue />) },
+  { path: '/supervisor/issues', element: guard(<RouteIssues />) },
   { path: '/supervisor/chat', element: guard(<RouteChat />) },
 ];
