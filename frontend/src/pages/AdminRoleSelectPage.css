@@ -1,0 +1,121 @@
+.admin-role-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1920&q=80') center/cover no-repeat;
+    padding: 20px;
+    text-align: center;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.admin-role-logo {
+    margin-bottom: 24px;
+}
+
+.admin-role-logo svg {
+    width: 80px;
+    height: 80px;
+}
+
+.admin-role-title {
+    font-size: 36px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 12px;
+}
+
+.admin-role-subtitle {
+    font-size: 18px;
+    color: #6B7280;
+    margin-bottom: 40px;
+    max-width: 500px;
+}
+
+.admin-role-grid {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.admin-role-card {
+    background: white;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+    padding: 32px 40px;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 200px;
+    font-family: inherit;
+}
+
+.admin-role-card:hover {
+    border-color: #15803D;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.admin-role-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+}
+
+.admin-role-icon.technical {
+    background: #FEE2E2;
+    color: #DC2626;
+}
+
+.admin-role-icon.verification {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.admin-role-icon.operations {
+    background: #E0E7FF;
+    color: #4F46E5;
+}
+
+.admin-role-icon.super {
+    background: #FCE7F3;
+    color: #DB2777;
+}
+
+.admin-role-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.admin-role-desc {
+    font-size: 14px;
+    color: #6B7280;
+    margin-top: 4px;
+}
+
+.admin-role-page .back-link {
+    margin-top: 40px;
+}
+
+.admin-role-page .back-link a,
+.admin-role-page .back-link button {
+    color: #15803D;
+    font-weight: 500;
+    text-decoration: none;
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.admin-role-page .back-link a:hover,
+.admin-role-page .back-link button:hover {
+    text-decoration: underline;
+}

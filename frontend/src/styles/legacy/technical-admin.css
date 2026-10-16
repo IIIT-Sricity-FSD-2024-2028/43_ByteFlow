@@ -44,27 +44,35 @@ font-family: var(--font-family);
     -webkit-font-smoothing: antialiased;
 }
 .technical-admin-page .header {
-background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
-    padding: 16px 40px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-    position: sticky;
-    top: 0;
-    z-index: 100;
+    background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%) !important;
+    padding: 16px 32px !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    border-radius: 14px !important;
+    margin-bottom: 24px !important;
 }
 .technical-admin-page .header-container {
-max-width: 1400px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
 }
 .technical-admin-page .header-left {
-display: flex;
-    align-items: center;
-    gap: 16px;
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    flex: 0 0 auto !important;
 }
 .technical-admin-page .header-logo {
-width: 48px;
+    width: 48px;
     height: 48px;
     background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%);
     border-radius: 12px;
@@ -74,33 +82,35 @@ width: 48px;
     box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
 }
 .technical-admin-page .header-logo svg {
-width: 28px;
+    width: 28px;
     height: 28px;
     stroke: white;
     stroke-width: 2;
     fill: none;
 }
 .technical-admin-page .header-title {
-display: flex;
+    display: flex;
     flex-direction: column;
     gap: 2px;
 }
 .technical-admin-page .header-title h1 {
-font-size: 26px;
+    font-size: 26px;
     font-weight: 700;
     color: white;
     letter-spacing: -0.5px;
     line-height: 32px;
 }
 .technical-admin-page .header-title p {
-font-size: 14px;
+    font-size: 14px;
     color: rgba(255, 255, 255, 0.6);
     line-height: 20px;
 }
 .technical-admin-page .header-right {
-display: flex;
-    align-items: center;
-    gap: 20px;
+    display: flex !important;
+    align-items: center !important;
+    gap: 20px !important;
+    margin-left: auto !important;
+    flex: 0 0 auto !important;
 }
 .technical-admin-page .header-user {
 display: flex;
@@ -1328,14 +1338,66 @@ font-size: 15px;
     color: var(--color-text-primary);
 }
 .technical-admin-page .dash-view-link {
-font-size: 13px;
-    font-weight: 500;
-    color: var(--color-primary);
+    font-size: 13px;
+    font-weight: 600;
+    color: #4F46E5;
     text-decoration: none;
-    transition: opacity 0.15s;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(79, 70, 229, 0.06);
+    border: 1px solid rgba(79, 70, 229, 0.2);
+    transition: all 0.2s ease;
 }
 .technical-admin-page .dash-view-link:hover {
-opacity: 0.8;
+    color: #3730A3;
+    background: rgba(79, 70, 229, 0.12);
+    border-color: rgba(79, 70, 229, 0.4);
+    transform: translateX(2px);
+}
+.technical-admin-page .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #10B981;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-left: 12px;
+}
+.technical-admin-page .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #10B981;
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    animation: pulse-green 2s infinite;
+}
+@keyframes pulse-green {
+    0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    }
+    70% {
+        transform: scale(1);
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+    }
+    100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    }
+}
+.technical-admin-page .btn-refresh.spinning svg {
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+    100% { transform: rotate(360deg); }
 }
 .technical-admin-page .dash-overview-stats {
 display: flex;

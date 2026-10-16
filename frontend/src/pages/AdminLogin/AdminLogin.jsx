@@ -6,11 +6,10 @@ import styles from './AdminLogin.module.css';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
 
-const validAdminRoles = ['Admin', 'Superuser', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'OperationsAdmin', 'MasterAdmin', 'Admin1', 'Admin2', 'Admin3'];
+const validAdminRoles = ['Admin', 'Superuser', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'OperationsAdmin', 'Admin1', 'Admin2', 'Admin3'];
 
 const roleDashboards = {
   Superuser: '/admin/dashboard',
-  MasterAdmin: '/admin/dashboard',
   Admin: '/admin/dashboard',
   Admin1: '/admin/dashboard',
   Admin2: '/admin/dashboard',
@@ -92,7 +91,7 @@ export default function AdminLogin({ onNavigate }) {
 
             <div className={styles['form-footer']}>
               <span className={styles['footer-text']}>Go back to</span>
-              <a href="../global/index.html" className={styles['register-link']}>Home</a>
+              <a href="/select-role" onClick={(e) => { e.preventDefault(); if (onNavigate) onNavigate('role-select'); else window.location.assign('/select-role'); }} className={styles['register-link']}>Home</a>
             </div>
           </div>
         </div>

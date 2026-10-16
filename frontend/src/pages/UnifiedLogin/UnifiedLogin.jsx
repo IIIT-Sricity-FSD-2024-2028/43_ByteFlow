@@ -65,7 +65,6 @@ export default function UnifiedLogin({ onNavigate }) {
           'TechnicalAdmin',
           'SupervisorVerificationAdmin',
           'OperationsAdmin',
-          'MasterAdmin',
           'Admin1',
           'Admin2',
           'Admin3',
@@ -73,7 +72,9 @@ export default function UnifiedLogin({ onNavigate }) {
       ) {
         targetPath = '/admin/dashboard';
       } else if (userRole === 'Farmer') {
-        targetPath = '/farmer/dashboard';
+        const isProfileCompleted = Boolean(user.farmerProfileCompleted);
+        localStorage.setItem('farmerProfileCompleted', String(isProfileCompleted));
+        targetPath = isProfileCompleted ? '/farmer/dashboard' : '/farmer/complete-profile';
       } else {
         targetPath = null;
       }

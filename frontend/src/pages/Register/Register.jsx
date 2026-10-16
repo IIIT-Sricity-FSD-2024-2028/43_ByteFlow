@@ -5,6 +5,7 @@
  * created through the real backend (POST /auth/register), like V0's page did.
  */
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { request as apiRequest } from '../../services/apiClient';
 import { validateEmail, validatePhone, validatePassword, validateNonEmpty } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
@@ -26,7 +27,11 @@ const ROLE_MAP = {
 };
 
 export default function Register({ onNavigate }) {
-  const [userType, setUserType] = useState('');
+  const [searchParams] = useSearchParams();
+  const queryRole = (searchParams.get('role') || '').toLowerCase();
+  const initialRole = queryRole === 'farmer' || queryRole === 'supervisor' || queryRole === 'worker' ? queryRole : '';
+
+  const [userType, setUserType] = useState(initialRole);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -67,18 +72,20 @@ export default function Register({ onNavigate }) {
       return;
     }
 
-    const role = ROLE_MAP[userType] || 'Worker';
+    const role = ROLE_MAP[userType] || 'Farmer';
     const nameParts = userData.name.split(/\s+/).filter(Boolean);
     const firstName = nameParts[0] || userData.name;
     const lastName = nameParts.slice(1).join(' ');
     const computedFullName = lastName ? `${firstName} ${lastName}`.trim() : firstName;
+    const cleanPhone = phone.replace(/[\s\-+]/g, '');
 
     const payload = {
       firstName,
       lastName,
       name: computedFullName,
       email: userData.email,
-      phone: phone.replace(/\s/g, ''),
+      phone: cleanPhone,
+      phoneNumber: cleanPhone,
       password: userData.password,
       role,
     };
@@ -95,7 +102,7 @@ export default function Register({ onNavigate }) {
 
       if (user && user.id) {
         localStorage.setItem('userId', String(user.id));
-        localStorage.setItem('userRole', user.role || (role === 'Farmer' ? 'Farmer' : 'Worker'));
+        localStorage.setItem('userRole', user.role || role);
         localStorage.setItem('userEmail', user.email || '');
         localStorage.setItem('userName', user.name || computedFullName);
         localStorage.setItem('userStatus', user.status || 'active');
@@ -109,13 +116,12 @@ export default function Register({ onNavigate }) {
 
       toast('Registration successful! Redirecting...', 'success');
       setTimeout(() => {
-        // Full-page navigation: the role guards read the auth context captured
-        // at app mount, so an in-app navigate() right after registering would
-        // bounce through RoleRoute back to /login (same pattern as the login pages).
         if (role === 'Supervisor') {
           window.location.assign('/supervisor/verification');
+        } else if (role === 'Farmer') {
+          window.location.assign('/farmer/complete-profile');
         } else {
-          window.location.assign('/login');
+          window.location.assign('/worker/dashboard');
         }
       }, 1000);
     } catch (error) {
@@ -160,7 +166,7 @@ export default function Register({ onNavigate }) {
                     onBlur={() => setFocused(null)}
                   >
                     {ROLE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value} disabled={opt.value === '' ? !userType : false}>
+                      <option key={opt.value} value={opt.value} disabled={opt.value === ''}>
                         {opt.label}
                       </option>
                     ))}
@@ -227,8 +233,8 @@ export default function Register({ onNavigate }) {
                 />
               </div>
 
-              <button type="submit" className={styles['register-button']} disabled={busy}>
-                {busy ? 'Creating account...' : 'Next'}
+              <button type="submit" id="registerSubmitBtn" className={styles['register-button']} disabled={busy}>
+                {busy ? 'Creating account...' : 'Register'}
               </button>
             </form>
           </div>

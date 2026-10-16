@@ -255,7 +255,7 @@ export default function RolesPermissions() {
   function handleLogout() {
     if (window.confirm('Logout?')) {
       localStorage.clear();
-      navigate('/');
+      window.location.assign('/select-role');
     }
   }
 

@@ -172,7 +172,7 @@ export default function AdminDashboard({ onNavigate }) {
     });
     if (!confirmed) return;
     localStorage.clear();
-    window.location.href = LANDING_URL;
+    window.location.assign('/select-role');
   };
 
   const scrollToComplaints = () => {

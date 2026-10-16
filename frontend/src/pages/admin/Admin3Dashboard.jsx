@@ -53,7 +53,6 @@ const ROLE_DISPLAY = {
   ADMIN1: 'Admin 1',
   ADMIN2: 'Admin 2',
   ADMIN3: 'Admin 3',
-  MASTER: 'Master Admin',
   SUPERVISOR: 'Supervisor',
   FARMER: 'Farmer',
   WORKER: 'Worker',
@@ -70,7 +69,6 @@ function getRoleBadgeClass(role) {
     ADMIN1: 'badge-admin',
     ADMIN2: 'badge-admin',
     ADMIN3: 'badge-admin',
-    MASTER: 'badge-admin',
     SUPERVISOR: 'badge-supervisor',
     FARMER: 'badge-farmer',
     WORKER: 'badge-worker',
@@ -108,7 +106,7 @@ function formatStatus(status) {
   return map[s] || status;
 }
 
-const ROLE_OPTIONS = ['Superuser', 'Admin1', 'Admin2', 'Admin3', 'MasterAdmin', 'Supervisor', 'Farmer', 'Worker'];
+const ROLE_OPTIONS = ['Superuser', 'Admin1', 'Admin2', 'Admin3', 'Supervisor', 'Farmer', 'Worker'];
 const STATUS_OPTIONS = ['active', 'pending', 'blocked', 'PENDING_VERIFICATION', 'VERIFIED', 'REJECTED'];
 const STATUS_LABELS = {
   active: 'Active',
@@ -279,7 +277,7 @@ export default function Admin3Dashboard() {
   // ---- legacy doLogout() ----
   function doLogout() {
     localStorage.clear();
-    window.location.assign('/login'); // full reload so no stale auth context survives
+    window.location.assign('/select-role'); // full reload so no stale auth context survives
   }
 
   return (

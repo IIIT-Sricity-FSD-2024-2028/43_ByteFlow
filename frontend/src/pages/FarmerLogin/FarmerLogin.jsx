@@ -31,10 +31,15 @@ export default function FarmerLogin({ onNavigate }) {
         localStorage.clear();
         throw new Error(`Access denied. You are registered as a ${user.role}, not a Farmer.`);
       }
+
+      const isCompleted = Boolean(user.farmerProfileCompleted);
+      localStorage.setItem('farmerProfileCompleted', String(isCompleted));
+      const targetPath = isCompleted ? '/farmer/dashboard' : '/farmer/complete-profile';
+
       toast('Login successful! Redirecting...', 'success');
       setTimeout(() => {
         // Full-page navigation so the auth context rehydrates with the new role.
-        window.location.assign('/farmer/dashboard');
+        window.location.assign(targetPath);
       }, 600);
     } catch (error) {
       console.error('Login failed:', error);
@@ -75,7 +80,7 @@ export default function FarmerLogin({ onNavigate }) {
 
             <div className={styles['form-footer']}>
               <span className={styles['footer-text']}>Don&apos;t have an account?</span>
-              <button type="button" className={styles['register-link']} onClick={() => onNavigate && onNavigate('register')}>Register</button>
+              <button type="button" className={styles['register-link']} onClick={() => onNavigate ? onNavigate('register?role=farmer') : window.location.assign('/register?role=farmer')}>Register</button>
             </div>
           </div>
         </div>

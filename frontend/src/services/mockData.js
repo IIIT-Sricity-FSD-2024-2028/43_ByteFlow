@@ -238,7 +238,6 @@ const SEEDED_DEMO_ACCOUNTS = {
   'opsadmin@farmops.com': { id: 2, role: 'OperationsAdmin', name: 'Operations Admin' },
   'techadmin@farmops.com': { id: 4, role: 'TechnicalAdmin', name: 'Tech Admin' },
   'verifyadmin@farmops.com': { id: 3, role: 'SupervisorVerificationAdmin', name: 'Verification Admin' },
-  'master@farmops.com': { id: 5, role: 'MasterAdmin', name: 'Master Admin' },
 };
 
 /** Build a deterministic demo user for a given role + identifier. */
@@ -292,7 +291,7 @@ export function demoRoleForIdentifier(identifier = '') {
   const t = String(identifier || '').toLowerCase();
   if (/farmer|farm/.test(t)) return 'Farmer';
   if (/supervisor|supervis/.test(t)) return 'Supervisor';
-  if (/admin|superuser|master|operations|technical|verification/.test(t)) return 'Admin';
+  if (/admin|superuser|operations|technical|verification/.test(t)) return 'Admin';
   return 'Worker';
 }
 

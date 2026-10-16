@@ -6,7 +6,7 @@ import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from './constants';
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PHONE_REGEX = /^[0-9]{10,15}$/;
 
-const normalizePhone = (v) => String(v || '').replace(/\s/g, '');
+const normalizePhone = (v) => String(v || '').replace(/[\s\-+]/g, '');
 
 /** Returns an error string, or null when valid. */
 export function validateEmailOrPhone(value) {

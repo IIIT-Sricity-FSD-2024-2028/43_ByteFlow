@@ -10,7 +10,6 @@ export const ROLES = [
   'Superuser',
   'Admin',
   'Admin3',
-  'MasterAdmin',
   'TechnicalAdmin',
   'SupervisorVerificationAdmin',
   'OperationsAdmin',

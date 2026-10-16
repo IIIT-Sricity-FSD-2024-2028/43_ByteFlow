@@ -64,8 +64,12 @@ export default function FarmerDashboard({ onNavigate }) {
             .map((r) => r.reason?.message || '')
             .find((m) => /supervisor|profile|payment/i.test(m));
         setLockNotice(lockMessage || null);
-        // Generic failures (network/5xx) surface as a retry banner instead of silence.
-        setLoadError(lockMessage || failures.length === 0 ? null : 'Some dashboard data could not be loaded.');
+        // Exclude expected onboarding lock failures (403 from FarmerOnboardingGuard)
+        // so they don't produce a generic "Some dashboard data could not be loaded." error.
+        const nonOnboardingFailures = failures.filter(
+          (r) => !/supervisor|profile|payment|forbidden/i.test(r.reason?.message || ''),
+        );
+        setLoadError(lockMessage || nonOnboardingFailures.length === 0 ? null : 'Some dashboard data could not be loaded.');
 
         const activeTasksCount = (tasksData || []).filter(t => t.status !== 'completed').length;
         const workersCount = (usersData || []).filter(u => u.role === 'Worker').length;
@@ -243,9 +247,21 @@ export default function FarmerDashboard({ onNavigate }) {
               <span className="lock-notice-text">{lockNotice}</span>
               <button
                 className="lock-notice-action"
-                onClick={() => onNavigate && onNavigate('find-supervisor')}
+                onClick={() => {
+                  if (supervisorStatus?.state === 'profile_incomplete' || /profile/i.test(lockNotice)) {
+                    onNavigate && onNavigate('complete-profile');
+                  } else if (supervisorStatus?.state === 'payment_pending' || /payment/i.test(lockNotice)) {
+                    onNavigate && onNavigate('payment');
+                  } else {
+                    onNavigate && onNavigate('find-supervisor');
+                  }
+                }}
               >
-                Set up Supervisor &amp; Plan
+                {supervisorStatus?.state === 'profile_incomplete' || /profile/i.test(lockNotice)
+                  ? 'Complete Farmer Profile'
+                  : supervisorStatus?.state === 'payment_pending' || /payment/i.test(lockNotice)
+                  ? 'Complete Payment'
+                  : 'Set up Supervisor & Plan'}
               </button>
             </div>
           )}

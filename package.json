@@ -1,0 +1,25 @@
+{
+  "name": "43_byteflow",
+  "version": "1.0.0",
+  "description": "The **Farm Operations & Activity Management Platform** is a centralized digital system designed to improve farm productivity, coordination, and decision-making.  \r It connects **Farmers**, **Workers**, and **Supervisors** on a single platform to manage daily farm activities, resources, labor, and finances efficiently.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IIIT-Sricity-FSD-2024-2028/43_ByteFlow.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/IIIT-Sricity-FSD-2024-2028/43_ByteFlow/issues"
+  },
+  "homepage": "https://github.com/IIIT-Sricity-FSD-2024-2028/43_ByteFlow#readme",
+  "dependencies": {
+    "marked": "^18.0.14",
+    "puppeteer": "^25.12.0"
+  }
+}

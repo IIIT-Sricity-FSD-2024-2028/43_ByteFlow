@@ -62,7 +62,7 @@ export default function SuperAdminLogin({ onNavigate }) {
 
             <div className={styles['form-footer']}>
               <span className={styles['footer-text']}>Go back to</span>
-              <a href="../global/index.html" className={styles['register-link']}>Home</a>
+              <a href="/select-role" onClick={(e) => { e.preventDefault(); if (onNavigate) onNavigate('role-select'); else window.location.assign('/select-role'); }} className={styles['register-link']}>Home</a>
             </div>
           </div>
         </div>

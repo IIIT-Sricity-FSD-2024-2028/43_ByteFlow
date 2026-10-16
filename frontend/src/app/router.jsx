@@ -12,8 +12,8 @@ import publicRoutes from '../routes/public.routes';
 const notFound = { path: '*', element: <Placeholder /> };
 
 export default createBrowserRouter([
-  { path: '/', element: <Navigate to="/login" replace /> },
-  { path: '/login', element: <Login /> },
+  { path: '/', element: <Navigate to="/getting-started" replace /> },
+  { path: '/login', element: <Navigate to="/select-role" replace /> },
   ...publicRoutes,
   {
     element: (

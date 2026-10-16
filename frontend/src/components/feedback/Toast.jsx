@@ -62,7 +62,7 @@ function ToastItem({ toast, onClose }) {
       </div>
       <div className="toast-content">
         <div className="toast-title">{TITLES[toast.type] || ''}</div>
-        <div className="toast-message">{toast.message}</div>
+        <div className="toast-message" dangerouslySetInnerHTML={{ __html: String(toast.message || '') }} />
       </div>
       <button className="toast-close" onClick={handleClose} aria-label="Close">
         &times;

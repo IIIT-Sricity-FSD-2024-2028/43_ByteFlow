@@ -13,17 +13,11 @@ import UnifiedLogin from '../pages/UnifiedLogin/UnifiedLogin';
 import RoleSelect from '../pages/RoleSelect/RoleSelect';
 import Register from '../pages/Register/Register';
 import GettingStarted from '../pages/GettingStarted/GettingStarted';
-
-// Admin logins from the admin-console slice
-import AuthSuperAdminLogin from '../pages/auth/SuperAdminLogin';
-import AuthOpsLogin from '../pages/auth/OperationsAdminLogin';
-import AuthTechLogin from '../pages/auth/TechnicalAdminLogin';
-import AuthVerifyLogin from '../pages/auth/VerificationAdminLogin';
-import AuthAdmin3Login from '../pages/auth/Admin3Login';
+import AdminRoleSelectPage from '../pages/AdminRoleSelectPage';
 
 // Vanilla view keys -> paths, so the pre-existing onNavigate calls land correctly.
 const PUBLIC_PATHS = {
-  'unified-login': '/login',
+  'unified-login': '/select-role',
   'worker-login': '/login/worker',
   'farmer-login': '/login/farmer',
   'supervisor-login': '/login/supervisor',
@@ -33,10 +27,11 @@ const PUBLIC_PATHS = {
   'operations-admin-login': '/login/ops',
   'technical-admin-login': '/login/tech',
   'verification-admin-login': '/login/verification',
+  'admin-role-select': '/admin-role-select',
   'register': '/register',
   'role-select': '/select-role',
   'getting-started': '/getting-started',
-  'dashboard': '/login',
+  'dashboard': '/select-role',
   'worker-dashboard': '/worker/dashboard',
   'farmer-dashboard': '/farmer/dashboard',
   'supervisor-dashboard': '/supervisor/dashboard',
@@ -66,6 +61,7 @@ const UnifiedLoginRoute = withNav(UnifiedLogin);
 const RoleSelectRoute = withNav(RoleSelect);
 const RegisterRoute = withNav(Register);
 const GettingStartedRoute = withNav(GettingStarted);
+const AdminRoleSelectRoute = withNav(AdminRoleSelectPage);
 
 export default [
   { path: '/login/worker', element: <WorkerLoginRoute /> },
@@ -79,12 +75,24 @@ export default [
   { path: '/login/verification', element: <VerifyLoginRoute /> },
   { path: '/login/all', element: <UnifiedLoginRoute /> },
   { path: '/select-role', element: <RoleSelectRoute /> },
+  { path: '/admin-role-select', element: <AdminRoleSelectRoute /> },
   { path: '/register', element: <RegisterRoute /> },
   { path: '/getting-started', element: <GettingStartedRoute /> },
 
-  { path: '/auth/super-admin-login', element: <AuthSuperAdminLogin /> },
-  { path: '/auth/operations-admin-login', element: <AuthOpsLogin /> },
-  { path: '/auth/technical-admin-login', element: <AuthTechLogin /> },
-  { path: '/auth/verification-admin-login', element: <AuthVerifyLogin /> },
-  { path: '/auth/admin3-login', element: <AuthAdmin3Login /> },
+  // Direct aliases matching original V0 directory paths
+  { path: '/farmer-login', element: <FarmerLoginRoute /> },
+  { path: '/worker-login', element: <WorkerLoginRoute /> },
+  { path: '/supervisor-login', element: <SupervisorLoginRoute /> },
+  { path: '/technical-admin-login', element: <TechLoginRoute /> },
+  { path: '/verification-admin-login', element: <VerifyLoginRoute /> },
+  { path: '/operations-admin-login', element: <OpsLoginRoute /> },
+  { path: '/super-admin-login', element: <SuperAdminLoginRoute /> },
+  { path: '/admin-login', element: <AdminLoginRoute /> },
+  { path: '/global', element: <RoleSelectRoute /> },
+
+  { path: '/auth/super-admin-login', element: <SuperAdminLoginRoute /> },
+  { path: '/auth/operations-admin-login', element: <OpsLoginRoute /> },
+  { path: '/auth/technical-admin-login', element: <TechLoginRoute /> },
+  { path: '/auth/verification-admin-login', element: <VerifyLoginRoute /> },
+  { path: '/auth/admin3-login', element: <Admin3LoginRoute /> },
 ];

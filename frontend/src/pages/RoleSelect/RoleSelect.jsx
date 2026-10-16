@@ -57,7 +57,7 @@ export default function RoleSelect({ onNavigate }) {
       <button
         className="admin-btn"
         title="Admin Login"
-        onClick={() => go('admin-login')}
+        onClick={() => go('admin-role-select')}
         aria-label="Admin Login"
       >
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -92,7 +92,7 @@ export default function RoleSelect({ onNavigate }) {
         <div className="create-account">
           <button
             className="create-account-link"
-            onClick={() => showToast('Registration is coming in a future iteration.', 'warning')}
+            onClick={() => go('register')}
           >
             Create an account
           </button>
