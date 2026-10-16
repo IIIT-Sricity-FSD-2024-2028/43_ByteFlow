@@ -3,7 +3,7 @@ import BackButton from '../../components/BackButton/BackButton';
 import { apiClient } from '../../services/apiClient';
 import './ChatWithSupervisor.css';
 
-export default function ChatWithSupervisor({ onNavigate }) {
+export default function ChatWithSupervisor({ onBack, onNavigate }) {
   const [supervisorId, setSupervisorId] = useState(null);
   const [supervisorName, setSupervisorName] = useState('Supervisor');
   const [planTitle, setPlanTitle] = useState('');
@@ -90,10 +90,12 @@ export default function ChatWithSupervisor({ onNavigate }) {
   };
 
   const handleBack = () => {
-    if (onNavigate) {
+    if (onBack) {
+      onBack();
+    } else if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '../farmer-dashboard/index.html';
+      window.location.href = '/farmer/dashboard';
     }
   };
 
