@@ -192,10 +192,13 @@ export default function WorkerManagementFarmer({ onNavigate }) {
 
   return (
     <div className="worker-management-page">
+      <div className="worker-management-container">
       <header className="page-header">
         <div className="header-left">
           <BackButton onClick={handleBack} />
-          <h1 className="page-title">Worker Management</h1>
+          <div className="header-title-group">
+            <h1 className="page-title">Worker Management</h1>
+          </div>
         </div>
         <div className="header-actions">
           <button className="action-btn secondary-btn" onClick={handleOpenPayments}>
@@ -320,6 +323,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
           )}
         </div>
       </main>
+      </div>
 
       <Modal
         id="confirmModal"

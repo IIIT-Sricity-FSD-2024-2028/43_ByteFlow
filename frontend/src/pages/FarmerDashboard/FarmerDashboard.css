@@ -1,7 +1,12 @@
 .farmer-dashboard {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
   font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
   background: #ffffff;
-  min-height: 100vh;
+
 }
 
 .farmer-dashboard * {
@@ -10,8 +15,8 @@
 
 .farmer-dashboard .dashboard-wrapper {
   width: 100%;
-  max-width: 100%;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0 ;
   padding: 0 24px;
 }
 
@@ -132,6 +137,7 @@
 }
 
 .farmer-dashboard .main-content {
+  width: 100%;
   padding: 16px 0;
   background: #f9fafb;
 }
@@ -237,7 +243,8 @@
 }
 
 .farmer-dashboard .suggestions-list {
-  max-height: 400px;
+  flex: 1;
+  width: 100%;
   overflow-y: auto;
   padding-right: 4px;
 }

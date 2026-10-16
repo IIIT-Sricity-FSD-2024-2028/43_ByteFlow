@@ -345,9 +345,14 @@ export default function ProfileSettingFarmer({ onNavigate }) {
   return (
     <div className="profile-setting-farmer">
       <header className="page-header">
-        <div className="header-left">
-          <BackButton onClick={handleBack} />
-          <h1 className="page-title">Profile Settings</h1>
+        <div className="page-header-content">
+          <div className="header-left">
+            <BackButton onClick={handleBack} />
+            <div className="header-title-group">
+              <h1 className="page-title">Profile Settings</h1>
+              
+            </div>
+          </div>
         </div>
       </header>
 

@@ -30,8 +30,12 @@ export class ResourcesService {
     return this.repository.findAll(userId, role);
   }
 
-  async getById(id: number): Promise<Resource> {
-    const resource = await this.repository.findById(id);
+  async getById(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource> {
+    const resource = await this.repository.findById(id, userId, role);
     if (!resource) throw new NotFoundException(`Resource #${id} not found`);
     return resource;
   }
@@ -52,22 +56,36 @@ export class ResourcesService {
     return this.repository.findLowStock();
   }
 
+  private canManage(
+    resource: Resource,
+    userId?: number,
+    role?: UserRole,
+  ): boolean {
+    const privileged =
+      role === UserRole.SUPERVISOR ||
+      role === UserRole.ADMIN ||
+      role === UserRole.ADMIN1 ||
+      role === UserRole.ADMIN2 ||
+      role === UserRole.ADMIN3 ||
+      role === UserRole.MASTER ||
+      role === UserRole.SUPERUSER ||
+      role === UserRole.TECHNICAL_ADMIN ||
+      role === UserRole.SUPERVISOR_VERIFICATION_ADMIN ||
+      role === UserRole.OPERATIONS_ADMIN;
+    return privileged || (userId != null && resource.createdBy === userId);
+  }
+
   async update(
     id: number,
     dto: UpdateResourceDto,
     userId?: number,
     role?: UserRole,
   ): Promise<Resource> {
-    const existingResource = await this.repository.findById(id);
+    const existingResource = await this.repository.findById(id, userId, role);
     if (!existingResource)
       throw new NotFoundException(`Resource #${id} not found`);
 
-    if (
-      role !== UserRole.ADMIN &&
-      role !== UserRole.SUPERVISOR &&
-      role !== UserRole.FARMER &&
-      existingResource.createdBy !== userId
-    ) {
+    if (!this.canManage(existingResource, userId, role)) {
       throw new ForbiddenException("You can only update your own resources");
     }
 
@@ -77,16 +95,11 @@ export class ResourcesService {
   }
 
   async delete(id: number, userId?: number, role?: UserRole): Promise<boolean> {
-    const existingResource = await this.repository.findById(id);
+    const existingResource = await this.repository.findById(id, userId, role);
     if (!existingResource)
       throw new NotFoundException(`Resource #${id} not found`);
 
-    if (
-      role !== UserRole.ADMIN &&
-      role !== UserRole.SUPERVISOR &&
-      role !== UserRole.FARMER &&
-      existingResource.createdBy !== userId
-    ) {
+    if (!this.canManage(existingResource, userId, role)) {
       throw new ForbiddenException("You can only delete your own resources");
     }
 

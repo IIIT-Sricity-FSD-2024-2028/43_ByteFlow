@@ -15,10 +15,25 @@ const AGRI_CATEGORIES = [
   { value: 'tools', label: 'Tools' },
 ];
 
+// Maps an onboarding lock state to the page that resolves it.
+function getLockAction(state) {
+  switch (state) {
+    case 'profile_incomplete':
+      return { view: 'settings', label: 'Complete Profile' };
+    case 'no_supervisor':
+      return { view: 'find-supervisor', label: 'Choose a Supervisor' };
+    case 'payment_pending':
+      return { view: 'payment', label: 'Complete Payment' };
+    default:
+      return null;
+  }
+}
+
 export default function ResourceManagement({ onNavigate }) {
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [lockInfo, setLockInfo] = useState(null);
   const [toast, setToast] = useState(null);
 
   const [viewModal, setViewModal] = useState(null);
@@ -67,12 +82,29 @@ export default function ResourceManagement({ onNavigate }) {
   const loadResources = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setLockInfo(null);
     try {
       const data = await apiClient.getResources();
       setResources(data || []);
     } catch (err) {
       console.error('Failed to load resources:', err);
-      setError(err.message || 'Failed to load resources');
+      // Resource Management is gated by the backend farmer-onboarding guard for
+      // the Farmer role. When the request is rejected because onboarding is
+      // still incomplete, surface actionable guidance (using the unguarded
+      // /onboarding/status endpoint) instead of a generic failure.
+      let lock = null;
+      try {
+        const status = await apiClient.getFarmerProfileStatus();
+        const looksLikeOnboarding = /profile|supervisor|payment/i.test(err.message || '');
+        if (status && status.locked && looksLikeOnboarding) lock = status;
+      } catch {
+        lock = null;
+      }
+      if (lock) {
+        setLockInfo(lock);
+      } else {
+        setError(err.message || 'Failed to load resources');
+      }
     } finally {
       setLoading(false);
     }
@@ -350,7 +382,9 @@ export default function ResourceManagement({ onNavigate }) {
         <header className="page-header">
           <div className="header-left">
             <BackButton onClick={handleBack} />
-            <h1 className="page-title">Resource Management</h1>
+            <div className="header-title-group">
+              <h1 className="page-title">Resource Management</h1>
+            </div>
           </div>
           <div className="header-actions">
             <button className="add-worker-btn" onClick={handleAddResource}>
@@ -372,13 +406,55 @@ export default function ResourceManagement({ onNavigate }) {
     );
   }
 
+  if (lockInfo) {
+    const lockAction = getLockAction(lockInfo.state);
+    return (
+      <div className="resource-management-page">
+        <header className="page-header">
+          <div className="header-left">
+            <BackButton onClick={handleBack} />
+            <div className="header-title-group">
+              <h1 className="page-title">Resource Management</h1>
+            </div>
+          </div>
+          <div className="header-actions">
+            <button className="add-worker-btn" onClick={handleAddResource}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Add Resource
+            </button>
+          </div>
+        </header>
+        <div className="analytics-container">
+          <div className="state-container">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#266210" strokeWidth="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <h3 className="state-title">Resource Management is locked</h3>
+            <p className="state-desc">{lockInfo.message || 'Complete the required onboarding steps to unlock your farm resources.'}</p>
+            {lockAction && (
+              <button className="retry-btn" onClick={() => onNavigate(lockAction.view)}>
+                {lockAction.label}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (error) {
     return (
       <div className="resource-management-page">
         <header className="page-header">
           <div className="header-left">
             <BackButton onClick={handleBack} />
-            <h1 className="page-title">Resource Management</h1>
+            <div className="header-title-group">
+              <h1 className="page-title">Resource Management</h1>
+            </div>
           </div>
           <div className="header-actions">
             <button className="add-worker-btn" onClick={handleAddResource}>
@@ -417,7 +493,9 @@ export default function ResourceManagement({ onNavigate }) {
       <header className="page-header">
         <div className="header-left">
           <BackButton onClick={handleBack} />
-          <h1 className="page-title">Resource Management</h1>
+          <div className="header-title-group">
+            <h1 className="page-title">Resource Management</h1>
+          </div>
         </div>
         <div className="header-actions">
           <button className="action-btn secondary-btn" onClick={handleOpenFertilizers}>

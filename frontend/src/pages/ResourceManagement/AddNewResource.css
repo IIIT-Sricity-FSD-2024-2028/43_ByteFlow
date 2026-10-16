@@ -1,76 +1,92 @@
 .add-new-resource-page {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #F9FAFB;
   min-height: 100vh;
-  background: linear-gradient(135deg, rgba(231, 240, 220, 1) 0%, rgba(231, 240, 220, 98%) 100%);
   padding: 24px;
 }
 
-.page-header {
-  margin-bottom: 24px;
+.add-new-resource-page * {
+  box-sizing: border-box;
 }
 
-.page-header-content {
+.add-new-resource-page .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   max-width: 800px;
-  margin: 0 auto;
+  margin: 0 auto 24px;
+  padding: 16px 24px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
 }
 
-.header-left {
+.add-new-resource-page .page-header-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.add-new-resource-page .header-left {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.header-title-group {
+.add-new-resource-page .header-title-group {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.page-title {
-  font-size: 24px;
+.add-new-resource-page .page-title {
+  font-size: 20px;
   font-weight: 600;
   color: #111827;
+  margin: 0;
 }
 
-.page-subtitle {
+.add-new-resource-page .page-subtitle {
   font-size: 14px;
   color: #6B7280;
+  margin: 0;
 }
 
-.content {
+.add-new-resource-page .content {
   max-width: 800px;
   margin: 0 auto;
   padding: 0;
 }
 
-.resource-form-container {
+.add-new-resource-page .resource-form-container {
   background: #FFFFFF;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 14px;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
   padding: 32px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
-.resource-form {
+.add-new-resource-page .resource-form {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.form-group {
+.add-new-resource-page .form-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.form-group label {
+.add-new-resource-page .form-group label {
   font-size: 14px;
   font-weight: 500;
-  color: #6B7280;
+  color: #374151;
 }
 
-.form-group input,
-.form-group select,
-.form-group textarea {
+.add-new-resource-page .form-group input,
+.add-new-resource-page .form-group select,
+.add-new-resource-page .form-group textarea {
   padding: 12px;
   border: 1px solid #E5E7EB;
   border-radius: 8px;
@@ -79,80 +95,86 @@
   color: #111827;
   width: 100%;
   box-sizing: border-box;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
+.add-new-resource-page .form-group input::placeholder,
+.add-new-resource-page .form-group textarea::placeholder {
+  color: #9CA3AF;
+}
+
+.add-new-resource-page .form-group input:focus,
+.add-new-resource-page .form-group select:focus,
+.add-new-resource-page .form-group textarea:focus {
   outline: none;
   border-color: #266210;
   box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
-.form-group input.error,
-.form-group select.error,
-.form-group textarea.error {
+.add-new-resource-page .form-group input.error,
+.add-new-resource-page .form-group select.error,
+.add-new-resource-page .form-group textarea.error {
   border-color: #DC2626;
 }
 
-.form-group input.error:focus,
-.form-group select.error:focus,
-.form-group textarea.error:focus {
+.add-new-resource-page .form-group input.error:focus,
+.add-new-resource-page .form-group select.error:focus,
+.add-new-resource-page .form-group textarea.error:focus {
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
 }
 
-.error-message {
+.add-new-resource-page .error-message {
   font-size: 12px;
   color: #DC2626;
 }
 
-.form-group textarea {
+.add-new-resource-page .form-group textarea {
   min-height: 100px;
   resize: vertical;
 }
 
-.form-actions {
+.add-new-resource-page .form-actions {
   display: flex;
   gap: 12px;
   margin-top: 8px;
 }
 
-.btn {
+.add-new-resource-page .btn {
   padding: 12px 24px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
   border: none;
 }
 
-.btn:disabled {
+.add-new-resource-page .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.btn-primary {
+.add-new-resource-page .btn-primary {
   background: #266210;
   color: #FFFFFF;
 }
 
-.btn-primary:hover:not(:disabled) {
+.add-new-resource-page .btn-primary:hover:not(:disabled) {
   background: #063b00;
 }
 
-.btn-secondary {
+.add-new-resource-page .btn-secondary {
   background: #FFFFFF;
   border: 1px solid #E5E7EB;
   color: #111827;
 }
 
-.btn-secondary:hover:not(:disabled) {
+.add-new-resource-page .btn-secondary:hover:not(:disabled) {
   background: #F9FAFB;
   border-color: #D1D5DB;
 }
 
-.toast {
+.add-new-resource-page .toast {
   position: fixed;
   bottom: 24px;
   right: 24px;
@@ -162,25 +184,47 @@
   font-weight: 500;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   z-index: 1000;
-  animation: slideIn 0.3s ease;
+  animation: addResourceToastIn 0.3s ease;
   opacity: 0;
   transform: translateX(100%);
 }
 
-.toast.show {
+.add-new-resource-page .toast.show {
   opacity: 1;
   transform: translateX(0);
 }
 
-.toast.error {
+.add-new-resource-page .toast.error {
   background: #DC2626;
 }
 
-.toast:not(.error) {
+.add-new-resource-page .toast:not(.error) {
   background: #266210;
 }
 
-@keyframes slideIn {
+.add-new-resource-page .lock-state {
+  text-align: center;
+}
+
+.add-new-resource-page .state-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 8px;
+}
+
+.add-new-resource-page .state-desc {
+  font-size: 14px;
+  color: #6B7280;
+  line-height: 1.5;
+  margin: 0 0 20px;
+}
+
+.add-new-resource-page .lock-state .form-actions {
+  justify-content: center;
+}
+
+@keyframes addResourceToastIn {
   from {
     opacity: 0;
     transform: translateX(100%);
@@ -196,15 +240,19 @@
     padding: 16px;
   }
 
-  .resource-form-container {
+  .add-new-resource-page .page-header {
+    padding: 16px;
+  }
+
+  .add-new-resource-page .resource-form-container {
     padding: 20px;
   }
 
-  .form-actions {
+  .add-new-resource-page .form-actions {
     flex-direction: column;
   }
 
-  .btn {
+  .add-new-resource-page .btn {
     width: 100%;
   }
 }

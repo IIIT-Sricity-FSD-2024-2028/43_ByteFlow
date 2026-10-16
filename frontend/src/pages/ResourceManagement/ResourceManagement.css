@@ -25,6 +25,40 @@
   gap: 16px;
 }
 
+.resource-management-page .header-title-group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Back button (shared component) — forced into the header flex layout so a
+   leaked global `.btn-back` (absolute) rule can't overlap the page title. */
+.resource-management-page .btn-back {
+  position: static !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  margin: 0 !important;
+  padding: 0;
+  box-sizing: border-box;
+  transform: none !important;
+  z-index: 1;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #4B5563;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.resource-management-page .btn-back:hover {
+  background: #F3F4F6;
+  color: #111827;
+}
+
 .resource-management-page .page-title {
   font-size: 20px;
   font-weight: 600;
