@@ -142,3 +142,11 @@
     padding: 16px;
   }
 }
+
+/* Header over a full-page photo: frosted glass with a theme-green line */
+.app-header.app-header--over-photo {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 3px solid #16A34A;
+}

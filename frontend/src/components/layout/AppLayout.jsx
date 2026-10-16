@@ -45,6 +45,9 @@ const PAGES_WITH_OWN_LOGOUT = new Set([
   '/supervisor/verification',
 ]);
 
+// Full-photo pages: the photo runs up behind a see-through header.
+const PHOTO_PAGES = new Set(['/farmer/my-plans']);
+
 export default function AppLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -65,7 +68,7 @@ export default function AppLayout() {
 
   return (
     <div className="app-shell">
-      <header className="app-header">
+      <header className={`app-header${PHOTO_PAGES.has(pathname.replace(/\/+$/, '')) ? ' app-header--over-photo' : ''}`}>
         <div className="app-brand">
           <span className="app-logo">BF</span>
           <span className="app-brand-name">FarmOps</span>

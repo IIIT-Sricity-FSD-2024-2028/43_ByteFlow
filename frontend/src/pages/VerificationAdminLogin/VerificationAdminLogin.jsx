@@ -30,7 +30,7 @@ export default function VerificationAdminLogin({ onNavigate }) {
       console.log('Full Response:', JSON.stringify(result));
       console.log('User data:', result.user);
       console.log('Stored in localStorage, redirecting...');
-      await dialog.success('Login successful! Redirecting...', { title: 'Success' });
+      // Redirect straight away instead of waiting for a success dialog to be dismissed.
       window.location.assign('/verification/dashboard');
     } catch (error) {
       console.error('Login error:', error);
