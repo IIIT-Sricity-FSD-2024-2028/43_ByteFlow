@@ -7,8 +7,7 @@ import QuickActionButton from '../../components/QuickActionButton/QuickActionBut
 import FarmerHeader from './components/FarmerHeader';
 import SupervisorCard from './components/SupervisorCard';
 import OnboardingProgress from './components/OnboardingProgress';
-import RemindersList from './components/RemindersList';
-import WarningsList from './components/WarningsList';
+
 import CropsList from './components/CropsList';
 import SuggestionsList from './components/SuggestionsList';
 import RequestInspectionModal from './components/RequestInspectionModal';

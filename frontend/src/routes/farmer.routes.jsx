@@ -146,7 +146,7 @@ export default [
   { path: '/farmer/analytics', element: guard(<FarmAnalytics />) },
   { path: '/farmer/warnings', element: guard(<FarmWarnings />) },
   { path: '/farmer/warnings/view-details/:warningId', element: guard(<FarmWarningsViewDetails />) },
-  { path: '/farmer/warnings/take-action/:warningId', element: guard(<FarmWarningsTakeAction />) },
+ 
   { path: '/farmer/workers', element: guard(<FarmWorkers />) },
   { path: '/farmer/workers/add', element: guard(<FarmAddWorker />) },
   { path: '/farmer/workers/:workerId', element: guard(<FarmWorkerDetails />) },

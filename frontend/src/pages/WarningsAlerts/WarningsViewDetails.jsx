@@ -1,147 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
+import { buildFallbackWarnings } from './warningFallback';
+import { resolveTimestamp, useDayKey } from './warningDates';
 import './WarningsAlerts.css';
-
-const FALLBACK_WARNINGS = [
-  {
-    id: 1,
-    title: 'Heavy Rain Expected',
-    desc: 'Expected rainfall: 45mm on 15 Oct',
-    priority: 'high',
-    category: 'Weather Alert',
-    source: 'weather',
-    status: 'active',
-    location: 'Field A, Block 1',
-    createdAt: '2024-10-10T08:30:00Z',
-    updatedAt: '2024-10-10T08:30:00Z',
-    history: [
-      { action: 'Weather warning generated', user: 'System', date: '2024-10-10T08:30:00Z' },
-    ],
-  },
-  {
-    id: 2,
-    title: 'Strong Winds Expected',
-    desc: 'Wind speeds up to 65 km/h on 16 Oct',
-    priority: 'high',
-    category: 'Weather Alert',
-    source: 'weather',
-    status: 'active',
-    location: 'Field A, Block 1',
-    createdAt: '2024-10-10T08:30:00Z',
-    updatedAt: '2024-10-10T08:30:00Z',
-    history: [
-      { action: 'Weather warning generated', user: 'System', date: '2024-10-10T08:30:00Z' },
-    ],
-  },
-  {
-    id: 3,
-    title: 'Urea Stock Low',
-    desc: 'Only 2 bags left (threshold: 5)',
-    priority: 'medium',
-    category: 'Resource Management',
-    source: 'module',
-    status: 'active',
-    location: 'Storage Shed 1',
-    createdAt: '2024-10-09T14:20:00Z',
-    updatedAt: '2024-10-10T09:15:00Z',
-    history: [
-      { action: 'Low stock detected', user: 'System', date: '2024-10-09T14:20:00Z' },
-      { action: 'Threshold updated', user: 'Farmer', date: '2024-10-10T09:15:00Z' },
-    ],
-  },
-  {
-    id: 4,
-    title: 'Wheat Harvest Due Soon',
-    desc: 'Harvest in 3 days (2024-10-18)',
-    priority: 'medium',
-    category: 'Crop Timeline',
-    source: 'module',
-    status: 'active',
-    location: 'Field B',
-    createdAt: '2024-10-08T10:00:00Z',
-    updatedAt: '2024-10-10T08:00:00Z',
-    history: [
-      { action: 'Harvest date approaching', user: 'System', date: '2024-10-08T10:00:00Z' },
-    ],
-  },
-  {
-    id: 5,
-    title: 'Task Due Soon: Irrigation',
-    desc: 'Due in 2 days (2024-10-17)',
-    priority: 'medium',
-    category: 'Worker Management',
-    source: 'module',
-    status: 'active',
-    location: 'Field C',
-    createdAt: '2024-10-10T07:00:00Z',
-    updatedAt: '2024-10-10T07:00:00Z',
-    history: [
-      { action: 'Task created', user: 'Farmer', date: '2024-10-10T07:00:00Z' },
-    ],
-  },
-  {
-    id: 6,
-    title: 'DAP Fertilizer Out of Stock',
-    desc: 'Quantity: 0 kg',
-    priority: 'high',
-    category: 'Resource Management',
-    source: 'module',
-    status: 'active',
-    location: 'Storage Shed 2',
-    createdAt: '2024-10-09T16:45:00Z',
-    updatedAt: '2024-10-10T10:30:00Z',
-    history: [
-      { action: 'Stock depleted', user: 'System', date: '2024-10-09T16:45:00Z' },
-      { action: 'Reorder requested', user: 'Farmer', date: '2024-10-10T10:30:00Z' },
-    ],
-  },
-  {
-    id: 7,
-    title: 'Worker Attendance Pending',
-    desc: '3 worker(s) with pending check-in/check-out today',
-    priority: 'medium',
-    category: 'Attendance',
-    source: 'module',
-    status: 'active',
-    location: 'Main Farm',
-    createdAt: '2024-10-10T09:00:00Z',
-    updatedAt: '2024-10-10T09:00:00Z',
-    history: [
-      { action: 'Attendance check triggered', user: 'System', date: '2024-10-10T09:00:00Z' },
-    ],
-  },
-  {
-    id: 8,
-    title: 'Leave Requests Awaiting Approval',
-    desc: '2 leave request(s) pending',
-    priority: 'low',
-    category: 'Leave Management',
-    source: 'module',
-    status: 'active',
-    location: 'Farm Office',
-    createdAt: '2024-10-10T11:00:00Z',
-    updatedAt: '2024-10-10T11:00:00Z',
-    history: [
-      { action: 'Leave requests submitted', user: 'Workers', date: '2024-10-10T11:00:00Z' },
-    ],
-  },
-  {
-    id: 9,
-    title: 'Pending Inspection Requests',
-    desc: '1 inspection request(s) awaiting response',
-    priority: 'medium',
-    category: 'Inspections',
-    source: 'module',
-    status: 'active',
-    location: 'Field D',
-    createdAt: '2024-10-09T13:20:00Z',
-    updatedAt: '2024-10-10T10:00:00Z',
-    history: [
-      { action: 'Inspection requested', user: 'Farmer', date: '2024-10-09T13:20:00Z' },
-      { action: 'Supervisor notified', user: 'System', date: '2024-10-10T10:00:00Z' },
-    ],
-  },
-];
 
 function formatDate(isoStr) {
   if (!isoStr) return 'Unknown';
@@ -200,17 +61,14 @@ function getPriorityIcon(priority) {
 }
 
 export default function WarningsViewDetails({ onNavigate, warningId }) {
-  const [warning, setWarning] = useState(null);
   const [toast, setToast] = useState(null);
+  const dayKey = useDayKey();
 
-  useEffect(() => {
-    const found = FALLBACK_WARNINGS.find(w => w.id === parseInt(warningId, 10));
-    if (found) {
-      setWarning(found);
-    } else {
-      setWarning(null);
-    }
-  }, [warningId]);
+  const warnings = useMemo(() => buildFallbackWarnings(), [dayKey]);
+  const warning = useMemo(
+    () => warnings.find(w => w.id === parseInt(warningId, 10)) || null,
+    [warnings, warningId]
+  );
 
   function showToast(message, type = 'success') {
     setToast({ message, type });
@@ -253,6 +111,11 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
   }
 
   const priorityClass = warning.priority;
+
+  // Prefer the real timestamp supplied by the data/API; only fall back to a
+  // date calculated relative to today when nothing is available.
+  const reportedOn = warning.createdAt || resolveTimestamp(-1, -2);
+  const lastUpdated = warning.updatedAt || warning.createdAt || resolveTimestamp(0, -1);
 
   return (
     <div className="warnings-page">
@@ -317,7 +180,7 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
               </div>
               <div className="info-content">
                 <span className="info-label">Reported On</span>
-                <span className="info-value">{formatDate(warning.createdAt)}</span>
+                <span className="info-value">{formatDate(reportedOn)}</span>
               </div>
             </div>
             <div className="info-item">
@@ -329,7 +192,7 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
               </div>
               <div className="info-content">
                 <span className="info-label">Last Updated</span>
-                <span className="info-value">{formatDate(warning.updatedAt)}</span>
+                <span className="info-value">{formatDate(lastUpdated)}</span>
               </div>
             </div>
           </div>
@@ -353,9 +216,7 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
         )}
 
         <div className="details-actions">
-          <button className="btn-take-action" id="takeActionBtn" onClick={handleTakeAction}>
-            Take Action
-          </button>
+          
           <button className="btn-back-list" id="backToListBtn" onClick={handleBack}>
             Back to Alerts
           </button>

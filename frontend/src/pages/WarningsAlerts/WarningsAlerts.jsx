@@ -1,92 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
+import { buildFallbackWarnings } from './warningFallback';
+import { useDayKey } from './warningDates';
+import { addCompletedWarningId, loadCompletedWarningIds } from './completedWarnings';
 import './WarningsAlerts.css';
 
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
-
-const FALLBACK_WARNINGS = [
-  {
-    id: 1,
-    title: 'Heavy Rain Expected',
-    desc: 'Expected rainfall: 45mm on 15 Oct',
-    priority: 'high',
-    category: 'Weather Alert',
-    source: 'weather',
-    status: 'active',
-  },
-  {
-    id: 2,
-    title: 'Strong Winds Expected',
-    desc: 'Wind speeds up to 65 km/h on 16 Oct',
-    priority: 'high',
-    category: 'Weather Alert',
-    source: 'weather',
-    status: 'active',
-  },
-  {
-    id: 3,
-    title: 'Urea Stock Low',
-    desc: 'Only 2 bags left (threshold: 5)',
-    priority: 'medium',
-    category: 'Resource Management',
-    source: 'module',
-    status: 'active',
-  },
-  {
-    id: 4,
-    title: 'Wheat Harvest Due Soon',
-    desc: 'Harvest in 3 days (2024-10-18)',
-    priority: 'medium',
-    category: 'Crop Timeline',
-    source: 'module',
-    status: 'active',
-  },
-  {
-    id: 5,
-    title: 'Task Due Soon: Irrigation',
-    desc: 'Due in 2 days (2024-10-17)',
-    priority: 'medium',
-    category: 'Worker Management',
-    source: 'module',
-    status: 'active',
-  },
-  {
-    id: 6,
-    title: 'DAP Fertilizer Out of Stock',
-    desc: 'Quantity: 0 kg',
-    priority: 'high',
-    category: 'Resource Management',
-    source: 'module',
-    status: 'active',
-  },
-  {
-    id: 7,
-    title: 'Worker Attendance Pending',
-    desc: '3 worker(s) with pending check-in/check-out today',
-    priority: 'medium',
-    category: 'Attendance',
-    source: 'module',
-    status: 'active',
-  },
-  {
-    id: 8,
-    title: 'Leave Requests Awaiting Approval',
-    desc: '2 leave request(s) pending',
-    priority: 'low',
-    category: 'Leave Management',
-    source: 'module',
-    status: 'active',
-  },
-  {
-    id: 9,
-    title: 'Pending Inspection Requests',
-    desc: '1 inspection request(s) awaiting response',
-    priority: 'medium',
-    category: 'Inspections',
-    source: 'module',
-    status: 'active',
-  },
-];
 
 function getInitials(name) {
   if (!name) return 'WA';
@@ -94,23 +13,37 @@ function getInitials(name) {
 }
 
 export default function WarningsAlerts({ onNavigate }) {
-  const [warnings, setWarnings] = useState(FALLBACK_WARNINGS);
+  const dayKey = useDayKey();
+  const [warnings, setWarnings] = useState(() => buildFallbackWarnings());
+  const [completedIds, setCompletedIds] = useState(() => loadCompletedWarningIds());
   const [activeFilter, setActiveFilter] = useState(null);
   const [weatherStatus, setWeatherStatus] = useState('Live weather loaded from Open-Meteo');
   const [toast, setToast] = useState(null);
 
+  // Rebuild the fallback data when the calendar day changes so relative dates
+  // stay accurate even if the page is left open past midnight.
+  useEffect(() => {
+    setWarnings(buildFallbackWarnings());
+  }, [dayKey]);
+
+  // Hide warnings whose stable id has been completed (persisted in localStorage).
+  const activeWarnings = useMemo(
+    () => warnings.filter(w => !completedIds.includes(w.id)),
+    [warnings, completedIds]
+  );
+
   const filteredWarnings = useMemo(() => {
-    if (!activeFilter) return warnings;
-    return warnings.filter(w => w.priority === activeFilter);
-  }, [warnings, activeFilter]);
+    if (!activeFilter) return activeWarnings;
+    return activeWarnings.filter(w => w.priority === activeFilter);
+  }, [activeWarnings, activeFilter]);
 
   const summaryCounts = useMemo(() => {
     const counts = { high: 0, medium: 0, low: 0 };
-    warnings.forEach(w => {
+    activeWarnings.forEach(w => {
       if (counts[w.priority] !== undefined) counts[w.priority]++;
     });
     return counts;
-  }, [warnings]);
+  }, [activeWarnings]);
 
   function showToast(message, type = 'success') {
     setToast({ message, type });
@@ -138,7 +71,7 @@ export default function WarningsAlerts({ onNavigate }) {
   }
 
   function handleDismiss(warningId) {
-    setWarnings(prev => prev.filter(w => w.id !== warningId));
+    setCompletedIds(addCompletedWarningId(warningId));
     showToast('Alert dismissed.', 'success');
   }
 
@@ -265,7 +198,9 @@ export default function WarningsAlerts({ onNavigate }) {
   return (
     <div className="warnings-page">
       <header className="warnings-header">
-        <BackButton onClick={handleBack} />
+        <button className="top-back-button" onClick={handleBack}>
+  ← 
+</button>
         <div className="header-title-group">
           <h1>Warnings & Alerts</h1>
         </div>
@@ -324,15 +259,17 @@ export default function WarningsAlerts({ onNavigate }) {
       </div>
 
       <div className="bottom-action">
-        <button className="btn-archive" onClick={handleArchive}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="21 8 21 21 3 21 3 8" />
-            <rect x="1" y="3" width="22" height="5" />
-            <line x1="10" y1="12" x2="14" y2="12" />
-          </svg>
-          Archive Cleared Alerts
-        </button>
-      </div>
+  <button className="btn-archive" onClick={handleArchive}>
+    ...
+    Archive Cleared Alerts
+  </button>
+</div>
+
+<div className="bottom-back">
+  <button className="back-button" onClick={handleBack}>
+    ← Back to Dashboard
+  </button>
+</div>
 
       {toast && (
         <div className={`notification-toast notification-${toast.type}`}>

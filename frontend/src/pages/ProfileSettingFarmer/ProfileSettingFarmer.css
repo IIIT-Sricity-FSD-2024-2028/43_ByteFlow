@@ -1,73 +1,130 @@
+/* Profile Settings (Farmer) — scoped to .profile-setting-farmer
+   Matches the shared Farmer UI: light-gray canvas, white rounded cards,
+   agricultural green accents, subtle borders and shadows. */
+
 .profile-setting-farmer {
   width: 100%;
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 20px 24px 40px;
+  min-height: 100vh;
+  background: #F9FAFB;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #111827;
+  box-sizing: border-box;
+  padding: 20px 24px 60px;
 }
 
-.page-header {
+.profile-setting-farmer * {
+  box-sizing: border-box;
+}
+
+/* Back button (shared component) — styled like the Crop Planning page */
+.profile-setting-farmer .btn-back {
   display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #4B5563;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.profile-setting-farmer .btn-back:hover {
+  background: #F3F4F6;
+  color: #111827;
+}
+
+/* Page header */
+.profile-setting-farmer .page-header {
+  max-width: 1320px;
+  margin: 0 auto 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   padding: 16px 24px;
   background: #FFFFFF;
   border: 1px solid #E5E7EB;
   border-radius: 12px;
-  margin-bottom: 24px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-.header-left {
+.profile-setting-farmer .page-header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.profile-setting-farmer .header-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
 }
 
-.page-title {
+.profile-setting-farmer .header-title-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-setting-farmer .page-title {
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 700;
   color: #111827;
+  margin: 0;
 }
 
-.main-content {
+.profile-setting-farmer .page-subtitle {
+  font-size: 13px;
+  color: #6B7280;
+  margin: 2px 0 0;
+}
+
+/* Content */
+.profile-setting-farmer .main-content {
+  max-width: 1320px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-.settings-cards {
+.profile-setting-farmer .settings-cards {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.settings-form {
+.profile-setting-farmer .settings-form {
   display: flex;
   flex-direction: column;
   gap: 16px;
   margin-top: 16px;
 }
 
-.form-row {
+.profile-setting-farmer .form-row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
 
-.settings-card {
+.profile-setting-farmer .settings-card {
   background: #FFFFFF;
   border: 1px solid #E5E7EB;
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0px 2px 10px 0px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
 }
 
-.profile-header {
+.profile-setting-farmer .profile-header {
   display: flex;
   gap: 20px;
   align-items: flex-start;
 }
 
-.profile-avatar {
+.profile-setting-farmer .profile-avatar {
   width: 80px;
   height: 80px;
   border-radius: 50%;
@@ -81,44 +138,53 @@
   flex-shrink: 0;
 }
 
-.profile-info {
+.profile-setting-farmer .profile-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
-.profile-name {
+.profile-setting-farmer .profile-name {
   font-size: 20px;
   font-weight: 600;
   color: #111827;
+  margin: 0;
 }
 
-.profile-role-badge {
+.profile-setting-farmer .profile-role-badge {
+  width: fit-content;
   font-size: 12px;
-  color: #059669;
   font-weight: 600;
+  color: #266210;
+  background: #F0FDF4;
+  border: 1px solid #DCFCE7;
+  border-radius: 6px;
+  padding: 3px 10px;
 }
 
-.card-title {
+.profile-setting-farmer .card-title {
   font-size: 16px;
   font-weight: 600;
   color: #111827;
-  margin-bottom: 20px;
+  margin: 0 0 20px;
   padding-bottom: 12px;
   border-bottom: 1px solid #E5E7EB;
 }
 
-.farm-card-header {
+.profile-setting-farmer .farm-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
 }
 
-.farm-card-header .card-title {
+.profile-setting-farmer .farm-card-header .card-title {
   margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
-.edit-btn {
+.profile-setting-farmer .edit-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -126,20 +192,21 @@
   font-size: 13px;
   font-weight: 600;
   color: #266210;
-  background: #e7f0dc;
+  background: #F0FDF4;
   border: 1px solid #86EFAC;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
   font-family: 'Inter', sans-serif;
+  white-space: nowrap;
 }
 
-.edit-btn:hover {
-  background: #e7f0dc;
+.profile-setting-farmer .edit-btn:hover {
+  background: #DCFCE7;
   border-color: #266210;
 }
 
-.farm-details {
+.profile-setting-farmer .farm-details {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -148,274 +215,49 @@
   border-top: 1px solid #E5E7EB;
 }
 
-.detail-row {
+.profile-setting-farmer .detail-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.detail-label {
+.profile-setting-farmer .detail-label {
   font-size: 14px;
   color: #6B7280;
 }
 
-.detail-value {
+.profile-setting-farmer .detail-value {
   font-size: 14px;
   font-weight: 500;
   color: #111827;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.form-group label {
-  font-size: 14px;
-  font-weight: 500;
-  color: #374151;
-}
-
-.form-input {
-  padding: 12px 16px;
-  border: 1px solid #E5E7EB;
-  border-radius: 8px;
-  font-size: 14px;
-  background: #FFFFFF;
-  color: #111827;
-  transition: border-color 0.2s;
-  width: 100%;
-  box-sizing: border-box;
-  font-family: 'Inter', sans-serif;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #266210;
-}
-
-.form-input::placeholder {
-  color: #9CA3AF;
-}
-
-.form-textarea {
-  resize: vertical;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 24px;
-  font-size: 14px;
-  font-weight: 500;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: none;
-  font-family: 'Inter', sans-serif;
-}
-
-.btn-primary {
-  background: #266210;
-  color: #FFFFFF;
-}
-
-.btn-primary:hover {
-  background: #063b00;
-}
-
-.btn-secondary {
-  background: #FFFFFF;
-  color: #374151;
-  border: 1px solid #E5E7EB;
-}
-
-.btn-secondary:hover {
-  background: #F9FAFB;
-  border-color: #D1D5DB;
-}
-
-/* Farm Details Modal */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  opacity: 0;
-  visibility: hidden;
-  transition: all 0.3s ease;
-  padding: 16px;
-}
-
-.modal-overlay.active {
-  opacity: 1;
-  visibility: visible;
-}
-
-.modal-overlay .modal-content {
-  background: #FFFFFF;
-  border-radius: 16px;
-  padding: 24px;
-  max-width: 560px;
-  width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-  transform: scale(0.9) translateY(20px);
-  transition: transform 0.3s ease;
-}
-
-.modal-overlay.active .modal-content {
-  transform: scale(1) translateY(0);
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #E5E7EB;
-}
-
-.modal-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #111827;
-}
-
-.modal-close {
-  background: none;
-  border: none;
-  font-size: 24px;
-  color: #6B7280;
-  cursor: pointer;
-  padding: 0;
-  line-height: 1;
-}
-
-.modal-close:hover {
-  color: #111827;
-}
-
-#farmDetailsForm {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-#farmDetailsForm .form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-#farmDetailsForm .form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-#farmDetailsForm label {
-  font-size: 14px;
-  font-weight: 500;
-  color: #374151;
-}
-
-#farmDetailsForm .form-input {
-  padding: 10px 12px;
-  border: 1px solid #E5E7EB;
-  border-radius: 8px;
-  font-size: 14px;
-  font-family: 'Inter', sans-serif;
-  color: #111827;
-  background: #FFFFFF;
-  width: 100%;
-  box-sizing: border-box;
-  transition: border-color 0.2s;
-}
-
-#farmDetailsForm .form-input:focus {
-  outline: none;
-  border-color: #266210;
-  box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
-}
-
-#farmDetailsForm .form-textarea {
-  resize: vertical;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.toast {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  padding: 16px 24px;
-  background: #266210;
-  color: #ffffff;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 500;
-  z-index: 99999;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  opacity: 0;
-  transform: translateX(100%);
-  transition: all 0.3s ease;
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.toast.error {
-  background: #cc3636;
+  text-align: right;
 }
 
 /* Crop items */
-.crop-item {
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
+.profile-setting-farmer .crop-item {
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 10px;
   padding: 10px 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 
-.crop-info {
+.profile-setting-farmer .crop-info {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.crop-variety {
+.profile-setting-farmer .crop-variety {
   color: #64748B;
   font-size: 12px;
   margin-left: 6px;
 }
 
-.crop-soil {
+.profile-setting-farmer .crop-soil {
   color: #475569;
   font-size: 12px;
   margin-left: 6px;
@@ -426,13 +268,13 @@
   width: fit-content;
 }
 
-.crop-meta {
+.profile-setting-farmer .crop-meta {
   display: flex;
   gap: 8px;
   align-items: center;
 }
 
-.crop-season {
+.profile-setting-farmer .crop-season {
   background: #E0F2FE;
   color: #0369A1;
   font-size: 12px;
@@ -441,7 +283,7 @@
   border-radius: 12px;
 }
 
-.crop-area {
+.profile-setting-farmer .crop-area {
   background: #DCFCE7;
   color: #15803D;
   font-size: 13px;
@@ -451,7 +293,197 @@
 }
 
 /* Scoped: an unscoped .error rule here broke every error toast in the app */
-.profile-setting-farmer .loading, .profile-setting-farmer .error {
+/* Forms */
+.profile-setting-farmer .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-setting-farmer .form-group label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.profile-setting-farmer .form-input {
+  padding: 12px 16px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #FFFFFF;
+  color: #111827;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: 'Inter', sans-serif;
+}
+
+.profile-setting-farmer .form-input:focus {
+  outline: none;
+  border-color: #266210;
+  box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
+}
+
+.profile-setting-farmer .form-input::placeholder {
+  color: #9CA3AF;
+}
+
+.profile-setting-farmer .form-textarea {
+  resize: vertical;
+}
+
+/* Buttons */
+.profile-setting-farmer .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.profile-setting-farmer .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  font-family: 'Inter', sans-serif;
+}
+
+.profile-setting-farmer .btn-primary {
+  background: #266210;
+  color: #FFFFFF;
+}
+
+.profile-setting-farmer .btn-primary:hover {
+  background: #063b00;
+}
+
+.profile-setting-farmer .btn-secondary {
+  background: #FFFFFF;
+  color: #374151;
+  border: 1px solid #E5E7EB;
+}
+
+.profile-setting-farmer .btn-secondary:hover {
+  background: #F9FAFB;
+  border-color: #D1D5DB;
+}
+
+/* Modals (Modal component renders inside the page root) */
+.profile-setting-farmer .modal-overlay {
+  padding: 16px;
+}
+
+.profile-setting-farmer .modal-overlay .modal-content {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.profile-setting-farmer .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.profile-setting-farmer .modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.profile-setting-farmer .modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #6B7280;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.profile-setting-farmer .modal-close:hover {
+  color: #111827;
+}
+
+.profile-setting-farmer #farmDetailsForm,
+.profile-setting-farmer #profileDetailsForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.profile-setting-farmer #farmDetailsForm .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.profile-setting-farmer #farmDetailsForm .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-setting-farmer #farmDetailsForm label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.profile-setting-farmer #farmDetailsForm .form-input {
+  padding: 10px 12px;
+}
+
+/* Toast */
+.profile-setting-farmer .toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 16px 24px;
+  border-radius: 8px;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 99999;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  opacity: 0;
+  transform: translateX(100%);
+  transition: all 0.3s ease;
+}
+
+.profile-setting-farmer .toast.show {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.profile-setting-farmer .toast.error {
+  background: #DC2626;
+}
+
+.profile-setting-farmer .toast:not(.error) {
+  background: #266210;
+}
+
+/* Loading / error states */
+.profile-setting-farmer .loading,
+.profile-setting-farmer .error {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -461,20 +493,21 @@
   color: #64748B;
 }
 
-.loading p, .error p {
+.profile-setting-farmer .loading p,
+.profile-setting-farmer .error p {
   margin-top: 12px;
   font-size: 14px;
 }
 
 .profile-setting-farmer .error {
-  color: #cc3636;
+  color: #DC2626;
 }
 
-.error button {
+.profile-setting-farmer .error button {
   margin-top: 12px;
   padding: 8px 16px;
   background: #266210;
-  color: white;
+  color: #FFFFFF;
   border: none;
   border-radius: 6px;
   cursor: pointer;
@@ -485,59 +518,59 @@
     padding: 16px;
   }
 
-  .page-header {
+  .profile-setting-farmer .page-header {
     padding: 16px;
   }
 
-  .profile-header {
+  .profile-setting-farmer .profile-header {
     flex-direction: column;
     align-items: center;
     text-align: center;
   }
 
-  .detail-row {
+  .profile-setting-farmer .detail-row {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
   }
 
-  .form-row {
+  .profile-setting-farmer .detail-value {
+    text-align: left;
+  }
+
+  .profile-setting-farmer .form-row {
     grid-template-columns: 1fr;
   }
 
-  .modal-actions {
+  .profile-setting-farmer .modal-actions {
     flex-direction: column;
   }
 
-  .btn {
+  .profile-setting-farmer .btn {
     width: 100%;
   }
 
-  #farmDetailsForm .form-row {
+  .profile-setting-farmer #farmDetailsForm .form-row {
     grid-template-columns: 1fr;
   }
 
-  .modal-overlay {
-    padding: 16px;
-  }
-
-  .modal-overlay .modal-content {
+  .profile-setting-farmer .modal-overlay .modal-content {
     max-height: 95vh;
   }
 }
 
 @media (max-width: 480px) {
-  .settings-card {
+  .profile-setting-farmer .settings-card {
     padding: 16px;
   }
 
-  .profile-avatar {
+  .profile-setting-farmer .profile-avatar {
     width: 60px;
     height: 60px;
     font-size: 18px;
   }
 
-  .profile-name {
+  .profile-setting-farmer .profile-name {
     font-size: 18px;
   }
 }

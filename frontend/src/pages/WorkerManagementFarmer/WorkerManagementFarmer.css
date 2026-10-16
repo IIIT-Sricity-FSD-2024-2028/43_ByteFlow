@@ -1,11 +1,58 @@
+/* Worker Management (Farmer) — scoped to .worker-management-page
+   Matches the shared Farmer UI: light-gray canvas, white rounded cards,
+   agricultural green accents, subtle borders and shadows. */
+
 .worker-management-page {
   width: 100%;
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 20px 24px 40px;
+  min-height: 100vh;
+  background: #F9FAFB;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #111827;
+  box-sizing: border-box;
 }
 
-.page-header {
+.worker-management-page * {
+  box-sizing: border-box;
+}
+
+.worker-management-container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+/* Back button (shared component) — forced into the header flex layout so a
+   leaked global `.btn-back` (absolute) rule can't overlap the page title. */
+.worker-management-page .btn-back {
+  position: static !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  margin: 0 !important;
+  padding: 0;
+  box-sizing: border-box;
+  transform: none !important;
+  z-index: 1;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #4B5563;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.worker-management-page .btn-back:hover {
+  background: #F0FDF4;
+  border-color: #266210;
+  color: #266210;
+}
+
+/* Header */
+.worker-management-page .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -14,55 +61,64 @@
   border: 1px solid #E5E7EB;
   border-radius: 12px;
   margin-bottom: 24px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-.header-left {
+.worker-management-page .header-left {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.page-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: #111827;
+.worker-management-page .header-title-group {
+  display: flex;
+  flex-direction: column;
 }
 
-.header-actions {
+.worker-management-page .page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+}
+
+.worker-management-page .header-actions {
   display: flex;
   gap: 12px;
 }
 
-.action-btn {
-  display: flex;
+/* Buttons */
+.worker-management-page .action-btn {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 20px;
+  padding: 10px 18px;
   border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
-  border: none;
+  border: 1px solid transparent;
+  font-family: inherit;
 }
 
-.action-btn.secondary-btn {
-  background: #F3F4F6;
+.worker-management-page .action-btn.secondary-btn {
+  background: #FFFFFF;
   color: #374151;
-  border: 1px solid #E5E7EB;
+  border-color: #CBD5E1;
 }
 
-.action-btn.secondary-btn:hover {
-  background: #E5E7EB;
+.worker-management-page .action-btn.secondary-btn:hover {
+  background: #F0FDF4;
   border-color: #266210;
   color: #266210;
 }
 
-.add-worker-btn {
-  display: flex;
+.worker-management-page .add-worker-btn {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 20px;
+  padding: 10px 18px;
   background: #266210;
   color: #FFFFFF;
   border: none;
@@ -71,78 +127,96 @@
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+  font-family: inherit;
 }
 
-.add-worker-btn:hover {
-  background: #063b00;
+.worker-management-page .add-worker-btn:hover {
+  background: #1b4b0a;
 }
 
-.stats-row {
+/* Stats */
+.worker-management-page .stats-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   margin-bottom: 24px;
 }
 
-.stat-card {
+.worker-management-page .stat-card {
   background: #FFFFFF;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  border-radius: 14px;
+  padding: 22px 24px;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   position: relative;
 }
 
-.stat-card.gradient-green {
-  background: linear-gradient(135deg, #266210 0%, #063b00 100%);
-  color: white;
+.worker-management-page .stat-card.gradient-green {
+  background: linear-gradient(135deg, #266210 0%, #063B00 100%);
+  border-color: transparent;
+  color: #FFFFFF;
 }
 
-.stat-card.gradient-blue {
-  background: linear-gradient(135deg, #3b8a1f 0%, #266210 100%);
-  color: white;
+.worker-management-page .stat-card.gradient-blue {
+  background: linear-gradient(135deg, #225910 0%, #173F08 100%);
+  border-color: transparent;
+  color: #FFFFFF;
 }
 
-.stat-card.gradient-red {
-  background: linear-gradient(135deg, #cc3636 0%, #9e2626 100%);
-  color: white;
+.worker-management-page .stat-card.gradient-red {
+  background: linear-gradient(135deg, #CC3636 0%, #9E2626 100%);
+  border-color: transparent;
+  color: #FFFFFF;
 }
 
-.stat-card.gradient-purple {
-  background: linear-gradient(135deg, #6b21a8 0%, #4c1d95 100%);
-  color: white;
+.worker-management-page .stat-card.gradient-purple {
+  background: linear-gradient(135deg, #B45309 0%, #92400E 100%);
+  border-color: transparent;
+  color: #FFFFFF;
 }
 
-.stat-card .stat-label {
-  font-size: 14px;
-  opacity: 0.85;
-  margin-bottom: 4px;
+.worker-management-page .stat-card .stat-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.worker-management-page .stat-card .stat-label {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.9;
+  margin-bottom: 2px;
   display: block;
 }
 
-.stat-card .stat-value {
+.worker-management-page .stat-card .stat-value {
   font-size: 28px;
   font-weight: 700;
+  line-height: 1.1;
 }
 
-.section-header {
+/* Section headers */
+.worker-management-page .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+  gap: 12px;
 }
 
-.section-title {
+.worker-management-page .section-title {
   font-size: 18px;
-  font-weight: 600;
-  color: #0A0A0A;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
 }
 
-.search-box {
+.worker-management-page .search-box {
   position: relative;
   width: 280px;
 }
 
-.search-box svg {
+.worker-management-page .search-box svg {
   position: absolute;
   left: 14px;
   top: 50%;
@@ -150,50 +224,56 @@
   color: #94A3B8;
 }
 
-.search-box input {
+.worker-management-page .search-box input {
   width: 100%;
-  padding: 12px 14px 12px 44px;
-  border: 1px solid #e2e8f0;
+  padding: 11px 14px 11px 44px;
+  border: 1px solid #CBD5E1;
   border-radius: 8px;
   font-size: 14px;
+  font-family: inherit;
+  color: #111827;
   background: #FFFFFF;
   outline: none;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.search-box input:focus {
+.worker-management-page .search-box input:focus {
   border-color: #266210;
+  box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
-.workers-grid {
+/* Workers grid */
+.worker-management-page .workers-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
 }
 
-.worker-card {
+.worker-management-page .worker-card {
   background: #FFFFFF;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  transition: box-shadow 0.2s;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s, box-shadow 0.2s;
 }
 
-.worker-card:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+.worker-management-page .worker-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
 }
 
-.worker-card.on-leave {
-  border-left: 4px solid #cc3636;
+.worker-management-page .worker-card.on-leave {
+  border-left: 4px solid #CC3636;
 }
 
-.worker-header {
+.worker-management-page .worker-header {
   display: flex;
   gap: 14px;
   margin-bottom: 16px;
 }
 
-.worker-avatar {
+.worker-management-page .worker-avatar {
   width: 56px;
   height: 56px;
   border-radius: 50%;
@@ -201,18 +281,19 @@
   flex-shrink: 0;
 }
 
-.worker-avatar img {
+.worker-management-page .worker-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
-.worker-info {
+.worker-management-page .worker-info {
   flex: 1;
   min-width: 0;
 }
 
-.worker-name-row {
+.worker-management-page .worker-name-row {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -220,76 +301,84 @@
   flex-wrap: wrap;
 }
 
-.worker-name {
+.worker-management-page .worker-name {
   font-size: 16px;
   font-weight: 700;
-  color: #0A0A0A;
+  color: #111827;
+  margin: 0;
 }
 
-.worker-status {
-  padding: 4px 10px;
+.worker-management-page .worker-status {
+  padding: 3px 10px;
   border-radius: 20px;
   font-size: 11px;
   font-weight: 600;
 }
 
-.worker-status.active {
-  background: #e7f0dc;
+.worker-management-page .worker-status.active {
+  background: #DCFCE7;
   color: #266210;
 }
 
-.worker-status.on-leave {
-  background: #fde3e3;
-  color: #cc3636;
+.worker-management-page .worker-status.on-leave {
+  background: #FDE3E3;
+  color: #CC3636;
 }
 
-.worker-role {
+.worker-management-page .worker-status.inactive {
+  background: #F1F5F9;
+  color: #64748B;
+}
+
+.worker-management-page .worker-role {
   font-size: 13px;
   color: #64748B;
-  margin-bottom: 2px;
+  margin: 0 0 2px;
 }
 
-.worker-phone {
+.worker-management-page .worker-phone {
   font-size: 12px;
   color: #94A3B8;
+  margin: 0;
 }
 
-.worker-divider {
+.worker-management-page .worker-divider {
   height: 1px;
-  background: #e2e8f0;
+  background: #F1F5F9;
   margin: 16px 0;
 }
 
-.worker-body {
+.worker-management-page .worker-body {
   margin-bottom: 16px;
 }
 
-.detail-item {
+.worker-management-page .detail-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.detail-label {
+.worker-management-page .detail-label {
   font-size: 13px;
   color: #64748B;
 }
 
-.detail-value {
+.worker-management-page .detail-value {
   font-size: 14px;
   font-weight: 600;
+  color: #111827;
 }
 
-.detail-value.attendance-green {
+.worker-management-page .detail-value.attendance-green {
   color: #266210;
 }
 
-.worker-actions {
+.worker-management-page .worker-actions {
   display: flex;
   gap: 10px;
 }
 
-.worker-actions .btn {
+.worker-management-page .worker-actions .btn {
   flex: 1;
   padding: 10px 12px;
   border-radius: 8px;
@@ -298,125 +387,137 @@
   cursor: pointer;
   transition: all 0.2s;
   text-align: center;
+  font-family: inherit;
 }
 
-.btn-outline {
-  background: transparent;
-  border: 1px solid #e2e8f0;
-  color: #64748B;
+.worker-management-page .btn-outline {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #475569;
 }
 
-.btn-outline:hover {
+.worker-management-page .btn-outline:hover {
+  background: #F8FAFC;
   border-color: #266210;
   color: #266210;
 }
 
-.btn-primary {
+.worker-management-page .btn-primary {
   background: #266210;
   border: 1px solid #266210;
   color: #FFFFFF;
 }
 
-.btn-primary:hover {
-  background: #063b00;
+.worker-management-page .btn-primary:hover {
+  background: #1b4b0a;
+  border-color: #1b4b0a;
 }
 
-.pending-requests-list {
+/* Pending requests */
+.worker-management-page .pending-requests-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
   margin-bottom: 24px;
 }
 
-.pending-request-card {
-  background: #fffbeb;
-  border: 2px solid #f59e0b;
+.worker-management-page .pending-request-card {
+  background: #FFFBEB;
+  border: 1px solid #FCD34D;
   border-radius: 12px;
   padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-.pending-request-info {
+.worker-management-page .pending-request-info {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
-.pending-request-avatar {
+.worker-management-page .pending-request-avatar {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #fef3c7;
-  color: #b45309;
+  background: #FEF3C7;
+  color: #B45309;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
   font-size: 16px;
+  flex-shrink: 0;
 }
 
-.pending-request-details h3 {
+.worker-management-page .pending-request-details h3 {
   font-size: 15px;
   font-weight: 600;
-  color: #92400e;
-  margin-bottom: 2px;
+  color: #92400E;
+  margin: 0 0 2px;
 }
 
-.pending-request-details p {
+.worker-management-page .pending-request-details p {
   font-size: 13px;
-  color: #a16207;
+  color: #A16207;
+  margin: 0;
 }
 
-.pending-request-actions {
+.worker-management-page .pending-request-actions {
   display: flex;
   gap: 8px;
 }
 
-.pending-request-actions .btn {
+.worker-management-page .pending-request-actions .btn {
   padding: 8px 16px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
   border: none;
+  font-family: inherit;
 }
 
-.btn-success {
-  background: #16a34a;
-  border: 1px solid #16a34a;
+.worker-management-page .btn-success {
+  background: #266210;
+  border: 1px solid #266210;
   color: #FFFFFF;
 }
 
-.btn-success:hover {
-  background: #15803d;
+.worker-management-page .btn-success:hover {
+  background: #1b4b0a;
 }
 
-.btn-danger {
-  background: #cc3636;
-  border: 1px solid #cc3636;
+.worker-management-page .btn-danger {
+  background: #CC3636;
+  border: 1px solid #CC3636;
   color: #FFFFFF;
 }
 
-.btn-danger:hover {
-  background: #9e2626;
+.worker-management-page .btn-danger:hover {
+  background: #9E2626;
 }
 
 /* Scoped: an unscoped .error rule here broke every error toast in the app */
-.worker-management-page .loading, .worker-management-page .error {
+/* Loading / error / empty states */
+.worker-management-page .loading,
+.worker-management-page .error {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 32px 16px;
+  padding: 40px 16px;
   text-align: center;
   color: #64748B;
 }
 
-.loading p, .error p {
-  margin-top: 12px;
+.worker-management-page .loading p,
+.worker-management-page .error p {
+  margin: 12px 0 0;
   font-size: 14px;
 }
 
@@ -425,35 +526,45 @@
 }
 
 .worker-management-page .error {
-  color: #cc3636;
+  color: #CC3636;
 }
 
-.error button {
+.worker-management-page .error button {
   margin-top: 12px;
-  padding: 8px 16px;
+  padding: 9px 18px;
   background: #266210;
-  color: white;
+  color: #FFFFFF;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  font-family: inherit;
 }
 
-.no-workers {
+.worker-management-page .error button:hover {
+  background: #1b4b0a;
+}
+
+.worker-management-page .no-workers {
   grid-column: 1 / -1;
   text-align: center;
-  padding: 32px;
+  padding: 40px 16px;
   color: #64748B;
+  font-size: 14px;
 }
 
-.stat-new-badge {
+.worker-management-page .stat-new-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
   font-size: 12px;
-  color: #266210;
   font-weight: 600;
+  color: #B45309;
+  background: #FEF3C7;
 }
 
-.modal-overlay {
+/* Modal */
+.worker-management-page .modal-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
@@ -461,143 +572,152 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 20px;
   z-index: 9999;
   opacity: 0;
   visibility: hidden;
   transition: all 0.3s ease;
 }
 
-.modal-overlay.active {
+.worker-management-page .modal-overlay.active {
   opacity: 1;
   visibility: visible;
 }
 
-.modal {
-  background: #ffffff;
-  border-radius: 20px;
+.worker-management-page .modal {
+  background: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid #E5E7EB;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-  transform: scale(0.9) translateY(20px);
+  transform: scale(0.96) translateY(12px);
   transition: transform 0.3s ease;
   max-width: 480px;
-  width: 90vw;
+  width: 100%;
   max-height: 90vh;
   overflow-y: auto;
 }
 
-.modal-overlay.active .modal {
+.worker-management-page .modal-overlay.active .modal {
   transform: scale(1) translateY(0);
 }
 
-.modal-header {
+.worker-management-page .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 24px 24px 16px;
-  border-bottom: 1px solid #e5e7eb;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid #E5E7EB;
 }
 
-.modal-header h3 {
+.worker-management-page .modal-header h3 {
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 700;
   color: #111827;
   margin: 0;
 }
 
-.modal-close {
+.worker-management-page .modal-close {
   background: none;
   border: none;
   font-size: 24px;
-  color: #6b7280;
+  color: #6B7280;
   cursor: pointer;
   padding: 0;
   line-height: 1;
 }
 
-.modal-body {
+.worker-management-page .modal-close:hover {
+  color: #111827;
+}
+
+.worker-management-page .modal-body {
   padding: 24px;
 }
 
-.payment-summary {
-  background: #f9fafb;
+.worker-management-page .payment-summary {
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
   border-radius: 12px;
   padding: 16px;
   margin-bottom: 20px;
 }
 
-.payment-summary h4 {
+.worker-management-page .payment-summary h4 {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   color: #111827;
-  margin-bottom: 12px;
+  margin: 0 0 12px;
 }
 
-.summary-row {
+.worker-management-page .summary-row {
   display: flex;
   justify-content: space-between;
   padding: 8px 0;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid #E5E7EB;
   font-size: 14px;
+  color: #374151;
 }
 
-.summary-row:last-child {
+.worker-management-page .summary-row:last-child {
   border-bottom: none;
 }
 
-.summary-row.highlight {
+.worker-management-page .summary-row.highlight {
   font-weight: 600;
 }
 
-.summary-row.total {
+.worker-management-page .summary-row.total {
   font-size: 16px;
   font-weight: 700;
   color: #266210;
-  border-top: 2px solid #e5e7eb;
+  border-top: 2px solid #E5E7EB;
   margin-top: 8px;
   padding-top: 12px;
 }
 
-.form-group {
+/* Forms */
+.worker-management-page .form-group {
   margin-bottom: 16px;
 }
 
-.form-group label {
+.worker-management-page .form-group label {
   display: block;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   color: #374151;
   margin-bottom: 6px;
 }
 
-.form-group select,
-.form-group input,
-.form-group textarea {
+.worker-management-page .form-group select,
+.worker-management-page .form-group input,
+.worker-management-page .form-group textarea {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #D1D5DB;
   border-radius: 8px;
   font-size: 14px;
   font-family: inherit;
   color: #111827;
-  background: #f9fafb;
+  background: #FFFFFF;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.form-group select:focus,
-.form-group input:focus,
-.form-group textarea:focus {
+.worker-management-page .form-group select:focus,
+.worker-management-page .form-group input:focus,
+.worker-management-page .form-group textarea:focus {
   border-color: #266210;
   box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
-.modal-actions {
+.worker-management-page .modal-actions {
   display: flex;
   gap: 12px;
   padding: 16px 24px 24px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid #E5E7EB;
 }
 
-.modal-btn {
+.worker-management-page .modal-btn {
   flex: 1;
   padding: 12px 20px;
   font-size: 15px;
@@ -609,32 +729,33 @@
   font-family: inherit;
 }
 
-.modal-btn-cancel {
-  background: #f3f4f6;
+.worker-management-page .modal-btn-cancel {
+  background: #F3F4F6;
   color: #374151;
 }
 
-.modal-btn-cancel:hover {
-  background: #e5e7eb;
+.worker-management-page .modal-btn-cancel:hover {
+  background: #E5E7EB;
 }
 
-.modal-btn-confirm {
+.worker-management-page .modal-btn-confirm {
   background: #266210;
-  color: #ffffff;
+  color: #FFFFFF;
   box-shadow: 0 4px 12px rgba(38, 98, 16, 0.3);
 }
 
-.modal-btn-confirm:hover {
-  background: #063b00;
+.worker-management-page .modal-btn-confirm:hover {
+  background: #1b4b0a;
 }
 
-.toast {
+/* Toast */
+.worker-management-page .toast {
   position: fixed;
   top: 20px;
   right: 20px;
   padding: 16px 24px;
   background: #266210;
-  color: #ffffff;
+  color: #FFFFFF;
   border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
@@ -645,101 +766,39 @@
   transition: all 0.3s ease;
 }
 
-.toast.show {
+.worker-management-page .toast.show {
   opacity: 1;
   transform: translateX(0);
 }
 
-.toast.error {
-  background: #cc3636;
+.worker-management-page .toast.error {
+  background: #CC3636;
 }
 
-@media (max-width: 1024px) {
-  .workers-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .stats-row {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .worker-management-page {
-    padding: 16px;
-  }
-
-  .page-header {
-    flex-direction: column;
-    gap: 16px;
-    align-items: flex-start;
-  }
-
-  .add-worker-btn {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .stats-row {
-    grid-template-columns: 1fr;
-  }
-
-  .workers-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .section-header {
-    flex-direction: column;
-    gap: 12px;
-    align-items: flex-start;
-  }
-
-  .search-box {
-    width: 100%;
-  }
-
-  .worker-actions {
-    flex-direction: column;
-  }
-
-  .pending-request-card {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .pending-request-actions {
-    width: 100%;
-  }
-
-  .pending-request-actions .btn {
-    flex: 1;
-  }
-}
-
-/* Payment Section Styles */
-.summary-cards {
+/* Payment Section */
+.worker-management-page .summary-cards {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   margin-bottom: 24px;
 }
 
-.summary-card {
+.worker-management-page .summary-card {
   background: #FFFFFF;
-  border-radius: 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
   padding: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   display: flex;
   gap: 16px;
   align-items: flex-start;
 }
 
-.summary-card.highlight {
+.worker-management-page .summary-card.highlight {
   border: 2px solid #266210;
 }
 
-.summary-icon {
+.worker-management-page .summary-icon {
   width: 48px;
   height: 48px;
   border-radius: 12px;
@@ -749,56 +808,60 @@
   flex-shrink: 0;
 }
 
-.summary-icon.pending {
-  background: #fef3c7;
-  color: #f59e0b;
+.worker-management-page .summary-icon.pending {
+  background: #FEF3C7;
+  color: #D97706;
 }
 
-.summary-icon.paid {
-  background: #dcfce7;
-  color: #16a34a;
-}
-
-.summary-icon.total {
-  background: #e7f0dc;
+.worker-management-page .summary-icon.paid {
+  background: #DCFCE7;
   color: #266210;
 }
 
-.summary-icon.month {
-  background: #ede9fe;
-  color: #7c3aed;
+.worker-management-page .summary-icon.total {
+  background: #E7F0DC;
+  color: #266210;
 }
 
-.summary-content {
+.worker-management-page .summary-icon.month {
+  background: #EDE9FE;
+  color: #7C3AED;
+}
+
+.worker-management-page .summary-content {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.summary-label {
+.worker-management-page .summary-label {
   font-size: 13px;
   color: #64748B;
   display: block;
   margin-bottom: 4px;
 }
 
-.summary-value {
+.worker-management-page .summary-value {
   font-size: 24px;
   font-weight: 700;
   color: #111827;
 }
 
-.section {
+.worker-management-page .section {
   background: #FFFFFF;
-  border-radius: 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
   padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   margin-bottom: 24px;
 }
 
-.worker-selection-section {
+.worker-management-page .worker-selection-section {
   margin-bottom: 24px;
 }
 
-.workers-list {
+.worker-management-page .workers-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -806,35 +869,36 @@
   overflow-y: auto;
 }
 
-.worker-selection-item {
+.worker-management-page .worker-selection-item {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
   text-align: left;
   width: 100%;
+  font-family: inherit;
 }
 
-.worker-selection-item:hover {
-  background: #e7f0dc;
+.worker-management-page .worker-selection-item:hover {
+  background: #F0FDF4;
   border-color: #266210;
 }
 
-.worker-selection-item.selected {
-  background: #e7f0dc;
+.worker-management-page .worker-selection-item.selected {
+  background: #F0FDF4;
   border-color: #266210;
 }
 
-.worker-avatar-small {
+.worker-management-page .worker-avatar-small {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #e7f0dc;
+  background: #E7F0DC;
   color: #266210;
   display: flex;
   align-items: center;
@@ -844,28 +908,28 @@
   flex-shrink: 0;
 }
 
-.worker-selection-info {
+.worker-management-page .worker-selection-info {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.worker-selection-name {
+.worker-management-page .worker-selection-name {
   font-size: 14px;
   font-weight: 600;
   color: #111827;
 }
 
-.worker-selection-phone {
+.worker-management-page .worker-selection-phone {
   font-size: 12px;
   color: #64748B;
 }
 
-.payment-section {
+.worker-management-page .payment-section {
   margin-bottom: 24px;
 }
 
-.close-section-btn {
+.worker-management-page .close-section-btn {
   background: none;
   border: none;
   cursor: pointer;
@@ -875,91 +939,91 @@
   transition: all 0.2s;
 }
 
-.close-section-btn:hover {
-  background: #f3f4f6;
+.worker-management-page .close-section-btn:hover {
+  background: #F3F4F6;
   color: #111827;
 }
 
-.payment-form {
+.worker-management-page .payment-form {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.selected-worker-card {
+.worker-management-page .selected-worker-card {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: #f9fafb;
+  background: #F9FAFB;
   border-radius: 8px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #E5E7EB;
 }
 
-.form-row {
+.worker-management-page .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
 
-.calculation-results {
+.worker-management-page .calculation-results {
   padding: 20px;
-  background: #f9fafb;
+  background: #F9FAFB;
   border-radius: 8px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #E5E7EB;
 }
 
-.calculation-title {
+.worker-management-page .calculation-title {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   color: #111827;
-  margin-bottom: 16px;
+  margin: 0 0 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid #E5E7EB;
 }
 
-.calculation-details {
+.worker-management-page .calculation-details {
   display: flex;
   flex-direction: column;
   gap: 12px;
   margin-bottom: 20px;
 }
 
-.calc-row {
+.worker-management-page .calc-row {
   display: flex;
   justify-content: space-between;
   padding: 8px 0;
   font-size: 14px;
 }
 
-.calc-row.highlight {
+.worker-management-page .calc-row.highlight {
   font-weight: 600;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid #E5E7EB;
   padding-top: 16px;
   margin-top: 8px;
 }
 
-.calc-label {
+.worker-management-page .calc-label {
   color: #64748B;
 }
 
-.calc-value {
+.worker-management-page .calc-value {
   font-weight: 600;
   color: #111827;
 }
 
-.calc-row.highlight .calc-value {
+.worker-management-page .calc-row.highlight .calc-value {
   font-size: 18px;
   color: #266210;
 }
 
-.toggle-attendance-btn {
-  display: flex;
+.worker-management-page .toggle-attendance-btn {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: #f3f4f6;
-  border: 1px solid #e5e7eb;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
@@ -967,130 +1031,184 @@
   cursor: pointer;
   transition: all 0.2s;
   margin-bottom: 16px;
+  font-family: inherit;
 }
 
-.toggle-attendance-btn:hover {
-  background: #e5e7eb;
+.worker-management-page .toggle-attendance-btn:hover {
+  background: #F0FDF4;
   border-color: #266210;
   color: #266210;
 }
 
-.attendance-details {
+.worker-management-page .attendance-details {
   max-height: 200px;
   overflow-y: auto;
   padding: 12px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
   border-radius: 8px;
 }
 
-.attendance-record {
+.worker-management-page .attendance-record {
   display: flex;
   justify-content: space-between;
   padding: 8px 0;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid #E5E7EB;
   font-size: 13px;
 }
 
-.attendance-record:last-child {
+.worker-management-page .attendance-record:last-child {
   border-bottom: none;
 }
 
-.action-buttons {
+.worker-management-page .action-buttons {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
   padding-top: 16px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid #E5E7EB;
 }
 
-.action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: none;
-}
-
-.action-btn.primary-btn {
+.worker-management-page .action-btn.primary-btn {
   background: #266210;
   color: #FFFFFF;
+  border-color: #266210;
 }
 
-.action-btn.primary-btn:hover {
-  background: #063b00;
+.worker-management-page .action-btn.primary-btn:hover {
+  background: #1b4b0a;
+  border-color: #1b4b0a;
 }
 
-.action-btn.secondary-btn {
-  background: #f3f4f6;
+.worker-management-page .action-btn.secondary-btn {
+  background: #FFFFFF;
   color: #374151;
-  border: 1px solid #e5e7eb;
+  border-color: #CBD5E1;
 }
 
-.action-btn.secondary-btn:hover {
-  background: #e5e7eb;
+.worker-management-page .action-btn.secondary-btn:hover {
+  background: #F0FDF4;
   border-color: #266210;
   color: #266210;
 }
 
-.pending-payments-section {
+.worker-management-page .pending-payments-section {
   margin-bottom: 0;
 }
 
-.payments-list {
+.worker-management-page .payments-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.empty-state {
+.worker-management-page .empty-state {
   text-align: center;
   padding: 48px 24px;
   color: #64748B;
 }
 
-.empty-state svg {
+.worker-management-page .empty-state svg {
   margin-bottom: 16px;
   opacity: 0.5;
 }
 
-.empty-state p {
+.worker-management-page .empty-state p {
   font-size: 14px;
 }
 
-.error-message {
-  color: #cc3636;
+.worker-management-page .error-message {
+  color: #CC3636;
   padding: 12px;
-  background: #fde3e3;
+  background: #FDE3E3;
   border-radius: 8px;
   margin-bottom: 16px;
 }
 
+/* Responsive */
 @media (max-width: 1024px) {
-  .summary-cards {
+  .worker-management-page .workers-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .worker-management-page .stats-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .worker-management-page .summary-cards {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 768px) {
-  .summary-cards {
+  .worker-management-container {
+    padding: 16px 16px 48px;
+  }
+
+  .worker-management-page .page-header {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .worker-management-page .header-actions {
+    width: 100%;
+  }
+
+  .worker-management-page .action-btn,
+  .worker-management-page .add-worker-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .worker-management-page .stats-row {
     grid-template-columns: 1fr;
   }
-  
-  .form-row {
+
+  .worker-management-page .summary-cards {
     grid-template-columns: 1fr;
   }
-  
-  .action-buttons {
+
+  .worker-management-page .workers-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .worker-management-page .section-header {
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .worker-management-page .search-box {
+    width: 100%;
+  }
+
+  .worker-management-page .worker-actions {
     flex-direction: column;
   }
-  
-  .action-btn {
+
+  .worker-management-page .pending-request-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .worker-management-page .pending-request-actions {
+    width: 100%;
+  }
+
+  .worker-management-page .pending-request-actions .btn {
+    flex: 1;
+  }
+
+  .worker-management-page .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .worker-management-page .action-buttons {
+    flex-direction: column;
+  }
+
+  .worker-management-page .action-buttons .action-btn {
     width: 100%;
     justify-content: center;
   }

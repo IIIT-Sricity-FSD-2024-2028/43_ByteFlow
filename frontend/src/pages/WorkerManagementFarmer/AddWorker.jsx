@@ -104,7 +104,9 @@ export default function AddWorker({ onNavigate }) {
       <header className="page-header">
         <div className="header-left">
           <BackButton onClick={handleBack} />
-          <h1 className="page-title">Add Worker</h1>
+          <div className="header-title-group">
+            <h1 className="page-title">Add Worker</h1>
+          </div>
         </div>
       </header>
 

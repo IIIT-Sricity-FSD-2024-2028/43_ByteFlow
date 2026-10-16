@@ -245,3 +245,9 @@ body {
   .dashboard { padding: 16px; }
   .header-info h1 { font-size: 20px; }
 }
+#root {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}

@@ -94,8 +94,16 @@ export class ResourcesController {
   @ApiOperation({ summary: "Get resource by ID" })
   @ApiResponse({ status: 200, description: "Returns resource details" })
   @ApiResponse({ status: 404, description: "Resource not found" })
-  findOne(@Param("id") id: string) {
-    return this.service.getById(+id);
+  findOne(
+    @Headers("x-user-id") userId: string,
+    @Param("id") id: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.getById(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Post()

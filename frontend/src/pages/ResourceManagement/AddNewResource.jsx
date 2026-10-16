@@ -1,7 +1,26 @@
-import { useState, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import { apiClient } from '../../services/apiClient';
 import './AddNewResource.css';
+
+// Maps an onboarding lock state to the page that resolves it (mirrors the
+// Resource Management list so a locked farmer gets the same guidance here).
+function getLockAction(state) {
+  switch (state) {
+    case 'profile_incomplete':
+      return { view: 'settings', label: 'Complete Profile' };
+    case 'no_supervisor':
+      return { view: 'find-supervisor', label: 'Choose a Supervisor' };
+    case 'payment_pending':
+      return { view: 'payment', label: 'Complete Payment' };
+    default:
+      return null;
+  }
+}
+
+function looksLikeOnboardingError(message) {
+  return /profile|supervisor|payment/i.test(message || '');
+}
 
 const RESOURCE_TYPES = [
   { value: 'equipment', label: 'Equipment' },
@@ -32,10 +51,27 @@ export default function AddNewResource({ onNavigate }) {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
+  const [lockInfo, setLockInfo] = useState(null);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  // Resource creation is gated by the backend farmer-onboarding guard. Check the
+  // (unguarded) onboarding status up front so a locked farmer is guided to the
+  // missing step instead of filling a form only to get a 403 on submit.
+  useEffect(() => {
+    let cancelled = false;
+    apiClient
+      .getFarmerProfileStatus()
+      .then((status) => {
+        if (!cancelled && status?.locked) setLockInfo(status);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const validateForm = useCallback(() => {
@@ -80,7 +116,21 @@ export default function AddNewResource({ onNavigate }) {
       }, 1500);
     } catch (err) {
       console.error('Failed to create resource:', err);
-      showToast('Failed to add resource. Please try again.', 'error');
+      const message =
+        err?.message || 'Failed to add resource. Please try again.';
+      // A 403 from the onboarding guard is not a generic failure — surface the
+      // actionable onboarding lock and keep the user on the form.
+      if (looksLikeOnboardingError(message)) {
+        const status = await apiClient
+          .getFarmerProfileStatus()
+          .catch(() => null);
+        if (status?.locked) {
+          setLockInfo(status);
+          showToast(status.message || 'Complete onboarding to add resources.', 'error');
+          return;
+        }
+      }
+      showToast(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -105,6 +155,33 @@ export default function AddNewResource({ onNavigate }) {
       </header>
 
       <div className="content">
+        {lockInfo ? (
+          <div className="resource-form-container lock-state">
+            <h3 className="state-title">Farm access required</h3>
+            <p className="state-desc">
+              {lockInfo.message ||
+                'Complete the required onboarding steps to unlock your farm resources.'}
+            </p>
+            <div className="form-actions">
+              {getLockAction(lockInfo.state) && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => onNavigate(getLockAction(lockInfo.state).view)}
+                >
+                  {getLockAction(lockInfo.state).label}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleCancel}
+              >
+                Back to Resources
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="resource-form-container">
           <form className="resource-form" onSubmit={handleSubmit}>
             <div className="form-group">
@@ -230,6 +307,7 @@ export default function AddNewResource({ onNavigate }) {
             </div>
           </form>
         </div>
+        )}
       </div>
 
       {toast && (

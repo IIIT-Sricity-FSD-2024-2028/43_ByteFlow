@@ -7,22 +7,46 @@ import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class ResourcesRepository {
-  async findAll(userId?: number, role?: UserRole): Promise<Resource[]> {
-    if (
+  private isAdminRole(role?: UserRole): boolean {
+    return (
       role === UserRole.ADMIN ||
-      role === UserRole.SUPERVISOR ||
-      role === UserRole.FARMER
-    ) {
+      role === UserRole.ADMIN1 ||
+      role === UserRole.ADMIN2 ||
+      role === UserRole.ADMIN3 ||
+      role === UserRole.MASTER ||
+      role === UserRole.SUPERUSER ||
+      role === UserRole.TECHNICAL_ADMIN ||
+      role === UserRole.SUPERVISOR_VERIFICATION_ADMIN ||
+      role === UserRole.OPERATIONS_ADMIN
+    );
+  }
+
+  /** Admins and supervisors get the farm-wide inventory view. */
+  private canSeeAll(role?: UserRole): boolean {
+    return this.isAdminRole(role) || role === UserRole.SUPERVISOR;
+  }
+
+  async findAll(userId?: number, role?: UserRole): Promise<Resource[]> {
+    if (this.canSeeAll(role)) {
       return [...inMemoryStore.resources];
     }
     if (userId) {
       return inMemoryStore.resources.filter((r) => r.createdBy === userId);
     }
-    return [...inMemoryStore.resources];
+    return [];
   }
 
-  async findById(id: number): Promise<Resource | null> {
-    return inMemoryStore.resources.find((r) => r.id === id) || null;
+  async findById(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource | null> {
+    const resource =
+      inMemoryStore.resources.find((r) => r.id === id) || null;
+    if (!resource) return null;
+    if (this.canSeeAll(role)) return resource;
+    if (!userId) return null;
+    return resource.createdBy === userId ? resource : null;
   }
 
   async findByType(type: ResourceType): Promise<Resource[]> {

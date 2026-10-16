@@ -386,8 +386,8 @@ export default function ReportAnalytics({ onNavigate }) {
               <BackButton onClick={handleBack} />
               <div className="header-title-group">
                 <h1 className="page-title">
-                  🌾 Agriculture Report & Analytics
-                  <span className="read-only-badge">DISPLAY ONLY</span>
+                       Agriculture Report & Analytics
+                  
                 </h1>
                 
               </div>
@@ -414,10 +414,10 @@ export default function ReportAnalytics({ onNavigate }) {
               <BackButton onClick={handleBack} />
               <div className="header-title-group">
                 <h1 className="page-title">
-                  🌾 Agriculture Report & Analytics
-                  <span className="read-only-badge">DISPLAY ONLY</span>
+                    Agriculture Report & Analytics
+                  
                 </h1>
-                <p className="page-subtitle">Real-time display dashboard powered by Supervisor data and farm analytics</p>
+                
               </div>
             </div>
           </div>
