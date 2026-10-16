@@ -27,6 +27,7 @@ import AddWorker from '../pages/WorkerManagementFarmer/AddWorker';
 import WorkerDetails from '../pages/WorkerManagementFarmer/WorkerDetails';
 import ChatWithSupervisor from '../pages/ChatWithSupervisor/ChatWithSupervisor';
 import ProfileSettingFarmer from '../pages/ProfileSettingFarmer/ProfileSettingFarmer';
+import CompleteFarmerProfile from '../pages/farmer/CompleteFarmerProfile/CompleteFarmerProfile';
 import MySupervisionPlans from '../pages/MySupervisionPlans/MySupervisionPlans';
 import SubscribePlan from '../pages/farmer/SubscribePlan/SubscribePlan';
 import FarmerPayment from '../pages/farmer/Payment/FarmerPayment';
@@ -58,6 +59,8 @@ const VIEW_PATHS = {
   'my-plans': '/farmer/my-plans',
   'subscribe-plan': '/farmer/subscribe',
   payment: '/farmer/payment',
+  'complete-profile': '/farmer/complete-profile',
+  'farmer-login': '/farmer-login',
   settings: '/farmer/settings',
 };
 
@@ -126,6 +129,7 @@ const FarmSettings = withFarmerNav(ProfileSettingFarmer);
 const FarmMyPlans = withFarmerNav(MySupervisionPlans);
 const FarmSubscribe = withFarmerNav(SubscribePlan);
 const FarmPayment = withFarmerNav(FarmerPayment);
+const FarmCompleteProfile = withFarmerNav(CompleteFarmerProfile);
 
 const guard = (element) => <RoleRoute roles={[ROLES.FARMER]}>{element}</RoleRoute>;
 
@@ -146,6 +150,7 @@ export default [
   { path: '/farmer/analytics', element: guard(<FarmAnalytics />) },
   { path: '/farmer/warnings', element: guard(<FarmWarnings />) },
   { path: '/farmer/warnings/view-details/:warningId', element: guard(<FarmWarningsViewDetails />) },
+  { path: '/farmer/warnings/take-action/:warningId', element: guard(<FarmWarningsTakeAction />) },
  
   { path: '/farmer/workers', element: guard(<FarmWorkers />) },
   { path: '/farmer/workers/add', element: guard(<FarmAddWorker />) },
@@ -157,4 +162,5 @@ export default [
   { path: '/farmer/my-plans', element: guard(<FarmMyPlans />) },
   { path: '/farmer/subscribe', element: guard(<FarmSubscribe />) },
   { path: '/farmer/payment', element: guard(<FarmPayment />) },
+  { path: '/farmer/complete-profile', element: guard(<FarmCompleteProfile />) },
 ];

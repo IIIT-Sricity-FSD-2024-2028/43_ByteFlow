@@ -41,7 +41,6 @@ const PAGES_WITH_OWN_LOGOUT = new Set([
   '/admin/verification',
   '/admin3/dashboard',
   '/admin/admin3',
-  '/farmer/dashboard',
   '/supervisor/dashboard',
   '/supervisor/verification',
 ]);
