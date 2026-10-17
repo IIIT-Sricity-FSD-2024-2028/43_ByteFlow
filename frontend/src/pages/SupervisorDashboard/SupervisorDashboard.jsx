@@ -976,42 +976,36 @@ export default function SupervisorDashboard({ onNavigate }) {
               </div>
               <span>Chat</span>
             </button>
-          </div>
-          {dashChatOpen && (
-            <div className={styles['chat-dropdown-menu']} style={{ display: 'block', position: 'fixed', background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, boxShadow: '0 4px 24px rgba(0,0,0,0.18)', minWidth: 280, maxWidth: 320, zIndex: 9999, maxHeight: 400, overflowY: 'auto', padding: 0 }}>
-              <div className={styles['chat-dropdown-header']}>Select a Farmer to Chat</div>
-              <div className={styles['chat-dropdown-list']}>
-                {overviewState === 'loading' && <div className={styles.loading}>Loading farmers...</div>}
-                {overviewState !== 'loading' && farmers.length === 0 && (
-                  <div className={styles['chat-dropdown-empty']}>No farmers assigned yet.</div>
-                )}
-                {farmers.map((farm) => {
-                  const name = farm.ownerName || 'Unknown Farmer';
-                  return (
-                    <div
-                      key={farm.id}
-                      className={styles['chat-dropdown-item']}
-                      onClick={() => { setDashChatOpen(false); openChatWithFarmer(farm.id, name, farm.name || 'Farm'); }}
-                    >
-                      <div className={styles['farmer-avatar']}>{name.charAt(0).toUpperCase()}</div>
-                      <div className={styles['farmer-info']}>
-                        <div className={styles['farmer-name']}>{name}</div>
-                        <div className={styles['farmer-farm']}>{farm.name || 'Farm'}</div>
+            {dashChatOpen && (
+              <div className={styles['chat-dropdown-menu']}>
+                <div className={styles['chat-dropdown-header']}>Select a Farmer to Chat</div>
+                <div className={styles['chat-dropdown-list']}>
+                  {overviewState === 'loading' && <div className={styles.loading}>Loading farmers...</div>}
+                  {overviewState !== 'loading' && farmers.length === 0 && (
+                    <div className={styles['chat-dropdown-empty']}>No farmers assigned yet.</div>
+                  )}
+                  {farmers.map((farm) => {
+                    const name = farm.ownerName || 'Unknown Farmer';
+                    return (
+                      <div
+                        key={farm.id}
+                        className={styles['chat-dropdown-item']}
+                        onClick={() => { setDashChatOpen(false); openChatWithFarmer(farm.id, name, farm.name || 'Farm'); }}
+                      >
+                        <div className={styles['farmer-avatar']}>{name.charAt(0).toUpperCase()}</div>
+                        <div className={styles['farmer-info']}>
+                          <div className={styles['farmer-name']}>{name}</div>
+                          <div className={styles['farmer-farm']}>{farm.name || 'Farm'}</div>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        <div className={styles['recent-activity-section']}>
-          <h3 className={styles['section-heading']}>Recent Activity</h3>
-          <div className={styles['activity-list']}>
-            <div className={styles['no-data']}>No recent activity</div>
-          </div>
-        </div>
       </main>
 
       <footer className={styles['main-footer']}>

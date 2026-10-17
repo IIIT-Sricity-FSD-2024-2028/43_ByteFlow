@@ -9,7 +9,9 @@
 }
 
 /* Header */
-.page-header {
+/* Scoped: these classes are global to the app; leaving them bare restyled
+   every other page's .page-header / .btn-back. */
+.worker-schedule-page .page-header {
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   padding: 24px 32px;
   display: flex;
@@ -18,7 +20,7 @@
   color: white;
 }
 
-.btn-back {
+.worker-schedule-page .btn-back {
   width: 44px;
   height: 44px;
   border-radius: 12px;
@@ -33,12 +35,12 @@
   flex-shrink: 0;
 }
 
-.btn-back:hover {
+.worker-schedule-page .btn-back:hover {
   background: rgba(255, 255, 255, 0.25);
   transform: none;
 }
 
-.btn-back:active {
+.worker-schedule-page .btn-back:active {
   transform: none;
 }
 
@@ -272,7 +274,7 @@
 }
 
 @media (max-width: 768px) {
-  .page-header {
+  .worker-schedule-page .page-header {
     padding: 20px;
   }
 

@@ -9,7 +9,8 @@
 }
 
 /* Header */
-.page-header {
+/* Scoped: bare .page-header here restyled the header on every other page. */
+.worker-wages-port .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;

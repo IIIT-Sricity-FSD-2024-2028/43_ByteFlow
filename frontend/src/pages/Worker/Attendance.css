@@ -10,3 +10,32 @@
 .leave-row:last-child {
   border-bottom: none;
 }
+
+/* The month stats and the leave list sit side by side under the calendar so
+   the whole page stays one card of the same size as the other worker pages. */
+.attendance-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-border);
+}
+
+.attendance-summary h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.attendance-summary .info-grid {
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .attendance-summary,
+  .attendance-summary .info-grid {
+    grid-template-columns: 1fr;
+  }
+}

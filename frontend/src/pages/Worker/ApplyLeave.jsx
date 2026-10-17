@@ -44,9 +44,9 @@ export default function ApplyLeave() {
   }
 
   return (
-    <div className="page page-narrow">
+    <div className="page">
       <div className="page-header">
-        <BackButton onClick={() => navigate(-1)} />
+        <BackButton onClick={() => navigate('/worker/dashboard')} />
         <h1>Apply for Leave</h1>
       </div>
 

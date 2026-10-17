@@ -44,6 +44,14 @@
   margin-top: 20px;
 }
 
+/* Divider between blocks stacked inside one .card (keeps every worker page a
+   single card of the same width instead of nesting cards inside cards). */
+.card-block {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-border);
+}
+
 .section {
   background: var(--color-surface);
   border-radius: var(--radius-lg);
@@ -87,6 +95,11 @@
 }
 
 /* Stats */
+/* Reset the block's outer margin when the stats sit inside a page card. */
+.card .stats-section {
+  margin-bottom: 0;
+}
+
 .stats-section {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

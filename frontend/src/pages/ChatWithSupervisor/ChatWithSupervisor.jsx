@@ -99,6 +99,7 @@ export default function ChatWithSupervisor({ onNavigate }) {
 
   useEffect(() => {
     const currentUserId = parseInt(localStorage.getItem('userId'), 10);
+    const currentRole = localStorage.getItem('userRole');
     const storedSupervisorId = parseInt(localStorage.getItem('chatWithUserId'), 10);
     const storedSupervisorName = localStorage.getItem('chatWithUserName');
     const storedPlanTitle = localStorage.getItem('chatWithPlanTitle');
@@ -108,7 +109,9 @@ export default function ChatWithSupervisor({ onNavigate }) {
 
     const checkChatAccess = async () => {
       try {
-        if (currentUserId && apiClient.getFarmerChatInfo) {
+        // The supervisor-chat info endpoint is farmer-only. A supervisor
+        // opening a farmer's chat already has the farmer id in storage.
+        if (currentUserId && currentRole === 'Farmer' && apiClient.getFarmerChatInfo) {
           const chatInfo = await apiClient.getFarmerChatInfo(currentUserId);
           if (chatInfo && chatInfo.hasActiveSupervisor) {
             setSupervisorId(chatInfo.supervisorId);

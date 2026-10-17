@@ -9,7 +9,8 @@
 }
 
 /* Header */
-.page-header {
+/* Scoped: bare .page-header here restyled the header on every other page. */
+.worker-attendance-port .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;

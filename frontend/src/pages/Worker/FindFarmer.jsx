@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { useFarmerLinking, useFarmers, useWorkerRequests } from '../../features/people/hooks';
 
 export default function FindFarmer() {
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const { farmers, loading, error, reload: reloadFarmers } = useFarmers();
   const { requests, reload: reloadRequests } = useWorkerRequests();
   const [query, setQuery] = useState('');
@@ -38,6 +41,7 @@ export default function FindFarmer() {
   return (
     <div className="page">
       <div className="page-header">
+        <BackButton onClick={() => navigate('/worker/dashboard')} />
         <h1>Find a Farmer</h1>
       </div>
 
@@ -52,51 +56,51 @@ export default function FindFarmer() {
             placeholder="Search by name, farm or location"
           />
         </div>
-      </div>
 
-      <section className="section" style={{ marginTop: 20 }}>
-        <div className="section-header">
-          <h2>Farmers</h2>
-          <span className="section-badge">{visible.length}</span>
-        </div>
+        <div className="card-block">
+          <div className="section-header">
+            <h2>Farmers</h2>
+            <span className="section-badge">{visible.length}</span>
+          </div>
 
-        {error && <div className="error-banner">{error}</div>}
-        {loading && <div className="loading-state">Loading farmers…</div>}
-        {!loading && visible.length === 0 && <div className="empty-state">No farmers matched your search.</div>}
+          {error && <div className="error-banner">{error}</div>}
+          {loading && <div className="loading-state">Loading farmers…</div>}
+          {!loading && visible.length === 0 && <div className="empty-state">No farmers matched your search.</div>}
 
-        {visible.map((farmer) => {
-          const status = requestByFarmer.get(Number(farmer.id));
-          return (
-            <div key={farmer.id} className="list-row">
-              <div>
-                <div className="list-row-title">{farmer.name}</div>
-                <div className="list-row-meta">
-                  {farmer.farmName || 'Farm'} · {farmer.location || farmer.email || '—'}
+          {visible.map((farmer) => {
+            const status = requestByFarmer.get(Number(farmer.id));
+            return (
+              <div key={farmer.id} className="list-row">
+                <div>
+                  <div className="list-row-title">{farmer.name}</div>
+                  <div className="list-row-meta">
+                    {farmer.farmName || 'Farm'} · {farmer.location || farmer.email || '—'}
+                  </div>
                 </div>
-              </div>
 
-              {status ? (
-                <span
-                  className={`badge ${
-                    status === 'accepted' ? 'badge-success' : status === 'rejected' ? 'badge-danger' : 'badge-warning'
-                  }`}
-                >
-                  {status}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  className="btn-primary btn-small"
-                  disabled={submitting}
-                  onClick={() => handleRequest(farmer)}
-                >
-                  Send request
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </section>
+                {status ? (
+                  <span
+                    className={`badge ${
+                      status === 'accepted' ? 'badge-success' : status === 'rejected' ? 'badge-danger' : 'badge-warning'
+                    }`}
+                  >
+                    {status}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-primary btn-small"
+                    disabled={submitting}
+                    onClick={() => handleRequest(farmer)}
+                  >
+                    Send request
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

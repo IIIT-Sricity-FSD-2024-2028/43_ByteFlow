@@ -77,10 +77,8 @@
   color: var(--color-text-secondary);
 }
 
-/* The 232px sidebar column only exists when the role renders .app-nav (the
-   worker sidebar). Without .has-nav, grid auto-placement dropped every other
-   role's <main> into the fixed 232px first column, cramming content into a
-   left strip with the rest of the viewport left blank. */
+/* Single-column shell: the worker sidebar was removed, so .main never falls
+   into a fixed nav column. */
 .app-body {
   flex: 1;
   display: grid;
@@ -88,56 +86,23 @@
   align-items: start;
 }
 
-.app-body.has-nav {
-  grid-template-columns: 232px 1fr;
-}
-
-.app-nav {
-  position: sticky;
-  top: 64px;
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 16px;
-}
-
-.app-nav-link {
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  transition: var(--transition);
-}
-
-.app-nav-link:hover {
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.app-nav-link.active {
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
-  font-weight: 600;
-}
-
 .app-main {
   padding: 24px 28px 48px;
   min-width: 0;
 }
 
+/* Pages in PAGES_WITH_OWN_CHROME supply their own outer padding/background. */
+.app-shell-bare .app-main {
+  padding: 0;
+}
+
+/* Pages whose own header bar is full-bleed (PAGES_WITH_FULL_BLEED_MAIN) keep
+   the app header but must not be inset by the shell's padding. */
+.app-main-flush {
+  padding: 0;
+}
+
 @media (max-width: 900px) {
-  .app-body.has-nav {
-    grid-template-columns: 1fr;
-  }
-  .app-nav {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    padding: 12px 16px 0;
-  }
   .app-main {
     padding: 16px;
   }

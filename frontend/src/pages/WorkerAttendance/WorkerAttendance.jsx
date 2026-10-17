@@ -163,7 +163,7 @@ export default function WorkerAttendance({ onNavigate }) {
   };
 
   return (
-    <div className="page">
+    <div className="page worker-attendance-port">
       <div className="page-header">
         <div className="header-left">
           <button className="btn-back" onClick={() => onNavigate && onNavigate('dashboard')} aria-label="Go back">

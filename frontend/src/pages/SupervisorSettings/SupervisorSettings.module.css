@@ -1,14 +1,25 @@
 /* SupervisorSettings — port of frontend_V0/settings-supervisor/styles.css.
-   Supervisor theme override vars are scoped to the page wrapper. */
+   The v0 theme variables used below are re-declared on the wrapper: the shared
+   styles/variables.css is not imported by the app, so every var(--card-background)
+   / var(--border-color) resolved to nothing and all cards, inputs and the
+   notification rows rendered transparent with currentColor borders. */
 .settingsPage {
     --primary-color: #7C3AED;
     --primary-dark: #6D28D9;
     --primary-light: #EDE9FE;
+    --primary-ring: 0 0 0 3px rgba(124, 58, 237, 0.15);
+    --card-background: #FFFFFF;
+    --background-color: #F4F7FC;
+    --border-color: #DFE7F2;
+    --text-primary: #0F172A;
+    --text-secondary: #64748B;
     width: 100%;
-    max-width: 100%;
+    max-width: 1000px;
     margin: 0 auto;
+    color: var(--text-primary);
 }
 
+/* ---------- Header ---------- */
 .pageHeader {
     display: flex;
     align-items: center;
@@ -16,45 +27,59 @@
     padding: 20px 24px;
     background: var(--card-background);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
-    margin-bottom: 24px;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    margin-bottom: 20px;
 }
 
 .headerLeft {
     display: flex;
     align-items: center;
     gap: 16px;
+    min-width: 0;
 }
 
 .backBtn {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     background: var(--card-background);
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: 10px;
+    color: var(--text-primary);
     cursor: pointer;
     transition: all 0.2s;
 }
 
 .backBtn:hover {
-    background: var(--background-color);
+    background: var(--primary-light);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.backBtn:focus-visible {
+    outline: none;
+    box-shadow: var(--primary-ring);
 }
 
 .backBtn svg {
-    color: var(--text-primary);
+    color: inherit;
 }
 
 .headerTitleGroup {
     display: flex;
     flex-direction: column;
+    gap: 2px;
+    min-width: 0;
 }
 
 .pageTitle {
-    font-size: 20px;
-    font-weight: 600;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
     color: var(--text-primary);
     margin: 0;
 }
@@ -62,72 +87,83 @@
 .pageSubtitle {
     font-size: 14px;
     color: var(--text-secondary);
-    margin: 4px 0 0 0;
+    margin: 0;
 }
 
+/* ---------- Cards ---------- */
 .mainContent {
-    padding: 0 24px 24px;
+    padding: 0;
 }
 
 .settingsContainer {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 20px;
 }
 
 .settingsCard {
     background: var(--card-background);
     border: 1px solid var(--border-color);
-    border-radius: 14px;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     padding: 24px;
 }
 
 .cardTitle {
-    font-size: 18px;
-    font-weight: 600;
+    font-size: 17px;
+    font-weight: 700;
     color: var(--text-primary);
     margin: 0 0 20px 0;
-    padding-bottom: 16px;
+    padding-bottom: 14px;
     border-bottom: 1px solid var(--border-color);
 }
 
+/* ---------- Form ---------- */
 .settingsForm {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
 }
 
 .formRow {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
 }
 
 .formGroup {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 0;
 }
 
 .formGroup label {
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 13px;
+    font-weight: 600;
     color: var(--text-secondary);
 }
 
 .formInput {
-    padding: 12px 16px;
+    width: 100%;
+    padding: 11px 14px;
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: 10px;
     font-size: 14px;
-    background: var(--background-color);
+    font-family: inherit;
+    background: var(--card-background);
     color: var(--text-primary);
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.formInput::placeholder {
+    color: var(--text-secondary);
 }
 
 .formInput:focus {
     outline: none;
     border-color: var(--primary-color);
+    box-shadow: var(--primary-ring);
 }
 
 .formInput:disabled {
@@ -136,81 +172,99 @@
     cursor: not-allowed;
 }
 
-.formInput::placeholder {
-    color: var(--text-secondary);
-}
-
 .formActions {
     display: flex;
     justify-content: flex-end;
     gap: 12px;
-    margin-top: 8px;
+    margin-top: 2px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-color);
 }
 
+/* ---------- Buttons ---------- */
 .btn {
     padding: 10px 20px;
     font-size: 14px;
-    font-weight: 500;
-    border-radius: 8px;
+    font-weight: 600;
+    font-family: inherit;
+    border: 1px solid transparent;
+    border-radius: 10px;
     cursor: pointer;
     transition: all 0.2s;
 }
 
-.btnPrimary {
-    background: var(--primary-color);
-    color: white;
-    border: none;
+.btn:focus-visible {
+    outline: none;
+    box-shadow: var(--primary-ring);
 }
 
-.btnPrimary:hover {
+.btnPrimary {
+    background: var(--primary-color);
+    color: #fff;
+}
+
+.btnPrimary:hover:not(:disabled) {
     background: var(--primary-dark);
 }
 
 .btnSecondary {
     background: var(--card-background);
     color: var(--text-primary);
-    border: 1px solid var(--border-color);
+    border-color: var(--border-color);
 }
 
-.btnSecondary:hover {
+.btnSecondary:hover:not(:disabled) {
     background: var(--background-color);
+    border-color: var(--primary-color);
+    color: var(--primary-dark);
 }
 
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ---------- Notification preferences ---------- */
 .notificationSettings {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
 }
 
 .notificationItem {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
     padding: 16px;
     background: var(--background-color);
-    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
 }
 
 .notificationInfo {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
 }
 
 .notificationLabel {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--text-primary);
 }
 
 .notificationDesc {
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--text-secondary);
 }
 
+/* ---------- Toggle ---------- */
 .toggle {
     position: relative;
     display: inline-block;
+    flex-shrink: 0;
     width: 48px;
     height: 26px;
 }
@@ -229,7 +283,7 @@
     right: 0;
     bottom: 0;
     background-color: #CBD5E1;
-    transition: 0.3s;
+    transition: background-color 0.25s;
     border-radius: 26px;
 }
 
@@ -241,7 +295,8 @@
     left: 3px;
     bottom: 3px;
     background-color: white;
-    transition: 0.3s;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+    transition: transform 0.25s;
     border-radius: 50%;
 }
 
@@ -253,13 +308,26 @@
     transform: translateX(22px);
 }
 
+.toggle input:focus-visible + .toggleSlider {
+    box-shadow: var(--primary-ring);
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 768px) {
+    .pageHeader {
+        padding: 16px;
+    }
+
+    .settingsCard {
+        padding: 20px;
+    }
+
     .formRow {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .formActions {
-        flex-direction: column;
+        flex-direction: column-reverse;
     }
 
     .btn {

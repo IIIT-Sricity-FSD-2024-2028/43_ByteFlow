@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import BackButton from '../../components/BackButton/BackButton';
 import { useAuth } from '../../features/auth/useAuth';
 import { useAttendance } from '../../features/attendance/hooks';
 import { useLeaves } from '../../features/leaves/hooks';
@@ -78,6 +79,7 @@ export default function Attendance() {
   return (
     <div className="page">
       <div className="page-header">
+        <BackButton onClick={() => navigate('/worker/dashboard')} />
         <h1>My Attendance</h1>
         <div className="header-spacer" />
         <button type="button" className="btn-primary" onClick={() => navigate('/worker/leave')}>
@@ -87,70 +89,68 @@ export default function Attendance() {
 
       {error && <div className="error-banner">{error}</div>}
 
-      <div className="main-grid">
-        <section className="section">
-          <div className="section-header">
-            <h2>
-              {MONTHS[cursor.month]} {cursor.year}
-            </h2>
-            <div className="badges">
-              <button type="button" className="btn-secondary btn-small" onClick={() => shiftMonth(-1)}>
-                ←
-              </button>
-              <button type="button" className="btn-secondary btn-small" onClick={() => shiftMonth(1)}>
-                →
-              </button>
-            </div>
+      <div className="card">
+        <div className="section-header">
+          <h2>
+            {MONTHS[cursor.month]} {cursor.year}
+          </h2>
+          <div className="badges">
+            <button type="button" className="btn-secondary btn-small" onClick={() => shiftMonth(-1)}>
+              ←
+            </button>
+            <button type="button" className="btn-secondary btn-small" onClick={() => shiftMonth(1)}>
+              →
+            </button>
           </div>
+        </div>
 
-          {loading ? (
-            <div className="loading-state">Loading attendance…</div>
-          ) : (
-            <>
-              <div className="calendar-grid">
-                {WEEKDAYS.map((day) => (
-                  <div key={day} className="calendar-weekday">
-                    {day}
+        {loading ? (
+          <div className="loading-state">Loading attendance…</div>
+        ) : (
+          <>
+            <div className="calendar-grid">
+              {WEEKDAYS.map((day) => (
+                <div key={day} className="calendar-weekday">
+                  {day}
+                </div>
+              ))}
+              {cells.map((cell, index) =>
+                cell === null ? (
+                  <div key={`empty-${index}`} className="day-cell empty" />
+                ) : (
+                  <div key={cell.dateString} className={`day-cell ${cell.state}`}>
+                    <span>{cell.day}</span>
+                    {cell.leave && <span className="day-note">{cell.leave.slice(0, 4)}</span>}
                   </div>
-                ))}
-                {cells.map((cell, index) =>
-                  cell === null ? (
-                    <div key={`empty-${index}`} className="day-cell empty" />
-                  ) : (
-                    <div key={cell.dateString} className={`day-cell ${cell.state}`}>
-                      <span>{cell.day}</span>
-                      {cell.leave && <span className="day-note">{cell.leave.slice(0, 4)}</span>}
-                    </div>
-                  ),
-                )}
-              </div>
+                ),
+              )}
+            </div>
 
-              <div className="calendar-legend">
-                <span>
-                  <span className="legend-dot present" />
-                  Present
-                </span>
-                <span>
-                  <span className="legend-dot pending" />
-                  Pending
-                </span>
-                <span>
-                  <span className="legend-dot absent" />
-                  Absent
-                </span>
-                <span>
-                  <span className="legend-dot leave" />
-                  Leave
-                </span>
-              </div>
-            </>
-          )}
-        </section>
+            <div className="calendar-legend">
+              <span>
+                <span className="legend-dot present" />
+                Present
+              </span>
+              <span>
+                <span className="legend-dot pending" />
+                Pending
+              </span>
+              <span>
+                <span className="legend-dot absent" />
+                Absent
+              </span>
+              <span>
+                <span className="legend-dot leave" />
+                Leave
+              </span>
+            </div>
+          </>
+        )}
 
-        <aside className="sidebar">
-          <div className="sidebar-card">
+        <div className="attendance-summary">
+          <div>
             <h3>This month</h3>
-            <div className="info-grid" style={{ gridTemplateColumns: '1fr' }}>
+            <div className="info-grid">
               <div className="info-item">
                 <span className="info-label">Days attended</span>
                 <span className="info-value">{presentCount}</span>
@@ -170,7 +170,7 @@ export default function Attendance() {
             </div>
           </div>
 
-          <div className="sidebar-card">
+          <div>
             <h3>My leave requests</h3>
             {(leaves || []).length === 0 && <p className="muted">No leave requests yet.</p>}
             {(leaves || []).map((leave) => (
@@ -195,7 +195,7 @@ export default function Attendance() {
               </div>
             ))}
           </div>
-        </aside>
+        </div>
       </div>
     </div>
   );

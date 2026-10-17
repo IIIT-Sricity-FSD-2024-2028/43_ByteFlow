@@ -939,97 +939,6 @@
     background: linear-gradient(90deg, #2563EB, #60A5FA);
 }
 
-.recent-activity-section {
-    background: #FFFFFF;
-    border-radius: 14px;
-    padding: 20px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-.section-heading {
-    font-size: 18px;
-    font-weight: 600;
-    color: #0F172A;
-    margin-bottom: 16px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #E2E8F0;
-}
-
-.activity-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.activity-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
-    border: 1px solid #E2E8F0;
-    border-radius: 10px;
-    transition: all 0.2s;
-}
-
-.activity-item:hover {
-    border-color: #7C3AED;
-}
-
-.activity-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.activity-icon.inspection {
-    background: #F5F3FF;
-    color: #7C3AED;
-}
-
-.activity-icon.chat {
-    background: #EFF6FF;
-    color: #2563EB;
-}
-
-.activity-icon.task {
-    background: #FAF5FF;
-    color: #9333EA;
-}
-
-.activity-icon.report {
-    background: #FEF3C7;
-    color: #D97706;
-}
-
-.activity-score {
-    font-size: 12px;
-    font-weight: 600;
-    color: #7C3AED;
-    display: block;
-    margin-top: 2px;
-}
-
-.activity-content {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.activity-title {
-    font-size: 14px;
-    font-weight: 500;
-    color: #0F172A;
-}
-
-.activity-time {
-    font-size: 12px;
-    color: #64748B;
-}
-
 .main-footer {
     text-align: center;
     padding: 20px;
@@ -1966,6 +1875,14 @@
 .bottom-chat-wrapper .bottom-action-btn {
     width: 100%;
     flex: 1;
+}
+
+/* The shared dropdown menu opens below its button (header chat); the
+   dashboard one sits at the bottom of the page, so open it upwards. */
+.bottom-chat-wrapper .chat-dropdown-menu {
+    top: auto;
+    bottom: calc(100% + 8px);
+    right: 0;
 }
 
 /* Mobile: chat wrapper full width */

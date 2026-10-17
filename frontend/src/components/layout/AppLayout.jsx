@@ -1,20 +1,6 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
-import { ROLES } from '../../routes/roles';
 import './AppLayout.css';
-
-const NAV_BY_ROLE = {
-  [ROLES.WORKER]: [
-    { to: '/worker/dashboard', label: 'Dashboard' },
-    { to: '/worker/schedule', label: 'My Schedule' },
-    { to: '/worker/attendance', label: 'Attendance' },
-    { to: '/worker/leave', label: 'Apply for Leave' },
-    { to: '/worker/wages', label: 'My Wages' },
-    { to: '/worker/issues', label: 'My Issues' },
-    { to: '/worker/requests', label: 'Requests' },
-    { to: '/worker/find-farmer', label: 'Find a Farmer' },
-  ],
-};
 
 // Pages that already show their own Logout in their header; showing the
 // top-bar one there as well gave two Logout buttons on the same screen.
@@ -45,12 +31,22 @@ const PAGES_WITH_OWN_LOGOUT = new Set([
   '/supervisor/verification',
 ]);
 
+// Dashboards that draw their own full-bleed header; the shell's top bar and
+// sidebar would otherwise sit above them and squeeze the page into a column.
+const PAGES_WITH_OWN_CHROME = new Set(['/worker/dashboard']);
+
+// Pages whose own full-bleed header bar must touch the viewport edges. The app
+// header/nav still render; only the main padding is dropped.
+const PAGES_WITH_FULL_BLEED_MAIN = new Set(['/supervisor/crop-timelines']);
+
 export default function AppLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const showLogout = !PAGES_WITH_OWN_LOGOUT.has(pathname.replace(/\/+$/, ''));
-  const items = NAV_BY_ROLE[user?.role] || [];
+  const path = pathname.replace(/\/+$/, '');
+  const showLogout = !PAGES_WITH_OWN_LOGOUT.has(path);
+  const bare = PAGES_WITH_OWN_CHROME.has(path);
+  const fullBleedMain = PAGES_WITH_FULL_BLEED_MAIN.has(path);
   const initials = (user?.name || 'User')
     .split(' ')
     .map((part) => part[0])
@@ -64,42 +60,30 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="app-brand">
-          <span className="app-logo">BF</span>
-          <span className="app-brand-name">FarmOps</span>
-        </div>
-        <div className="app-user">
-          <div className="app-avatar">{initials}</div>
-          <div className="app-user-info">
-            <span className="app-user-name">{user?.name || 'User'}</span>
-            <span className="app-user-role">{user?.role}</span>
+    <div className={`app-shell${bare ? ' app-shell-bare' : ''}`}>
+      {!bare && (
+        <header className="app-header">
+          <div className="app-brand">
+            <span className="app-logo">BF</span>
+            <span className="app-brand-name">FarmOps</span>
           </div>
-          {showLogout && (
-            <button type="button" className="btn-secondary btn-small" onClick={handleLogout}>
-              Logout
-            </button>
-          )}
-        </div>
-      </header>
+          <div className="app-user">
+            <div className="app-avatar">{initials}</div>
+            <div className="app-user-info">
+              <span className="app-user-name">{user?.name || 'User'}</span>
+              <span className="app-user-role">{user?.role}</span>
+            </div>
+            {showLogout && (
+              <button type="button" className="btn-secondary btn-small" onClick={handleLogout}>
+                Logout
+              </button>
+            )}
+          </div>
+        </header>
+      )}
 
-      <div className={`app-body${items.length > 0 ? ' has-nav' : ''}`}>
-        {items.length > 0 && (
-          <nav className="app-nav">
-            {items.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) => `app-nav-link${isActive ? ' active' : ''}`}
-                end={item.end}
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-        )}
-        <main className="app-main">
+      <div className="app-body">
+        <main className={`app-main${fullBleedMain ? ' app-main-flush' : ''}`}>
           <Outlet />
         </main>
       </div>

@@ -1,5 +1,6 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Modal from '../../components/Modal/Modal';
 import TaskCard from '../../components/TaskCard/TaskCard';
 import WeeklyAttendance from '../../components/WeeklyAttendance/WeeklyAttendance';
 import Notifications from '../../components/Notifications/Notifications';
@@ -23,10 +24,101 @@ function hoursBetween(checkIn, checkOut) {
   return Math.max(0, (outH * 60 + outM - (inH * 60 + inM)) / 60);
 }
 
+const QUICK_ACTIONS = [
+  {
+    key: 'schedule',
+    to: '/worker/schedule',
+    label: 'View My Schedule',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="10" x2="21" y2="10" />
+      </svg>
+    ),
+  },
+  {
+    key: 'attendance',
+    to: '/worker/attendance',
+    label: 'Attendance',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </svg>
+    ),
+  },
+  {
+    key: 'report-issue',
+    to: '/worker/issues/new',
+    label: 'Report Issue',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+    ),
+  },
+  {
+    key: 'leave',
+    to: '/worker/leave',
+    label: 'Apply for Leave',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="10" x2="21" y2="10" />
+        <line x1="9" y1="15" x2="15" y2="15" />
+      </svg>
+    ),
+  },
+  {
+    key: 'issues',
+    to: '/worker/issues',
+    label: 'My Issues',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <line x1="8" y1="6" x2="21" y2="6" />
+        <line x1="8" y1="12" x2="21" y2="12" />
+        <line x1="8" y1="18" x2="21" y2="18" />
+        <line x1="3" y1="6" x2="3.01" y2="6" />
+        <line x1="3" y1="12" x2="3.01" y2="12" />
+        <line x1="3" y1="18" x2="3.01" y2="18" />
+      </svg>
+    ),
+  },
+  {
+    key: 'wages',
+    to: '/worker/wages',
+    label: 'My Wages',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <line x1="12" y1="1" x2="12" y2="23" />
+        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+      </svg>
+    ),
+  },
+  {
+    key: 'find-farmer',
+    to: '/worker/find-farmer',
+    label: 'Find a Farmer',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+    ),
+  },
+];
+
 export default function WorkerDashboard() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const { tasks, loading: tasksLoading, error: tasksError, reload: reloadTasks } = useWorkerTasks(user?.id);
   const { records, reload: reloadAttendance } = useAttendance(user?.id);
@@ -66,6 +158,13 @@ export default function WorkerDashboard() {
   const canCheckIn = !today || today.status === 'rejected';
   const canCheckOut = today?.status === 'present';
 
+  const initials = (user?.name || 'Worker')
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
   const notifications = (messages || []).map((message) => ({
     title: message.senderName || message.subject || 'Message',
     description: message.content || message.message || message.text || '',
@@ -84,14 +183,23 @@ export default function WorkerDashboard() {
     }
   }
 
+  function handleLogout() {
+    signOut();
+    navigate('/select-role', { replace: true });
+  }
+
   return (
-    <div className="page">
-      <header className="dashboard-topbar">
-        <div>
-          <h1>Welcome back, {(user?.name || 'Worker').split(' ')[0]}!</h1>
-          <p className="muted">Worker · {activeTasks.length} active task{activeTasks.length === 1 ? '' : 's'}</p>
+    <div className="worker-dashboard">
+      <header className="wd-header">
+        <div className="wd-user">
+          <div className="wd-avatar">{initials}</div>
+          <div className="wd-user-text">
+            <h1>Welcome back, {(user?.name || 'Worker').split(' ')[0]}!</h1>
+            <span>{user?.role || 'Worker'}</span>
+          </div>
         </div>
-        <div className="header-right">
+
+        <div className="wd-actions">
           {today?.status === 'pending_checkin' && (
             <span className="status-info status-pending">
               <span className="status-title">Checked in</span>
@@ -113,7 +221,7 @@ export default function WorkerDashboard() {
           )}
           <button
             type="button"
-            className="btn-checkin"
+            className="wd-btn wd-btn-primary"
             disabled={!canCheckIn || submitting}
             onClick={() => checkIn().catch((err) => showToast(err.message, 'error'))}
           >
@@ -121,11 +229,18 @@ export default function WorkerDashboard() {
           </button>
           <button
             type="button"
-            className="btn-checkout"
+            className="wd-btn wd-btn-soft"
             disabled={!canCheckOut || submitting}
             onClick={() => checkOut().catch((err) => showToast(err.message, 'error'))}
           >
             {today?.checkOut ? 'Checked Out' : 'Check Out'}
+          </button>
+          <button type="button" className="wd-icon-btn" title="Logout" aria-label="Logout" onClick={() => setLogoutOpen(true)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
           </button>
         </div>
       </header>
@@ -141,7 +256,7 @@ export default function WorkerDashboard() {
           <div className="stat-content">
             <span className="stat-value">{stats.completed}</span>
             <span className="stat-label">Tasks Completed</span>
-            <span className="stat-sub">All time</span>
+            <span className="stat-sub">This month</span>
           </div>
         </div>
 
@@ -171,7 +286,7 @@ export default function WorkerDashboard() {
           <div className="stat-content">
             <span className="stat-value">
               {stats.weekHours}
-              <span className="stat-total">h</span>
+              <span className="stat-total">/40</span>
             </span>
             <span className="stat-label">Hours This Week</span>
             <div className="stat-progress">
@@ -188,7 +303,7 @@ export default function WorkerDashboard() {
               <div className="section-title-group">
                 <h2>Today’s Tasks</h2>
                 <span className="section-badge">
-                  {activeTasks.length} active | {tasks.length} total
+                  {activeTasks.length} Active | {tasks.length} Total
                 </span>
               </div>
             </div>
@@ -213,31 +328,46 @@ export default function WorkerDashboard() {
           </section>
 
           <WeeklyAttendance records={records} />
+
+          <div className="wd-secondary">
+            <Notifications notifications={notifications} />
+            <WeatherWidget />
+          </div>
         </div>
 
         <aside className="sidebar">
           <div className="sidebar-card fade-in">
             <h3>Quick Actions</h3>
             <div className="quick-actions">
-              <button type="button" className="btn-quick-action" onClick={() => navigate('/worker/schedule')}>
-                View My Schedule
-              </button>
-              <button type="button" className="btn-quick-action" onClick={() => navigate('/worker/attendance')}>
-                Attendance
-              </button>
-              <button type="button" className="btn-quick-action" onClick={() => navigate('/worker/issues/new')}>
-                Report Issue
-              </button>
-              <button type="button" className="btn-quick-action" onClick={() => navigate('/worker/wages')}>
-                My Wages
-              </button>
+              {QUICK_ACTIONS.map((action) => (
+                <button
+                  key={action.key}
+                  type="button"
+                  className="btn-quick-action"
+                  onClick={() => navigate(action.to)}
+                >
+                  {action.icon}
+                  {action.label}
+                </button>
+              ))}
             </div>
           </div>
-
-          <Notifications notifications={notifications} />
-          <WeatherWidget />
         </aside>
       </div>
+
+      <Modal active={logoutOpen} onClose={() => setLogoutOpen(false)}>
+        <div className="wd-modal">
+          <h3>Do you want to log out?</h3>
+          <div className="wd-modal-actions">
+            <button type="button" className="wd-btn wd-btn-soft" onClick={() => setLogoutOpen(false)}>
+              No
+            </button>
+            <button type="button" className="wd-btn wd-btn-primary" onClick={handleLogout}>
+              Yes
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

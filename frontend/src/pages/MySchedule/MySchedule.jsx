@@ -75,7 +75,7 @@ export default function MySchedule({ onNavigate }) {
   const taskCount = useMemo(() => (Array.isArray(tasks) ? tasks.length : 0), [tasks]);
 
   return (
-    <div className="page">
+    <div className="page worker-schedule-page">
       <header className="page-header">
         <button
           className="btn-back"

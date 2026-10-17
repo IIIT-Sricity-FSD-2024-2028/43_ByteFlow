@@ -1,12 +1,16 @@
 /* CropTimelines — port of frontend_V0/supervisor-crop-timelines/styles.css, scoped */
 
+/* The app shell already paints the page background and supplies its own top
+   bar; this wrapper used to add a second #F9FAFB panel and a min-height:100vh
+   block, which showed as a seam around the whole page. */
 .dashboard-wrapper {
-    min-height: 100vh;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #F9FAFB;
+    background: transparent;
     color: #111827;
 }
 
+/* Full-bleed white bar (as in frontend_V0/supervisor-crop-timelines) — the
+   route drops the shell's main padding so the bar reaches the viewport edges. */
 .main-header {
     background: #FFFFFF;
     border-bottom: 1px solid #E5E7EB;
@@ -18,9 +22,9 @@
 }
 
 .back-button {
-    background: none;
+    background: #FFFFFF;
     border: 1px solid #E5E7EB;
-    border-radius: 8px;
+    border-radius: 10px;
     width: 40px;
     height: 40px;
     display: flex;
@@ -28,11 +32,18 @@
     justify-content: center;
     cursor: pointer;
     color: #374151;
+    flex-shrink: 0;
     transition: all 0.2s;
 }
 
 .back-button:hover {
     background: #F3F4F6;
+    border-color: #D1D5DB;
+}
+
+.back-button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18);
 }
 
 .header-content {
@@ -54,7 +65,7 @@
 .main-content {
     max-width: 1100px;
     margin: 0 auto;
-    padding: 24px;
+    padding: 24px 24px 48px;
 }
 
 /* Stats */
@@ -62,12 +73,12 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 16px;
-    margin-bottom: 28px;
+    margin-bottom: 24px;
 }
 
 .stat-card {
     background: #FFFFFF;
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 18px 20px;
     display: flex;
     align-items: center;
@@ -128,18 +139,18 @@
 
 .section-title {
     font-size: 18px;
-    font-weight: 600;
+    font-weight: 700;
     color: #111827;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
 }
 
 .farmer-group {
     background: #FFFFFF;
     border: 1px solid #E5E7EB;
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 20px;
     margin-bottom: 20px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .farmer-group-header {
@@ -193,7 +204,8 @@
 }
 
 .crop-card:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: #D1D5DB;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
 .crop-card-top {
@@ -348,9 +360,15 @@
     background: #14532D;
 }
 
+/* The empty state is what a supervisor sees on a fresh account, so it gets a
+   real card instead of floating text on the page background. */
 .empty-state {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     text-align: center;
-    padding: 60px 20px;
+    padding: 56px 24px;
     color: #6B7280;
 }
 
@@ -753,8 +771,11 @@
 }
 
 .loading {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
     text-align: center;
-    padding: 20px;
+    padding: 32px;
     color: #64748B;
     font-size: 14px;
     font-style: italic;

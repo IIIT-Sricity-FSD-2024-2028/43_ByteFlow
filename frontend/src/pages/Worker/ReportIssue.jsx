@@ -46,7 +46,7 @@ export default function ReportIssue() {
   }
 
   return (
-    <div className="page page-narrow">
+    <div className="page">
       <div className="page-header">
         <BackButton onClick={() => navigate(-1)} />
         <h1>Report an Issue</h1>

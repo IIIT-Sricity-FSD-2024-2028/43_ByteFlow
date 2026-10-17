@@ -103,7 +103,7 @@ export default function WorkerWages({ onNavigate }) {
   };
 
   return (
-    <div className="page">
+    <div className="page worker-wages-port">
       <div className="page-header">
         <div className="header-left">
           <button className="btn-back" onClick={() => onNavigate && onNavigate('dashboard')} aria-label="Go back">
