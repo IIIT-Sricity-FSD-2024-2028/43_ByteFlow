@@ -20,19 +20,28 @@
   flex-shrink: 0;
 }
 
+/* Back button (shared component) — forced into the header flex row so a
+   leaked global `.btn-back` (absolute) rule can't place it mid-page. */
 .chat-header .btn-back {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  border: 1px solid #E5E7EB;
-  background: #FFFFFF;
-  cursor: pointer;
+  position: static !important;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  margin: 0 !important;
+  padding: 0;
+  box-sizing: border-box;
+  transform: none !important;
+  z-index: 1;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  background: #FFFFFF;
   color: #4B5563;
-  transition: all 0.2s;
-  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .chat-header .btn-back:hover {

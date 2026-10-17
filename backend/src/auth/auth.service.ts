@@ -41,8 +41,10 @@ export class AuthService {
     );
 
     if (!user) {
+      // Tell the person the account doesn't exist so they can register,
+      // rather than a generic wrong-credentials message.
       throw new UnauthorizedException(
-        "Incorrect email/phone or password. Please check and try again.",
+        "User not registered. Please check your email/phone or register first.",
       );
     }
 

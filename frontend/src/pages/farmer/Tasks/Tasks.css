@@ -406,6 +406,20 @@
   border-color: #266210;
 }
 
+.farmer-tasks-page .worker-roster-error,
+.farmer-tasks-page .worker-roster-empty {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.farmer-tasks-page .worker-roster-error {
+  color: #B91C1C;
+}
+
+.farmer-tasks-page .worker-roster-empty {
+  color: #64748B;
+}
+
 .farmer-tasks-page .modal-actions {
   display: flex;
   justify-content: flex-end;

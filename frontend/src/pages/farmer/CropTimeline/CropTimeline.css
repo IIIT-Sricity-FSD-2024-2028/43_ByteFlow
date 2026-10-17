@@ -32,8 +32,11 @@
 }
 
 .crop-timeline-view-page .back-button {
+  flex: 0 0 40px;
   width: 40px;
+  min-width: 40px;
   height: 40px;
+  padding: 0;
   border: 1px solid #E2E8F0;
   background: #FFFFFF;
   border-radius: 8px;
@@ -45,10 +48,19 @@
   color: #475569;
 }
 
+.crop-timeline-view-page .back-button svg {
+  flex: 0 0 auto;
+}
+
 .crop-timeline-view-page .back-button:hover {
   background: #F0FDF4;
   border-color: #266210;
   color: #266210;
+}
+
+.crop-timeline-view-page .back-button:focus-visible {
+  outline: 3px solid rgba(38, 98, 16, 0.3);
+  outline-offset: 2px;
 }
 
 .crop-timeline-view-page .page-title {

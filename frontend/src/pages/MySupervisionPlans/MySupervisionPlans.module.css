@@ -12,6 +12,21 @@
     padding: 20px;
 }
 
+/* The app layout pads every page (.app-main: 24px 28px 48px), which left a
+   white frame around the photo. Pull it to the edges and up behind the
+   header (-88px = 64px header + 24px padding). */
+.page {
+    margin: -88px -28px -48px;
+    padding-top: 88px;
+    min-height: 100vh;
+}
+@media (max-width: 900px) {
+    .page {
+        margin: -80px -16px -16px;
+        padding-top: 80px;
+    }
+}
+
 .registerContainer {
     display: flex;
     flex-direction: column;

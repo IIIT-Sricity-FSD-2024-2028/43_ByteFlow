@@ -21,7 +21,8 @@
 
 /* Header */
 .farmer-issues-page .main-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   padding: 16px 24px;
@@ -33,7 +34,9 @@
 
 .farmer-issues-page .back-button {
   width: 40px;
+  min-height: 40px;
   height: 40px;
+  padding: 0;
   border: 1px solid #E2E8F0;
   background: #FFFFFF;
   border-radius: 8px;
@@ -41,8 +44,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   transition: all 0.2s;
   color: #475569;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .farmer-issues-page .back-button:hover {
@@ -51,11 +59,21 @@
   color: #266210;
 }
 
+.farmer-issues-page .back-button:focus-visible {
+  outline: 3px solid rgba(38, 98, 16, 0.3);
+  outline-offset: 2px;
+}
+
+.farmer-issues-page .back-button svg {
+  flex: 0 0 auto;
+}
+
 .farmer-issues-page .page-title {
   font-size: 20px;
   font-weight: 700;
   color: #111827;
   margin: 0;
+  min-width: 0;
 }
 
 .farmer-issues-page .add-issue-btn {
@@ -365,6 +383,22 @@
   margin-bottom: 14px;
 }
 
+.farmer-issues-page .form-error {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  background: #FEF2F2;
+  color: #991B1B;
+  font-size: 13px;
+}
+
+.farmer-issues-page .form-hint {
+  margin: 5px 0 0;
+  color: #64748B;
+  font-size: 12px;
+}
+
 .farmer-issues-page .form-group label {
   display: block;
   font-size: 13px;
@@ -398,6 +432,15 @@
 }
 
 @media (max-width: 800px) {
+  .farmer-issues-page .main-header {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 14px 16px;
+  }
+  .farmer-issues-page .add-issue-btn {
+    grid-column: 1 / -1;
+    justify-content: center;
+    margin-left: 0;
+  }
   .farmer-issues-page .stats-container {
     grid-template-columns: 1fr;
   }

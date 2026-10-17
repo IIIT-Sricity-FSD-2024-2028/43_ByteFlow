@@ -21,3 +21,17 @@ test.sh
 backend/data/store.json
 .postman/
 postman/
+# Generated documentation
+ADMIN_COMPONENTS_LIST.pdf
+ByteFlow_React_Conversion_Guide.docx
+common-components.md
+common-dashboard-components.md
+common-dashboard-components.pdf
+core-components.md
+core-components.pdf
+dashboard-attendance-components.md
+dashboard-attendance-components.pdf
+
+# PDF generation helper scripts
+generate-admin-components-pdf.js
+md-to-pdf*.js

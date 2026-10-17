@@ -32,6 +32,7 @@ export default function SuperAdminUsers() {
   const [modal, setModal] = useState(null); // 'create' | 'edit' | 'view'
   const [selectedUser, setSelectedUser] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
+  const [createError, setCreateError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
   const [createFormKey, setCreateFormKey] = useState(0);
@@ -112,6 +113,7 @@ export default function SuperAdminUsers() {
 
   function openCreateModal() {
     setCreateFormKey((k) => k + 1);
+    setCreateError('');
     setModal('create');
   }
 
@@ -145,10 +147,21 @@ export default function SuperAdminUsers() {
     const role = fd.get('role');
     const status = fd.get('status') || 'active';
 
-    if (!firstName || !email || !password || !role) {
-      showToast('Please fill required fields', 'error');
+    // Validate here (noValidate on the form): the browser's own "Please fill
+    // in this field" bubble was easy to miss, so Create User looked dead.
+    const problems = [];
+    if (!firstName) problems.push('First name is required');
+    if (!email) problems.push('Email is required');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problems.push('Enter a valid email address');
+    if (!password) problems.push('Password is required');
+    else if (String(password).length < 6) problems.push('Password must be at least 6 characters');
+    if (!role) problems.push('Select a role');
+    if (phone && !/^\d{10,15}$/.test(phone.replace(/[\s+-]/g, ''))) problems.push('Phone must be 10–15 digits');
+    if (problems.length) {
+      setCreateError(problems.join('. '));
       return;
     }
+    setCreateError('');
 
     setSubmitting(true);
     try {
@@ -167,12 +180,14 @@ export default function SuperAdminUsers() {
         }),
       });
       if (!res.ok) throw new Error(await readError(res));
+      setCreateError('');
       showToast('User created successfully!', 'success');
       setModal(null);
       form.reset();
       await loadUsers();
     } catch (err) {
-      showToast(err.message || 'Failed to create user', 'error');
+      // Shown inside the popup (e.g. "Email already exists"), not just a corner toast.
+      setCreateError(err.message || 'Failed to create user');
     } finally {
       setSubmitting(false);
     }
@@ -458,7 +473,7 @@ export default function SuperAdminUsers() {
               &times;
             </button>
           </div>
-          <form id="createUserForm" key={`create-${createFormKey}`} className="modal-form" onSubmit={handleCreateUser}>
+          <form id="createUserForm" key={`create-${createFormKey}`} className="modal-form" onSubmit={handleCreateUser} noValidate>
             <div className="form-row">
               <div className="form-group">
                 <label>First Name *</label>
@@ -509,6 +524,11 @@ export default function SuperAdminUsers() {
                 </label>
               </div>
             </div>
+            {createError && (
+              <div className="form-error" role="alert" style={{ margin: '0 0 12px', padding: '10px 12px', borderRadius: 8, background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', fontSize: 13 }}>
+                {createError}
+              </div>
+            )}
             <div className="modal-actions">
               <button type="button" className="btn btn-secondary" onClick={() => setModal(null)}>
                 Cancel

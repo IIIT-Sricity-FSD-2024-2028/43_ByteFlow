@@ -39,6 +39,9 @@ const PAGES_WITH_OWN_CHROME = new Set(['/worker/dashboard']);
 // header/nav still render; only the main padding is dropped.
 const PAGES_WITH_FULL_BLEED_MAIN = new Set(['/supervisor/crop-timelines']);
 
+// Full-photo pages: the photo runs up behind a see-through header.
+const PHOTO_PAGES = new Set(['/farmer/my-plans']);
+
 export default function AppLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -47,6 +50,7 @@ export default function AppLayout() {
   const showLogout = !PAGES_WITH_OWN_LOGOUT.has(path);
   const bare = PAGES_WITH_OWN_CHROME.has(path);
   const fullBleedMain = PAGES_WITH_FULL_BLEED_MAIN.has(path);
+  const isFarmerPage = path.startsWith('/farmer/');
   const initials = (user?.name || 'User')
     .split(' ')
     .map((part) => part[0])
@@ -62,7 +66,7 @@ export default function AppLayout() {
   return (
     <div className={`app-shell${bare ? ' app-shell-bare' : ''}`}>
       {!bare && (
-        <header className="app-header">
+        <header className={`app-header${PHOTO_PAGES.has(path) ? ' app-header--over-photo' : ''}`}>
           <div className="app-brand">
             <span className="app-logo">BF</span>
             <span className="app-brand-name">FarmOps</span>
@@ -74,7 +78,11 @@ export default function AppLayout() {
               <span className="app-user-role">{user?.role}</span>
             </div>
             {showLogout && (
-              <button type="button" className="btn-secondary btn-small" onClick={handleLogout}>
+              <button
+                type="button"
+                className={`btn-secondary btn-small${isFarmerPage ? ' farmer-page-logout' : ''}`}
+                onClick={handleLogout}
+              >
                 Logout
               </button>
             )}

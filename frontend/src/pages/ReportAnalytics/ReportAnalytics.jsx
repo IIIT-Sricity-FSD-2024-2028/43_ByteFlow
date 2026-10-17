@@ -299,11 +299,11 @@ export default function ReportAnalytics({ onNavigate }) {
 
     const pestIssues = (issues || []).filter(i => (i.title || i.description || '').toLowerCase().includes('pest') && (i.status || '').toLowerCase() !== 'resolved');
     const diseaseIssues = (issues || []).filter(i => (i.title || i.description || '').toLowerCase().includes('disease') && (i.status || '').toLowerCase() !== 'resolved');
-    
+
     const pestLevel = pestIssues.length > 0 ? 'Medium' : 'Low';
     const pestRisk = issues.length ? pestLevel : NA;
     const pestBadge = issues.length ? (pestLevel === 'Low' ? 'badge-green' : 'badge-yellow') : '';
-    
+
     const diseaseLevel = diseaseIssues.length > 0 ? 'Medium' : 'Low';
     const diseaseRisk = issues.length ? diseaseLevel : NA;
     const diseaseBadge = issues.length ? (diseaseLevel === 'Low' ? 'badge-green' : 'badge-yellow') : '';
@@ -452,10 +452,10 @@ export default function ReportAnalytics({ onNavigate }) {
               <BackButton onClick={handleBack} />
               <div className="header-title-group">
                 <h1 className="page-title">
-                       Agriculture Report & Analytics
-                  
+                  Agriculture Report & Analytics
+
                 </h1>
-                
+
               </div>
             </div>
           </div>
@@ -524,10 +524,10 @@ export default function ReportAnalytics({ onNavigate }) {
               <BackButton onClick={handleBack} />
               <div className="header-title-group">
                 <h1 className="page-title">
-                    Agriculture Report & Analytics
-                  
+                  Agriculture Report & Analytics
+
                 </h1>
-                
+
               </div>
             </div>
           </div>
@@ -563,10 +563,10 @@ export default function ReportAnalytics({ onNavigate }) {
               <BackButton onClick={handleBack} />
               <div className="header-title-group">
                 <h1 className="page-title">
-                  🌾 Agriculture Report & Analytics
-                  <span className="read-only-badge">DISPLAY ONLY</span>
+                   Agriculture Report & Analytics
+                  
                 </h1>
-                <p className="page-subtitle">Real-time display dashboard powered by Supervisor data and farm analytics</p>
+                
               </div>
             </div>
           </div>
@@ -630,10 +630,8 @@ export default function ReportAnalytics({ onNavigate }) {
             <BackButton onClick={handleBack} />
             <div className="header-title-group">
               <h1 className="page-title">
-                🌾 Agriculture Report & Analytics
-                <span className="read-only-badge">DISPLAY ONLY</span>
+                Agriculture Report & Analytics
               </h1>
-              <p className="page-subtitle">Real-time display dashboard powered by Supervisor data and farm analytics</p>
             </div>
           </div>
         </div>

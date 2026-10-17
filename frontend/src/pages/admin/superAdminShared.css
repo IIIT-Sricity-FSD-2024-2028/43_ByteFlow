@@ -131,3 +131,25 @@
 .sa-page.sa-page table [class*="badge"] {
   white-space: nowrap;
 }
+
+/* Popups: a leaking global .modal rule (max-width ~440px) squeezed the
+   overlay into the left of the screen. Full-screen overlay, centred dialog. */
+.sa-page.sa-page .modal {
+  inset: 0;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.sa-page.sa-page .modal.active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sa-page.sa-page .modal .modal-content {
+  margin: 0 auto;
+}

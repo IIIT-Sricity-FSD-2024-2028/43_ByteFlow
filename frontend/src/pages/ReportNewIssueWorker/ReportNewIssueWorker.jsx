@@ -87,7 +87,7 @@ export default function ReportNewIssueWorker({ onNavigate }) {
   };
 
   return (
-    <div className="page report-new-issue-page">
+    <div className="page report-issue-worker-page">
       <div className="page-header">
         <button className="btn-back" onClick={goBack} aria-label="Go back">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

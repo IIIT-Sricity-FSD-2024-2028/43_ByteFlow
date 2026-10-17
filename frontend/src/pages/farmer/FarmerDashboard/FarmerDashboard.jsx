@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../../services/apiClient';
+import { buildFallbackWarnings } from '../../WarningsAlerts/warningFallback';
+import { loadCompletedWarningIds } from '../../WarningsAlerts/completedWarnings';
 import './FarmerDashboard.css';
 
 export default function FarmerDashboard({ onNavigate }) {
   const [userName, setUserName] = useState('Farmer');
-  const [stats, setStats] = useState({ activeTasks: 0, workers: 0, highAlerts: 0 });
+  const [stats, setStats] = useState({ activeTasks: 0, workers: 0, highAlerts: 0, totalAlerts: 0 });
   const [supervisorStatus, setSupervisorStatus] = useState(null);
   const [crops, setCrops] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
@@ -73,12 +75,23 @@ export default function FarmerDashboard({ onNavigate }) {
 
         const activeTasksCount = (tasksData || []).filter(t => t.status !== 'completed').length;
         const workersCount = (usersData || []).filter(u => u.role === 'Worker').length;
-        const highAlertsCount = (tasksData || []).filter(t => t.priority === 'high' && t.status !== 'completed').length;
+
+        // Single source of truth for both the summary counters and the Warnings
+        // card: the same fallback warnings the Warnings & Alerts page renders,
+        // minus any the farmer has completed (persisted in localStorage).
+        const completedWarningIds = loadCompletedWarningIds();
+        const activeWarnings = buildFallbackWarnings().filter(
+          (w) => !completedWarningIds.includes(w.id),
+        );
+        const highAlertsCount = activeWarnings.filter((w) => w.priority === 'high').length;
+
+        setWarnings(activeWarnings);
 
         setStats({
           activeTasks: activeTasksCount,
           workers: workersCount,
           highAlerts: highAlertsCount,
+          totalAlerts: activeWarnings.length,
         });
 
         // Set realistic reminders based on crops
@@ -86,11 +99,6 @@ export default function FarmerDashboard({ onNavigate }) {
           { id: 1, title: 'Irrigation cycle for Wheat (Field 2)', time: 'Today at 04:00 PM', priority: 'high' },
           { id: 2, title: 'Check mulch moisture in Tomato plot', time: 'Tomorrow morning', priority: 'medium' },
           { id: 3, title: 'Weekly wage settlement verification', time: 'Friday 05:00 PM', priority: 'medium' },
-        ]);
-
-        setWarnings([
-          { id: 1, title: 'Aphid scouting required', desc: 'Mild symptoms noted in northern corner' },
-          { id: 2, title: 'High temperature alert', desc: 'Forecast indicates 38°C midday peak' },
         ]);
       } catch (err) {
         console.error('Error loading dashboard data:', err);
@@ -159,7 +167,7 @@ export default function FarmerDashboard({ onNavigate }) {
               onClick={() => onNavigate && onNavigate('warnings-alerts')}
             >
               Alerts
-              <span className="alerts-badge">{stats.highAlerts}</span>
+              <span className="alerts-badge">{stats.totalAlerts}</span>
             </button>
             <button
               className="icon-btn"

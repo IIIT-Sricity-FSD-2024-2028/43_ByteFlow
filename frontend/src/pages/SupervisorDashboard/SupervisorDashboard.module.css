@@ -1527,7 +1527,7 @@
 }
 
 /* Logout Modal Beautification */
-#logoutModal.modal-overlay {
+.logout-modal.modal-overlay {
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.6);
@@ -1540,12 +1540,12 @@
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-#logoutModal.modal-overlay.active {
+.logout-modal.modal-overlay.active {
     display: flex;
     opacity: 1;
 }
 
-#logoutModal .modal-content {
+.logout-modal .modal-content {
     background: #FFFFFF;
     border-radius: 24px;
     padding: 40px 32px 32px;
@@ -1558,11 +1558,11 @@
     border: 1px solid rgba(226, 232, 240, 0.8);
 }
 
-#logoutModal.modal-overlay.active .modal-content {
+.logout-modal.modal-overlay.active .modal-content {
     transform: scale(1) translateY(0);
 }
 
-#logoutModal .modal-icon {
+.logout-modal .modal-icon {
     width: 80px;
     height: 80px;
     margin: 0 auto 24px;
@@ -1575,7 +1575,7 @@
     box-shadow: 0 10px 15px -3px rgba(220, 38, 38, 0.1);
 }
 
-#logoutModal .modal-title {
+.logout-modal .modal-title {
     font-size: 24px;
     font-weight: 700;
     color: #0F172A;
@@ -1583,19 +1583,19 @@
     letter-spacing: -0.025em;
 }
 
-#logoutModal .modal-desc {
+.logout-modal .modal-desc {
     font-size: 16px;
     color: #64748B;
     line-height: 1.6;
     margin-bottom: 32px;
 }
 
-#logoutModal .modal-actions {
+.logout-modal .modal-actions {
     display: flex;
     gap: 16px;
 }
 
-#logoutModal .modal-btn {
+.logout-modal .modal-btn {
     flex: 1;
     padding: 14px 20px;
     font-size: 15px;
@@ -1607,38 +1607,38 @@
     font-family: inherit;
 }
 
-#logoutModal .modal-btn-cancel {
+.logout-modal .modal-btn-cancel {
     background: #F1F5F9;
     color: #475569;
 }
 
-#logoutModal .modal-btn-cancel:hover {
+.logout-modal .modal-btn-cancel:hover {
     background: #E2E8F0;
     color: #0F172A;
 }
 
-#logoutModal .modal-btn-confirm {
+.logout-modal .modal-btn-confirm {
     background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
     color: white;
     box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
 }
 
-#logoutModal .modal-btn-confirm:hover {
+.logout-modal .modal-btn-confirm:hover {
     box-shadow: 0 8px 20px rgba(239, 68, 68, 0.35);
     transform: translateY(-2px);
     background: linear-gradient(135deg, #F87171 0%, #EF4444 100%);
 }
 
-#logoutModal .modal-btn-confirm:active {
+.logout-modal .modal-btn-confirm:active {
     transform: translateY(0);
 }
 
 @media (max-width: 480px) {
-    #logoutModal .modal-content {
+    .logout-modal .modal-content {
         padding: 32px 24px 24px;
     }
 
-    #logoutModal .modal-actions {
+    .logout-modal .modal-actions {
         flex-direction: column-reverse;
     }
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import { ISSUE_CATEGORIES } from '../../../features/issues/api';
 import './Issues.css';
 
 export default function Issues({ onBack, onNavigate }) {
@@ -16,6 +17,7 @@ export default function Issues({ onBack, onNavigate }) {
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState(null);
+  const [createIssueError, setCreateIssueError] = useState('');
 
   // Form states
   const [newTitle, setNewTitle] = useState('');
@@ -80,26 +82,38 @@ export default function Issues({ onBack, onNavigate }) {
 
   const handleCreateIssue = async (e) => {
     e.preventDefault();
+    setCreateIssueError('');
+    if (!newTitle.trim()) {
+      setCreateIssueError('Enter an issue title.');
+      return;
+    }
+    if (newDescription.trim().length < 20) {
+      setCreateIssueError('Please describe the issue in at least 20 characters.');
+      return;
+    }
+
     // Only DTO fields (the API rejects unknown properties); priority enum is
     // capitalized server-side while the select uses lowercase display values.
     const payload = {
-      title: newTitle,
+      title: newTitle.trim(),
       category: newCategory,
       priority: { low: 'Low', medium: 'Medium', high: 'High' }[newPriority] || newPriority,
-      location: newLocation,
-      description: newDescription,
+      location: newLocation.trim(),
+      description: newDescription.trim(),
     };
 
     try {
       await api.createIssue(payload);
-      alert('Issue reported successfully!');
+      window.showToast('Issue added successfully!', 'success');
       setShowCreateModal(false);
       setNewTitle('');
+      setNewCategory('water');
+      setNewPriority('medium');
       setNewLocation('');
       setNewDescription('');
-      fetchIssues();
-    } catch {
-      alert('Failed to report issue.');
+      await fetchIssues();
+    } catch (err) {
+      setCreateIssueError(err?.message || 'Failed to report issue.');
     }
   };
 
@@ -121,8 +135,10 @@ export default function Issues({ onBack, onNavigate }) {
         {/* Header */}
         <header className="main-header">
           <button
+            type="button"
             className="back-button"
             onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : window.history.back())}
+            aria-label="Back to Dashboard"
             title="Back to Dashboard"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -130,7 +146,13 @@ export default function Issues({ onBack, onNavigate }) {
             </svg>
           </button>
           <h1 className="page-title">Issues & Escalations Management</h1>
-          <button className="add-issue-btn" onClick={() => setShowCreateModal(true)}>
+          <button
+            className="add-issue-btn"
+            onClick={() => {
+              setCreateIssueError('');
+              setShowCreateModal(true);
+            }}
+          >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
@@ -212,11 +234,9 @@ export default function Issues({ onBack, onNavigate }) {
               onChange={(e) => setCategoryFilter(e.target.value)}
             >
               <option value="all">All Categories</option>
-              <option value="water">Water & Irrigation</option>
-              <option value="infrastructure">Infrastructure</option>
-              <option value="equipment">Equipment & Machinery</option>
-              <option value="pest">Pest & Insects</option>
-              <option value="disease">Crop Disease</option>
+              {ISSUE_CATEGORIES.map(({ value, label }) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
           </div>
 
@@ -295,6 +315,11 @@ export default function Issues({ onBack, onNavigate }) {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">Report New Issue</h3>
             <form onSubmit={handleCreateIssue}>
+              {createIssueError && (
+                <div className="form-error" role="alert">
+                  {createIssueError}
+                </div>
+              )}
               <div className="form-group">
                 <label>Issue Title *</label>
                 <input
@@ -312,11 +337,9 @@ export default function Issues({ onBack, onNavigate }) {
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
                 >
-                  <option value="water">Water & Irrigation</option>
-                  <option value="infrastructure">Infrastructure</option>
-                  <option value="equipment">Equipment & Machinery</option>
-                  <option value="pest">Pest Attack</option>
-                  <option value="disease">Plant Disease</option>
+                  {ISSUE_CATEGORIES.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
                 </select>
               </div>
 
@@ -351,7 +374,9 @@ export default function Issues({ onBack, onNavigate }) {
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
                   required
+                  minLength={20}
                 />
+                <p className="form-hint">{newDescription.trim().length}/20 characters minimum</p>
               </div>
 
               <div className="modal-actions">

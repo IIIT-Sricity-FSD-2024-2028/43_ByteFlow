@@ -70,17 +70,23 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
   };
 
   const handleRequestTimeline = async () => {
-    if (!selectedCrop) return;
+    if (
+      !selectedCrop ||
+      requesting ||
+      selectedCrop.timelineStatus === 'requested' ||
+      selectedCrop.timelineStatus === 'confirmed'
+    ) {
+      return;
+    }
     setRequesting(true);
     try {
       await api.requestCropTimeline(selectedCrop.id);
-      alert('Activity timeline request sent to your supervisor!');
-      // Update local state to reflect requested status
       setCrops((prev) =>
         prev.map((c) => (c.id === selectedCrop.id ? { ...c, timelineStatus: 'requested' } : c))
       );
-    } catch {
-      alert('Failed to send timeline request.');
+      window.showToast('Timeline request sent to your supervisor!', 'success');
+    } catch (err) {
+      window.showToast(err?.message || 'Failed to send timeline request.', 'error');
     } finally {
       setRequesting(false);
     }
@@ -92,8 +98,14 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
         {/* Header */}
         <header className="main-header">
           <button
+            type="button"
             className="back-button"
-            onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : window.history.back())}
+            onClick={() => {
+              if (onBack) onBack();
+              else if (onNavigate) onNavigate('dashboard');
+              else window.location.assign('/farmer/dashboard');
+            }}
+            aria-label="Back to Dashboard"
             title="Back to Dashboard"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -217,15 +229,11 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
             {/* Timeline Track */}
             {(!selectedCrop.timeline || selectedCrop.timeline.length === 0) ? (
               <div style={{ textAlign: 'center', padding: '30px', color: '#64748B' }}>
-                <p>No activity milestones generated yet for this crop cycle.</p>
-                <button
-                  className="btn-request-timeline"
-                  onClick={handleRequestTimeline}
-                  disabled={requesting}
-                  style={{ maxWidth: '240px', margin: '10px auto 0' }}
-                >
-                  Request from Supervisor
-                </button>
+                <p>
+                  {selectedCrop.timelineStatus === 'requested'
+                    ? 'Your supervisor has been notified and is preparing the activity timeline.'
+                    : 'No activity milestones generated yet for this crop cycle.'}
+                </p>
               </div>
             ) : (
               <div className="timeline-container">

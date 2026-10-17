@@ -616,6 +616,7 @@ export class AdminService {
     if (!inMemoryStore.escalations) {
       inMemoryStore.escalations = [];
     }
+    await this.syncEscalations();
 
     const escalations = (inMemoryStore.escalations as any[]).map((e) => ({
       id: e.id,
@@ -628,6 +629,7 @@ export class AdminService {
       resolvedAt: e.resolvedAt,
       resolution: e.resolution,
       resolvedBy: e.resolvedBy,
+      source: e.source,
     }));
 
     escalations.sort(
@@ -636,6 +638,126 @@ export class AdminService {
     );
 
     return { escalations, total: escalations.length };
+  }
+
+  /**
+   * Escalations are raised automatically from live system state, so the
+   * Super Admin sees what currently needs attention:
+   *  - open CRITICAL/HIGH operational incidents
+   *  - open CRITICAL operational alerts
+   *  - unresolved critical system errors
+   *  - supervisor verifications waiting longer than 24 hours
+   * Each source has a stable signature: an open escalation is auto-resolved
+   * when its source clears, and one the Super Admin resolved is not re-raised.
+   */
+  private async syncEscalations(): Promise<void> {
+    const list: any[] = inMemoryStore.escalations;
+    const now = Date.now();
+    const DAY = 24 * 60 * 60 * 1000;
+    const signals: Array<{
+      signature: string;
+      type: string;
+      priority: string;
+      description: string;
+      since?: string;
+    }> = [];
+
+    for (const i of (inMemoryStore.incidents || []) as any[]) {
+      if (!["OPEN", "INVESTIGATING"].includes(i.status)) continue;
+      if (!["CRITICAL", "HIGH"].includes(i.severity)) continue;
+      signals.push({
+        signature: `incident:${i.id}`,
+        type: "Operational Incident",
+        priority: i.severity === "CRITICAL" ? "critical" : "high",
+        description: `${i.incidentId}: ${i.title} (${i.status.toLowerCase()}${i.owner ? `, owner ${i.owner}` : ", unassigned"})`,
+        since: i.createdAt,
+      });
+    }
+
+    for (const a of (inMemoryStore.alerts || []) as any[]) {
+      if (a.status !== "OPEN" || a.severity !== "CRITICAL") continue;
+      signals.push({
+        signature: `alert:${a.id}`,
+        type: "Critical Alert",
+        priority: "critical",
+        description: `${a.alertId}: ${a.title} (${a.occurrenceCount || 1} occurrences)`,
+        since: a.firstSeenAt || a.createdAt,
+      });
+    }
+
+    const openCritical = ((inMemoryStore.systemErrors || []) as any[]).filter(
+      (e) =>
+        e.severity === "Critical" &&
+        e.status !== "Resolved" &&
+        e.status !== "Closed",
+    );
+    if (openCritical.length > 0) {
+      const modules = Array.from(new Set(openCritical.map((e) => e.module)));
+      signals.push({
+        signature: "errors:critical",
+        type: "System Errors",
+        priority: "high",
+        description: `${openCritical.length} unresolved critical server errors in ${modules.join(", ")}`,
+      });
+    }
+
+    for (const v of (inMemoryStore.supervisorVerifications || []) as any[]) {
+      if (v.status !== "PENDING_VERIFICATION") continue;
+      const waited = now - new Date(v.createdAt).getTime();
+      if (!(waited > DAY)) continue;
+      const user = ((inMemoryStore.users || []) as any[]).find(
+        (u) => Number(u.id) === Number(v.userId),
+      );
+      const days = Math.floor(waited / DAY);
+      signals.push({
+        signature: `verification:${v.id}`,
+        type: "Supervisor Verification",
+        priority: days >= 3 ? "high" : "medium",
+        description: `${user?.name || user?.email || `User #${v.userId}`} has waited ${days} day${days === 1 ? "" : "s"} for supervisor verification`,
+        since: v.createdAt,
+      });
+    }
+
+    let changed = false;
+    const active = new Set(signals.map((s) => s.signature));
+
+    for (const sig of signals) {
+      const existing = list.find((e) => e.signature === sig.signature);
+      if (!existing) {
+        list.push({
+          id: getNextId("escalations" as any),
+          signature: sig.signature,
+          source: sig.signature.split(":")[0],
+          type: sig.type,
+          priority: sig.priority,
+          description: sig.description,
+          createdBy: "System",
+          createdAt: sig.since || new Date().toISOString(),
+        });
+        changed = true;
+      } else if (!existing.resolvedAt) {
+        // Keep open escalations current (counts, status, owner change).
+        if (
+          existing.description !== sig.description ||
+          existing.priority !== sig.priority
+        ) {
+          existing.description = sig.description;
+          existing.priority = sig.priority;
+          changed = true;
+        }
+      }
+    }
+
+    for (const e of list) {
+      if (e.signature && !e.resolvedAt && !active.has(e.signature)) {
+        e.resolvedAt = new Date().toISOString();
+        e.resolution = "Auto-resolved: the underlying issue is no longer open";
+        e.resolvedBy = null;
+        changed = true;
+      }
+    }
+
+    if (changed) await saveStore();
   }
 
   async resolveEscalation(

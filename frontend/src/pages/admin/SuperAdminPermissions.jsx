@@ -44,7 +44,8 @@ const ALL_MODULES = [
 
 // ── Roles (editable) ───────────────────────────────────────────
 
-const ROLES = ['Superuser', 'OperationsAdmin', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'Supervisor', 'Farmer', 'Worker'];
+// Super Admin is not listed: its access is fixed (full) and can't be edited.
+const ROLES = ['OperationsAdmin', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'Supervisor', 'Farmer', 'Worker'];
 
 // The Super Admin always has full access; the API rejects changes to this row,
 // because editing it could lock every administrator out.

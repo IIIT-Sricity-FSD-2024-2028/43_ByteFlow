@@ -216,9 +216,7 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
         )}
 
         <div className="details-actions">
-          <button className="btn-take-action" id="takeActionBtn" onClick={handleTakeAction}>
-            Take Action
-          </button>
+          
           <button className="btn-back-list" id="backToListBtn" onClick={handleBack}>
             Back to Alerts
           </button>
