@@ -77,6 +77,27 @@
   color: var(--color-text-secondary);
 }
 
+.app-header .farmer-page-logout {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+  border: 1px solid #1d4ed8;
+  border-radius: 9px;
+  box-shadow: 0 2px 5px rgba(37, 99, 235, 0.22);
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.app-header .farmer-page-logout:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  border-color: #1e40af;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+  transform: translateY(-1px);
+}
+
+.app-header .farmer-page-logout:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.3);
+  outline-offset: 2px;
+}
+
 /* The 232px sidebar column only exists when the role renders .app-nav (the
    worker sidebar). Without .has-nav, grid auto-placement dropped every other
    role's <main> into the fixed 232px first column, cramming content into a

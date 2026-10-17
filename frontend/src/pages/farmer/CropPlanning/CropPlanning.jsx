@@ -60,14 +60,6 @@ export default function CropPlanning({ onBack, onNavigate }) {
     };
   }, [crops]);
 
-  const upcomingSchedule = useMemo(() => {
-    return [
-      { id: 1, name: 'Mustard (Brassica)', date: 'Expected: 25 Oct 2026', badge: 'Next Cycle', icon: '🌱' },
-      { id: 2, name: 'Chickpea / Gram', date: 'Expected: 05 Nov 2026', badge: 'Rabi Sowing', icon: '🌾' },
-      { id: 3, name: 'Spring Sunflower', date: 'Expected: 15 Jan 2027', badge: 'Crop Rotation', icon: '🌻' },
-    ];
-  }, []);
-
   const openAddModal = () => {
     setEditingCrop(null);
     setCropName('Wheat');
@@ -104,10 +96,10 @@ export default function CropPlanning({ onBack, onNavigate }) {
     try {
       if (editingCrop) {
         await api.updateCrop(editingCrop.id, payload);
-        alert('Crop updated successfully!');
+        window.showToast('Crop updated successfully!', 'success');
       } else {
         await api.createCrop(payload);
-        alert('Crop added successfully!');
+        window.showToast('Crop added successfully!', 'success');
       }
       setShowAddEditModal(false);
       fetchCrops();
@@ -242,26 +234,6 @@ export default function CropPlanning({ onBack, onNavigate }) {
           </div>
         )}
 
-        {/* Upcoming Planting Schedule */}
-        <div className="schedule-section">
-          <div className="schedule-header">
-            <h2 className="schedule-title">Upcoming Planting Schedule</h2>
-          </div>
-          <div className="schedule-list">
-            {upcomingSchedule.map((s) => (
-              <div key={s.id} className="schedule-item">
-                <div className="schedule-info">
-                  <span className="schedule-icon">{s.icon}</span>
-                  <div>
-                    <h4 className="schedule-name">{s.name}</h4>
-                    <p className="schedule-date">{s.date}</p>
-                  </div>
-                </div>
-                <span className="schedule-badge">{s.badge}</span>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
 
       {/* Add / Edit Modal */}

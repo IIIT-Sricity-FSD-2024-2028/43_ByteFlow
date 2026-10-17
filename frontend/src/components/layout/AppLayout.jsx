@@ -52,7 +52,9 @@ export default function AppLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const showLogout = !PAGES_WITH_OWN_LOGOUT.has(pathname.replace(/\/+$/, ''));
+  const normalizedPath = pathname.replace(/\/+$/, '');
+  const showLogout = !PAGES_WITH_OWN_LOGOUT.has(normalizedPath);
+  const isFarmerPage = normalizedPath.startsWith('/farmer/');
   const items = NAV_BY_ROLE[user?.role] || [];
   const initials = (user?.name || 'User')
     .split(' ')
@@ -80,7 +82,11 @@ export default function AppLayout() {
             <span className="app-user-role">{user?.role}</span>
           </div>
           {showLogout && (
-            <button type="button" className="btn-secondary btn-small" onClick={handleLogout}>
+            <button
+              type="button"
+              className={`btn-secondary btn-small${isFarmerPage ? ' farmer-page-logout' : ''}`}
+              onClick={handleLogout}
+            >
               Logout
             </button>
           )}
