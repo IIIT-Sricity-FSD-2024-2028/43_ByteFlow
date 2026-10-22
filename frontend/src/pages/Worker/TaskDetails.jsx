@@ -48,11 +48,11 @@ export default function TaskDetails() {
 
   async function handleSubmitted() {
     setReviewOpen(false);
-    showToast('Submitted — waiting for your farmer to review it');
+    showToast('Inspection requested — your farmer will check the work');
     await reload();
   }
 
-  // Locked while the farmer reviews it, and once it's done.
+  // Locked while the farmer inspects it, and once it's done.
   const editable = task?.status !== 'completed' && task?.status !== 'pending-review';
   const report = task?.completionReport;
 
@@ -72,7 +72,7 @@ export default function TaskDetails() {
             <h2>{task.title || task.taskName}</h2>
             <div className="badges">
               <span className={`priority-badge ${(task.priority || 'medium').toLowerCase()}`}>{task.priority || 'medium'}</span>
-              <span className="badge badge-neutral">{task.status === 'pending-review' ? 'waiting for review' : task.status}</span>
+              <span className="badge badge-neutral">{task.status === 'pending-review' ? 'awaiting inspection' : task.status}</span>
             </div>
           </div>
 
@@ -140,15 +140,14 @@ export default function TaskDetails() {
 
           {report && (
             <div className="section-block">
-              <h3>Completion report</h3>
-              {report.note && <p className="muted">“{report.note}”</p>}
-              {report.photoUrl && (
-                <a href={report.photoUrl} target="_blank" rel="noreferrer">
-                  <img src={report.photoUrl} alt="Submitted work" style={{ maxWidth: '100%', maxHeight: 240, borderRadius: 8, marginTop: 8 }} />
-                </a>
+              <h3>Inspection</h3>
+              {report.note && <p className="muted">Your note: “{report.note}”</p>}
+              {task.status === 'pending-review' && <p className="muted">Waiting for your farmer to inspect the work.</p>}
+              {report.decision === 'approved' && (
+                <p className="muted">
+                  Inspected and approved by your farmer{report.reviewReason ? `: “${report.reviewReason}”` : '.'}
+                </p>
               )}
-              {task.status === 'pending-review' && <p className="muted">Waiting for your farmer to review it.</p>}
-              {report.decision === 'approved' && <p className="muted">Approved by your farmer.</p>}
               {report.decision === 'sent-back' && task.status !== 'pending-review' && (
                 <div className="error-banner">Sent back by your farmer: {report.reviewReason}</div>
               )}
@@ -163,12 +162,12 @@ export default function TaskDetails() {
             )}
             {editable && (
               <button type="button" className="btn-primary" onClick={() => setReviewOpen(true)} disabled={busy}>
-                Submit for Review
+                Request Inspection
               </button>
             )}
             {task.status === 'pending-review' && (
               <button type="button" className="btn-secondary" disabled>
-                Waiting for review
+                Awaiting inspection
               </button>
             )}
             {task.status === 'completed' && (

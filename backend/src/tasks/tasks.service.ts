@@ -191,12 +191,12 @@ export class TasksService {
     if (role === UserRole.WORKER) {
       if (status === TaskStatus.COMPLETED || status === TaskStatus.PENDING_REVIEW) {
         throw new BadRequestException(
-          "Submit the task for review — your farmer marks it completed.",
+          "Request an inspection — your farmer marks the task completed.",
         );
       }
       if (existingTask.status === TaskStatus.PENDING_REVIEW) {
         throw new BadRequestException(
-          "This task is waiting for your farmer's review.",
+          "This task is waiting for your farmer's inspection.",
         );
       }
       if (existingTask.status === TaskStatus.COMPLETED) {
@@ -214,11 +214,11 @@ export class TasksService {
     return task;
   }
 
-  /** Worker reports an assigned task as done, with an optional note/photo. */
+  /** Worker says an assigned task is done and asks the farmer to inspect it. */
   async submitForReview(
     id: number,
     userId: number,
-    body: { note?: string; photoUrl?: string },
+    body: { note?: string },
   ): Promise<Task> {
     const task = await this.tasksRepository.findById(id);
     if (!task) throw new NotFoundException(`Task #${id} not found`);
@@ -226,7 +226,7 @@ export class TasksService {
       throw new ForbiddenException("You can only submit tasks assigned to you");
     }
     if (task.status === TaskStatus.PENDING_REVIEW) {
-      throw new BadRequestException("This task is already waiting for review.");
+      throw new BadRequestException("This task is already waiting for inspection.");
     }
     if (task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED) {
       throw new BadRequestException(`This task is already ${task.status}.`);
@@ -236,11 +236,6 @@ export class TasksService {
     if (note.length > 1000) {
       throw new BadRequestException("Note must be at most 1000 characters");
     }
-    const photoUrl = String(body?.photoUrl ?? "").trim();
-    // Only files from our own /upload endpoint, never arbitrary links.
-    if (photoUrl && !/^\/uploads\/[\w.-]+$/.test(photoUrl)) {
-      throw new BadRequestException("Invalid photo");
-    }
 
     const updated = await this.tasksRepository.update(id, {
       status: TaskStatus.PENDING_REVIEW,
@@ -249,14 +244,16 @@ export class TasksService {
         submittedBy: Number(userId),
         submittedAt: new Date().toISOString(),
         note: note || undefined,
-        photoUrl: photoUrl || undefined,
       },
     } as any);
     this.broadcastGateway.broadcastTaskChange("updated", updated);
     return updated;
   }
 
-  /** Farmer (task owner) approves the work or sends it back to the worker. */
+  /**
+   * Farmer (task owner) inspects the work in person, then approves it (with
+   * optional inspection notes) or sends it back with what still needs doing.
+   */
   async reviewTask(
     id: number,
     userId: number,
@@ -270,10 +267,10 @@ export class TasksService {
       role !== UserRole.SUPERVISOR &&
       Number(task.createdBy) !== Number(userId)
     ) {
-      throw new ForbiddenException("Only the farmer who created this task can review it");
+      throw new ForbiddenException("Only the farmer who created this task can inspect it");
     }
     if (task.status !== TaskStatus.PENDING_REVIEW) {
-      throw new BadRequestException("This task is not waiting for review.");
+      throw new BadRequestException("This task is not waiting for inspection.");
     }
     const decision = body?.decision;
     if (decision !== "approve" && decision !== "send-back") {

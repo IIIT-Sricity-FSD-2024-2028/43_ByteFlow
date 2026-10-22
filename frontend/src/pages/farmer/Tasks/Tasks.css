@@ -474,17 +474,12 @@
   color: #451A03;
 }
 
-.farmer-tasks-page .review-note.muted {
-  color: #A16207;
+.farmer-tasks-page .inspection-note {
+  margin: 8px 0;
+  font-size: 13px;
+  color: #166534;
 }
 
-.farmer-tasks-page .review-photo {
-  display: block;
-  max-width: 100%;
-  max-height: 160px;
-  border-radius: 8px;
-  margin-bottom: 8px;
-}
 
 .farmer-tasks-page .review-actions {
   display: flex;

@@ -65,16 +65,16 @@ export class Task {
   @Column({ nullable: true })
   inspectionRequestId?: number;
 
-  /** Worker's completion report, waiting for (or reviewed by) the farmer. */
+  /** Worker's inspection request and the farmer's inspection result. */
   @Column("simple-json", { nullable: true })
   completionReport?: {
     submittedBy: number;
     submittedAt: string;
     note?: string;
-    photoUrl?: string;
     reviewedBy?: number;
     reviewedAt?: string;
     decision?: "approved" | "sent-back";
+    /** Inspection notes on approval, or what still needs doing when sent back. */
     reviewReason?: string;
   } | null;
 

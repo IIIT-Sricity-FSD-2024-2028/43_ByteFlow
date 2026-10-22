@@ -57,9 +57,18 @@ export default function Tasks({ onBack, onNavigate }) {
 
   const workerName = (id) => workerRoster.find((w) => String(w.id) === String(id))?.name || `Worker #${id}`;
 
-  // Approve marks it completed; Send Back returns it to the worker with a reason.
+  // After inspecting the work in person: Approve (optional inspection notes)
+  // marks it completed; Send Back returns it to the worker with a reason.
   async function handleReview(task, decision) {
     let reason;
+    if (decision === 'approve') {
+      reason = await window.dialog.prompt('Inspection notes (optional):', '', {
+        title: 'Approve after inspection',
+        placeholder: 'e.g. Checked beds 1–3, all clear',
+        confirmText: 'Approve',
+      });
+      if (reason === null) return;
+    }
     if (decision === 'send-back') {
       reason = await window.dialog.prompt('What still needs to be done?', '', {
         title: 'Send task back',
@@ -75,7 +84,7 @@ export default function Tasks({ onBack, onNavigate }) {
     setReviewingId(task.id);
     try {
       await reviewTask(task.id, decision, reason);
-      showToast(decision === 'approve' ? 'Task approved and marked completed' : 'Task sent back to the worker');
+      showToast(decision === 'approve' ? 'Inspected and approved — task completed' : 'Task sent back to the worker');
       await fetchTasks();
     } catch (err) {
       showToast(err?.message || 'Could not review the task', 'error');
@@ -289,7 +298,7 @@ export default function Tasks({ onBack, onNavigate }) {
             <div className="summary-card-value">{stats.completed}</div>
           </div>
           <div className="summary-card awaiting-review" onClick={() => setStatusFilter('pending-review')}>
-            <div className="summary-card-label">Awaiting Your Review</div>
+            <div className="summary-card-label">Awaiting Your Inspection</div>
             <div className="summary-card-value">{stats.awaitingReview}</div>
           </div>
         </div>
@@ -326,7 +335,7 @@ export default function Tasks({ onBack, onNavigate }) {
               className={`filter-btn ${statusFilter === 'pending-review' ? 'active' : ''}`}
               onClick={() => setStatusFilter('pending-review')}
             >
-              Awaiting Review
+              Awaiting Inspection
             </button>
             <button
               className={`filter-btn ${statusFilter === 'completed' ? 'active' : ''}`}
@@ -358,7 +367,7 @@ export default function Tasks({ onBack, onNavigate }) {
                   <div className="task-badges">
                     <span className={`badge ${task.priority || 'medium'}`}>{task.priority}</span>
                     <span className={`badge ${task.status || 'pending'}`}>
-                      {task.status === 'pending-review' ? 'awaiting review' : task.status}
+                      {task.status === 'pending-review' ? 'awaiting inspection' : task.status}
                     </span>
                   </div>
                 </div>
@@ -392,23 +401,19 @@ export default function Tasks({ onBack, onNavigate }) {
                   </div>
                 )}
 
+                {task.status === 'completed' && task.completionReport?.decision === 'approved' && task.completionReport?.reviewReason && (
+                  <p className="inspection-note">Inspection: “{task.completionReport.reviewReason}”</p>
+                )}
+
                 {task.status === 'pending-review' && (
                   <div className="review-panel">
                     <div className="review-panel-title">
-                      {workerName(task.completionReport?.submittedBy)} says this task is done
+                      {workerName(task.completionReport?.submittedBy)} finished this task — inspect the work
                     </div>
-                    {task.completionReport?.note && <p className="review-note">“{task.completionReport.note}”</p>}
-                    {task.completionReport?.photoUrl && (
-                      <a href={task.completionReport.photoUrl} target="_blank" rel="noreferrer">
-                        <img className="review-photo" src={task.completionReport.photoUrl} alt="Work submitted by the worker" />
-                      </a>
-                    )}
-                    {!task.completionReport?.note && !task.completionReport?.photoUrl && (
-                      <p className="review-note muted">No note or photo was added.</p>
-                    )}
+                    {task.completionReport?.note && <p className="review-note">Worker's note: “{task.completionReport.note}”</p>}
                     <div className="review-actions">
                       <button className="action-btn approve" disabled={reviewingId === task.id} onClick={() => handleReview(task, 'approve')}>
-                        Approve
+                        Inspected — Approve
                       </button>
                       <button className="action-btn send-back" disabled={reviewingId === task.id} onClick={() => handleReview(task, 'send-back')}>
                         Send Back
@@ -477,7 +482,7 @@ export default function Tasks({ onBack, onNavigate }) {
                   <select value={status} onChange={(e) => setStatus(e.target.value)}>
                     <option value="pending">Pending</option>
                     <option value="in-progress">In Progress</option>
-                    <option value="pending-review">Awaiting Review</option>
+                    <option value="pending-review">Awaiting Inspection</option>
                     <option value="completed">Completed</option>
                   </select>
                 </div>

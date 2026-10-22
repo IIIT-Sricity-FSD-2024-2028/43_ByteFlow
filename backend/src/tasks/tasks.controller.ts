@@ -151,10 +151,10 @@ export class TasksController {
 
   @Post(":id/submit-review")
   @Roles(UserRole.WORKER)
-  @ApiOperation({ summary: "Worker submits a finished task for the farmer's review" })
+  @ApiOperation({ summary: "Worker asks the farmer to inspect a finished task" })
   submitForReview(
     @Param("id") id: string,
-    @Body() body: { note?: string; photoUrl?: string },
+    @Body() body: { note?: string },
     @Headers("x-user-id") userId: string,
   ) {
     return this.tasksService.submitForReview(+id, parseInt(userId, 10), body || {});
@@ -162,7 +162,7 @@ export class TasksController {
 
   @Post(":id/review")
   @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
-  @ApiOperation({ summary: "Farmer approves a submitted task or sends it back" })
+  @ApiOperation({ summary: "Farmer approves an inspected task or sends it back" })
   reviewTask(
     @Param("id") id: string,
     @Body() body: { decision: "approve" | "send-back"; reason?: string },

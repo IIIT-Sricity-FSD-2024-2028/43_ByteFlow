@@ -63,10 +63,6 @@
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
 }
 
-.file {
-  font-size: 14px;
-}
-
 .error {
   padding: 10px 12px;
   border-radius: 8px;

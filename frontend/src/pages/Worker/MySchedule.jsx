@@ -11,7 +11,7 @@ const FILTERS = [
   { key: 'all', label: 'All' },
   { key: 'pending', label: 'Pending' },
   { key: 'in-progress', label: 'In progress' },
-  { key: 'pending-review', label: 'In review' },
+  { key: 'pending-review', label: 'Awaiting inspection' },
   { key: 'completed', label: 'Completed' },
 ];
 
@@ -28,14 +28,14 @@ export default function MySchedule() {
     [tasks, filter],
   );
 
-  // "Done" opens the review form; the farmer then approves or sends it back.
+  // "Done" asks the farmer to inspect; they approve it or send it back.
   function handleMarkComplete(taskId) {
     setReviewTask(tasks.find((task) => task.id === taskId) || null);
   }
 
   async function handleSubmitted() {
     setReviewTask(null);
-    showToast('Submitted — waiting for your farmer to review it');
+    showToast('Inspection requested — your farmer will check the work');
     reload();
   }
 

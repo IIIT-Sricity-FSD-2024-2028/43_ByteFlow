@@ -192,14 +192,14 @@ export default function WorkerDashboard() {
     type: 'blue',
   }));
 
-  // "Done" opens the review form; the farmer then approves or sends it back.
+  // "Done" asks the farmer to inspect; they approve it or send it back.
   function handleMarkComplete(taskId) {
     setReviewTask(tasks.find((task) => task.id === taskId) || null);
   }
 
   async function handleSubmitted() {
     setReviewTask(null);
-    showToast('Submitted — waiting for your farmer to review it');
+    showToast('Inspection requested — your farmer will check the work');
     await reloadTasks();
   }
 
