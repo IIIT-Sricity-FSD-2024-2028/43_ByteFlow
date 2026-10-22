@@ -155,33 +155,26 @@ export default function GettingStarted({ onNavigate }) {
 
   async function updateExpenses() {
     const cur = stateRef.current.expenses;
-    const labour = await window.dialog.prompt('Enter Labour Wages:', stripRs(fmtRs(cur.labour)) || '45000', { title: 'Labour Wages' });
-    const fertilizer = await window.dialog.prompt('Enter Fertilizer Cost:', stripRs(fmtRs(cur.fertilizer)) || '22000', { title: 'Fertilizer Cost' });
-    const equipment = await window.dialog.prompt('Enter Equipment Cost:', stripRs(fmtRs(cur.equipment)) || '18000', { title: 'Equipment Cost' });
-    const seeds = await window.dialog.prompt('Enter Seeds Cost:', stripRs(fmtRs(cur.seeds)) || '15000', { title: 'Seeds Cost' });
-    const water = await window.dialog.prompt('Enter Water/Irrigation Cost:', stripRs(fmtRs(cur.water)) || '8000', { title: 'Water/Irrigation Cost' });
-    const others = await window.dialog.prompt('Enter Other Expenses:', stripRs(fmtRs(cur.others)) || '12000', { title: 'Other Expenses' });
+    const fields = [
+      ['labour', 'Labour Wages'],
+      ['fertilizer', 'Fertilizer Cost'],
+      ['equipment', 'Equipment Cost'],
+      ['seeds', 'Seeds Cost'],
+      ['water', 'Water/Irrigation Cost'],
+      ['others', 'Other Expenses'],
+    ];
 
     const next = { ...cur };
-    if (labour !== null && !isNaN(parseFloat(labour))) next.labour = parseFloat(labour);
-    if (fertilizer !== null && !isNaN(parseFloat(fertilizer))) next.fertilizer = parseFloat(fertilizer);
-    if (equipment !== null && !isNaN(parseFloat(equipment))) next.equipment = parseFloat(equipment);
-    if (seeds !== null && !isNaN(parseFloat(seeds))) next.seeds = parseFloat(seeds);
-    if (water !== null && !isNaN(parseFloat(water))) next.water = parseFloat(water);
-    if (others !== null && !isNaN(parseFloat(others))) next.others = parseFloat(others);
+    for (const [key, label] of fields) {
+      const value = await window.dialog.prompt(`Enter ${label}:`, stripRs(fmtRs(cur[key])) || String(DEFAULT_EXPENSES[key]), { title: label });
+      // Cancel stops the whole update and keeps the old figures.
+      if (value === null) return;
+      if (!isNaN(parseFloat(value))) next[key] = parseFloat(value);
+    }
     setExpenses(next);
 
     try {
-      await saveFinance({
-        expenses: {
-          labour: parseFloat(labour) || 45000,
-          fertilizer: parseFloat(fertilizer) || 22000,
-          equipment: parseFloat(equipment) || 18000,
-          seeds: parseFloat(seeds) || 15000,
-          water: parseFloat(water) || 8000,
-          others: parseFloat(others) || 12000,
-        },
-      });
+      await saveFinance({ expenses: next });
     } catch (e) {
       console.log('Could not save to backend');
     }
@@ -323,6 +316,7 @@ export default function GettingStarted({ onNavigate }) {
         <div className={styles.features} id="features">
           <h2 className={styles['section-title']}>Everything Your Farm Needs to Thrive</h2>
           <p className={styles['section-subtitle']}>From daily task assignment to financial insights — manage your entire operation on one platform.</p>
+          <div className={styles['feature-grid']}>
           {FEATURES.map((f) => (
             <div key={f.title} className={styles['feature-box']} onClick={(e) => showAlert('Feature: ' + e.currentTarget.getElementsByTagName('h3')[0].innerHTML + '\nLearn more about this feature in the full dashboard!')}>
               <div className={styles['feature-icon']}>{f.icon}</div>
@@ -330,7 +324,7 @@ export default function GettingStarted({ onNavigate }) {
               <p>{f.text}</p>
             </div>
           ))}
-          <div className={styles.clear}></div>
+          </div>
         </div>
 
         <div className={styles.roles} id="roles">

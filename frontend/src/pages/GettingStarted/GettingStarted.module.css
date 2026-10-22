@@ -242,12 +242,27 @@
   font-size: 16px;
 }
 
+/* Grid, not floats: cards of different heights kept snagging and breaking the row order. */
+.wrapper .feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .wrapper .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .wrapper .feature-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .wrapper .feature-box {
   box-sizing: border-box;
-  float: left;
-  width: 31%;
-  margin-right: 2%;
-  margin-bottom: 20px;
   background-color: #fafdf7;
   padding: 20px;
   border-radius: 10px;
