@@ -4,6 +4,7 @@ import { validateLoginForm } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
 import ToastHost from '../../components/feedback/Toast';
 import styles from './UnifiedLogin.module.css';
+import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
 
@@ -93,6 +94,7 @@ export default function UnifiedLogin({ onNavigate }) {
 
   return (
     <div className={styles.page}>
+      <BackToLogin />
       <div className={styles['login-container']}>
         <div className={styles['login-card']}>
           <div className={styles['card-header']}>

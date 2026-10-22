@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { loginAsRole as apiLogin } from '../../services/endpoints';
 import { showToast } from '../../components/feedback/Toast';
 import styles from '../AdminLogin/AdminLogin.module.css';
+import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
 
@@ -50,6 +51,7 @@ export default function Admin3Login({ onNavigate }) {
 
   return (
     <div className={styles.page}>
+      <BackToLogin to="/admin-role-select" />
       <div className={styles['login-container']}>
         <div className={styles['login-card']}>
           <div className={styles['card-header']}>

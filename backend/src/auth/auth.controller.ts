@@ -129,6 +129,17 @@ class ForgotPasswordDto {
   @IsString()
   @IsNotEmpty()
   identifier: string;
+
+  @ApiPropertyOptional({
+    example: "Worker",
+    description: "Only reset an account with this role (the login page's role)",
+  })
+  @IsString()
+  @IsOptional()
+  @IsIn(["Farmer", "Worker", "Supervisor"], {
+    message: "Role must be Farmer, Worker or Supervisor",
+  })
+  role?: string;
 }
 
 class ResetPasswordDto {
@@ -147,6 +158,17 @@ class ResetPasswordDto {
   @MinLength(6, { message: "Password must be at least 6 characters" })
   @IsNotEmpty()
   newPassword: string;
+
+  @ApiPropertyOptional({
+    example: "Worker",
+    description: "Only reset an account with this role (the login page's role)",
+  })
+  @IsString()
+  @IsOptional()
+  @IsIn(["Farmer", "Worker", "Supervisor"], {
+    message: "Role must be Farmer, Worker or Supervisor",
+  })
+  role?: string;
 }
 
 class ChangePasswordDto {
@@ -248,7 +270,10 @@ export class AuthController {
     description: "Reset code sent if account exists",
   })
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
-    const result = await this.authService.forgotPassword(dto.identifier);
+    const result = await this.authService.forgotPassword(
+      dto.identifier,
+      dto.role,
+    );
     return { success: true, data: result };
   }
 
@@ -260,6 +285,7 @@ export class AuthController {
       dto.identifier,
       dto.resetToken,
       dto.newPassword,
+      dto.role,
     );
     return { success: true, data: result };
   }

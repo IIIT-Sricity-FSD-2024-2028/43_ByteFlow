@@ -40,6 +40,16 @@ export async function adminLogin(email, password, requestedRole) {
   return payload;
 }
 
+/** Ask for a reset code. Without a mail service the backend returns the code. */
+export const forgotPassword = (identifier, role) =>
+  request('/auth/forgot-password', { method: 'POST', body: { identifier: String(identifier || '').trim(), role } });
+
+export const resetPassword = (identifier, resetToken, newPassword, role) =>
+  request('/auth/reset-password', {
+    method: 'POST',
+    body: { identifier: String(identifier || '').trim(), resetToken: String(resetToken || '').trim(), newPassword, role },
+  });
+
 // ---------- FARMERS ----------
 
 export const createFarmer = (data) => request('/farmers', { method: 'POST', body: data });

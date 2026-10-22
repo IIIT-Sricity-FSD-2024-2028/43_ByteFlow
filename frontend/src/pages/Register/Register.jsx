@@ -9,6 +9,7 @@ import { useSearchParams } from 'react-router-dom';
 import { request as apiRequest } from '../../services/apiClient';
 import { validateEmail, validatePhone, validatePassword, validateNonEmpty } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
+import BackToLogin from '../../components/BackToLogin/BackToLogin';
 import styles from './Register.module.css';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
@@ -133,14 +134,8 @@ export default function Register({ onNavigate }) {
 
   return (
     <div className={styles.page}>
+      <BackToLogin to={userType ? `/login/${userType}` : '/select-role'} />
       <div className={styles['register-container']}>
-        <button className={styles['back-link']} onClick={() => go('unified-login')}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
-          Back to Login
-        </button>
-
         <div className={styles['register-card']}>
           <div className={styles['card-header']}>
             <div className={styles.logo}>

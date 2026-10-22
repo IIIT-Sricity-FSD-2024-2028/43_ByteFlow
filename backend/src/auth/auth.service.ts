@@ -14,6 +14,7 @@ import { SecurityEventsService } from "../security-events/security-events.servic
 import { AdminService } from "../admin/admin.service";
 import * as bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
+import * as crypto from "crypto";
 import { jwtSecret } from "./jwt.config";
 import { inMemoryStore, saveStore } from "../common/data-store";
 
@@ -299,43 +300,47 @@ export class AuthService {
     }
   }
 
+  /**
+   * Find the stored user row for a reset by email or phone. When the request
+   * comes from a role's login page, only an account with that role matches.
+   */
+  private findResetAccount(emailOrPhone: string, role?: string): any {
+    const value = String(emailOrPhone || "").trim();
+    const phone = value.replace(/\s/g, "");
+    return (inMemoryStore.users || []).find(
+      (u: any) =>
+        ((u.email && u.email.toLowerCase() === value.toLowerCase()) ||
+          (u.phone && u.phone === phone)) &&
+        (!role || u.role === role),
+    );
+  }
+
   async forgotPassword(
     emailOrPhone: string,
-  ): Promise<{ message: string; resetToken?: string }> {
-    const users = await this.usersService.getAllUsers();
-    const user = users.find(
-      (u) =>
-        (u.email && u.email.toLowerCase() === emailOrPhone.toLowerCase()) ||
-        (u.phone && u.phone === emailOrPhone),
-    );
-
+    role?: string,
+  ): Promise<{ message: string; resetToken?: string; expiresAt?: string }> {
+    const message =
+      "If an account exists with this email/phone, a reset code has been sent.";
+    const user = this.findResetAccount(emailOrPhone, role);
     if (!user) {
-      return {
-        message:
-          "If an account exists with this email/phone, a reset code has been sent.",
-      };
+      return { message };
     }
 
-    const resetToken = Math.random()
-      .toString(36)
-      .substring(2, 10)
-      .toUpperCase();
-    const resetExpiry = new Date(Date.now() + 15 * 60 * 1000);
+    // No 0/O or 1/I/L, so the code can't be misread when typed back in.
+    const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    const resetToken = Array.from(
+      crypto.randomBytes(8),
+      (b) => alphabet[b % alphabet.length],
+    ).join("");
+    const resetExpiry = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
-    const userIndex = inMemoryStore.users.findIndex(
-      (u: any) => u.id === user.id,
-    );
-    if (userIndex !== -1) {
-      inMemoryStore.users[userIndex].resetToken = resetToken;
-      inMemoryStore.users[userIndex].resetExpiry = resetExpiry.toISOString();
-      await saveStore();
-    }
+    user.resetToken = resetToken;
+    user.resetExpiry = resetExpiry;
+    user.resetAttempts = 0;
+    await saveStore();
 
-    return {
-      message:
-        "If an account exists with this email/phone, a reset code has been sent.",
-      resetToken: resetToken,
-    };
+    // No mail/SMS service yet, so the code is returned for the page to show.
+    return { message, resetToken, expiresAt: resetExpiry };
   }
 
   /** Change the password of the signed-in user after checking the current one. */
@@ -370,41 +375,58 @@ export class AuthService {
     emailOrPhone: string,
     resetToken: string,
     newPassword: string,
+    role?: string,
   ): Promise<{ message: string }> {
-    const users = await this.usersService.getAllUsers();
-    const user = users.find(
-      (u) =>
-        (u.email && u.email.toLowerCase() === emailOrPhone.toLowerCase()) ||
-        (u.phone && u.phone === emailOrPhone),
-    );
-
-    if (!user) {
-      throw new BadRequestException("Invalid account");
+    const user = this.findResetAccount(emailOrPhone, role);
+    if (!user || !user.resetToken) {
+      throw new BadRequestException(
+        "No reset was requested for this account. Please request a new code.",
+      );
     }
 
-    const userIndex = inMemoryStore.users.findIndex(
-      (u: any) => u.id === user.id,
-    );
-    if (userIndex === -1) {
-      throw new BadRequestException("User not found");
+    if (!user.resetExpiry || new Date(user.resetExpiry) < new Date()) {
+      user.resetToken = null;
+      user.resetExpiry = null;
+      await saveStore();
+      throw new BadRequestException(
+        "Reset code has expired. Please request a new code.",
+      );
     }
 
-    const storedToken = inMemoryStore.users[userIndex].resetToken;
-    const storedExpiry = inMemoryStore.users[userIndex].resetExpiry;
-
-    if (!storedToken || storedToken !== resetToken) {
+    if (user.resetToken !== String(resetToken || "").trim().toUpperCase()) {
+      // A code is only 8 characters, so stop guessing after a few tries.
+      user.resetAttempts = (user.resetAttempts || 0) + 1;
+      if (user.resetAttempts >= 5) {
+        user.resetToken = null;
+        user.resetExpiry = null;
+        user.resetAttempts = 0;
+        await saveStore();
+        throw new BadRequestException(
+          "Too many wrong codes. Please request a new code.",
+        );
+      }
+      await saveStore();
       throw new BadRequestException("Invalid reset code");
     }
 
-    if (!storedExpiry || new Date(storedExpiry) < new Date()) {
-      throw new BadRequestException("Reset code has expired");
-    }
-
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    inMemoryStore.users[userIndex].password = hashedPassword;
-    inMemoryStore.users[userIndex].resetToken = null;
-    inMemoryStore.users[userIndex].resetExpiry = null;
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.resetToken = null;
+    user.resetExpiry = null;
+    user.resetAttempts = 0;
+    user.updatedAt = new Date();
     await saveStore();
+
+    this.adminService
+      .logAudit({
+        actorId: user.id,
+        actorRole: user.role,
+        actorEmail: user.email,
+        action: "PASSWORD_RESET",
+        targetType: "User",
+        targetId: String(user.id),
+        result: "SUCCESS",
+      })
+      .catch(() => {});
 
     return { message: "Password has been reset successfully" };
   }

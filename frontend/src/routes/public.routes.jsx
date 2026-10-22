@@ -12,6 +12,7 @@ import VerificationAdminLogin from '../pages/VerificationAdminLogin/Verification
 import UnifiedLogin from '../pages/UnifiedLogin/UnifiedLogin';
 import RoleSelect from '../pages/RoleSelect/RoleSelect';
 import Register from '../pages/Register/Register';
+import ForgotPassword from '../pages/ForgotPassword/ForgotPassword';
 import GettingStarted from '../pages/GettingStarted/GettingStarted';
 import AdminRoleSelectPage from '../pages/AdminRoleSelectPage';
 
@@ -60,6 +61,7 @@ const VerifyLoginRoute = withNav(VerificationAdminLogin);
 const UnifiedLoginRoute = withNav(UnifiedLogin);
 const RoleSelectRoute = withNav(RoleSelect);
 const RegisterRoute = withNav(Register);
+const ForgotPasswordRoute = withNav(ForgotPassword);
 const GettingStartedRoute = withNav(GettingStarted);
 const AdminRoleSelectRoute = withNav(AdminRoleSelectPage);
 
@@ -77,6 +79,7 @@ export default [
   { path: '/select-role', element: <RoleSelectRoute /> },
   { path: '/admin-role-select', element: <AdminRoleSelectRoute /> },
   { path: '/register', element: <RegisterRoute /> },
+  { path: '/forgot-password', element: <ForgotPasswordRoute /> },
   { path: '/getting-started', element: <GettingStartedRoute /> },
 
   // Direct aliases matching original V0 directory paths

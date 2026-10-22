@@ -56,6 +56,13 @@ async function parse(response, requestPath) {
   // session — surface the backend's message instead of hijacking it.
   const isAuthCall = typeof requestPath === 'string' && requestPath.startsWith('/auth/');
   if (response.status === 401 && !isAuthCall) {
+    // Anonymous calls (the Getting Started landing page) just fail quietly;
+    // only a real session that expired is sent back to sign-in.
+    if (!getSession().token) {
+      const error = new Error('Please sign in to see this data.');
+      error.status = 401;
+      throw error;
+    }
     handleSessionExpired();
     const error = new Error('Your session expired. Please log in again.');
     error.status = 401;

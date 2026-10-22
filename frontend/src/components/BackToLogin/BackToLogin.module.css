@@ -1,0 +1,35 @@
+/* button.* beats the login pages' ".page *" margin/padding reset. */
+button.login-link {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: #008236;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #DCFCE7;
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+button.login-link:hover {
+    background: #FFFFFF;
+    color: #00A63E;
+}
+
+@media (max-width: 480px) {
+    button.login-link {
+        top: 12px;
+        left: 12px;
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+}

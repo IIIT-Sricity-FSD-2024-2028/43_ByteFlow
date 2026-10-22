@@ -3,6 +3,7 @@ import { loginAsRole as apiLogin } from '../../services/endpoints';
 import { validateLoginForm } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
 import styles from './WorkerLogin.module.css';
+import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
 
@@ -48,6 +49,7 @@ export default function WorkerLogin({ onNavigate }) {
 
   return (
     <div className={styles.page}>
+      <BackToLogin />
       <div className={styles['login-container']}>
         <div className={styles['login-card']}>
           <div className={styles['card-header']}>
@@ -71,6 +73,10 @@ export default function WorkerLogin({ onNavigate }) {
               <div className={`${styles['form-group']}${focused === 'password' ? ' focused' : ''}`}>
                 <label htmlFor="password" className={styles['form-label']}>Password</label>
                 <input type="password" id="password" className={styles['form-input']} placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} onFocus={() => setFocused('password')} onBlur={() => setFocused(null)} />
+              </div>
+
+              <div className={styles['forgot-row']}>
+                <button type="button" className={styles['forgot-link']} onClick={() => window.location.assign('/forgot-password?role=worker')}>Forgot password?</button>
               </div>
 
               <button type="submit" className={styles['login-button']} disabled={busy}>{busy ? 'Signing in...' : 'Login'}</button>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { adminLogin } from '../../services/endpoints';
 import { dialog } from '../../components/feedback/Dialog';
 import styles from './TechnicalAdminLogin.module.css';
+import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
 // Faithful port of frontend_V0/technical-admin-login
 // (type=text, no required; button/restore-text mismatch preserved as-is).
@@ -35,6 +36,7 @@ export default function TechnicalAdminLogin({ onNavigate }) {
 
   return (
     <div className={styles.page}>
+      <BackToLogin to="/admin-role-select" />
       <div className={styles['login-container']}>
         <div className={styles['login-card']}>
           <div className={styles['card-header']}>

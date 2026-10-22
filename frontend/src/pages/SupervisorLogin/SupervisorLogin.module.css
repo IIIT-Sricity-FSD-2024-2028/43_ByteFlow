@@ -116,6 +116,28 @@
     background: #6D28D9;
 }
 
+.forgot-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -8px;
+}
+
+.forgot-link {
+    font-size: 13px;
+    font-weight: 500;
+    color: #00A63E;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+}
+
+.forgot-link:hover {
+    color: #008F36;
+    text-decoration: underline;
+}
+
 .form-footer {
     text-align: center;
     margin-top: 24px;

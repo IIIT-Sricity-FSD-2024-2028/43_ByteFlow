@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { adminLogin } from '../../services/endpoints';
 import { dialog } from '../../components/feedback/Dialog';
 import styles from './VerificationAdminLogin.module.css';
+import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
 // Faithful port of frontend_V0/verification-admin-login (console.log lines preserved;
 // success dialog awaited BEFORE the immediate redirect).
@@ -41,6 +42,7 @@ export default function VerificationAdminLogin({ onNavigate }) {
 
   return (
     <div className={styles.page}>
+      <BackToLogin to="/admin-role-select" />
       <div className={styles['login-container']}>
         <div className={styles['login-card']}>
           <div className={styles['card-header']}>
