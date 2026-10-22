@@ -10,6 +10,7 @@ import MyIssues from '../pages/Worker/MyIssues';
 import Requests from '../pages/Worker/Requests';
 import FindFarmer from '../pages/Worker/FindFarmer';
 import ApplyLeave from '../pages/Worker/ApplyLeave';
+import WorkerSettings from '../pages/Worker/WorkerSettings';
 
 const guard = (element) => <RoleRoute roles={[ROLES.WORKER]}>{element}</RoleRoute>;
 
@@ -24,4 +25,5 @@ export default [
   { path: '/worker/issues/new', element: guard(<ReportIssue />) },
   { path: '/worker/requests', element: guard(<Requests />) },
   { path: '/worker/find-farmer', element: guard(<FindFarmer />) },
+  { path: '/worker/settings', element: guard(<WorkerSettings />) },
 ];

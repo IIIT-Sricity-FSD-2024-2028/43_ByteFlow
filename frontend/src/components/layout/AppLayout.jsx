@@ -1,4 +1,5 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import NotificationBell from './NotificationBell';
 import { useAuth } from '../../features/auth/useAuth';
 import './AppLayout.css';
 
@@ -72,6 +73,7 @@ export default function AppLayout() {
             <span className="app-brand-name">FarmOps</span>
           </div>
           <div className="app-user">
+            <NotificationBell />
             <div className="app-avatar">{initials}</div>
             <div className="app-user-info">
               <span className="app-user-name">{user?.name || 'User'}</span>

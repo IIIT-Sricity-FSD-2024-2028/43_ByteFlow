@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import useAsyncData from '../../hooks/useAsyncData';
 import useSocketEvent from '../../hooks/useSocketEvent';
 import { fetchAttendance, sendCheckIn, sendCheckOut } from './api';
+import { getCurrentPositionSafe } from '../../utils/geolocation';
 
 const ATTENDANCE_EVENTS = ['attendance:change', 'checkin:approved', 'checkout:approved', 'attendance:rejected'];
 
@@ -26,7 +27,15 @@ export function useCheckInOut(userId, onSuccess) {
       setSubmitting(true);
       setError(null);
       try {
-        const result = action === 'in' ? await sendCheckIn(userId) : await sendCheckOut();
+        let payload = {};
+        if (action === 'in') {
+          const geo = await getCurrentPositionSafe();
+          payload = {
+            location: geo.location || undefined,
+            locationError: geo.location ? undefined : geo.error,
+          };
+        }
+        const result = action === 'in' ? await sendCheckIn(userId, payload) : await sendCheckOut();
         await onSuccess?.(result, action);
         return result;
       } catch (err) {

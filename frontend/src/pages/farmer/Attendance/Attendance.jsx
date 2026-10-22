@@ -35,6 +35,8 @@ export default function Attendance({ onBack, onNavigate }) {
           checkOut: att ? att.checkOut : '-',
           hours: att ? att.hoursWorked || 0 : 0,
           date: todayStr,
+          locationVerification: att?.locationVerification || null,
+          checkInLocation: att?.checkInLocation || null,
         };
       });
 
@@ -241,6 +243,19 @@ export default function Attendance({ onBack, onNavigate }) {
                       <span className={`status-badge ${r.status}`}>
                         {r.status}
                       </span>
+                      {r.locationVerification && (
+                        <span
+                          className={`status-badge ${
+                            r.locationVerification.status === 'verified' ? 'present' : 'rejected'
+                          }`}
+                          style={{ marginLeft: 6 }}
+                          title={r.locationVerification.message}
+                        >
+                          {r.locationVerification.status === 'verified'
+                            ? 'location verified'
+                            : String(r.locationVerification.status).replace(/_/g, ' ')}
+                        </span>
+                      )}
                     </td>
                     <td>{r.checkIn}</td>
                     <td>{r.checkOut}</td>

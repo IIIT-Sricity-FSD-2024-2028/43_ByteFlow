@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import { uploadIssueAttachment } from '../../../services/endpoints';
+import IssueAttachments from '../../../components/Issues/IssueAttachments';
+import IssueActionModal from '../../../components/Issues/IssueActionModal';
 import { ISSUE_CATEGORIES } from '../../../features/issues/api';
 import './Issues.css';
 
@@ -18,6 +21,9 @@ export default function Issues({ onBack, onNavigate }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [createIssueError, setCreateIssueError] = useState('');
+  const [actionModal, setActionModal] = useState(null);
+  const currentRole = (typeof window !== 'undefined' && localStorage.getItem('userRole')) || '';
+  const canHandleEscalations = /Supervisor|Admin/i.test(currentRole);
 
   // Form states
   const [newTitle, setNewTitle] = useState('');
@@ -25,6 +31,32 @@ export default function Issues({ onBack, onNavigate }) {
   const [newPriority, setNewPriority] = useState('medium');
   const [newLocation, setNewLocation] = useState('');
   const [newDescription, setNewDescription] = useState('');
+  const [newPhoto, setNewPhoto] = useState(null);
+  const [newPhotoError, setNewPhotoError] = useState('');
+  const [newPhotoPreview, setNewPhotoPreview] = useState('');
+
+  function handleNewPhotoChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+      setNewPhotoError('Choose a PNG or JPEG image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setNewPhotoError('Image must be 5 MB or smaller.');
+      return;
+    }
+    setNewPhotoError('');
+    setNewPhoto(file);
+    setNewPhotoPreview(URL.createObjectURL(file));
+  }
+
+  function clearNewPhoto() {
+    if (newPhotoPreview) URL.revokeObjectURL(newPhotoPreview);
+    setNewPhoto(null);
+    setNewPhotoPreview('');
+    setNewPhotoError('');
+  }
 
   const fetchIssues = async () => {
     setLoading(true);
@@ -103,14 +135,27 @@ export default function Issues({ onBack, onNavigate }) {
     };
 
     try {
-      await api.createIssue(payload);
-      window.showToast('Issue added successfully!', 'success');
+      const created = await api.createIssue(payload);
+      if (newPhoto && created?.id) {
+        try {
+          await uploadIssueAttachment(created.id, newPhoto);
+          window.showToast('Issue added with photo!', 'success');
+        } catch (uploadError) {
+          window.showToast(
+            `Issue added, but the photo failed to upload: ${uploadError?.message || 'unknown error'}`,
+            'error',
+          );
+        }
+      } else {
+        window.showToast('Issue added successfully!', 'success');
+      }
       setShowCreateModal(false);
       setNewTitle('');
       setNewCategory('water');
       setNewPriority('medium');
       setNewLocation('');
       setNewDescription('');
+      clearNewPhoto();
       await fetchIssues();
     } catch (err) {
       setCreateIssueError(err?.message || 'Failed to report issue.');
@@ -285,6 +330,7 @@ export default function Issues({ onBack, onNavigate }) {
                   <p className="issue-description" style={{ marginTop: '12px' }}>
                     {issue.description}
                   </p>
+                  <IssueAttachments issueId={issue.id} attachments={issue.attachments} />
                 </div>
 
                 <div className="issue-actions">
@@ -294,13 +340,45 @@ export default function Issues({ onBack, onNavigate }) {
                   >
                     View Details
                   </button>
-                  {issue.status !== 'resolved' && (
+                  {!['resolved', 'closed', 'escalated'].includes(issue.status) && (
                     <button
                       className="action-btn filled"
                       onClick={() => handleResolveIssue(issue.id)}
                     >
                       Mark Resolved
                     </button>
+                  )}
+                  {['resolved', 'closed'].includes(issue.status) && (
+                    <button
+                      className="action-btn outline"
+                      onClick={() => setActionModal({ mode: 'reopen', issue })}
+                    >
+                      Not resolved — Reopen
+                    </button>
+                  )}
+                  {Number(issue.reopenCount || 0) >= 2 && issue.status !== 'escalated' && (
+                    <button
+                      className="action-btn outline"
+                      onClick={() => setActionModal({ mode: 'escalate', issue })}
+                    >
+                      Escalate complaint
+                    </button>
+                  )}
+                  {issue.status === 'escalated' && canHandleEscalations && (
+                    <>
+                      <button
+                        className="action-btn outline"
+                        onClick={() => setActionModal({ mode: 'acknowledge', issue })}
+                      >
+                        Acknowledge
+                      </button>
+                      <button
+                        className="action-btn filled"
+                        onClick={() => setActionModal({ mode: 'resolve', issue })}
+                      >
+                        Resolve complaint
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -379,6 +457,35 @@ export default function Issues({ onBack, onNavigate }) {
                 <p className="form-hint">{newDescription.trim().length}/20 characters minimum</p>
               </div>
 
+              <div className="form-group">
+                <label>Photo (optional)</label>
+                <input
+                  type="file"
+                  id="farmer-issue-photo"
+                  accept="image/png,image/jpeg"
+                  capture="environment"
+                  onChange={handleNewPhotoChange}
+                />
+                <p className="form-hint">PNG or JPEG, up to 5 MB.</p>
+                {newPhotoError && (
+                  <p className="form-hint" style={{ color: '#b91c1c' }} role="alert">
+                    {newPhotoError}
+                  </p>
+                )}
+                {newPhotoPreview && (
+                  <div style={{ marginTop: '10px' }}>
+                    <img
+                      src={newPhotoPreview}
+                      alt="Selected issue photo preview"
+                      style={{ maxWidth: '200px', borderRadius: '10px', display: 'block' }}
+                    />
+                    <button type="button" className="action-btn outline" style={{ marginTop: '8px' }} onClick={clearNewPhoto}>
+                      Remove photo
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <div className="modal-actions">
                 <button
                   type="button"
@@ -445,6 +552,15 @@ export default function Issues({ onBack, onNavigate }) {
           </div>
         </div>
       )}
+      {actionModal && (
+        <IssueActionModal
+          mode={actionModal.mode}
+          issue={actionModal.issue}
+          onClose={() => setActionModal(null)}
+          onDone={() => fetchIssues()}
+        />
+      )}
+
     </div>
   );
 }

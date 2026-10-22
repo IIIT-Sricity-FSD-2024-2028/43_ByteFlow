@@ -1,7 +1,8 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { FinanceRepository } from "./finance.repository";
 import { CreateFinanceDto, UpdateFinanceDto } from "./dto/finance.dto";
 import { Finance } from "./entities/finance.entity";
+import { assertMoney } from "../common/validation/domain-validation";
 import { inMemoryStore } from "../common/data-store";
 
 @Injectable()
@@ -199,7 +200,20 @@ export class FinanceService {
     return transactions;
   }
 
+  private validateFinancePayload(dto: any): void {
+    assertMoney(dto.revenue, "Revenue", { min: 0 });
+    if (dto.expenses !== undefined && dto.expenses !== null) {
+      if (typeof dto.expenses !== "object" || Array.isArray(dto.expenses)) {
+        throw new BadRequestException("expenses must be an object of category → amount");
+      }
+      for (const [category, value] of Object.entries(dto.expenses)) {
+        assertMoney(value, `Expense '${category}'`, { min: 0 });
+      }
+    }
+  }
+
   async saveFinance(dto: CreateFinanceDto, userId?: string): Promise<Finance> {
+    this.validateFinancePayload(dto);
     return this.financeRepository.createOrUpdate(
       dto,
       userId ? parseInt(userId, 10) : undefined,
@@ -210,6 +224,7 @@ export class FinanceService {
     dto: UpdateFinanceDto,
     userId?: string,
   ): Promise<Finance> {
+    this.validateFinancePayload(dto);
     return this.financeRepository.createOrUpdate(
       dto,
       userId ? parseInt(userId, 10) : undefined,

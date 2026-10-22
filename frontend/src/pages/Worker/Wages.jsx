@@ -1,10 +1,12 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
 import { useAuth } from '../../features/auth/useAuth';
 import { useMyWorkerPayments } from '../../features/payments/hooks';
 import useAsyncData from '../../hooks/useAsyncData';
 import { api } from '../../services/apiClient';
+import { downloadWageSlip } from '../../services/endpoints';
+import { saveBlob } from '../../utils/download';
 
 function amountOf(record) {
   return Number(
@@ -29,6 +31,8 @@ export default function Wages() {
       amount: amountOf(entry),
       status: entry.status || 'pending',
       createdAt: entry.createdAt,
+      isPayment: Boolean(entry.periodStart),
+      raw: entry,
     }));
   }, [payments, wages]);
 
@@ -44,6 +48,19 @@ export default function Wages() {
 
   const loading = paymentsLoading || wagesLoading;
   const error = paymentsError || wagesError;
+  const [downloadingId, setDownloadingId] = useState(null);
+
+  async function handleDownloadSlip(entry) {
+    try {
+      setDownloadingId(entry.id);
+      const blob = await downloadWageSlip(entry.raw.id);
+      saveBlob(blob, `ByteFlow-wage-slip-${entry.raw.id}.pdf`);
+    } catch (downloadError) {
+      window.showToast?.(downloadError?.message || 'Could not download the wage slip', 'error');
+    } finally {
+      setDownloadingId(null);
+    }
+  }
 
   return (
     <div className="page">
@@ -119,6 +136,7 @@ export default function Wages() {
                     <th>Amount</th>
                     <th>Status</th>
                     <th>Recorded</th>
+                    <th>Slip</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -138,6 +156,18 @@ export default function Wages() {
                         </span>
                       </td>
                       <td>{entry.createdAt ? new Date(entry.createdAt).toLocaleDateString() : '—'}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn-secondary btn-small"
+                          data-testid="wage-slip-download"
+                          disabled={!entry.isPayment || downloadingId === entry.id}
+                          title={entry.isPayment ? 'Download wage slip (PDF)' : 'Slip available for recorded worker payments only'}
+                          onClick={() => handleDownloadSlip(entry)}
+                        >
+                          {downloadingId === entry.id ? 'Preparing…' : 'Download PDF'}
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

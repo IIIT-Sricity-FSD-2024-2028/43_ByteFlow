@@ -2,9 +2,13 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
+  UnauthorizedException,
   Inject,
   forwardRef,
 } from "@nestjs/common";
+import * as bcrypt from "bcryptjs";
+import * as crypto from "crypto";
 import { UsersRepository } from "./users.repository";
 import { User, UserRole } from "./entities/user.entity";
 import { CreateUserDto } from "./dto/create-user.dto";
@@ -14,7 +18,7 @@ import { CropsService } from "../crops/crops.service";
 import { TasksService } from "../tasks/tasks.service";
 import { IssuesService } from "../issues/issues.service";
 import { InspectionsService } from "../inspections/inspections.service";
-import { inMemoryStore } from "../common/data-store";
+import { inMemoryStore, saveStore } from "../common/data-store";
 
 import { buildDisplayName } from "./name.utils";
 
@@ -454,5 +458,120 @@ export class UsersService {
     }
 
     return updated;
+  }
+
+  /**
+   * Self-service account deletion (Feature 9).
+   *
+   * The account is anonymised in place and disabled; operational and financial
+   * records (tasks, attendance, issues, payments) are retained but no longer
+   * point at identifiable personal data. Sessions are revoked by bumping the
+   * token version and replacing the password hash with a random secret.
+   */
+  async deleteOwnAccount(
+    userId: number,
+    input: { password?: string; confirm?: string },
+  ): Promise<{ message: string; anonymized: string[]; retained: string[] }> {
+    // Must read the raw store record: the repository returns a sanitised copy
+    // without the password hash, which would make re-authentication always fail.
+    const user: any = (inMemoryStore.users || []).find(
+      (u: any) => Number(u.id) === Number(userId),
+    );
+    if (!user || user.deletedAt || user.status === "deleted") {
+      throw new UnauthorizedException("This account has already been deleted");
+    }
+    if (String(input?.confirm || "") !== "DELETE") {
+      throw new BadRequestException(
+        "Type DELETE in the confirmation field to delete your account",
+      );
+    }
+    const password = String(input?.password || "");
+    if (!password) {
+      throw new BadRequestException(
+        "Enter your current password to confirm deletion",
+      );
+    }
+    const matches = await bcrypt.compare(password, user.password || "");
+    if (!matches) {
+      throw new BadRequestException("Current password is incorrect");
+    }
+
+    const originalRole = user.role;
+    user.deletedAt = new Date().toISOString();
+    user.status = "deleted";
+    user.name = "Deleted User";
+    user.firstName = "";
+    user.lastName = "";
+    user.email = `deleted-${user.id}-${Date.now()}@deleted.byteflow.invalid`;
+    user.phone = null;
+    user.phoneNumber = null;
+    user.farmerProfile = null;
+    user.farmerProfileCompleted = false;
+    user.attendanceLocation = null;
+    user.assignedFarmerId = null;
+    user.assignedSupervisorId = null;
+    user.isActive = false;
+    user.password = await bcrypt.hash(
+      crypto.randomBytes(32).toString("hex"),
+      10,
+    );
+    user.tokenVersion = Number(user.tokenVersion || 1) + 1;
+    user.updatedAt = new Date();
+
+    // Cancel pending relationships; keep completed/financial history.
+    for (const supervision of (inMemoryStore as any).supervisions || []) {
+      if (
+        Number(supervision.farmerId) === Number(userId) &&
+        supervision.status === "pending"
+      ) {
+        supervision.status = "cancelled";
+        supervision.cancelledReason = "Farmer account deleted";
+      }
+    }
+    for (const request of (inMemoryStore as any).workerFarmerRequests || []) {
+      if (
+        (Number(request.workerId) === Number(userId) ||
+          Number(request.farmerId) === Number(userId)) &&
+        (request.status === "pending" || request.status === "accepted")
+      ) {
+        request.status = "cancelled";
+        request.cancelledReason = "Account deleted";
+      }
+    }
+
+    // Audit trail (the admin console reads inMemoryStore.auditLogs).
+    if (!Array.isArray((inMemoryStore as any).adminAuditLogs)) {
+      (inMemoryStore as any).adminAuditLogs = [];
+    }
+    (inMemoryStore as any).adminAuditLogs.push({
+      id: `audit_${Date.now()}_deleted_${userId}`,
+      timestamp: new Date().toISOString(),
+      actorId: Number(userId),
+      actorRole: originalRole,
+      action: "ACCOUNT_DELETED",
+      targetType: "User",
+      targetId: String(userId),
+      result: "SUCCESS",
+      metadata: { selfService: true },
+    });
+
+    await saveStore();
+
+    return {
+      message: "Your account has been deleted and personal data anonymised.",
+      anonymized: [
+        "name",
+        "email",
+        "phone",
+        "farmer profile and farm details",
+        "attendance location",
+        "password and active sessions",
+      ],
+      retained: [
+        "tasks, attendance and issues (now linked to an anonymised account)",
+        "payment and wage records required for financial history",
+        "audit log entry for this deletion",
+      ],
+    };
   }
 }

@@ -29,6 +29,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
   const [harvestDate, setHarvestDate] = useState('');
   const [cropSeason, setCropSeason] = useState('Rabi');
   const [cropStatus, setCropStatus] = useState('growing');
+  const [cropFormError, setCropFormError] = useState('');
 
   const fetchCrops = async () => {
     setLoading(true);
@@ -83,6 +84,21 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
   const handleSaveCrop = async (e) => {
     e.preventDefault();
+    setCropFormError('');
+    const name = String(cropName || '').trim();
+    const area = Number(cropArea);
+    if (!name) {
+      setCropFormError('Crop name is required.');
+      return;
+    }
+    if (!Number.isFinite(area) || area <= 0 || area > 100000) {
+      setCropFormError('Area must be a number between 0 and 100000.');
+      return;
+    }
+    if (sowingDate && harvestDate && harvestDate < sowingDate) {
+      setCropFormError('Harvest date cannot be before the sowing date.');
+      return;
+    }
     const payload = {
       name: cropName,
       cropName: cropName,
@@ -104,7 +120,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
       setShowAddEditModal(false);
       fetchCrops();
     } catch (err) {
-      alert('Failed to save crop.');
+      setCropFormError(err?.message || 'Failed to save crop.');
     }
   };
 
@@ -303,6 +319,12 @@ export default function CropPlanning({ onBack, onNavigate }) {
                   <option value="planned">Planned</option>
                 </select>
               </div>
+
+              {cropFormError && (
+                <div className="form-error" role="alert" style={{ color: '#b91c1c', marginBottom: 10 }}>
+                  {cropFormError}
+                </div>
+              )}
 
               <div className="modal-actions">
                 <button

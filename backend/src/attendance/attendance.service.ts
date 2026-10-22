@@ -1,10 +1,16 @@
-import { Injectable, Inject, forwardRef } from "@nestjs/common";
+import {
+  Injectable,
+  Inject,
+  forwardRef,
+  BadRequestException,
+} from "@nestjs/common";
 import {
   AttendanceRepository,
   MarkAttendanceDto,
 } from "./attendance.repository";
 import { Attendance } from "./entities/attendance.entity";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import { inMemoryStore, saveStore } from "../common/data-store";
 
 @Injectable()
 export class AttendanceService {
@@ -15,6 +21,30 @@ export class AttendanceService {
   ) {}
 
   async checkIn(dto: MarkAttendanceDto, userId?: number): Promise<Attendance> {
+    if (dto.location) {
+      const { latitude, longitude, accuracy } = dto.location;
+      if (
+        !Number.isFinite(Number(latitude)) ||
+        !Number.isFinite(Number(longitude)) ||
+        Number(latitude) < -90 ||
+        Number(latitude) > 90 ||
+        Number(longitude) < -180 ||
+        Number(longitude) > 180
+      ) {
+        throw new BadRequestException("Invalid check-in coordinates");
+      }
+      if (
+        accuracy !== undefined &&
+        (!Number.isFinite(Number(accuracy)) || Number(accuracy) < 0)
+      ) {
+        throw new BadRequestException("Invalid location accuracy");
+      }
+      dto.location = {
+        latitude: Number(latitude),
+        longitude: Number(longitude),
+        accuracy: accuracy === undefined ? undefined : Number(accuracy),
+      };
+    }
     const record = await this.repository.checkIn(dto, userId);
     this.broadcastGateway.broadcastAttendanceChange("checkIn", record);
     return record;
@@ -82,5 +112,51 @@ export class AttendanceService {
 
   async getByFarmer(farmerId: number): Promise<Attendance[]> {
     return this.repository.findByFarmer(farmerId);
+  }
+
+
+  /** Farm check-in location configured by the farmer (Feature 6). */
+  async getFarmLocation(farmerId: number) {
+    const farmer: any = (inMemoryStore.users || []).find(
+      (u: any) => Number(u.id) === Number(farmerId),
+    );
+    if (!farmer) throw new BadRequestException("Farmer not found");
+    return {
+      configured: Boolean(farmer.attendanceLocation),
+      location: farmer.attendanceLocation || null,
+    };
+  }
+
+  async setFarmLocation(
+    farmerId: number,
+    input: { latitude?: number; longitude?: number; radiusMeters?: number },
+  ) {
+    const latitude = Number(input?.latitude);
+    const longitude = Number(input?.longitude);
+    const radiusMeters = Number(input?.radiusMeters);
+
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+      throw new BadRequestException("latitude must be between -90 and 90");
+    }
+    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      throw new BadRequestException("longitude must be between -180 and 180");
+    }
+    if (!Number.isFinite(radiusMeters) || radiusMeters < 25 || radiusMeters > 5000) {
+      throw new BadRequestException("radiusMeters must be between 25 and 5000");
+    }
+
+    const farmer: any = (inMemoryStore.users || []).find(
+      (u: any) => Number(u.id) === Number(farmerId),
+    );
+    if (!farmer) throw new BadRequestException("Farmer not found");
+
+    farmer.attendanceLocation = {
+      latitude,
+      longitude,
+      radiusMeters,
+      updatedAt: new Date().toISOString(),
+    };
+    await saveStore();
+    return { configured: true, location: farmer.attendanceLocation };
   }
 }

@@ -6,6 +6,8 @@ import {
 import * as QRCode from "qrcode";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import { NotificationsService } from "../notifications/notifications.service";
+import { UploadService } from "../upload/upload.service";
 import {
   FARMOPS_UPI_ID,
   FARMOPS_COMPANY_NAME,
@@ -34,7 +36,11 @@ export interface PaymentRecord {
 
 @Injectable()
 export class PaymentsService {
-  constructor(private readonly broadcastGateway: BroadcastGateway) {}
+  constructor(
+    private readonly broadcastGateway: BroadcastGateway,
+    private readonly notifications: NotificationsService,
+    private readonly uploadService: UploadService,
+  ) {}
 
   /** The farmer's accepted supervisor allocation, if any. */
   private getAcceptedAllocation(farmerId: number) {
@@ -439,5 +445,210 @@ export class PaymentsService {
       cu: "INR",
     });
     return `upi://pay?${params.toString()}`;
+  }
+
+
+  // ------------------------------------------------------------------
+  // Payment proof upload + supervisor review (Feature 8)
+  // ------------------------------------------------------------------
+
+  async uploadProof(
+    paymentId: number,
+    farmerId: number,
+    file: Express.Multer.File,
+    transactionRef: string,
+  ) {
+    const payment: any = (inMemoryStore.payments || []).find(
+      (p: any) => Number(p.id) === Number(paymentId),
+    );
+    if (!payment) throw new NotFoundException(`Payment with ID ${paymentId} not found.`);
+    if (Number(payment.farmerId) !== Number(farmerId)) {
+      throw new BadRequestException("This payment does not belong to you.");
+    }
+    if (!file || !file.path) {
+      throw new BadRequestException("Attach a PNG or JPEG screenshot of the payment.");
+    }
+    const ref = String(transactionRef || "").trim();
+    if (ref.length < 4 || ref.length > 64) {
+      throw new BadRequestException(
+        "Transaction reference must be between 4 and 64 characters",
+      );
+    }
+    if (!/^[A-Za-z0-9._\-]+$/.test(ref)) {
+      throw new BadRequestException(
+        "Transaction reference may contain letters, numbers, dot, dash and underscore only",
+      );
+    }
+    if (payment.proofStatus === "submitted") {
+      throw new BadRequestException(
+        "A payment proof is already awaiting supervisor review.",
+      );
+    }
+
+    const meta = this.uploadService.storePaymentProof(file);
+    payment.proof = {
+      ...meta,
+      transactionRef: ref,
+      uploadedBy: Number(farmerId),
+      uploadedAt: new Date().toISOString(),
+    };
+    payment.proofStatus = "submitted";
+    payment.proofReview = null;
+    await saveStore();
+
+    const farmer = (inMemoryStore.users || []).find(
+      (u: any) => Number(u.id) === Number(farmerId),
+    );
+    await this.notifications.createForUsers([payment.supervisorId], {
+      type: "payment_proof_submitted",
+      title: `Payment proof submitted by ${farmer?.name || "a farmer"}`,
+      body: `Reference ${ref} · ₹${Number(payment.amount || 0).toLocaleString("en-IN")}`,
+      link: "/supervisor/payment-proofs",
+    });
+
+    return this.enrichPayment(payment);
+  }
+
+  async getProofFile(
+    paymentId: number,
+    requesterId: number,
+    role: string,
+  ): Promise<{ path: string; mimetype: string; originalName: string }> {
+    const payment: any = (inMemoryStore.payments || []).find(
+      (p: any) => Number(p.id) === Number(paymentId),
+    );
+    if (!payment) throw new NotFoundException("Payment not found");
+    if (!payment.proof?.filename) {
+      throw new NotFoundException("No payment proof uploaded for this payment");
+    }
+
+    const isFarmer =
+      role === "Farmer" && Number(payment.farmerId) === Number(requesterId);
+    const isSupervisor =
+      role === "Supervisor" && Number(payment.supervisorId) === Number(requesterId);
+    const isAdmin = /admin|superuser/i.test(String(role || ""));
+    if (!isFarmer && !isSupervisor && !isAdmin) {
+      throw new BadRequestException("You cannot view this payment proof");
+    }
+
+    const full = this.uploadService.resolvePaymentProof(payment.proof.filename);
+    if (!full) throw new NotFoundException("Payment proof file is missing");
+    return {
+      path: full,
+      mimetype: payment.proof.mimetype,
+      originalName: payment.proof.originalName,
+    };
+  }
+
+  async reviewProof(
+    paymentId: number,
+    reviewerId: number,
+    role: string,
+    action: "confirm" | "reject",
+    notes?: string,
+  ) {
+    if (role !== "Supervisor" && !/admin|superuser/i.test(String(role || ""))) {
+      throw new BadRequestException("Only the supervisor or an admin can review payment proofs");
+    }
+    const payment: any = (inMemoryStore.payments || []).find(
+      (p: any) => Number(p.id) === Number(paymentId),
+    );
+    if (!payment) throw new NotFoundException("Payment not found");
+    if (role === "Supervisor" && Number(payment.supervisorId) !== Number(reviewerId)) {
+      throw new BadRequestException("This payment belongs to another supervisor");
+    }
+    if (payment.proofStatus !== "submitted") {
+      throw new BadRequestException(
+        "This payment proof is not awaiting review (already reviewed or missing).",
+      );
+    }
+
+    const cleanNotes = String(notes || "").trim().slice(0, 500);
+    if (action === "confirm") {
+      const dist = this.calculateDistribution(payment.amount);
+      payment.status = "paid";
+      payment.paidAt = new Date().toISOString();
+      payment.grossAmount = dist.grossAmount;
+      payment.organizationAmount = dist.organizationAmount;
+      payment.supervisorAmount = dist.supervisorAmount;
+      payment.organizationDeduction = dist.organizationDeduction;
+      payment.proofStatus = "confirmed";
+      // Mirror the demo confirm endpoint: onboarding reads the farmer's own
+      // paymentStatus flag, not just the payment record.
+      const paidFarmer: any = (inMemoryStore.users || []).find(
+        (u: any) => Number(u.id) === Number(payment.farmerId),
+      );
+      if (paidFarmer) {
+        paidFarmer.paymentStatus = "paid";
+        paidFarmer.paymentConfirmedAt = payment.paidAt;
+      }
+    } else {
+      payment.proofStatus = "rejected";
+      payment.status = "pending";
+    }
+    payment.proofReview = {
+      reviewedBy: Number(reviewerId),
+      role,
+      action,
+      notes: cleanNotes || null,
+      at: new Date().toISOString(),
+    };
+    await saveStore();
+
+    await this.notifications.createForUsers([payment.farmerId], {
+      type: action === "confirm" ? "payment_proof_confirmed" : "payment_proof_rejected",
+      title:
+        action === "confirm"
+          ? "Payment proof confirmed by your supervisor"
+          : "Payment proof rejected by your supervisor",
+      body:
+        cleanNotes ||
+        (action === "confirm"
+          ? "Your subscription payment has been verified and the farm is unlocked."
+          : "Please re-check the transaction reference and upload the proof again."),
+      link: "/farmer/payment",
+    });
+
+    return this.enrichPayment(payment);
+  }
+
+  async listProofInbox(supervisorId: number) {
+    return (inMemoryStore.payments || [])
+      .filter(
+        (p: any) =>
+          Number(p.supervisorId) === Number(supervisorId) &&
+          p.proofStatus === "submitted",
+      )
+      .map((p: any) => {
+        const farmer = (inMemoryStore.users || []).find(
+          (u: any) => Number(u.id) === Number(p.farmerId),
+        );
+        return {
+          id: p.id,
+          farmerId: p.farmerId,
+          farmerName: farmer?.name || `Farmer #${p.farmerId}`,
+          amount: p.amount,
+          planTitle: p.planTitle,
+          transactionRef: p.proof?.transactionRef,
+          uploadedAt: p.proof?.uploadedAt,
+          proofStatus: p.proofStatus,
+          filename: p.proof?.filename,
+        };
+      });
+  }
+
+  async getPaymentForRequester(paymentId: number, requesterId: number, role: string) {
+    const payment: any = (inMemoryStore.payments || []).find(
+      (p: any) => Number(p.id) === Number(paymentId),
+    );
+    if (!payment) throw new NotFoundException("Payment not found");
+    const allowed =
+      (role === "Farmer" && Number(payment.farmerId) === Number(requesterId)) ||
+      (role === "Supervisor" && Number(payment.supervisorId) === Number(requesterId)) ||
+      /admin|superuser/i.test(String(role || ""));
+    if (!allowed) {
+      throw new BadRequestException("You cannot view this payment");
+    }
+    return this.enrichPayment(payment);
   }
 }

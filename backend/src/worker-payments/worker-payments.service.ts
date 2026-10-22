@@ -16,6 +16,7 @@ import {
   WorkerPaymentStatus,
 } from "./entities/worker-payment.entity";
 import { inMemoryStore } from "../common/data-store";
+import { PdfService } from "../common/pdf/pdf.service";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 
 @Injectable()
@@ -23,6 +24,7 @@ export class WorkerPaymentsService {
   constructor(
     private readonly repository: WorkerPaymentsRepository,
     private readonly broadcastGateway: BroadcastGateway,
+    private readonly pdf: PdfService,
   ) {}
 
   async calculatePayment(
@@ -325,6 +327,53 @@ export class WorkerPaymentsService {
     return {
       ...summary,
       recentPayments,
+    };
+  }
+
+
+  /**
+   * Build a wage-slip PDF (Feature 5). Access is limited to the worker it
+   * belongs to, the farmer who paid it, and admin roles.
+   */
+  async wageSlip(
+    paymentId: number,
+    requesterId: number,
+    role: string,
+  ): Promise<{ buffer: Buffer; filename: string }> {
+    const payment: any = await this.repository.findById(paymentId);
+    if (!payment) {
+      throw new NotFoundException("Payment not found");
+    }
+
+    const isWorker =
+      role === "Worker" && Number(payment.workerId) === Number(requesterId);
+    const isFarmer =
+      role === "Farmer" && Number(payment.farmerId) === Number(requesterId);
+    const isAdmin = /admin|superuser|supervisor/i.test(String(role || ""));
+    if (!isWorker && !isFarmer && !isAdmin) {
+      throw new ForbiddenException("You cannot download this wage slip");
+    }
+
+    const users = (inMemoryStore as any).users || [];
+    const worker: any = users.find(
+      (u: any) => Number(u.id) === Number(payment.workerId),
+    );
+    const farmer: any = users.find(
+      (u: any) => Number(u.id) === Number(payment.farmerId),
+    );
+
+    const buffer = await this.pdf.wageSlip({
+      payment,
+      workerName: worker?.name || `Worker #${payment.workerId}`,
+      workerEmail: worker?.email,
+      workerPhone: worker?.phone,
+      farmerName: farmer?.name || `Farmer #${payment.farmerId}`,
+      farmName: farmer?.farmerProfile?.farmName,
+    });
+
+    return {
+      buffer,
+      filename: `ByteFlow-wage-slip-${payment.id}.pdf`,
     };
   }
 }

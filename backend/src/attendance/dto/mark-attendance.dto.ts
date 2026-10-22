@@ -1,4 +1,4 @@
-import { IsNumber, IsOptional, IsString } from "class-validator";
+import { IsNumber, IsObject, IsOptional, IsString } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class MarkAttendanceDto {
@@ -15,4 +15,20 @@ export class MarkAttendanceDto {
   @IsString()
   @IsOptional()
   date?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Device-captured position at check-in: { latitude, longitude, accuracy }",
+    example: { latitude: 13.6288, longitude: 79.4192, accuracy: 18 },
+  })
+  @IsObject()
+  @IsOptional()
+  location?: { latitude: number; longitude: number; accuracy?: number };
+
+  @ApiPropertyOptional({
+    description: "Client geolocation failure: permission_denied | timeout | unavailable",
+  })
+  @IsString()
+  @IsOptional()
+  locationError?: string;
 }

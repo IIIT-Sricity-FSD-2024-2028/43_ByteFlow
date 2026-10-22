@@ -9,8 +9,16 @@ import {
   Param,
   UseGuards,
   Headers,
+  UseInterceptors,
+  UploadedFile,
+  Res,
+  BadRequestException,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import type { Response } from "express";
 import {
+  ApiBody,
+  ApiConsumes,
   ApiTags,
   ApiBearerAuth,
   ApiHeader,
@@ -23,6 +31,7 @@ import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { IssuesService } from "./issues.service";
+import { issueMulterOptions } from "../upload/upload.controller";
 import { CreateIssueDto } from "./dto/create-issue.dto";
 import { UpdateIssueDto } from "./dto/update-issue.dto";
 
@@ -70,6 +79,64 @@ export class IssuesController {
     return this.service.getAdminStats(
       userId ? parseInt(userId, 10) : undefined,
       role as any,
+    );
+  }
+
+  @Post(":id/reopen")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
+  @ApiOperation({ summary: "Reopen a resolved issue with a reason (Feature 4)" })
+  reopen(
+    @Param("id") id: string,
+    @Body() body: { reason?: string },
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.reopen(
+      parseInt(id, 10),
+      userId ? parseInt(userId, 10) : 0,
+      role as any,
+      body?.reason || "",
+    );
+  }
+
+  @Post(":id/escalate")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
+  @ApiOperation({ summary: "Escalate a repeatedly reopened issue (Feature 4)" })
+  escalate(
+    @Param("id") id: string,
+    @Body() body: { reason?: string },
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.escalate(
+      parseInt(id, 10),
+      userId ? parseInt(userId, 10) : 0,
+      role as any,
+      body?.reason,
+    );
+  }
+
+  @Patch(":id/escalation")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
+  @ApiOperation({ summary: "Acknowledge or resolve a complaint (Feature 4)" })
+  respondToEscalation(
+    @Param("id") id: string,
+    @Body() body: { action?: string; notes?: string },
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    const action = String(body?.action || "").toLowerCase();
+    if (action !== "acknowledge" && action !== "resolve") {
+      throw new BadRequestException(
+        "action must be 'acknowledge' or 'resolve'",
+      );
+    }
+    return this.service.respondToEscalation(
+      parseInt(id, 10),
+      userId ? parseInt(userId, 10) : 0,
+      role as any,
+      action as "acknowledge" | "resolve",
+      body?.notes,
     );
   }
 
@@ -126,6 +193,55 @@ export class IssuesController {
   create(@Body() dto: CreateIssueDto, @Headers("x-user-id") userId: string) {
     const reporterId = userId ? parseInt(userId, 10) : null;
     return this.service.create(dto, reporterId);
+  }
+
+  @Post(":id/attachment")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
+  @UseInterceptors(FileInterceptor("file", issueMulterOptions))
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: { file: { type: "string", format: "binary" } },
+    },
+  })
+  @ApiOperation({ summary: "Attach a photo to an issue (Feature 3)" })
+  uploadAttachment(
+    @Param("id") id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.addAttachment(
+      parseInt(id, 10),
+      file,
+      userId ? parseInt(userId, 10) : 0,
+      role as any,
+    );
+  }
+
+  @Get(":id/attachment/:filename")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
+  @ApiOperation({ summary: "Download an issue photo (authorised viewers only)" })
+  async getAttachment(
+    @Param("id") id: string,
+    @Param("filename") filename: string,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+    @Res() res: Response,
+  ) {
+    const attachment = await this.service.getAttachmentFile(
+      parseInt(id, 10),
+      filename,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
+    res.setHeader("Content-Type", attachment.mimetype);
+    res.setHeader(
+      "Content-Disposition",
+      `inline; filename="${attachment.originalName.replace(/["\r\n]/g, "")}"`,
+    );
+    res.sendFile(attachment.path);
   }
 
   @Put(":id")

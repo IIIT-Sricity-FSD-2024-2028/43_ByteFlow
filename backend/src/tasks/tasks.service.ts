@@ -7,6 +7,11 @@ import {
 } from "@nestjs/common";
 import { TasksRepository } from "./tasks.repository";
 import { Task, TaskStatus, TaskPriority } from "./entities/task.entity";
+import {
+  assertIsoDate,
+  assertNumber,
+  assertText,
+} from "../common/validation/domain-validation";
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
@@ -78,8 +83,20 @@ export class TasksService {
     private readonly broadcastGateway: BroadcastGateway,
   ) {}
 
+  private validateTaskPayload(dto: any, partial = false): void {
+    assertText(dto.title || dto.taskName, "Task title", { required: !partial, min: 3, max: 120 });
+    assertText(dto.description || dto.shortDesc, "Description", { max: 5000 });
+    assertText(dto.detailedDescription, "Detailed description", { max: 5000 });
+    assertText(dto.location, "Location", { max: 200 });
+    assertIsoDate(dto.deadline, "Deadline");
+    assertIsoDate(dto.dueDate, "Due date");
+    assertText(dto.fieldSize, "Field size", { max: 100 }); // free-text field ("5 acres")
+    assertNumber(dto.workerId, "Worker ID", { min: 1, max: 10_000_000 });
+  }
+
   async createTask(dto: CreateTaskDto, creatorId?: number): Promise<Task> {
     const normalizedDto = normalizeTaskInput(dto);
+    this.validateTaskPayload({ ...normalizedDto, ...dto } as any);
     const task = await this.tasksRepository.create(normalizedDto, creatorId);
     this.broadcastGateway.broadcastTaskChange("created", task);
     return task;
@@ -132,6 +149,7 @@ export class TasksService {
     userId?: number,
     role?: UserRole,
   ): Promise<Task> {
+    this.validateTaskPayload(dto as any, true);
     const existingTask = await this.tasksRepository.findById(id);
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
 

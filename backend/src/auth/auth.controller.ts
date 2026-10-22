@@ -15,6 +15,7 @@ import {
   IsEmail,
   Matches,
   MinLength,
+  MaxLength,
   IsIn,
 } from "class-validator";
 import {
@@ -148,14 +149,20 @@ class ResetPasswordDto {
   @IsNotEmpty()
   identifier: string;
 
-  @ApiProperty({ example: "ABC12345" })
+  @ApiProperty({ example: "123456" })
   @IsString()
-  @IsNotEmpty()
+  @Matches(/^[0-9]{6}$/, {
+    message: "Reset code must be the 6-digit code from your email",
+  })
   resetToken: string;
 
   @ApiProperty({ example: "newpassword123" })
   @IsString()
-  @MinLength(6, { message: "Password must be at least 6 characters" })
+  @MinLength(8, { message: "Password must be at least 8 characters" })
+  @MaxLength(72, { message: "Password must be at most 72 characters" })
+  @Matches(/^(?=.*[A-Za-z])(?=.*[0-9]).+$/, {
+    message: "Password must include at least one letter and one number",
+  })
   @IsNotEmpty()
   newPassword: string;
 
@@ -179,7 +186,11 @@ class ChangePasswordDto {
 
   @ApiProperty({ example: "newpassword123" })
   @IsString()
-  @MinLength(6, { message: "Password must be at least 6 characters" })
+  @MinLength(8, { message: "Password must be at least 8 characters" })
+  @MaxLength(72, { message: "Password must be at most 72 characters" })
+  @Matches(/^(?=.*[A-Za-z])(?=.*[0-9]).+$/, {
+    message: "Password must include at least one letter and one number",
+  })
   @IsNotEmpty()
   newPassword: string;
 }

@@ -13,6 +13,26 @@ import {
 
 export { IssueStatus, IssuePriority, IssueCategory };
 
+export interface IssueEscalation {
+  id: number;
+  reason: string;
+  by: number;
+  at: string;
+  status: "open" | "acknowledged" | "resolved";
+  acknowledgedBy?: number | null;
+  resolvedBy?: number | null;
+  resolutionNotes?: string | null;
+}
+
+export interface IssueAttachment {
+  filename: string;
+  originalName: string;
+  mimetype: string;
+  size: number;
+  uploadedBy: number;
+  uploadedAt: string;
+}
+
 export interface IssueHistory {
   date: string;
   action: string;
@@ -54,6 +74,15 @@ export class Issue {
 
   @Column("simple-json", { default: "[]" })
   history: IssueHistory[];
+
+  @Column("simple-json", { default: "[]" })
+  attachments?: IssueAttachment[];
+
+  @Column({ default: 0 })
+  reopenCount?: number;
+
+  @Column("simple-json", { default: "[]" })
+  escalations?: IssueEscalation[];
 
   @CreateDateColumn()
   createdAt: Date;

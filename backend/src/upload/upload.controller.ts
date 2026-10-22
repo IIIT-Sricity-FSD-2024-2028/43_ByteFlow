@@ -19,7 +19,12 @@ import { Roles } from "../common/decorators/roles.decorator";
 import { UserRole } from "../common/enums/role.enum";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { FileLoggerService } from "../common/logging/file-logger.service";
-import { UPLOADS_DIR, UploadService } from "./upload.service";
+import {
+  ISSUE_UPLOADS_DIR,
+  PAYMENT_PROOFS_DIR,
+  UPLOADS_DIR,
+  UploadService,
+} from "./upload.service";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/png",
@@ -37,6 +42,63 @@ function logMulterRejection(reason: string): void {
 }
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+fs.mkdirSync(ISSUE_UPLOADS_DIR, { recursive: true });
+fs.mkdirSync(PAYMENT_PROOFS_DIR, { recursive: true });
+
+/** Multer options for issue photos: private directory, images only. */
+export const paymentProofMulterOptions = {
+  storage: diskStorage({
+    destination: (_req, _file, callback) =>
+      callback(null, PAYMENT_PROOFS_DIR),
+    filename: (_req, file, callback) => {
+      const extension = path.extname(file.originalname || "").toLowerCase();
+      callback(
+        null,
+        `${Date.now()}-${randomBytes(6).toString("hex")}${extension}`,
+      );
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (
+    _req: Express.Request,
+    file: Express.Multer.File,
+    callback: (error: Error | null, acceptFile?: boolean) => void,
+  ) => {
+    if (!["image/png", "image/jpeg"].includes(file.mimetype)) {
+      logMulterRejection("Unsupported payment proof type");
+      callback(new BadRequestException("Only PNG or JPEG images are allowed"));
+      return;
+    }
+    callback(null, true);
+  },
+};
+
+export const issueMulterOptions = {
+  storage: diskStorage({
+    destination: (_req, _file, callback) =>
+      callback(null, ISSUE_UPLOADS_DIR),
+    filename: (_req, file, callback) => {
+      const extension = path.extname(file.originalname || "").toLowerCase();
+      callback(
+        null,
+        `${Date.now()}-${randomBytes(6).toString("hex")}${extension}`,
+      );
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (
+    _req: Express.Request,
+    file: Express.Multer.File,
+    callback: (error: Error | null, acceptFile?: boolean) => void,
+  ) => {
+    if (!["image/png", "image/jpeg"].includes(file.mimetype)) {
+      logMulterRejection("Unsupported issue photo type");
+      callback(new BadRequestException("Only PNG or JPEG images are allowed"));
+      return;
+    }
+    callback(null, true);
+  },
+};
 
 export const multerOptions = {
   storage: diskStorage({

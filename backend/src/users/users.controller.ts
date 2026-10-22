@@ -10,6 +10,7 @@ import {
   Query,
   UseGuards,
   Headers,
+  BadRequestException,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -209,6 +210,20 @@ export class UsersController {
       ...(roleChange ? { role: roleChange } : {}),
     });
     return updated;
+  }
+
+  @Delete("me")
+  @Roles(UserRole.FARMER, UserRole.WORKER)
+  @ApiOperation({ summary: "Delete my account and anonymise my data (Feature 9)" })
+  async deleteMe(
+    @Headers("x-user-id") userId: string,
+    @Body() body: { password?: string; confirm?: string },
+  ) {
+    const id = parseInt(userId, 10);
+    if (!id) {
+      throw new BadRequestException("User ID is required in header x-user-id");
+    }
+    return this.usersService.deleteOwnAccount(id, body || {});
   }
 
   @Delete(":id")

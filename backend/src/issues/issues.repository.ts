@@ -17,6 +17,9 @@ export class IssuesRepository {
 
     return {
       ...issue,
+      attachments: Array.isArray((issue as any).attachments)
+        ? (issue as any).attachments
+        : [],
       reporter: reporter
         ? {
             id: reporter.id,
@@ -144,6 +147,7 @@ export class IssuesRepository {
       id,
       ...dto,
       status: IssueStatus.OPEN,
+      attachments: [],
       reporterId,
       history: [
         {
@@ -335,5 +339,28 @@ export class IssuesRepository {
       resolutionRate,
       categoryBreakdown,
     };
+  }
+
+  async getRaw(id: number): Promise<any> {
+    return (inMemoryStore.issues || []).find((i: any) => i.id === id);
+  }
+
+  /** Append one attachment + a history entry (Feature 3). */
+  async addAttachment(id: number, attachment: any, actorLabel: string): Promise<Issue> {
+    const index = inMemoryStore.issues.findIndex((i) => i.id === id);
+    if (index === -1) throw new Error(`Issue #${id} not found`);
+    const existing: any = inMemoryStore.issues[index];
+    if (!Array.isArray(existing.attachments)) existing.attachments = [];
+    existing.attachments.push(attachment);
+    if (!existing.history) existing.history = [];
+    existing.history.push({
+      date: attachment.uploadedAt,
+      action: "Attachment added",
+      user: actorLabel,
+      notes: attachment.originalName,
+    });
+    existing.updatedAt = new Date();
+    await saveStore();
+    return this.enrichIssue(existing);
   }
 }

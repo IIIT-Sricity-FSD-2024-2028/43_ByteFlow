@@ -137,7 +137,8 @@ export const api = {
     }),
 
   getAttendance: (userId) => request(`/attendance/user/${userId}`),
-  checkIn: (userId) => request('/attendance/check-in', { method: 'POST', body: { userId } }),
+  checkIn: (userId, payload = {}) =>
+    request('/attendance/check-in', { method: 'POST', body: { userId, ...payload } }),
   checkOut: () => request('/attendance/check-out', { method: 'PATCH' }),
 
   getLeaves: (userId) => request(`/leaves/${userId}`),
@@ -264,4 +265,33 @@ export const apiClient = {
   off: (event, handler) => offSocket(event, handler),
 };
 
+/** Multipart upload — the browser sets the multipart boundary. */
+export async function upload(requestPath, formData) {
+  const { token, userId, role } = getSession();
+  const response = await fetch(`${API_BASE}${requestPath}`, {
+    method: "POST",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(role ? { "x-role": role } : {}),
+      ...(userId ? { "x-user-id": String(userId) } : {}),
+    },
+    body: formData,
+  });
+  return parse(response, requestPath);
+}
 
+/** Authenticated binary fetch (private issue photos are not public URLs). */
+export async function fetchBlob(requestPath) {
+  const { token, userId, role } = getSession();
+  const response = await fetch(`${API_BASE}${requestPath}`, {
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(role ? { "x-role": role } : {}),
+      ...(userId ? { "x-user-id": String(userId) } : {}),
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`Could not load attachment (${response.status})`);
+  }
+  return response.blob();
+}

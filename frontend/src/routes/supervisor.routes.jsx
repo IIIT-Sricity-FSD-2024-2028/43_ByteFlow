@@ -18,6 +18,7 @@ import WorkerWages from '../pages/WorkerWages/WorkerWages';
 import ReportNewIssueWorker from '../pages/ReportNewIssueWorker/ReportNewIssueWorker';
 import ChatWithSupervisor from '../pages/ChatWithSupervisor/ChatWithSupervisor';
 import Issues from '../pages/farmer/Issues/Issues';
+import SupervisorPaymentProofs from '../pages/SupervisorPaymentProofs/SupervisorPaymentProofs';
 
 const VIEW_PATHS = {
   dashboard: '/supervisor/dashboard',
@@ -26,6 +27,7 @@ const VIEW_PATHS = {
   'supervisor-home': '/supervisor/home',
   'supervisor-analytics': '/supervisor/analytics',
   'supervisor-plans': '/supervisor/plans',
+  'payment-proofs': '/supervisor/payment-proofs',
   'supervisor-settings': '/supervisor/settings',
   'supervisor-verification': '/supervisor/verification',
   'inspect-supervisor': '/supervisor/inspections',
@@ -78,6 +80,7 @@ const RouteDashboard = withSupervisorNav(SupervisorDashboard);
 const RouteHome = withSupervisorNav(SupervisorHome);
 const RouteAnalytics = withSupervisorNav(SupervisorAnalytics);
 const RoutePlans = withSupervisorNav(SupervisorPlans);
+const RoutePaymentProofs = withSupervisorNav(SupervisorPaymentProofs);
 const RouteSettings = withSupervisorNav(SupervisorSettings);
 const RouteVerification = withSupervisorNav(SupervisorVerification);
 const RouteInspections = withSupervisorNav(InspectSupervisor);
@@ -101,6 +104,7 @@ export default [
   { path: '/supervisor/home', element: guard(<RouteHome />) },
   { path: '/supervisor/analytics', element: guard(<RouteAnalytics />) },
   { path: '/supervisor/plans', element: guard(<RoutePlans />) },
+  { path: '/supervisor/payment-proofs', element: guard(<RoutePaymentProofs />) },
   { path: '/supervisor/settings', element: guard(<RouteSettings />) },
   { path: '/supervisor/verification', element: guard(<RouteVerification />) },
   { path: '/supervisor/inspections', element: guard(<RouteInspections />) },

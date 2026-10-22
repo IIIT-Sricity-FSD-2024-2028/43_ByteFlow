@@ -12,9 +12,9 @@ import VerificationAdminLogin from '../pages/VerificationAdminLogin/Verification
 import UnifiedLogin from '../pages/UnifiedLogin/UnifiedLogin';
 import RoleSelect from '../pages/RoleSelect/RoleSelect';
 import Register from '../pages/Register/Register';
-import ForgotPassword from '../pages/ForgotPassword/ForgotPassword';
 import GettingStarted from '../pages/GettingStarted/GettingStarted';
 import AdminRoleSelectPage from '../pages/AdminRoleSelectPage';
+import ForgotPassword from '../pages/ForgotPassword/ForgotPassword';
 
 // Vanilla view keys -> paths, so the pre-existing onNavigate calls land correctly.
 const PUBLIC_PATHS = {
@@ -32,6 +32,7 @@ const PUBLIC_PATHS = {
   'register': '/register',
   'role-select': '/select-role',
   'getting-started': '/getting-started',
+  'forgot-password': '/forgot-password',
   'dashboard': '/select-role',
   'worker-dashboard': '/worker/dashboard',
   'farmer-dashboard': '/farmer/dashboard',
@@ -80,6 +81,7 @@ export default [
   { path: '/admin-role-select', element: <AdminRoleSelectRoute /> },
   { path: '/register', element: <RegisterRoute /> },
   { path: '/forgot-password', element: <ForgotPasswordRoute /> },
+  { path: '/login/forgot', element: <ForgotPasswordRoute /> },
   { path: '/getting-started', element: <GettingStartedRoute /> },
 
   // Direct aliases matching original V0 directory paths

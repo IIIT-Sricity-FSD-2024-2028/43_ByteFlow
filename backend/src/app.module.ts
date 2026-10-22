@@ -52,6 +52,7 @@ import { TasksController } from "./tasks/tasks.controller";
 import { CropsController } from "./crops/crops.controller";
 import { PresenceController } from "./presence/presence.controller";
 import { UploadModule } from "./upload/upload.module";
+import { NotificationsModule } from "./notifications/notifications.module";
 import { TechnicalErrorsService } from "./technical-errors/technical-errors.service";
 import { FileLoggerService } from "./common/logging/file-logger.service";
 import { SecurityEventsService } from "./security-events/security-events.service";
@@ -91,6 +92,7 @@ import { AuthIdentityMiddleware } from "./common/middleware/auth-identity.middle
     PaymentsModule,
     WorkerPaymentsModule,
     UploadModule,
+    NotificationsModule,
     PermissionsModule,
     WorkerFarmerRequestsModule,
     TechnicalErrorsModule,

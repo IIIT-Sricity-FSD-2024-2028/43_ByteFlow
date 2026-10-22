@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import Modal from '../../components/Modal/Modal';
+import ChangePasswordSection from '../../components/Security/ChangePasswordSection';
+import AttendanceLocationCard from '../../components/Settings/AttendanceLocationCard';
+import DeleteAccountCard from '../../components/Settings/DeleteAccountCard';
 import * as api from '../../services/endpoints';
 import './ProfileSettingFarmer.css';
 
@@ -520,6 +523,27 @@ export default function ProfileSettingFarmer({ onNavigate }) {
             </div>
           </div>
         </div>
+      {/* Security card — change password (Feature 2) */}
+          <div className="settings-card">
+            <div className="farm-card-header">
+              <h3 className="card-title">🔒 Security</h3>
+            </div>
+            <ChangePasswordSection />
+          </div>
+
+          <div className="settings-card">
+            <div className="farm-card-header">
+              <h3 className="card-title">📍 Attendance location</h3>
+            </div>
+            <AttendanceLocationCard />
+          </div>
+
+          <div className="settings-card">
+            <div className="farm-card-header">
+              <h3 className="card-title">⚠️ Delete account</h3>
+            </div>
+            <DeleteAccountCard />
+          </div>
       </main>
 
       {/* Farm Details Modal */}

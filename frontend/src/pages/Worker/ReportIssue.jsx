@@ -4,12 +4,25 @@ import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { ISSUE_CATEGORIES, ISSUE_PRIORITIES } from '../../features/issues/api';
 import { useReportIssue } from '../../features/issues/hooks';
+import { uploadIssueAttachment } from '../../services/endpoints';
 
 export default function ReportIssue() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { submit, submitting, error } = useReportIssue(() => {
-    showToast('Issue reported');
+  const { submit, submitting, error } = useReportIssue(async (issue) => {
+    if (photo) {
+      try {
+        await uploadIssueAttachment(issue.id, photo);
+        showToast('Issue reported with photo');
+      } catch (uploadError) {
+        showToast(
+          `Issue reported, but the photo failed to upload: ${uploadError?.message || 'unknown error'}`,
+          'error',
+        );
+      }
+    } else {
+      showToast('Issue reported');
+    }
     navigate('/worker/issues');
   });
   const [form, setForm] = useState({
@@ -20,6 +33,32 @@ export default function ReportIssue() {
     description: '',
   });
   const [validation, setValidation] = useState(null);
+  const [photo, setPhoto] = useState(null);
+  const [photoError, setPhotoError] = useState('');
+  const [photoPreview, setPhotoPreview] = useState('');
+
+  function handlePhotoChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+      setPhotoError('Choose a PNG or JPEG image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError('Image must be 5 MB or smaller.');
+      return;
+    }
+    setPhotoError('');
+    setPhoto(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  }
+
+  function clearPhoto() {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhoto(null);
+    setPhotoPreview('');
+    setPhotoError('');
+  }
 
   function update(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -109,6 +148,35 @@ export default function ReportIssue() {
             required
           />
           <p className="form-hint">{form.description.trim().length}/20 characters minimum</p>
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="issue-photo">Photo (optional)</label>
+          <input
+            id="issue-photo"
+            type="file"
+            accept="image/png,image/jpeg"
+            capture="environment"
+            onChange={handlePhotoChange}
+          />
+          <p className="form-hint">PNG or JPEG, up to 5 MB.</p>
+          {photoError && (
+            <p className="form-hint" style={{ color: '#b91c1c' }} role="alert">
+              {photoError}
+            </p>
+          )}
+          {photoPreview && (
+            <div style={{ marginTop: '10px' }}>
+              <img
+                src={photoPreview}
+                alt="Selected issue photo preview"
+                style={{ maxWidth: '220px', borderRadius: '10px', display: 'block' }}
+              />
+              <button type="button" className="btn-secondary" style={{ marginTop: '8px' }} onClick={clearPhoto}>
+                Remove photo
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="form-actions">

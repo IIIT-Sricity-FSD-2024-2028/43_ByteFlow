@@ -42,6 +42,23 @@ import { MarkAttendanceDto } from "./dto/mark-attendance.dto";
 export class AttendanceController {
   constructor(private readonly service: AttendanceService) {}
 
+  @Get("farm-location")
+  @Roles(UserRole.FARMER)
+  @ApiOperation({ summary: "Get the farm attendance location (Feature 6)" })
+  getFarmLocation(@Headers("x-user-id") userId: string) {
+    return this.service.getFarmLocation(parseInt(userId, 10));
+  }
+
+  @Patch("farm-location")
+  @Roles(UserRole.FARMER)
+  @ApiOperation({ summary: "Configure farm attendance location and radius (Feature 6)" })
+  setFarmLocation(
+    @Headers("x-user-id") userId: string,
+    @Body() body: { latitude: number; longitude: number; radiusMeters: number },
+  ) {
+    return this.service.setFarmLocation(parseInt(userId, 10), body || {});
+  }
+
   @Post("check-in")
   @Roles(UserRole.WORKER, UserRole.FARMER, UserRole.SUPERVISOR, UserRole.ADMIN)
   @ApiOperation({ summary: "Worker check-in" })

@@ -375,6 +375,9 @@ export function getSeedData() {
     // Stores the farmer's simulated payment against an accepted allocation.
     payments: [],
 
+    // In-app notifications (Features 4 & 8)
+    notifications: [],
+
     // Worker wage payments made by farmers to their workers
     workerPayments: [],
 
@@ -414,6 +417,7 @@ export function getSeedData() {
       supervisorVerifications: 0,
       supervisions: 0,
       payments: 0,
+      notifications: 0,
       workerPayments: 0,
       technicalErrors: 0,
       securityEvents: 0,

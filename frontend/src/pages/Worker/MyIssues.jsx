@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
 import { useAuth } from '../../features/auth/useAuth';
 import { useMyIssues } from '../../features/issues/hooks';
+import IssueAttachments from '../../components/Issues/IssueAttachments';
+import IssueActionModal from '../../components/Issues/IssueActionModal';
 
 const STATUS_BADGE = {
   open: 'badge-warning',
@@ -14,6 +17,7 @@ export default function MyIssues() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { issues, loading, error } = useMyIssues(user?.id);
+  const [actionModal, setActionModal] = useState(null);
 
   return (
     <div className="page">
@@ -43,6 +47,27 @@ export default function MyIssues() {
                 {issue.category} · {issue.location || 'No location'} ·{' '}
                 {issue.createdAt ? new Date(issue.createdAt).toLocaleDateString() : '—'}
               </div>
+              <IssueAttachments issueId={issue.id} attachments={issue.attachments} />
+              {['resolved', 'closed'].includes(issue.status) && (
+                <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-small"
+                    onClick={() => setActionModal({ mode: 'reopen', issue })}
+                  >
+                    Not resolved — Reopen
+                  </button>
+                  {Number(issue.reopenCount || 0) >= 2 && issue.status !== 'escalated' && (
+                    <button
+                      type="button"
+                      className="btn-secondary btn-small"
+                      onClick={() => setActionModal({ mode: 'escalate', issue })}
+                    >
+                      Escalate complaint
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
             <div className="badges">
               <span className={`priority-badge ${String(issue.priority || 'medium').toLowerCase()}`}>{issue.priority}</span>
@@ -51,6 +76,15 @@ export default function MyIssues() {
           </div>
         ))}
       </div>
+      {actionModal && (
+        <IssueActionModal
+          mode={actionModal.mode}
+          issue={actionModal.issue}
+          onClose={() => setActionModal(null)}
+          onDone={() => window.location.reload()}
+        />
+      )}
+
     </div>
   );
 }

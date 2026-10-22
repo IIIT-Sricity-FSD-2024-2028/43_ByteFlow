@@ -19,3 +19,7 @@ coverage/
 *.swo
 .cache/
 uploads/
+
+# Private uploaded files (issue photos, payment proofs)
+data/issue-uploads/
+data/payment-proofs/

@@ -6,7 +6,12 @@
  * exactly once. Pre-stringifying here double-encoded every mutation payload and
  * the API rejected them (400: body is not valid JSON / unknown properties).
  */
-import { request, login as apiLogin } from './apiClient';
+import {
+  request,
+  login as apiLogin,
+  upload as apiUpload,
+  fetchBlob,
+} from './apiClient';
 import { saveSession } from './storage';
 
 export { setSessionUser, ensureFarmerUser } from './socket';
@@ -30,6 +35,27 @@ export const register = (userData) => request('/auth/register', { method: 'POST'
 export const changePassword = (currentPassword, newPassword) =>
   request('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
 
+/** Request a single-use 6-digit reset code (Feature 1). */
+export const forgotPassword = (identifier) =>
+  request('/auth/forgot-password', { method: 'POST', body: { identifier } });
+
+/** Complete the reset with the emailed code and a new password (Feature 1). */
+export const resetPassword = ({ identifier, resetToken, newPassword }) =>
+  request('/auth/reset-password', {
+    method: 'POST',
+    body: { identifier, resetToken, newPassword },
+  });
+
+// ---------- ISSUE PHOTOS (Feature 3) ----------
+export const uploadIssueAttachment = (issueId, file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiUpload(`/issues/${issueId}/attachment`, formData);
+};
+
+export const fetchIssueAttachment = (issueId, filename) =>
+  fetchBlob(`/issues/${issueId}/attachment/${encodeURIComponent(filename)}`);
+
 /** Admin-area login: the backend rejects the account unless it has requestedRole. */
 export async function adminLogin(email, password, requestedRole) {
   const payload = await request('/auth/admin-login', {
@@ -39,16 +65,6 @@ export async function adminLogin(email, password, requestedRole) {
   if (payload?.user) saveSession({ accessToken: payload.accessToken, user: payload.user });
   return payload;
 }
-
-/** Ask for a reset code. Without a mail service the backend returns the code. */
-export const forgotPassword = (identifier, role) =>
-  request('/auth/forgot-password', { method: 'POST', body: { identifier: String(identifier || '').trim(), role } });
-
-export const resetPassword = (identifier, resetToken, newPassword, role) =>
-  request('/auth/reset-password', {
-    method: 'POST',
-    body: { identifier: String(identifier || '').trim(), resetToken: String(resetToken || '').trim(), newPassword, role },
-  });
 
 // ---------- FARMERS ----------
 
@@ -445,3 +461,61 @@ export const updateTechnicalErrorStatus = (id, status, resolutionNote) => {
 };
 export const addTechnicalErrorNote = (id, note, addedBy) =>
   request(`/technical-errors/${id}/notes`, { method: 'POST', body: { note, addedBy } });
+
+// ---------- NOTIFICATIONS (Features 4 & 8) ----------
+export const fetchNotifications = () => request('/notifications');
+export const fetchUnreadNotificationCount = () => request('/notifications/unread-count');
+export const markNotificationRead = (id) =>
+  request(`/notifications/${id}/read`, { method: 'PATCH' });
+export const markAllNotificationsRead = () =>
+  request('/notifications/read-all', { method: 'PATCH' });
+
+// ---------- ISSUE REOPEN / ESCALATION (Feature 4) ----------
+export const reopenIssue = (issueId, reason) =>
+  request(`/issues/${issueId}/reopen`, { method: 'POST', body: { reason } });
+
+export const escalateIssue = (issueId, reason) =>
+  request(`/issues/${issueId}/escalate`, { method: 'POST', body: { reason } });
+
+export const respondToEscalation = (issueId, action, notes) =>
+  request(`/issues/${issueId}/escalation`, { method: 'PATCH', body: { action, notes } });
+
+// ---------- PDF / CSV DOWNLOADS (Feature 5) ----------
+export const downloadWageSlip = (paymentId) =>
+  fetchBlob(`/worker-payments/${paymentId}/slip.pdf`);
+
+export const downloadFinanceExport = (format, params = {}) => {
+  const query = new URLSearchParams(
+    Object.entries(params).filter(([, value]) => value),
+  ).toString();
+  return fetchBlob(`/finance/export.${format}${query ? `?${query}` : ''}`);
+};
+
+// ---------- ATTENDANCE LOCATION (Feature 6) ----------
+export const getFarmLocation = () => request('/attendance/farm-location');
+
+export const saveFarmLocation = (payload) =>
+  request('/attendance/farm-location', { method: 'PATCH', body: payload });
+
+// ---------- PAYMENT PROOFS (Feature 8) ----------
+export const uploadPaymentProof = (paymentId, file, transactionRef) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('transactionRef', transactionRef);
+  return apiUpload(`/payments/${paymentId}/proof`, formData);
+};
+
+export const fetchPaymentProofBlob = (paymentId) =>
+  fetchBlob(`/payments/${paymentId}/proof`);
+
+export const fetchPaymentProofInbox = () => request('/payments/proof/inbox');
+
+export const reviewPaymentProof = (paymentId, action, notes) =>
+  request(`/payments/${paymentId}/proof/review`, {
+    method: 'PATCH',
+    body: { action, notes },
+  });
+
+// ---------- ACCOUNT DELETION (Feature 9) ----------
+export const deleteAccount = (password, confirm) =>
+  request('/users/me', { method: 'DELETE', body: { password, confirm } });

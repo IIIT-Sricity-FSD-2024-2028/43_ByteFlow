@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import { downloadFinanceExport } from '../../../services/endpoints';
+import { monthRange, saveBlob } from '../../../utils/download';
 import './FinanceManagement.css';
 
 const expenseMeta = {
@@ -18,6 +20,20 @@ export default function FinanceManagement({ onBack, onNavigate }) {
   const [filterType, setFilterType] = useState('');
   const [filterMonth, setFilterMonth] = useState('');
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState('');
+
+  async function handleExport(format) {
+    try {
+      setExporting(format);
+      const { fromDate, toDate } = monthRange(filterMonth);
+      const blob = await downloadFinanceExport(format, { fromDate, toDate });
+      saveBlob(blob, `ByteFlow-finance-${filterMonth || 'all'}.${format}`);
+    } catch (exportError) {
+      window.showToast?.(exportError?.message || 'Export failed', 'error');
+    } finally {
+      setExporting('');
+    }
+  }
 
   useEffect(() => {
     const fetchFinance = async () => {
@@ -81,6 +97,22 @@ export default function FinanceManagement({ onBack, onNavigate }) {
             <p className="subtitle">Track your farm's income, expenses, and worker payouts</p>
           </div>
           <div className="header-actions">
+            <button
+              type="button"
+              data-testid="finance-export-csv"
+              disabled={exporting === 'csv'}
+              onClick={() => handleExport('csv')}
+            >
+              {exporting === 'csv' ? 'Exporting…' : 'Export CSV'}
+            </button>
+            <button
+              type="button"
+              data-testid="finance-export-pdf"
+              disabled={exporting === 'pdf'}
+              onClick={() => handleExport('pdf')}
+            >
+              {exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}
+            </button>
             <button onClick={() => alert('Worker wage disbursement flow initiated.')}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />

@@ -12,7 +12,9 @@ import {
   UseGuards,
   ForbiddenException,
   ParseIntPipe,
+  Res,
 } from "@nestjs/common";
+import type { Response } from "express";
 import {
   ApiTags,
   ApiOperation,
@@ -28,6 +30,8 @@ import { UserRole } from "../common/enums/role.enum";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
 import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
+import { PdfService } from "../common/pdf/pdf.service";
+import { inMemoryStore } from "../common/data-store";
 
 @ApiTags("Finance")
 @ApiBearerAuth("x-role")
@@ -44,7 +48,10 @@ import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 @Controller("finance")
 @UseGuards(RolesGuard, FarmerOnboardingGuard)
 export class FinanceController {
-  constructor(private readonly financeService: FinanceService) {}
+  constructor(
+    private readonly financeService: FinanceService,
+    private readonly pdfService: PdfService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: "Get financial data" })
@@ -148,6 +155,134 @@ export class FinanceController {
     );
   }
 
+  @Get("export.csv")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.ADMIN)
+  @ApiOperation({ summary: "Export finance transactions as CSV (Feature 5)" })
+  async exportCsv(
+    @Headers("x-role") role: string,
+    @Headers("x-user-id") userId: string,
+    @Res() res: Response,
+    @Query("fromDate") fromDate?: string,
+    @Query("toDate") toDate?: string,
+    @Query("type") type?: string,
+  ) {
+    const requesterId = parseInt(userId, 10);
+    if (!requesterId) {
+      throw new ForbiddenException("User ID is required in header x-user-id");
+    }
+    const [{ totals, farmer }, transactions] = await Promise.all([
+      this.buildExportContext(requesterId, role, fromDate, toDate),
+      this.financeService.getTransactions(requesterId, {
+        type,
+        fromDate,
+        toDate,
+        role,
+      }),
+    ]);
+
+    const lines: string[] = [];
+    lines.push("ByteFlow Finance Export");
+    lines.push(`Farmer,${csvCell(farmer.name)}`);
+    lines.push(`Farm,${csvCell(farmer.farmName || "")}`);
+    lines.push(`Range,${csvCell(fromDate || "start")} to ${csvCell(toDate || "today")}`);
+    lines.push(`Generated,${csvCell(new Date().toISOString())}`);
+    lines.push(`Revenue,${totals.revenue.toFixed(2)}`);
+    lines.push(`Expenses,${Number(totals.expenses).toFixed(2)}`);
+    lines.push(`Net income,${totals.netIncome.toFixed(2)}`);
+    lines.push("");
+    lines.push("Date,Type,Subtype,Counterparty,Amount,Status,Reference,Notes");
+    for (const tx of transactions) {
+      lines.push(
+        [
+          csvCell(String(tx.date || "").slice(0, 10)),
+          csvCell(tx.type || ""),
+          csvCell(tx.subtype || ""),
+          csvCell(tx.recipient || ""),
+          Number(tx.amount || 0).toFixed(2),
+          csvCell(tx.status || ""),
+          csvCell(tx.transactionRef || ""),
+          csvCell(tx.notes || ""),
+        ].join(","),
+      );
+    }
+    lines.push("");
+    lines.push(
+      `Transactions counted,${transactions.length}`,
+    );
+
+    const filename = `ByteFlow-finance-${fromDate || "start"}-${toDate || "today"}.csv`;
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.send("\ufeff" + lines.join("\n"));
+  }
+
+  @Get("export.pdf")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.ADMIN)
+  @ApiOperation({ summary: "Export finance report as PDF (Feature 5)" })
+  async exportPdf(
+    @Headers("x-role") role: string,
+    @Headers("x-user-id") userId: string,
+    @Res() res: Response,
+    @Query("fromDate") fromDate?: string,
+    @Query("toDate") toDate?: string,
+    @Query("type") type?: string,
+  ) {
+    const requesterId = parseInt(userId, 10);
+    if (!requesterId) {
+      throw new ForbiddenException("User ID is required in header x-user-id");
+    }
+    const [{ totals, farmer }, transactions] = await Promise.all([
+      this.buildExportContext(requesterId, role, fromDate, toDate),
+      this.financeService.getTransactions(requesterId, {
+        type,
+        fromDate,
+        toDate,
+        role,
+      }),
+    ]);
+
+    const buffer = await this.pdfService.financeReport({
+      farmerName: farmer.name,
+      farmName: farmer.farmName,
+      rangeLabel: `${fromDate || "start"} to ${toDate || "today"}`,
+      currency: "INR",
+      totals,
+      transactions,
+    });
+
+    const filename = `ByteFlow-finance-${fromDate || "start"}-${toDate || "today"}.pdf`;
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.send(buffer);
+  }
+
+  private async buildExportContext(
+    requesterId: number,
+    role: string,
+    fromDate?: string,
+    toDate?: string,
+  ) {
+    const summary: any = await this.financeService.getSummary(requesterId, role);
+    const expenseTotal = (Object.values(summary.expenses || {}) as any[]).reduce(
+      (sum: number, value: any) => sum + (Number(value) || 0),
+      0,
+    );
+    const user: any = (inMemoryStore as any).users?.find(
+      (u: any) => Number(u.id) === Number(requesterId),
+    );
+    return {
+      totals: {
+        revenue: Number(summary.revenue || 0),
+        expenses: expenseTotal,
+        netIncome: Number(summary.netIncome || 0),
+      },
+      farmer: {
+        name: user?.name || `Farmer #${requesterId}`,
+        farmName: user?.farmerProfile?.farmName,
+      },
+    };
+  }
+
   @Post()
   @Roles(UserRole.ADMIN, UserRole.FARMER, UserRole.SUPERVISOR)
   @HttpCode(HttpStatus.OK)
@@ -190,4 +325,11 @@ export class FinanceController {
   async updateExpenseCategories(@Body() dto: { expenseCategories: string[] }) {
     return this.financeService.updateExpenseCategories(dto.expenseCategories);
   }
+}
+
+/** Formula-injection-safe CSV cell (Feature 5). */
+function csvCell(value: any): string {
+  let text = String(value ?? "");
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  return `"${text.replace(/"/g, '""')}"`;
 }

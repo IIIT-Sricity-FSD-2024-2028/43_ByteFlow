@@ -1,5 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { PaymentsService } from "./payments.service";
+import { NotificationsService } from "../notifications/notifications.service";
+import { UploadService } from "../upload/upload.service";
 import { SupervisionsService } from "../supervisions/supervisions.service";
 import { PlansService } from "../plans/plans.service";
 import { OnboardingService } from "../onboarding/onboarding.service";
@@ -25,6 +27,23 @@ describe("Payment Distribution & Transaction Tracking Flow", () => {
         PlansService,
         OnboardingService,
         { provide: BroadcastGateway, useValue: mockBroadcast },
+        {
+          provide: NotificationsService,
+          useValue: {
+            create: jest.fn(async () => ({})),
+            createForUsers: jest.fn(async () => []),
+            createForRole: jest.fn(async () => []),
+          },
+        },
+        {
+          provide: UploadService,
+          useValue: {
+            storePaymentProof: jest.fn(),
+            resolvePaymentProof: jest.fn(),
+            storeIssueAttachment: jest.fn(),
+            resolveIssueAttachment: jest.fn(),
+          },
+        },
       ],
     }).compile();
 

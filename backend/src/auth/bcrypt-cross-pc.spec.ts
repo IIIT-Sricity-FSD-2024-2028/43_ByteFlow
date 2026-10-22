@@ -31,6 +31,11 @@ describe("Bcrypt Cross-PC Password Verification & Hash Inconsistency", () => {
       usersService,
       { record: jest.fn() } as any,
       { logAudit: jest.fn().mockResolvedValue(undefined) } as any,
+      {
+        devMode: true,
+        configured: false,
+        sendPasswordResetCode: jest.fn().mockResolvedValue(false),
+      } as any,
     );
   });
 

@@ -10,6 +10,7 @@ export default function Tasks({ onBack, onNavigate }) {
 
   // Modals
   const [showAddEditModal, setShowAddEditModal] = useState(false);
+  const [taskFormError, setTaskFormError] = useState('');
   const [editingTask, setEditingTask] = useState(null);
   const [detailsTask, setDetailsTask] = useState(null);
 
@@ -130,6 +131,21 @@ export default function Tasks({ onBack, onNavigate }) {
 
   const handleSaveTask = async (e) => {
     e.preventDefault();
+    setTaskFormError('');
+    const title = String(taskTitle || '').trim();
+    if (title.length < 3 || title.length > 120) {
+      setTaskFormError('Task title must be between 3 and 120 characters.');
+      return;
+    }
+    if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(String(deadline))) {
+      setTaskFormError('Deadline must be a valid date (YYYY-MM-DD).');
+      return;
+    }
+    const size = fieldSize === '' || fieldSize === undefined || fieldSize === null ? null : Number(fieldSize);
+    if (size !== null && (!Number.isFinite(size) || size < 0 || size > 100000)) {
+      setTaskFormError('Field size must be a number between 0 and 100000.');
+      return;
+    }
     const payload = {
       title: taskTitle,
       description: taskDesc,
@@ -155,8 +171,8 @@ export default function Tasks({ onBack, onNavigate }) {
       }
       setShowAddEditModal(false);
       fetchTasks();
-    } catch {
-      alert('Failed to save task.');
+    } catch (err) {
+      setTaskFormError(err?.message || 'Failed to save task.');
     }
   };
 
@@ -428,6 +444,12 @@ export default function Tasks({ onBack, onNavigate }) {
                   />
                 </div>
               </div>
+
+              {taskFormError && (
+                <div className="form-error" role="alert" style={{ color: '#b91c1c', marginBottom: 10 }}>
+                  {taskFormError}
+                </div>
+              )}
 
               <div className="modal-actions">
                 <button

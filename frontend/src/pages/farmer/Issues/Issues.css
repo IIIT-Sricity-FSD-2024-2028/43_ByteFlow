@@ -448,3 +448,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+.farmer-issues-page .issue-card.escalated {
+  border-left: 4px solid #f59e0b;
+}
+
+.farmer-issues-page .status-badge.escalated {
+  background: #fef3c7;
+  color: #92400e;
+}

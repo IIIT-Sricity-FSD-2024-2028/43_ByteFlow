@@ -11,7 +11,9 @@ import {
   UseGuards,
   ForbiddenException,
   ParseIntPipe,
+  Res,
 } from "@nestjs/common";
+import type { Response } from "express";
 import {
   ApiTags,
   ApiOperation,
@@ -95,6 +97,28 @@ export class WorkerPaymentsController {
     return this.workerPaymentsService.getWorkerOwnPayments(
       parseInt(userId, 10),
     );
+  }
+
+  @Get(":id/slip.pdf")
+  @Roles(UserRole.WORKER, UserRole.FARMER, UserRole.ADMIN)
+  @ApiOperation({ summary: "Download the wage slip for a payment (Feature 5)" })
+  async wageSlip(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+    @Param("id", ParseIntPipe) id: number,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } = await this.workerPaymentsService.wageSlip(
+      id,
+      parseInt(userId, 10),
+      role,
+    );
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${filename}"`,
+    );
+    res.send(buffer);
   }
 
   @Get(":id")

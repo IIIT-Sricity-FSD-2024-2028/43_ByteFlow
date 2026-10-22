@@ -7,6 +7,12 @@ import {
 } from "@nestjs/common";
 import { CropsRepository } from "./crops.repository";
 import { Crop, CropSeason, CropStatus } from "./entities/crop.entity";
+import {
+  assertDateOrder,
+  assertIsoDate,
+  assertMoney,
+  assertText,
+} from "../common/validation/domain-validation";
 import { CreateCropDto } from "./dto/create-crop.dto";
 import { UpdateCropDto } from "./dto/update-crop.dto";
 import { UpdateCropTimelineDto } from "./dto/update-crop-timeline.dto";
@@ -58,8 +64,19 @@ export class CropsService {
     private readonly messagesService: MessagesService,
   ) {}
 
+  private validateCropPayload(dto: any, partial = false): void {
+    assertText(dto.name || dto.cropName, "Crop name", { required: !partial, max: 100 });
+    assertMoney(dto.area, "Area", { min: 0, max: 100_000 });
+    assertText(dto.variety, "Variety", { max: 100 });
+    assertText(dto.field || dto.fieldLocation, "Field", { max: 100 });
+    const sowing = assertIsoDate(dto.sowingDate || dto.plantingDate, "Sowing date");
+    const harvest = assertIsoDate(dto.harvestDate, "Harvest date");
+    assertDateOrder(sowing, "sowing date", harvest, "harvest date");
+  }
+
   async createCrop(dto: CreateCropDto, userId?: string): Promise<Crop> {
     const normalizedDto = normalizeCropInput(dto);
+    this.validateCropPayload({ ...normalizedDto, ...dto } as any);
     const crop = await this.cropsRepository.create(normalizedDto, userId);
     this.broadcastGateway.broadcastCropChange("created", crop);
     return crop;
@@ -109,6 +126,7 @@ export class CropsService {
     userId?: number,
     role?: UserRole,
   ): Promise<Crop> {
+    this.validateCropPayload(dto as any, true);
     const existingCrop = await this.cropsRepository.findById(id, userId, role);
     if (!existingCrop) throw new NotFoundException(`Crop #${id} not found`);
 

@@ -207,3 +207,23 @@
         padding: 0 20px 20px;
     }
 }
+
+.forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+
+.forgot-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #008236;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}

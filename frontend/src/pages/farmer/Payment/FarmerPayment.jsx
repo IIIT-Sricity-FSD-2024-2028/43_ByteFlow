@@ -21,6 +21,10 @@ export default function FarmerPayment({ onNavigate }) {
   const [payment, setPayment] = useState(null);
   const [error, setError] = useState(null);
   const [confirming, setConfirming] = useState(false);
+  const [proofFile, setProofFile] = useState(null);
+  const [proofRef, setProofRef] = useState('');
+  const [proofBusy, setProofBusy] = useState(false);
+  const [proofError, setProofError] = useState('');
 
   const loadPayment = useCallback(async () => {
     setPhase('loading');
@@ -64,6 +68,48 @@ export default function FarmerPayment({ onNavigate }) {
       console.error('Failed to confirm payment:', err);
       showToast(err.message || 'Failed to confirm payment.', 'error');
       setConfirming(false);
+    }
+  }
+
+  async function handleUploadProof(event) {
+    event.preventDefault();
+    setProofError('');
+    if (!payment?.id) {
+      setProofError('Start the payment first so the proof can be linked to it.');
+      return;
+    }
+    if (!proofFile) {
+      setProofError('Choose a screenshot or photo of the payment.');
+      return;
+    }
+    if (!['image/png', 'image/jpeg'].includes(proofFile.type)) {
+      setProofError('Only PNG or JPEG images are supported.');
+      return;
+    }
+    if (proofFile.size > 5 * 1024 * 1024) {
+      setProofError('The image must be 5 MB or smaller.');
+      return;
+    }
+    const ref = proofRef.trim();
+    if (ref.length < 4 || ref.length > 64) {
+      setProofError('Enter the transaction reference (4–64 characters).');
+      return;
+    }
+    setProofBusy(true);
+    try {
+      await api.uploadPaymentProof(payment.id, proofFile, ref);
+      showToast('Payment proof submitted for supervisor review.');
+      setPayment((prev) => ({
+        ...prev,
+        proofStatus: 'submitted',
+        proof: { transactionRef: ref },
+      }));
+      setProofFile(null);
+      setProofRef('');
+    } catch (err) {
+      setProofError(err?.message || 'Could not upload the payment proof.');
+    } finally {
+      setProofBusy(false);
     }
   }
 
@@ -152,6 +198,50 @@ export default function FarmerPayment({ onNavigate }) {
                   After scanning and simulating the payment, click the button above to confirm. The system will then mark your access as Paid.
                 </p>
               </>
+            )}
+
+            {(phase === 'unpaid' || phase === 'paid') && payment?.id && (
+              <form className={styles.proofSection} onSubmit={handleUploadProof} noValidate>
+                <h3 className={styles.proofTitle}>Upload payment proof</h3>
+                <p className={styles.proofHint}>
+                  Already paid by UPI/bank transfer? Upload a screenshot and the transaction reference so your
+                  supervisor can confirm it. Confirmation is manual — the app never claims a bank transfer was
+                  verified automatically.
+                </p>
+                {payment.proofStatus && payment.proofStatus !== 'none' && (
+                  <div className={styles.proofStatus} data-testid="proof-status">
+                    Status: <strong>{payment.proofStatus}</strong>
+                    {payment.proof?.transactionRef ? ` · Ref ${payment.proof.transactionRef}` : ''}
+                    {payment.proofReview?.notes ? ` · ${payment.proofReview.notes}` : ''}
+                  </div>
+                )}
+                {proofError && (
+                  <div className={styles.proofError} role="alert">{proofError}</div>
+                )}
+                <label className={styles.proofField}>
+                  <span>Screenshot (PNG/JPEG, max 5 MB)</span>
+                  <input
+                    type="file"
+                    id="payment-proof-file"
+                    accept="image/png,image/jpeg"
+                    onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                  />
+                </label>
+                <label className={styles.proofField}>
+                  <span>Transaction reference / UTR</span>
+                  <input
+                    type="text"
+                    id="payment-proof-ref"
+                    value={proofRef}
+                    onChange={(e) => setProofRef(e.target.value)}
+                    placeholder="e.g. UPI-2049382716"
+                    maxLength={64}
+                  />
+                </label>
+                <button type="submit" className={styles.paymentBtnSolid} disabled={proofBusy} data-testid="payment-proof-upload">
+                  {proofBusy ? 'Uploading…' : 'Upload payment proof'}
+                </button>
+              </form>
             )}
 
             {phase === 'error' && (

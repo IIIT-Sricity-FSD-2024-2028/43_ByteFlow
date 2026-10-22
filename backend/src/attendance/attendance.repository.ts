@@ -1,11 +1,14 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from "@nestjs/common";
 import { Attendance } from "./entities/attendance.entity";
 import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
+import { evaluateAttendanceLocation } from "./location.util";
 
 export interface MarkAttendanceDto {
   userId: number;
   farmerId?: number;
   date?: string;
+  location?: { latitude: number; longitude: number; accuracy?: number };
+  locationError?: string;
 }
 
 @Injectable()
@@ -77,6 +80,16 @@ export class AttendanceRepository {
     }
 
     const id = getNextId("attendance");
+    const farmer: any = dto.farmerId
+      ? (inMemoryStore.users || []).find(
+          (u: any) => Number(u.id) === Number(dto.farmerId),
+        )
+      : null;
+    const locationVerification = evaluateAttendanceLocation(
+      farmer?.attendanceLocation || null,
+      dto.location,
+      dto.locationError,
+    );
     const attendance: any = {
       id,
       userId: targetUserId,
@@ -85,6 +98,15 @@ export class AttendanceRepository {
       checkIn: new Date().toTimeString().split(" ")[0],
       status: "pending_checkin",
       hoursWorked: 0,
+      checkInLocation: dto.location
+        ? {
+            latitude: Number(dto.location.latitude),
+            longitude: Number(dto.location.longitude),
+            accuracy: dto.location.accuracy,
+            capturedAt: new Date().toISOString(),
+          }
+        : null,
+      locationVerification,
       createdAt: new Date(),
     };
     inMemoryStore.attendance.push(attendance);

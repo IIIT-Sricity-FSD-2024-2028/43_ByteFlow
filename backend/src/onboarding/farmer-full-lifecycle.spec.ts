@@ -5,6 +5,8 @@ import { FarmerOnboardingGuard } from "./farmer-onboarding.guard";
 import { SupervisionsService } from "../supervisions/supervisions.service";
 import { PlansService } from "../plans/plans.service";
 import { PaymentsService } from "../payments/payments.service";
+import { NotificationsService } from "../notifications/notifications.service";
+import { UploadService } from "../upload/upload.service";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { inMemoryStore } from "../common/data-store";
 
@@ -30,6 +32,23 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow", () => {
         PaymentsService,
         FarmerOnboardingGuard,
         { provide: BroadcastGateway, useValue: mockBroadcast },
+        {
+          provide: NotificationsService,
+          useValue: {
+            create: jest.fn(async () => ({})),
+            createForUsers: jest.fn(async () => []),
+            createForRole: jest.fn(async () => []),
+          },
+        },
+        {
+          provide: UploadService,
+          useValue: {
+            storePaymentProof: jest.fn(),
+            resolvePaymentProof: jest.fn(),
+            storeIssueAttachment: jest.fn(),
+            resolveIssueAttachment: jest.fn(),
+          },
+        },
       ],
     }).compile();
 

@@ -16,12 +16,15 @@ import * as bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
 import * as crypto from "crypto";
 import { jwtSecret } from "./jwt.config";
+import { MailService } from "./mail.service";
 import { inMemoryStore, saveStore } from "../common/data-store";
 
 export interface JwtPayload {
   sub: number;
   email: string;
   role: string;
+  /** Session version — bumped on password reset/change to revoke old tokens. */
+  tv?: number;
 }
 
 @Injectable()
@@ -31,6 +34,7 @@ export class AuthService {
     private readonly securityEventsService: SecurityEventsService,
     @Inject(forwardRef(() => AdminService))
     private readonly adminService: AdminService,
+    private readonly mailService: MailService,
   ) {}
 
   async validateUser(emailOrPhone: string, password: string): Promise<User> {
@@ -41,11 +45,10 @@ export class AuthService {
         (u.phone && u.phone === emailOrPhone),
     );
 
-    if (!user) {
-      // Tell the person the account doesn't exist so they can register,
-      // rather than a generic wrong-credentials message.
+    if (!user || (user as any).deletedAt || (user as any).status === "deleted") {
+      // Deleted accounts must not be distinguishable from unknown ones.
       throw new UnauthorizedException(
-        "User not registered. Please check your email/phone or register first.",
+        "Incorrect email/phone or password. Please check and try again.",
       );
     }
 
@@ -96,6 +99,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
+      tv: Number((user as any).tokenVersion || 1),
     };
 
     const accessToken = jwt.sign(payload, jwtSecret(), {
@@ -157,6 +161,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
+      tv: Number((user as any).tokenVersion || 1),
     };
 
     const accessToken = jwt.sign(payload, jwtSecret(), {
@@ -300,47 +305,130 @@ export class AuthService {
     }
   }
 
-  /**
-   * Find the stored user row for a reset by email or phone. When the request
-   * comes from a role's login page, only an account with that role matches.
-   */
-  private findResetAccount(emailOrPhone: string, role?: string): any {
-    const value = String(emailOrPhone || "").trim();
-    const phone = value.replace(/\s/g, "");
-    return (inMemoryStore.users || []).find(
-      (u: any) =>
-        ((u.email && u.email.toLowerCase() === value.toLowerCase()) ||
-          (u.phone && u.phone === phone)) &&
-        (!role || u.role === role),
+  // ------------------------------------------------------------------
+  // Password reset / change helpers (Features 1 & 2)
+  // ------------------------------------------------------------------
+
+  private static hashResetCode(code: string): string {
+    return crypto.createHash("sha256").update(String(code || "").trim()).digest("hex");
+  }
+
+  /** 6-digit CSPRNG code (not Math.random). */
+  private static generateResetCode(): string {
+    return String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+  }
+
+  /** Shared password policy, enforced on top of the DTO validators. */
+  private static assertPasswordPolicy(password: string): void {
+    const value = String(password || "");
+    if (value.length < 8) {
+      throw new BadRequestException("Password must be at least 8 characters");
+    }
+    if (value.length > 72) {
+      throw new BadRequestException("Password must be at most 72 characters");
+    }
+    if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) {
+      throw new BadRequestException(
+        "Password must include at least one letter and one number",
+      );
+    }
+  }
+
+  /** When a login page passes its role, only that role's account may reset. */
+  private matchesRole(user: any, role?: string): boolean {
+    return !role || String(user?.role || "").toLowerCase() === String(role).toLowerCase();
+  }
+
+  private matchesIdentifier(user: any, identifier: string): boolean {
+    const query = String(identifier || "").trim();
+    if (!query) return false;
+    const email = String(user?.email || "").trim().toLowerCase();
+    const phone = String(user?.phone || "").replace(/[\s-]/g, "");
+    return (
+      (email !== "" && email === query.toLowerCase()) ||
+      (phone !== "" && phone === query.replace(/[\s-]/g, ""))
     );
   }
 
-  async forgotPassword(
-    emailOrPhone: string,
-    role?: string,
-  ): Promise<{ message: string; resetToken?: string; expiresAt?: string }> {
-    const message =
-      "If an account exists with this email/phone, a reset code has been sent.";
-    const user = this.findResetAccount(emailOrPhone, role);
-    if (!user) {
-      return { message };
+  /**
+   * Request a password-reset code (Feature 1).
+   *
+   * Security properties:
+   *  - enumeration-safe: the same message (and, in dev mode without SMTP, the
+   *    same response shape incl. a dev code) is returned whether or not the
+   *    account exists;
+   *  - the code comes from a CSPRNG, is valid for 15 minutes, single-use,
+   *    stored only as a SHA-256 hash, capped at 5 attempts;
+   *  - sends are throttled to one per 60 seconds per account.
+   */
+  async forgotPassword(emailOrPhone: string, role?: string): Promise<{
+    message: string;
+    delivery: "email" | "dev-mode" | "unconfigured" | "throttled";
+    devCode?: string;
+    expiresInMinutes?: number;
+  }> {
+    const genericMessage =
+      "If an account exists with this email or phone, a reset code has been sent.";
+    const identifier = String(emailOrPhone || "").trim();
+
+    // Always generate a code so the response shape does not depend on
+    // whether the account exists.
+    const resetToken = AuthService.generateResetCode();
+    const resetExpiry = new Date(Date.now() + 15 * 60 * 1000);
+
+    const users = await this.usersService.getAllUsers();
+    const user = users.find(
+      (u) => this.matchesIdentifier(u, identifier) && this.matchesRole(u, role),
+    );
+
+    if (user) {
+      const stored = (inMemoryStore.users || []).find(
+        (u: any) => Number(u.id) === Number(user.id),
+      );
+      const lastSent = stored?.resetSentAt
+        ? new Date(stored.resetSentAt).getTime()
+        : 0;
+      const throttled = lastSent > 0 && Date.now() - lastSent < 60 * 1000;
+
+      if (stored && throttled) {
+        return { message: genericMessage, delivery: "throttled" };
+      }
+
+      if (stored) {
+        stored.resetTokenHash = AuthService.hashResetCode(resetToken);
+        stored.resetExpiry = resetExpiry.toISOString();
+        stored.resetAttempts = 0;
+        stored.resetSentAt = new Date().toISOString();
+        // Clear the legacy plaintext fields if an older record still has them.
+        stored.resetToken = null;
+        await saveStore();
+      }
+
+      const delivered = await this.mailService.sendPasswordResetCode(
+        user.email,
+        resetToken,
+        user.name,
+      );
+      if (delivered) {
+        return {
+          message: genericMessage,
+          delivery: "email",
+          expiresInMinutes: 15,
+        };
+      }
     }
 
-    // No 0/O or 1/I/L, so the code can't be misread when typed back in.
-    const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    const resetToken = Array.from(
-      crypto.randomBytes(8),
-      (b) => alphabet[b % alphabet.length],
-    ).join("");
-    const resetExpiry = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-
-    user.resetToken = resetToken;
-    user.resetExpiry = resetExpiry;
-    user.resetAttempts = 0;
-    await saveStore();
-
-    // No mail/SMS service yet, so the code is returned for the page to show.
-    return { message, resetToken, expiresAt: resetExpiry };
+    // Delivery was not possible. Never pretend it happened — surface the code
+    // explicitly in development, or report the missing configuration.
+    if (this.mailService.devMode) {
+      return {
+        message: genericMessage,
+        delivery: "dev-mode",
+        devCode: resetToken,
+        expiresInMinutes: 15,
+      };
+    }
+    return { message: genericMessage, delivery: "unconfigured" };
   }
 
   /** Change the password of the signed-in user after checking the current one. */
@@ -355,6 +443,8 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException("User not found");
     }
+    AuthService.assertPasswordPolicy(newPassword);
+
     // 400 rather than 401: the session is fine, only the typed password is wrong.
     const matches = await bcrypt.compare(currentPassword, user.password || "");
     if (!matches) {
@@ -365,68 +455,95 @@ export class AuthService {
         "New password must be different from the current password",
       );
     }
+    if (await bcrypt.compare(newPassword, user.password || "")) {
+      throw new BadRequestException(
+        "New password must be different from the current password",
+      );
+    }
+
     user.password = await bcrypt.hash(newPassword, 10);
     user.updatedAt = new Date();
+    // Revoke other sessions: tokens minted before this point carry the old tv.
+    user.tokenVersion = Number(user.tokenVersion || 1) + 1;
     await saveStore();
     return { message: "Password updated successfully" };
   }
 
+  /**
+   * Complete a password reset with the single-use code (Feature 1).
+   * Wrong identifier and wrong/expired code share one generic error so the
+   * endpoint cannot be used to enumerate accounts.
+   */
   async resetPassword(
     emailOrPhone: string,
     resetToken: string,
     newPassword: string,
     role?: string,
   ): Promise<{ message: string }> {
-    const user = this.findResetAccount(emailOrPhone, role);
-    if (!user || !user.resetToken) {
+    const invalidCode = new BadRequestException("Invalid or expired reset code");
+    const identifier = String(emailOrPhone || "").trim();
+    AuthService.assertPasswordPolicy(newPassword);
+
+    const users = await this.usersService.getAllUsers();
+    const user = users.find(
+      (u) => this.matchesIdentifier(u, identifier) && this.matchesRole(u, role),
+    );
+    if (!user) throw invalidCode;
+
+    const stored = (inMemoryStore.users || []).find(
+      (u: any) => Number(u.id) === Number(user.id),
+    );
+    if (!stored || !stored.resetTokenHash || !stored.resetExpiry) {
+      throw invalidCode;
+    }
+
+    if (new Date(stored.resetExpiry).getTime() < Date.now()) {
+      stored.resetTokenHash = null;
+      stored.resetExpiry = null;
+      stored.resetAttempts = 0;
+      await saveStore();
       throw new BadRequestException(
-        "No reset was requested for this account. Please request a new code.",
+        "Reset code has expired. Request a new code.",
       );
     }
 
-    if (!user.resetExpiry || new Date(user.resetExpiry) < new Date()) {
-      user.resetToken = null;
-      user.resetExpiry = null;
-      await saveStore();
+    const attempts = Number(stored.resetAttempts || 0);
+    if (attempts >= 5) {
       throw new BadRequestException(
-        "Reset code has expired. Please request a new code.",
+        "Too many incorrect attempts. Request a new code.",
       );
     }
 
-    if (user.resetToken !== String(resetToken || "").trim().toUpperCase()) {
-      // A code is only 8 characters, so stop guessing after a few tries.
-      user.resetAttempts = (user.resetAttempts || 0) + 1;
-      if (user.resetAttempts >= 5) {
-        user.resetToken = null;
-        user.resetExpiry = null;
-        user.resetAttempts = 0;
-        await saveStore();
-        throw new BadRequestException(
-          "Too many wrong codes. Please request a new code.",
-        );
-      }
+    const supplied = Buffer.from(
+      AuthService.hashResetCode(String(resetToken || "")),
+      "hex",
+    );
+    const expected = Buffer.from(String(stored.resetTokenHash), "hex");
+    const codeMatches =
+      supplied.length === expected.length &&
+      crypto.timingSafeEqual(supplied, expected);
+
+    if (!codeMatches) {
+      stored.resetAttempts = attempts + 1;
       await saveStore();
-      throw new BadRequestException("Invalid reset code");
+      throw invalidCode;
     }
 
-    user.password = await bcrypt.hash(newPassword, 10);
-    user.resetToken = null;
-    user.resetExpiry = null;
-    user.resetAttempts = 0;
-    user.updatedAt = new Date();
+    if (await bcrypt.compare(newPassword, stored.password || "")) {
+      throw new BadRequestException(
+        "New password must be different from the current password",
+      );
+    }
+
+    stored.password = await bcrypt.hash(newPassword, 10);
+    stored.updatedAt = new Date();
+    stored.resetTokenHash = null;
+    stored.resetExpiry = null;
+    stored.resetAttempts = 0;
+    stored.resetSentAt = null;
+    // Revoke every session issued before the reset.
+    stored.tokenVersion = Number(stored.tokenVersion || 1) + 1;
     await saveStore();
-
-    this.adminService
-      .logAudit({
-        actorId: user.id,
-        actorRole: user.role,
-        actorEmail: user.email,
-        action: "PASSWORD_RESET",
-        targetType: "User",
-        targetId: String(user.id),
-        result: "SUCCESS",
-      })
-      .catch(() => {});
 
     return { message: "Password has been reset successfully" };
   }

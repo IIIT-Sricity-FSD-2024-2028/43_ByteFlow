@@ -9,6 +9,8 @@ import * as path from "path";
 import { FileLoggerService } from "../common/logging/file-logger.service";
 
 export const UPLOADS_DIR = path.join(process.cwd(), "uploads");
+export const ISSUE_UPLOADS_DIR = path.join(process.cwd(), "data", "issue-uploads");
+export const PAYMENT_PROOFS_DIR = path.join(process.cwd(), "data", "payment-proofs");
 export const UPLOAD_DIR_TOKEN = "UPLOAD_DIR";
 
 const ALLOWED_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".pdf"]);
@@ -16,13 +18,19 @@ const ALLOWED_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".pdf"]);
 @Injectable()
 export class UploadService {
   private readonly uploadsDir: string;
+  private readonly issueUploadsDir: string;
+  private readonly paymentProofsDir: string;
 
   constructor(
     private readonly fileLogger: FileLoggerService,
     @Optional() @Inject(UPLOAD_DIR_TOKEN) uploadDir?: string,
   ) {
     this.uploadsDir = uploadDir || UPLOADS_DIR;
+    this.issueUploadsDir = process.env.ISSUE_UPLOAD_DIR || ISSUE_UPLOADS_DIR;
+    this.paymentProofsDir = process.env.PAYMENT_PROOFS_DIR || PAYMENT_PROOFS_DIR;
     fs.mkdirSync(this.uploadsDir, { recursive: true });
+    fs.mkdirSync(this.issueUploadsDir, { recursive: true });
+    fs.mkdirSync(this.paymentProofsDir, { recursive: true });
   }
 
   storeFile(file: Express.Multer.File) {
@@ -60,6 +68,92 @@ export class UploadService {
       this.logRejected(error);
       throw error;
     }
+  }
+
+  /**
+   * Store an issue photo in the private issue-uploads directory (Feature 3).
+   * These files are NOT under /uploads: they are only served through the
+   * authorised GET /issues/:id/attachment/:filename endpoint.
+   */
+  storeIssueAttachment(file: Express.Multer.File) {
+    const extension = path.extname(file.originalname || "").toLowerCase();
+    const allowed = new Set([".png", ".jpg", ".jpeg"]);
+
+    try {
+      if (!allowed.has(extension)) {
+        throw new BadRequestException("Only PNG or JPEG images are allowed");
+      }
+      if (!this.hasExpectedSignature(file.path, extension)) {
+        throw new BadRequestException(
+          "File content does not match its declared type",
+        );
+      }
+      const result = {
+        filename: path.basename(file.filename),
+        originalName: path.basename(file.originalname || ""),
+        mimetype: file.mimetype,
+        size: file.size,
+      };
+      this.fileLogger.log(
+        `ISSUE_ATTACHMENT ok ${result.filename} (${file.size}B, ${file.mimetype})`,
+        "Issues",
+      );
+      return result;
+    } catch (error) {
+      this.removeFile(file.path);
+      this.logRejected(error);
+      throw error;
+    }
+  }
+
+  /** Resolve a private issue attachment; returns null for unsafe/missing names. */
+  resolveIssueAttachment(filename: string): string | null {
+    const requested = String(filename || "");
+    const safe = path.basename(requested);
+    if (!safe || safe !== requested) return null;
+    const full = path.join(this.issueUploadsDir, safe);
+    return fs.existsSync(full) ? full : null;
+  }
+
+  /** Store a payment proof in the private payment-proofs directory (Feature 8). */
+  storePaymentProof(file: Express.Multer.File) {
+    const extension = path.extname(file.originalname || "").toLowerCase();
+    const allowed = new Set([".png", ".jpg", ".jpeg"]);
+
+    try {
+      if (!allowed.has(extension)) {
+        throw new BadRequestException("Only PNG or JPEG images are allowed");
+      }
+      if (!this.hasExpectedSignature(file.path, extension)) {
+        throw new BadRequestException(
+          "File content does not match its declared type",
+        );
+      }
+      const result = {
+        filename: path.basename(file.filename),
+        originalName: path.basename(file.originalname || ""),
+        mimetype: file.mimetype,
+        size: file.size,
+      };
+      this.fileLogger.log(
+        `PAYMENT_PROOF ok ${result.filename} (${file.size}B, ${file.mimetype})`,
+        "Payments",
+      );
+      return result;
+    } catch (error) {
+      this.removeFile(file.path);
+      this.logRejected(error);
+      throw error;
+    }
+  }
+
+  /** Resolve a private payment proof; null for unsafe/missing names. */
+  resolvePaymentProof(filename: string): string | null {
+    const requested = String(filename || "");
+    const safe = path.basename(requested);
+    if (!safe || safe !== requested) return null;
+    const full = path.join(this.paymentProofsDir, safe);
+    return fs.existsSync(full) ? full : null;
   }
 
   private hasExpectedSignature(filePath: string, extension: string): boolean {

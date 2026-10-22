@@ -3,6 +3,7 @@ export enum IssueStatus {
   IN_PROGRESS = "in-progress",
   RESOLVED = "resolved",
   CLOSED = "closed",
+  ESCALATED = "escalated",
 }
 
 export enum IssuePriority {

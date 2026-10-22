@@ -2,12 +2,21 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Param,
   Headers,
+  Body,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
   ForbiddenException,
   BadRequestException,
+  Res,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { ApiBody, ApiConsumes } from "@nestjs/swagger";
+import type { Response } from "express";
+import { paymentProofMulterOptions } from "../upload/upload.controller";
 import { ApiTags, ApiHeader, ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
@@ -66,6 +75,108 @@ export class PaymentsController {
       throw new BadRequestException("User ID is required in header x-user-id");
     }
     return this.paymentsService.confirm(parseInt(idStr, 10), farmerId);
+  }
+
+  @Post(":id/proof")
+  @Roles(UserRole.FARMER)
+  @UseInterceptors(FileInterceptor("file", paymentProofMulterOptions))
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        file: { type: "string", format: "binary" },
+        transactionRef: { type: "string" },
+      },
+    },
+  })
+  @ApiOperation({ summary: "Upload a payment proof for supervisor review (Feature 8)" })
+  async uploadProof(
+    @Param("id") idStr: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Body("transactionRef") transactionRef: string,
+    @Headers("x-user-id") userIdStr: string,
+  ) {
+    const farmerId = parseInt(userIdStr, 10);
+    if (!farmerId) {
+      throw new BadRequestException("User ID is required in header x-user-id");
+    }
+    return this.paymentsService.uploadProof(
+      parseInt(idStr, 10),
+      farmerId,
+      file,
+      transactionRef,
+    );
+  }
+
+  @Get(":id/proof")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.ADMIN, UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Download a payment proof (authorised viewers only)" })
+  async getProof(
+    @Param("id") idStr: string,
+    @Headers("x-user-id") userIdStr: string,
+    @Headers("x-role") role: string,
+    @Res() res: Response,
+  ) {
+    const proof = await this.paymentsService.getProofFile(
+      parseInt(idStr, 10),
+      parseInt(userIdStr, 10),
+      role,
+    );
+    res.setHeader("Content-Type", proof.mimetype);
+    res.setHeader(
+      "Content-Disposition",
+      `inline; filename="${proof.originalName.replace(/["\r\n]/g, "")}"`,
+    );
+    res.sendFile(proof.path);
+  }
+
+  @Patch(":id/proof/review")
+  @Roles(UserRole.SUPERVISOR, UserRole.ADMIN, UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Confirm or reject a payment proof (Feature 8)" })
+  async reviewProof(
+    @Param("id") idStr: string,
+    @Headers("x-user-id") userIdStr: string,
+    @Headers("x-role") role: string,
+    @Body() body: { action?: string; notes?: string },
+  ) {
+    const action = String(body?.action || "").toLowerCase();
+    if (action !== "confirm" && action !== "reject") {
+      throw new BadRequestException("action must be 'confirm' or 'reject'");
+    }
+    return this.paymentsService.reviewProof(
+      parseInt(idStr, 10),
+      parseInt(userIdStr, 10),
+      role,
+      action as "confirm" | "reject",
+      body?.notes,
+    );
+  }
+
+  @Get("proof/inbox")
+  @Roles(UserRole.SUPERVISOR, UserRole.ADMIN, UserRole.SUPERUSER)
+  @ApiOperation({ summary: "List payment proofs awaiting supervisor review (Feature 8)" })
+  async proofInbox(@Headers("x-user-id") userIdStr: string) {
+    const supervisorId = parseInt(userIdStr, 10);
+    if (!supervisorId) {
+      throw new BadRequestException("User ID is required in header x-user-id");
+    }
+    return this.paymentsService.listProofInbox(supervisorId);
+  }
+
+  @Get("payment/:id")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.ADMIN, UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Get one payment (authorised viewers)" })
+  async getPaymentById(
+    @Param("id") idStr: string,
+    @Headers("x-user-id") userIdStr: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.paymentsService.getPaymentForRequester(
+      parseInt(idStr, 10),
+      parseInt(userIdStr, 10),
+      role,
+    );
   }
 
   @Get("supervisor/farmers")
