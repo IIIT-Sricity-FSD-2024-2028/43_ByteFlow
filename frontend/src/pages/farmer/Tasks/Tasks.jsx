@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import { useToast } from '../../../components/feedback/ToastProvider';
+import { reviewTask } from '../../../features/tasks/api';
 import './Tasks.css';
 
 /** One week from today, as YYYY-MM-DD for the date input. */
@@ -50,6 +52,38 @@ export default function Tasks({ onBack, onNavigate }) {
     fetchTasks();
   }, []);
 
+  const { showToast } = useToast();
+  const [reviewingId, setReviewingId] = useState(null);
+
+  const workerName = (id) => workerRoster.find((w) => String(w.id) === String(id))?.name || `Worker #${id}`;
+
+  // Approve marks it completed; Send Back returns it to the worker with a reason.
+  async function handleReview(task, decision) {
+    let reason;
+    if (decision === 'send-back') {
+      reason = await window.dialog.prompt('What still needs to be done?', '', {
+        title: 'Send task back',
+        placeholder: 'e.g. Rows 4–6 are still dry',
+        confirmText: 'Send Back',
+      });
+      if (reason === null) return;
+      if (!reason.trim()) {
+        showToast('Tell the worker what still needs doing.', 'error');
+        return;
+      }
+    }
+    setReviewingId(task.id);
+    try {
+      await reviewTask(task.id, decision, reason);
+      showToast(decision === 'approve' ? 'Task approved and marked completed' : 'Task sent back to the worker');
+      await fetchTasks();
+    } catch (err) {
+      showToast(err?.message || 'Could not review the task', 'error');
+    } finally {
+      setReviewingId(null);
+    }
+  }
+
   // Load only workers assigned to or created by the current farmer.
   useEffect(() => {
     let cancelled = false;
@@ -85,7 +119,8 @@ export default function Tasks({ onBack, onNavigate }) {
     const total = tasks.length;
     const inProgress = tasks.filter((t) => t.status === 'in-progress').length;
     const completed = tasks.filter((t) => t.status === 'completed').length;
-    return { total, inProgress, completed };
+    const awaitingReview = tasks.filter((t) => t.status === 'pending-review').length;
+    return { total, inProgress, completed, awaitingReview };
   }, [tasks]);
 
   const filteredTasks = useMemo(() => {
@@ -253,6 +288,10 @@ export default function Tasks({ onBack, onNavigate }) {
             <div className="summary-card-label">Completed</div>
             <div className="summary-card-value">{stats.completed}</div>
           </div>
+          <div className="summary-card awaiting-review" onClick={() => setStatusFilter('pending-review')}>
+            <div className="summary-card-label">Awaiting Your Review</div>
+            <div className="summary-card-value">{stats.awaitingReview}</div>
+          </div>
         </div>
 
         {/* Filter Controls */}
@@ -284,6 +323,12 @@ export default function Tasks({ onBack, onNavigate }) {
               Pending
             </button>
             <button
+              className={`filter-btn ${statusFilter === 'pending-review' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('pending-review')}
+            >
+              Awaiting Review
+            </button>
+            <button
               className={`filter-btn ${statusFilter === 'completed' ? 'active' : ''}`}
               onClick={() => setStatusFilter('completed')}
             >
@@ -312,7 +357,9 @@ export default function Tasks({ onBack, onNavigate }) {
                   </div>
                   <div className="task-badges">
                     <span className={`badge ${task.priority || 'medium'}`}>{task.priority}</span>
-                    <span className={`badge ${task.status || 'pending'}`}>{task.status}</span>
+                    <span className={`badge ${task.status || 'pending'}`}>
+                      {task.status === 'pending-review' ? 'awaiting review' : task.status}
+                    </span>
                   </div>
                 </div>
 
@@ -339,9 +386,34 @@ export default function Tasks({ onBack, onNavigate }) {
                   <div className="worker-tags">
                     {task.assignedWorkers.map((w, idx) => (
                       <span key={idx} className="worker-tag">
-                        👷 {w}
+                        👷 {workerName(w)}
                       </span>
                     ))}
+                  </div>
+                )}
+
+                {task.status === 'pending-review' && (
+                  <div className="review-panel">
+                    <div className="review-panel-title">
+                      {workerName(task.completionReport?.submittedBy)} says this task is done
+                    </div>
+                    {task.completionReport?.note && <p className="review-note">“{task.completionReport.note}”</p>}
+                    {task.completionReport?.photoUrl && (
+                      <a href={task.completionReport.photoUrl} target="_blank" rel="noreferrer">
+                        <img className="review-photo" src={task.completionReport.photoUrl} alt="Work submitted by the worker" />
+                      </a>
+                    )}
+                    {!task.completionReport?.note && !task.completionReport?.photoUrl && (
+                      <p className="review-note muted">No note or photo was added.</p>
+                    )}
+                    <div className="review-actions">
+                      <button className="action-btn approve" disabled={reviewingId === task.id} onClick={() => handleReview(task, 'approve')}>
+                        Approve
+                      </button>
+                      <button className="action-btn send-back" disabled={reviewingId === task.id} onClick={() => handleReview(task, 'send-back')}>
+                        Send Back
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -405,6 +477,7 @@ export default function Tasks({ onBack, onNavigate }) {
                   <select value={status} onChange={(e) => setStatus(e.target.value)}>
                     <option value="pending">Pending</option>
                     <option value="in-progress">In Progress</option>
+                    <option value="pending-review">Awaiting Review</option>
                     <option value="completed">Completed</option>
                   </select>
                 </div>

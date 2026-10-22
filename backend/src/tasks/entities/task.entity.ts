@@ -65,6 +65,19 @@ export class Task {
   @Column({ nullable: true })
   inspectionRequestId?: number;
 
+  /** Worker's completion report, waiting for (or reviewed by) the farmer. */
+  @Column("simple-json", { nullable: true })
+  completionReport?: {
+    submittedBy: number;
+    submittedAt: string;
+    note?: string;
+    photoUrl?: string;
+    reviewedBy?: number;
+    reviewedAt?: string;
+    decision?: "approved" | "sent-back";
+    reviewReason?: string;
+  } | null;
+
   @CreateDateColumn()
   createdAt: Date;
 

@@ -4,13 +4,14 @@ import BackButton from '../../components/BackButton/BackButton';
 import TaskCard from '../../components/TaskCard/TaskCard';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { useAuth } from '../../features/auth/useAuth';
-import { setTaskStatus } from '../../features/tasks/api';
+import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
 import { useWorkerTasks } from '../../features/tasks/hooks';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
   { key: 'pending', label: 'Pending' },
   { key: 'in-progress', label: 'In progress' },
+  { key: 'pending-review', label: 'In review' },
   { key: 'completed', label: 'Completed' },
 ];
 
@@ -20,21 +21,24 @@ export default function MySchedule() {
   const navigate = useNavigate();
   const { tasks, loading, error, reload } = useWorkerTasks(user?.id);
   const [filter, setFilter] = useState('all');
+  const [reviewTask, setReviewTask] = useState(null);
 
   const visibleTasks = useMemo(
     () => (filter === 'all' ? tasks : tasks.filter((task) => task.status === filter)),
     [tasks, filter],
   );
 
-  async function handleMarkComplete(taskId) {
-    try {
-      await setTaskStatus(taskId, 'completed');
-      showToast('Task marked complete');
-      reload();
-    } catch (err) {
-      showToast(err?.message || 'Could not update the task', 'error');
-    }
+  // "Done" opens the review form; the farmer then approves or sends it back.
+  function handleMarkComplete(taskId) {
+    setReviewTask(tasks.find((task) => task.id === taskId) || null);
   }
+
+  async function handleSubmitted() {
+    setReviewTask(null);
+    showToast('Submitted — waiting for your farmer to review it');
+    reload();
+  }
+
 
   return (
     <div className="page">
@@ -75,6 +79,7 @@ export default function MySchedule() {
           ))}
         </div>
       </div>
+      <SubmitForReviewModal task={reviewTask} onClose={() => setReviewTask(null)} onSubmitted={handleSubmitted} />
     </div>
   );
 }

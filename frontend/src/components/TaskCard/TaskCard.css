@@ -97,3 +97,25 @@
 .btn-view-details:hover { background: var(--color-surface-hover); }
 .btn-start-task { background: var(--color-primary); color: white; }
 .btn-start-task:hover { background: var(--color-primary-dark); }
+
+.review-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+}
+.review-badge.approved {
+  background: #dcfce7;
+  color: #166534;
+}
+.review-sent-back {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 13px;
+}

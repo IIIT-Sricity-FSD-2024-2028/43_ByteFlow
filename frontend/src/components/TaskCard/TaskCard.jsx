@@ -21,7 +21,16 @@ export default function TaskCard({ task, onStartTask, onMarkComplete, onViewDeta
         <div className="task-info">
           <div className="task-title-row">
             <h3>{task.title || task.taskName}</h3>
+            {task.status === 'pending-review' && <span className="review-badge">Waiting for farmer review</span>}
+            {task.status === 'completed' && task.completionReport?.decision === 'approved' && (
+              <span className="review-badge approved">Approved</span>
+            )}
           </div>
+          {task.status === 'in-progress' && task.completionReport?.decision === 'sent-back' && (
+            <p className="review-sent-back">
+              <strong>Sent back by farmer:</strong> {task.completionReport.reviewReason}
+            </p>
+          )}
           <p className="task-desc">
             {task.description || task.detailedDescription || task.shortDesc || 'No description available.'}
           </p>
@@ -71,9 +80,9 @@ export default function TaskCard({ task, onStartTask, onMarkComplete, onViewDeta
               Update Progress
             </button>
           )}
-          {task.status !== 'completed' && (
+          {task.status !== 'completed' && task.status !== 'pending-review' && (
             <button className="btn-action btn-mark-complete" onClick={() => onMarkComplete?.(task.id)}>
-              Mark Complete
+              Submit for Review
             </button>
           )}
           <button className="btn-action btn-view-details" onClick={() => onViewDetails?.(task.id)}>

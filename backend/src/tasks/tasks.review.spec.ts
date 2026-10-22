@@ -1,0 +1,109 @@
+import { TasksService } from "./tasks.service";
+import { TaskStatus } from "../common/enums/task-status.enum";
+import { UserRole } from "../common/enums/role.enum";
+
+describe("TasksService — completion review", () => {
+  const FARMER = 12;
+  const WORKER = 7;
+  const OTHER_WORKER = 8;
+  let tasks: any[];
+  let service: TasksService;
+
+  beforeEach(() => {
+    tasks = [
+      {
+        id: 1,
+        title: "Water the tomato field",
+        status: TaskStatus.IN_PROGRESS,
+        assignedWorkers: [WORKER],
+        createdBy: FARMER,
+      },
+    ];
+    const repository: any = {
+      findById: jest.fn(async (id: number) => tasks.find((t) => t.id === id)),
+      update: jest.fn(async (id: number, patch: any) => {
+        const index = tasks.findIndex((t) => t.id === id);
+        tasks[index] = { ...tasks[index], ...patch };
+        return tasks[index];
+      }),
+    };
+    service = new TasksService(repository, { broadcastTaskChange: jest.fn() } as any);
+  });
+
+  it("does not let a worker mark a task completed directly", async () => {
+    await expect(
+      service.updateTaskStatus(1, TaskStatus.COMPLETED, WORKER, UserRole.WORKER),
+    ).rejects.toThrow(/review/);
+    expect(tasks[0].status).toBe(TaskStatus.IN_PROGRESS);
+  });
+
+  it("moves a submitted task to pending-review with the note and photo", async () => {
+    const task = await service.submitForReview(1, WORKER, {
+      note: "Done, all rows watered",
+      photoUrl: "/uploads/123-abc.jpg",
+    });
+    expect(task.status).toBe(TaskStatus.PENDING_REVIEW);
+    expect(task.completionReport).toMatchObject({
+      submittedBy: WORKER,
+      note: "Done, all rows watered",
+      photoUrl: "/uploads/123-abc.jpg",
+    });
+  });
+
+  it("rejects submissions from workers the task is not assigned to", async () => {
+    await expect(service.submitForReview(1, OTHER_WORKER, {})).rejects.toThrow(/assigned/);
+  });
+
+  it("rejects photo links that are not our own uploads", async () => {
+    await expect(
+      service.submitForReview(1, WORKER, { photoUrl: "https://evil.example/x.jpg" }),
+    ).rejects.toThrow(/photo/i);
+  });
+
+  it("locks the task for the worker while it waits for review", async () => {
+    await service.submitForReview(1, WORKER, {});
+    await expect(
+      service.updateTaskStatus(1, TaskStatus.IN_PROGRESS, WORKER, UserRole.WORKER),
+    ).rejects.toThrow(/review/);
+  });
+
+  it("completes the task when the farmer approves", async () => {
+    await service.submitForReview(1, WORKER, {});
+    const task = await service.reviewTask(1, FARMER, UserRole.FARMER, { decision: "approve" });
+    expect(task.status).toBe(TaskStatus.COMPLETED);
+    expect(task.completionReport?.decision).toBe("approved");
+  });
+
+  it("sends the task back to in-progress with the farmer's reason", async () => {
+    await service.submitForReview(1, WORKER, {});
+    const task = await service.reviewTask(1, FARMER, UserRole.FARMER, {
+      decision: "send-back",
+      reason: "Rows 4-6 are still dry",
+    });
+    expect(task.status).toBe(TaskStatus.IN_PROGRESS);
+    expect(task.completionReport).toMatchObject({
+      decision: "sent-back",
+      reviewReason: "Rows 4-6 are still dry",
+    });
+  });
+
+  it("requires a reason when sending back", async () => {
+    await service.submitForReview(1, WORKER, {});
+    await expect(
+      service.reviewTask(1, FARMER, UserRole.FARMER, { decision: "send-back" }),
+    ).rejects.toThrow(/what still needs doing/);
+  });
+
+  it("only lets the farmer who created the task review it", async () => {
+    await service.submitForReview(1, WORKER, {});
+    await expect(
+      service.reviewTask(1, 99, UserRole.FARMER, { decision: "approve" }),
+    ).rejects.toThrow(/Only the farmer/);
+  });
+
+  it("refuses to review a task that was never submitted", async () => {
+    await expect(
+      service.reviewTask(1, FARMER, UserRole.FARMER, { decision: "approve" }),
+    ).rejects.toThrow(/not waiting for review/);
+  });
+});

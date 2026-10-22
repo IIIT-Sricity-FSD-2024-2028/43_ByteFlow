@@ -9,7 +9,7 @@ import { useToast } from '../../components/feedback/ToastProvider';
 import { useAuth } from '../../features/auth/useAuth';
 import { useAttendance, useCheckInOut } from '../../features/attendance/hooks';
 import { useWorkerTasks } from '../../features/tasks/hooks';
-import { setTaskStatus } from '../../features/tasks/api';
+import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
 import useAsyncData from '../../hooks/useAsyncData';
 import { api } from '../../services/apiClient';
 import './WorkerDashboard.css';
@@ -119,6 +119,7 @@ export default function WorkerDashboard() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [reviewTask, setReviewTask] = useState(null);
 
   const { tasks, loading: tasksLoading, error: tasksError, reload: reloadTasks } = useWorkerTasks(user?.id);
   const { records, reload: reloadAttendance } = useAttendance(user?.id);
@@ -191,15 +192,17 @@ export default function WorkerDashboard() {
     type: 'blue',
   }));
 
-  async function handleMarkComplete(taskId) {
-    try {
-      await setTaskStatus(taskId, 'completed');
-      showToast('Task marked complete');
-      await reloadTasks();
-    } catch (err) {
-      showToast(err?.message || 'Could not update the task', 'error');
-    }
+  // "Done" opens the review form; the farmer then approves or sends it back.
+  function handleMarkComplete(taskId) {
+    setReviewTask(tasks.find((task) => task.id === taskId) || null);
   }
+
+  async function handleSubmitted() {
+    setReviewTask(null);
+    showToast('Submitted — waiting for your farmer to review it');
+    await reloadTasks();
+  }
+
 
   function handleLogout() {
     signOut();
@@ -399,6 +402,7 @@ export default function WorkerDashboard() {
           </div>
         </div>
       </Modal>
+      <SubmitForReviewModal task={reviewTask} onClose={() => setReviewTask(null)} onSubmitted={handleSubmitted} />
     </div>
   );
 }

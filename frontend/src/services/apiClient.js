@@ -130,6 +130,11 @@ export const api = {
   getWorkerTasks: (workerId) => request(`/tasks/worker/${workerId}`),
   getTask: (id) => request(`/tasks/${id}`),
   updateTask: (id, data) => request(`/tasks/${id}`, { method: 'PUT', body: data }),
+  // Worker reports a task done; the farmer approves it or sends it back.
+  submitTaskForReview: (id, { note, photoUrl } = {}) =>
+    request(`/tasks/${id}/submit-review`, { method: 'POST', body: { note, photoUrl } }),
+  reviewTask: (id, decision, reason) =>
+    request(`/tasks/${id}/review`, { method: 'POST', body: { decision, reason } }),
   updateTaskStatus: (id, status, progress) =>
     request(`/tasks/${id}/status`, {
       method: 'PATCH',
