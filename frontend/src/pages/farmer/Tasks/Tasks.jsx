@@ -2,6 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
 import './Tasks.css';
 
+/** One week from today, as YYYY-MM-DD for the date input. */
+function defaultDeadline() {
+  const date = new Date(Date.now() + 7 * 86400000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 export default function Tasks({ onBack, onNavigate }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -105,10 +112,27 @@ export default function Tasks({ onBack, onNavigate }) {
     setStatus('in-progress');
     setPriority('medium');
     setFieldSize('5 acres');
-    setDeadline('2026-10-18');
+    setDeadline(defaultDeadline());
     setAssignedWorker(workerRoster[0] ? String(workerRoster[0].id) : '');
     setShowAddEditModal(true);
   };
+
+  // "Assign Task" on Worker Management links here as ?assign=<workerId>:
+  // open the create form with that worker already chosen.
+  useEffect(() => {
+    if (workerRosterLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    const workerId = params.get('assign');
+    if (!workerId) return;
+    openCreateModal();
+    if (workerRoster.some((w) => String(w.id) === workerId)) {
+      setAssignedWorker(workerId);
+    }
+    params.delete('assign');
+    const query = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : ''));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workerRosterLoading]);
 
   const openEditModal = (task) => {
     setEditingTask(task);
@@ -141,9 +165,11 @@ export default function Tasks({ onBack, onNavigate }) {
       setTaskFormError('Deadline must be a valid date (YYYY-MM-DD).');
       return;
     }
-    const size = fieldSize === '' || fieldSize === undefined || fieldSize === null ? null : Number(fieldSize);
+    // Field size is free text ("5 acres"); only its leading number is checked.
+    const sizeText = String(fieldSize ?? '').trim();
+    const size = sizeText === '' ? null : parseFloat(sizeText);
     if (size !== null && (!Number.isFinite(size) || size < 0 || size > 100000)) {
-      setTaskFormError('Field size must be a number between 0 and 100000.');
+      setTaskFormError('Field size must start with a number between 0 and 100000 (e.g. "5 acres").');
       return;
     }
     const payload = {

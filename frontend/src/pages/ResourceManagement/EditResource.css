@@ -152,7 +152,8 @@
   border-color: #D1D5DB;
 }
 
-.toast {
+/* Scoped: unscoped, this hid every toast in the app (opacity 0). */
+.edit-resource-page .toast {
   position: fixed;
   bottom: 24px;
   right: 24px;
@@ -167,16 +168,16 @@
   transform: translateX(100%);
 }
 
-.toast.show {
+.edit-resource-page .toast.show {
   opacity: 1;
   transform: translateX(0);
 }
 
-.toast.error {
+.edit-resource-page .toast.error {
   background: #DC2626;
 }
 
-.toast:not(.error) {
+.edit-resource-page .toast:not(.error) {
   background: #266210;
 }
 

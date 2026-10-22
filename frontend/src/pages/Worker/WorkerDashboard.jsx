@@ -127,6 +127,13 @@ export default function WorkerDashboard() {
     [user?.id],
   );
 
+  // Fresh profile: the farmer may have accepted the worker after sign-in.
+  const { data: profile } = useAsyncData(
+    useCallback(() => (user?.id ? api.getUser(user.id) : Promise.resolve(null)), [user?.id]),
+    [user?.id],
+  );
+  const hasFarmer = Boolean(profile?.assignedFarmerId);
+
   const reloadAll = useCallback(async () => {
     await Promise.all([reloadTasks(), reloadAttendance()]);
   }, [reloadTasks, reloadAttendance]);
@@ -166,7 +173,7 @@ export default function WorkerDashboard() {
   }, [tasks, records]);
 
   const activeTasks = tasks.filter((task) => task.status !== 'completed');
-  const canCheckIn = !today || today.status === 'rejected';
+  const canCheckIn = hasFarmer && (!today || today.status === 'rejected');
   const canCheckOut = today?.status === 'present';
 
   const initials = (user?.name || 'Worker')
@@ -227,6 +234,13 @@ export default function WorkerDashboard() {
               </span>
             </span>
           )}
+          {profile && !hasFarmer && (
+            <span className="status-info status-rejected">
+              Not working under any farmer —{' '}
+              <button type="button" className="wd-link-btn" onClick={() => navigate('/worker/find-farmer')}>find a farmer</button>{' '}
+              to check in
+            </span>
+          )}
           {today?.status === 'rejected' && (
             <span className="status-info status-rejected">Today’s check-in was rejected by your farmer</span>
           )}
@@ -236,7 +250,7 @@ export default function WorkerDashboard() {
             disabled={!canCheckIn || submitting}
             onClick={() => checkIn().catch((err) => showToast(err.message, 'error'))}
           >
-            {canCheckIn ? 'Check In' : 'Checked In'}
+            {today && today.status !== 'rejected' ? 'Checked In' : 'Check In'}
           </button>
           <button
             type="button"
