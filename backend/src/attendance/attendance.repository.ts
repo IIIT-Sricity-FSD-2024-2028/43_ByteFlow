@@ -41,14 +41,14 @@ export class AttendanceRepository {
     return records.length > 0 ? records[records.length - 1] : undefined;
   }
 
+  /** Today's open session: checked in (pending or accepted) and not yet checked out. */
   async findActiveByUser(userId: number): Promise<Attendance | undefined> {
     const today = new Date().toISOString().split("T")[0];
     const records = inMemoryStore.attendance.filter(
       (a) =>
         a.userId === userId &&
         a.date === today &&
-        a.status !== "approved" &&
-        a.status !== "rejected",
+        (a.status === "pending_checkin" || a.status === "present"),
     );
     return records.length > 0 ? records[records.length - 1] : undefined;
   }
@@ -64,10 +64,12 @@ export class AttendanceRepository {
         dto.farmerId,
         date,
       );
+      // A checked-out session (approval pending or done) doesn't block a new
+      // check-in; only a session that is still open does.
       if (
         existingSameFarmer &&
-        existingSameFarmer.status !== "approved" &&
-        existingSameFarmer.status !== "rejected"
+        (existingSameFarmer.status === "pending_checkin" ||
+          existingSameFarmer.status === "present")
       ) {
         return existingSameFarmer;
       }

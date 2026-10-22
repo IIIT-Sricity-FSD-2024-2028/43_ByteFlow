@@ -155,7 +155,11 @@ export default function WorkerDashboard() {
     await reloadAll();
   });
 
-  const today = records.find((record) => record.date === todayISO());
+  // Latest session today: a worker can check in again after checking out.
+  const today = records
+    .filter((record) => record.date === todayISO())
+    .sort((a, b) => Number(a.id) - Number(b.id))
+    .pop();
 
   const stats = useMemo(() => {
     const completed = tasks.filter((task) => task.status === 'completed').length;
@@ -174,7 +178,8 @@ export default function WorkerDashboard() {
   }, [tasks, records]);
 
   const activeTasks = tasks.filter((task) => task.status !== 'completed');
-  const canCheckIn = hasFarmer && (!today || today.status === 'rejected');
+  const sessionOpen = today?.status === 'pending_checkin' || today?.status === 'present';
+  const canCheckIn = hasFarmer && !sessionOpen;
   const canCheckOut = today?.status === 'present';
 
   const initials = (user?.name || 'Worker')
@@ -253,7 +258,7 @@ export default function WorkerDashboard() {
             disabled={!canCheckIn || submitting}
             onClick={() => checkIn().catch((err) => showToast(err.message, 'error'))}
           >
-            {today && today.status !== 'rejected' ? 'Checked In' : 'Check In'}
+            {sessionOpen ? 'Checked In' : 'Check In'}
           </button>
           <button
             type="button"

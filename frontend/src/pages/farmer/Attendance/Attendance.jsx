@@ -21,6 +21,8 @@ export default function Attendance({ onBack, onNavigate }) {
   const [workers, setWorkers] = useState([]);
   const [attendanceRecords, setAttendanceRecords] = useState([]);
   const [leaveRequests, setLeaveRequests] = useState([]);
+  const [pendingRequests, setPendingRequests] = useState([]);
+  const [workedIds, setWorkedIds] = useState([]);
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
 
@@ -39,7 +41,26 @@ export default function Attendance({ onBack, onNavigate }) {
       const workerUsers = (usersData || []).filter((u) => u.role === 'Worker');
       setWorkers(workerUsers);
 
-      const attMap = new Map((attData || []).map((a) => [a.userId, a]));
+      // Oldest first, so each worker's row shows their latest session today.
+      const todays = [...(attData || [])].sort((a, b) => Number(a.id) - Number(b.id));
+      const attMap = new Map(todays.map((a) => [a.userId, a]));
+      const nameById = new Map(workerUsers.map((w) => [w.id, w.name]));
+      // Present = worked any session today, even if the latest one is still pending.
+      setWorkedIds([...new Set(todays.filter((a) => WORKED_STATUSES.includes(a.status)).map((a) => a.userId))]);
+      // Every session waiting on the farmer, even an earlier one the worker
+      // has already moved past by checking in again.
+      setPendingRequests(
+        todays
+          .filter((a) => nameById.has(a.userId) && String(a.status).startsWith('pending'))
+          .map((a) => ({
+            workerId: a.userId,
+            attendanceId: a.id,
+            workerName: nameById.get(a.userId),
+            status: a.status,
+            checkIn: a.checkIn || '-',
+            checkOut: a.checkOut || '-',
+          })),
+      );
       const initialRecords = workerUsers.map((w) => {
         const att = attMap.get(w.id);
         return {
@@ -77,20 +98,28 @@ export default function Attendance({ onBack, onNavigate }) {
 
   const stats = useMemo(() => {
     const total = attendanceRecords.length;
-    const present = attendanceRecords.filter((r) => WORKED_STATUSES.includes(r.status)).length;
-    const pending = attendanceRecords.filter((r) => String(r.status).startsWith('pending')).length;
-    const absent = attendanceRecords.filter((r) => r.status === 'absent' || r.status === 'rejected').length;
+    const present = attendanceRecords.filter(
+      (r) => WORKED_STATUSES.includes(r.status) || workedIds.includes(r.workerId),
+    ).length;
+    const pending = pendingRequests.length;
+    const absent = attendanceRecords.filter(
+      (r) => (r.status === 'absent' || r.status === 'rejected') && !workedIds.includes(r.workerId),
+    ).length;
     const leave = leaveRequests.length;
     return { total, present, pending, absent, leave };
-  }, [attendanceRecords, leaveRequests]);
+  }, [attendanceRecords, leaveRequests, pendingRequests, workedIds]);
 
   const filteredRecords = useMemo(() => {
     if (filter === 'all') return attendanceRecords;
-    if (filter === 'present') return attendanceRecords.filter((r) => WORKED_STATUSES.includes(r.status));
+    if (filter === 'present') {
+      return attendanceRecords.filter((r) => WORKED_STATUSES.includes(r.status) || workedIds.includes(r.workerId));
+    }
     if (filter === 'pending') return attendanceRecords.filter((r) => String(r.status).startsWith('pending'));
-    if (filter === 'absent') return attendanceRecords.filter((r) => r.status === 'absent' || r.status === 'rejected');
+    if (filter === 'absent') {
+      return attendanceRecords.filter((r) => (r.status === 'absent' || r.status === 'rejected') && !workedIds.includes(r.workerId));
+    }
     return attendanceRecords.filter((r) => r.status === filter);
-  }, [attendanceRecords, filter]);
+  }, [attendanceRecords, filter, workedIds]);
 
   const handleApproveLeave = async (id) => {
     try {
@@ -205,13 +234,11 @@ export default function Attendance({ onBack, onNavigate }) {
         </div>
 
         {/* Check-ins / check-outs waiting for the farmer */}
-        {attendanceRecords.some((r) => String(r.status).startsWith('pending')) && (
+        {pendingRequests.length > 0 && (
           <div className="leave-requests-section attendance-approvals">
             <h3 className="section-title">Waiting for Your Approval</h3>
             <div className="leave-requests-list">
-              {attendanceRecords
-                .filter((r) => String(r.status).startsWith('pending'))
-                .map((r) => (
+              {pendingRequests.map((r) => (
                   <div key={r.attendanceId} className="leave-request-card">
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center' }}>
