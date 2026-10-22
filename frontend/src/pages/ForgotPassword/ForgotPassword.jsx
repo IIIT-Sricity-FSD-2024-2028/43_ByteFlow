@@ -3,10 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { forgotPassword, resetPassword } from '../../services/endpoints';
 import styles from './ForgotPassword.module.css';
 
+// `role` is sent to the backend so a Worker page only resets Worker accounts.
 const ROLE_META = {
-  farmer: { label: 'Farmer', login: '/login/farmer' },
-  worker: { label: 'Worker', login: '/login/worker' },
-  supervisor: { label: 'Supervisor', login: '/login/supervisor' },
+  farmer: { label: 'Farmer', role: 'Farmer', login: '/login/farmer' },
+  worker: { label: 'Worker', role: 'Worker', login: '/login/worker' },
+  supervisor: { label: 'Supervisor', role: 'Supervisor', login: '/login/supervisor' },
   admin: { label: 'Administrator', login: '/login/admin' },
 };
 
@@ -53,8 +54,11 @@ export default function ForgotPassword() {
     setErrors({});
     setBusy(true);
     try {
-      const data = unwrap(await forgotPassword(String(identifier).trim()));
-      if (data.delivery === 'dev-mode' && data.devCode) {
+      const data = unwrap(await forgotPassword(String(identifier).trim(), meta.role));
+      if (data.delivery === 'not-found') {
+        setNotice(null);
+        setErrors({ identifier: data.message || 'No account is registered with this email or phone.' });
+      } else if (data.delivery === 'dev-mode' && data.devCode) {
         setNotice({
           kind: 'warn',
           title: 'Development mode — email delivery is not configured',
@@ -108,6 +112,7 @@ export default function ForgotPassword() {
           identifier: String(identifier).trim(),
           resetToken: code.trim(),
           newPassword: password,
+          role: meta.role,
         }),
       );
       setNotice({

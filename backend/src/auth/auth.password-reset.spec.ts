@@ -66,13 +66,23 @@ describe("AuthService — password reset & change (Features 1 & 2)", () => {
       expect(stored().resetAttempts).toBe(0);
     });
 
-    it("is enumeration-safe: unknown accounts get the same message and response shape", async () => {
+    it("in dev mode, tells an unknown account apart instead of showing a code that can never work", async () => {
+      const unknown = await service.forgotPassword("nobody@example.test", "Worker");
+
+      expect(unknown.delivery).toBe("not-found");
+      expect(unknown.devCode).toBeUndefined();
+      expect(unknown.message).toContain("No Worker account");
+      expect((inMemoryStore as any).users).toHaveLength(1);
+    });
+
+    it("outside dev mode, is enumeration-safe: unknown accounts get the same message and response shape", async () => {
+      mail.devMode = false;
       const known = await service.forgotPassword("reset.farmer@example.test");
       const unknown = await service.forgotPassword("nobody@example.test");
 
       expect(unknown.message).toBe(known.message);
       expect(unknown.delivery).toBe(known.delivery);
-      expect(unknown.devCode).toMatch(/^[0-9]{6}$/);
+      expect(unknown.devCode).toBeUndefined();
       expect((inMemoryStore as any).users).toHaveLength(1);
     });
 
