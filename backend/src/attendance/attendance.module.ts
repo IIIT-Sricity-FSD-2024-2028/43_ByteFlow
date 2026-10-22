@@ -5,9 +5,10 @@ import { AttendanceRepository } from "./attendance.repository";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 
 import { OnboardingModule } from "../onboarding/onboarding.module";
+import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
-  imports: [OnboardingModule],
+  imports: [OnboardingModule, NotificationsModule],
   controllers: [AttendanceController],
   providers: [AttendanceService, AttendanceRepository, BroadcastGateway],
   exports: [AttendanceService, AttendanceRepository],

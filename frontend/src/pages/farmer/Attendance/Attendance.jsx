@@ -1,8 +1,23 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import useSocketEvent from '../../../hooks/useSocketEvent';
+import { useToast } from '../../../components/feedback/ToastProvider';
 import './Attendance.css';
 
+// Statuses that mean the worker turned up today.
+const WORKED_STATUSES = ['present', 'pending_checkout', 'approved'];
+
+const STATUS_LABELS = {
+  pending_checkin: 'Check-in pending',
+  pending_checkout: 'Check-out pending',
+  present: 'Present',
+  approved: 'Checked out',
+  rejected: 'Rejected',
+  absent: 'Absent',
+};
+
 export default function Attendance({ onBack, onNavigate }) {
+  const { showToast } = useToast();
   const [workers, setWorkers] = useState([]);
   const [attendanceRecords, setAttendanceRecords] = useState([]);
   const [leaveRequests, setLeaveRequests] = useState([]);
@@ -11,8 +26,9 @@ export default function Attendance({ onBack, onNavigate }) {
 
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
 
-  const loadAttendanceData = async () => {
-    setLoading(true);
+  // `silent` refreshes in place (live updates) without the loading flash.
+  const loadAttendanceData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [usersData, attData, leavesData] = await Promise.all([
         api.getUsers(),
@@ -51,38 +67,48 @@ export default function Attendance({ onBack, onNavigate }) {
 
   useEffect(() => {
     loadAttendanceData();
+    // Fallback in case the live socket is down.
+    const timer = setInterval(() => loadAttendanceData(true), 30000);
+    return () => clearInterval(timer);
   }, [todayStr]);
+
+  // A worker's check-in/check-out shows up here without reloading the page.
+  useSocketEvent('attendance:change', () => loadAttendanceData(true));
 
   const stats = useMemo(() => {
     const total = attendanceRecords.length;
-    const present = attendanceRecords.filter((r) => r.status === 'present').length;
-    const absent = total - present;
+    const present = attendanceRecords.filter((r) => WORKED_STATUSES.includes(r.status)).length;
+    const pending = attendanceRecords.filter((r) => String(r.status).startsWith('pending')).length;
+    const absent = attendanceRecords.filter((r) => r.status === 'absent' || r.status === 'rejected').length;
     const leave = leaveRequests.length;
-    return { total, present, absent, leave };
+    return { total, present, pending, absent, leave };
   }, [attendanceRecords, leaveRequests]);
 
   const filteredRecords = useMemo(() => {
     if (filter === 'all') return attendanceRecords;
+    if (filter === 'present') return attendanceRecords.filter((r) => WORKED_STATUSES.includes(r.status));
+    if (filter === 'pending') return attendanceRecords.filter((r) => String(r.status).startsWith('pending'));
+    if (filter === 'absent') return attendanceRecords.filter((r) => r.status === 'absent' || r.status === 'rejected');
     return attendanceRecords.filter((r) => r.status === filter);
   }, [attendanceRecords, filter]);
 
   const handleApproveLeave = async (id) => {
     try {
       await api.approveLeave(id);
-      alert('Leave request approved.');
+      showToast('Leave request approved');
       setLeaveRequests((prev) => prev.filter((l) => l.id !== id));
     } catch {
-      alert('Failed to approve leave.');
+      showToast('Failed to approve leave.', 'error');
     }
   };
 
   const handleRejectLeave = async (id) => {
     try {
       await api.rejectLeave(id);
-      alert('Leave request rejected.');
+      showToast('Leave request rejected');
       setLeaveRequests((prev) => prev.filter((l) => l.id !== id));
     } catch {
-      alert('Failed to reject leave.');
+      showToast('Failed to reject leave.', 'error');
     }
   };
 
@@ -90,17 +116,18 @@ export default function Attendance({ onBack, onNavigate }) {
   // approval, rejections count 0. Persists through the attendance API.
   const handleAttendanceAction = async (record, action) => {
     if (!record.attendanceId) return;
+    const isCheckout = record.status === 'pending_checkout';
     try {
       if (action === 'approve') {
         await api.approveAttendance(record.attendanceId);
-        alert('Attendance approved — 8 hours counted.');
+        showToast(isCheckout ? `${record.workerName}'s check-out approved` : `${record.workerName}'s check-in approved — 8 hours counted`);
       } else {
         await api.rejectAttendance(record.attendanceId);
-        alert('Attendance rejected — 0 hours.');
+        showToast(`${record.workerName}'s ${isCheckout ? 'check-out' : 'check-in'} rejected — 0 hours`);
       }
-      await loadAttendanceData();
+      await loadAttendanceData(true);
     } catch (err) {
-      alert(err?.message || `Failed to ${action} attendance.`);
+      showToast(err?.message || `Failed to ${action} attendance.`, 'error');
     }
   };
 
@@ -138,6 +165,12 @@ export default function Attendance({ onBack, onNavigate }) {
             Present ({stats.present})
           </button>
           <button
+            className={`filter-tab ${filter === 'pending' ? 'active' : ''}`}
+            onClick={() => setFilter('pending')}
+          >
+            Waiting Approval ({stats.pending})
+          </button>
+          <button
             className={`filter-tab ${filter === 'absent' ? 'active' : ''}`}
             onClick={() => setFilter('absent')}
           >
@@ -170,6 +203,41 @@ export default function Attendance({ onBack, onNavigate }) {
             <span className="stat-label">Applied for Leave</span>
           </div>
         </div>
+
+        {/* Check-ins / check-outs waiting for the farmer */}
+        {attendanceRecords.some((r) => String(r.status).startsWith('pending')) && (
+          <div className="leave-requests-section attendance-approvals">
+            <h3 className="section-title">Waiting for Your Approval</h3>
+            <div className="leave-requests-list">
+              {attendanceRecords
+                .filter((r) => String(r.status).startsWith('pending'))
+                .map((r) => (
+                  <div key={r.attendanceId} className="leave-request-card">
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <span className="leave-worker-name">{r.workerName}</span>
+                        <span className="leave-badge">
+                          {r.status === 'pending_checkout' ? 'Check-out request' : 'Check-in request'}
+                        </span>
+                      </div>
+                      <div className="leave-details">
+                        <span>🕘 Checked in {r.checkIn || '-'}</span>
+                        {r.status === 'pending_checkout' && <span>🕔 Checked out {r.checkOut || '-'}</span>}
+                      </div>
+                    </div>
+                    <div className="leave-actions">
+                      <button className="btn-sm btn-approve" onClick={() => handleAttendanceAction(r, 'approve')}>
+                        Approve
+                      </button>
+                      <button className="btn-sm btn-reject" onClick={() => handleAttendanceAction(r, 'reject')}>
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
 
         {/* Leave Requests Section */}
         {leaveRequests.length > 0 && (
@@ -241,7 +309,7 @@ export default function Attendance({ onBack, onNavigate }) {
                     </td>
                     <td>
                       <span className={`status-badge ${r.status}`}>
-                        {r.status}
+                        {STATUS_LABELS[r.status] || r.status}
                       </span>
                       {r.locationVerification && (
                         <span

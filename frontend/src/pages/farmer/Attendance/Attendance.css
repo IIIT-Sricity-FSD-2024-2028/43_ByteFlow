@@ -318,3 +318,30 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Pending check-ins / check-outs */
+.farmer-attendance-page .attendance-approvals {
+  border-color: #93C5FD;
+  border-left: 4px solid #2563EB;
+}
+
+.farmer-attendance-page .attendance-approvals .leave-badge {
+  background: #DBEAFE;
+  color: #1E40AF;
+}
+
+.farmer-attendance-page .status-badge.pending_checkin,
+.farmer-attendance-page .status-badge.pending_checkout {
+  background: #DBEAFE;
+  color: #1E40AF;
+}
+
+.farmer-attendance-page .status-badge.approved {
+  background: #E0E7FF;
+  color: #3730A3;
+}
+
+.farmer-attendance-page .status-badge.rejected {
+  background: #FEE2E2;
+  color: #991B1B;
+}
