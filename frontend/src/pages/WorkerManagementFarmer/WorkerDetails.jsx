@@ -6,6 +6,9 @@
 import { useEffect, useState } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import { apiClient } from '../../services/apiClient';
+import { updateUser } from '../../services/endpoints';
+import { dialog } from '../../components/feedback/Dialog';
+import WorkerLoginCard, { generateWorkerPassword } from './components/WorkerLoginCard';
 import './WorkerDetails.css';
 
 function initials(name) {
@@ -22,6 +25,29 @@ export default function WorkerDetails({ workerId, onBack, onNavigate }) {
   const [tasks, setTasks] = useState(null);
   const [attendance, setAttendance] = useState(null);
   const [error, setError] = useState(null);
+  // New password after a reset — shown once so the farmer can pass it on.
+  const [newPassword, setNewPassword] = useState(null);
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState(null);
+
+  const handleResetPassword = async () => {
+    const ok = await dialog.confirm(
+      'This creates a new password for the worker. Their old password will stop working.',
+      { title: 'Reset worker password?', confirmText: 'Reset Password' },
+    );
+    if (!ok) return;
+    setResetting(true);
+    setResetError(null);
+    try {
+      const password = generateWorkerPassword();
+      await updateUser(worker.id, { password });
+      setNewPassword(password);
+    } catch (err) {
+      setResetError(err?.message || 'Could not reset the password. Please try again.');
+    } finally {
+      setResetting(false);
+    }
+  };
 
   const handleBack = () => {
     if (onBack) onBack();
@@ -110,6 +136,32 @@ export default function WorkerDetails({ workerId, onBack, onNavigate }) {
                   </div>
                 </div>
               </div>
+            </section>
+
+            <section className="login-access-panel">
+              <div className="login-access-head">
+                <div>
+                  <h3>Login Access</h3>
+                  <p>Worker forgot their password, or never got one? Create a new one here.</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-reset-password"
+                  onClick={handleResetPassword}
+                  disabled={resetting}
+                >
+                  {resetting ? 'Resetting...' : 'Reset Password'}
+                </button>
+              </div>
+              {resetError && <div className="error-banner">{resetError}</div>}
+              {newPassword && (
+                <WorkerLoginCard
+                  title="New login details"
+                  phone={worker.phone || worker.phoneNumber}
+                  email={worker.email}
+                  password={newPassword}
+                />
+              )}
             </section>
 
             <section className="stats-row">

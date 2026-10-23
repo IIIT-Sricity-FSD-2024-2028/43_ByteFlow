@@ -2,19 +2,25 @@ import { useState, useCallback } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import { apiClient } from '../../services/apiClient';
 import { inviteWorker } from '../../services/endpoints';
+import WorkerLoginCard from './components/WorkerLoginCard';
 import './AddWorker.css';
 
+const EMPTY_FORM = {
+  name: '',
+  phone: '',
+  role: 'Worker',
+  status: 'active',
+  wageRate: '',
+};
+
 export default function AddWorker({ onNavigate }) {
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    role: 'Worker',
-    status: 'active',
-    wageRate: '',
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
+  // Login details of the worker just created ({ name, phone, password }).
+  // The backend returns the generated password only once, in the create response.
+  const [createdLogin, setCreatedLogin] = useState(null);
 
   // Invite-existing-worker path (V0 add-new-worker: invite by email/phone).
   const [inviteIdentifier, setInviteIdentifier] = useState('');
@@ -74,7 +80,17 @@ export default function AddWorker({ onNavigate }) {
 
       const result = await apiClient.createUser(workerData);
       setSuccess(true);
-      
+
+      if (result?.generatedPassword) {
+        // Stay on the page so the farmer can note the password for the worker.
+        setCreatedLogin({
+          name: result.name || workerData.name,
+          phone: result.phone || workerData.phone,
+          password: result.generatedPassword,
+        });
+        return;
+      }
+
       setTimeout(() => {
         if (onNavigate) {
           onNavigate('worker-management-farmer');
@@ -97,6 +113,12 @@ export default function AddWorker({ onNavigate }) {
     } else {
       window.location.href = '../worker-management-farmer/index.html';
     }
+  };
+
+  const handleAddAnother = () => {
+    setCreatedLogin(null);
+    setSuccess(false);
+    setFormData(EMPTY_FORM);
   };
 
   return (
@@ -138,6 +160,22 @@ export default function AddWorker({ onNavigate }) {
             )}
           </div>
 
+          {createdLogin ? (
+            <div className="worker-form" data-testid="worker-created">
+              <div className="success-message" role="status">
+                {createdLogin.name} was added successfully.
+              </div>
+              <WorkerLoginCard phone={createdLogin.phone} password={createdLogin.password} />
+              <div className="form-actions">
+                <button type="button" className="btn btn-secondary" onClick={handleAddAnother}>
+                  Add Another Worker
+                </button>
+                <button type="button" className="btn btn-primary" onClick={handleBack}>
+                  Done
+                </button>
+              </div>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="worker-form" noValidate>
             <div className="form-section">
               <h2 className="section-title">Worker Information</h2>
@@ -243,6 +281,7 @@ export default function AddWorker({ onNavigate }) {
               </button>
             </div>
           </form>
+          )}
         </div>
       </main>
     </div>
