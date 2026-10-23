@@ -743,7 +743,40 @@ background: #14532D;
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 .verification-admin-page .va-refresh-group .va-last-updated {
   margin-left: 0;
+}
+
+/* Card header: let the title and the refresh controls wrap instead of
+   overflowing the card on narrow screens. */
+.verification-admin-page .va-card-header {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.verification-admin-page .va-card-header h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* Fixed width so the button doesn't jump between "Refresh" and "Refreshing..." */
+.verification-admin-page .va-refresh-group .va-btn-refresh {
+  justify-content: center;
+  min-width: 118px;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .verification-admin-page .va-card {
+    padding: 16px;
+  }
+  .verification-admin-page .va-card-header h2 {
+    flex-basis: 100%;
+  }
+  .verification-admin-page .va-refresh-group {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
 }
