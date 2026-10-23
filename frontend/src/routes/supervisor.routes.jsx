@@ -15,7 +15,6 @@ import CropTimelines from '../pages/CropTimelines/CropTimelines';
 import MySchedule from '../pages/MySchedule/MySchedule';
 import WorkerAttendance from '../pages/WorkerAttendance/WorkerAttendance';
 import WorkerWages from '../pages/WorkerWages/WorkerWages';
-import ReportNewIssueWorker from '../pages/ReportNewIssueWorker/ReportNewIssueWorker';
 import ChatWithSupervisor from '../pages/ChatWithSupervisor/ChatWithSupervisor';
 import Issues from '../pages/farmer/Issues/Issues';
 import SupervisorPaymentProofs from '../pages/SupervisorPaymentProofs/SupervisorPaymentProofs';
@@ -37,7 +36,6 @@ const VIEW_PATHS = {
   'my-schedule': '/supervisor/my-schedule',
   'worker-attendance': '/supervisor/worker-attendance',
   'worker-wages': '/supervisor/worker-wages',
-  'report-issue': '/supervisor/report-issue',
   'issues': '/supervisor/issues',
   'supervisor-login': '/login/supervisor',
 };
@@ -89,7 +87,6 @@ const RouteCropTimelines = withSupervisorNav(CropTimelines);
 const RouteMySchedule = withSupervisorNav(MySchedule);
 const RouteWorkerAttendance = withSupervisorNav(WorkerAttendance);
 const RouteWorkerWages = withSupervisorNav(WorkerWages);
-const RouteReportIssue = withSupervisorNav(ReportNewIssueWorker);
 const RouteChat = withSupervisorNav(ChatWithSupervisor);
 const RouteIssues = withSupervisorNav(Issues);
 
@@ -113,7 +110,6 @@ export default [
   { path: '/supervisor/my-schedule', element: guard(<RouteMySchedule />) },
   { path: '/supervisor/worker-attendance', element: guard(<RouteWorkerAttendance />) },
   { path: '/supervisor/worker-wages', element: guard(<RouteWorkerWages />) },
-  { path: '/supervisor/report-issue', element: guard(<RouteReportIssue />) },
   { path: '/supervisor/issues', element: guard(<RouteIssues />) },
   { path: '/supervisor/chat', element: guard(<RouteChat />) },
 ];
