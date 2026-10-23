@@ -23,6 +23,7 @@ import {
   ApiResponse,
 } from "@nestjs/swagger";
 import { UserRole } from "../common/enums/role.enum";
+import { inMemoryStore } from "../common/data-store";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { MessagesService } from "./messages.service";
@@ -173,10 +174,29 @@ export class MessagesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({ summary: "Send a new message" })
   @ApiResponse({ status: 201, description: "Message sent successfully" })
-  create(@Body() createMessageDto: CreateMessageDto): {
+  create(
+    @Body() createMessageDto: CreateMessageDto,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
+  ): {
     success: boolean;
     data: Message;
   } {
+    // Messages to a worker: only their own assigned farmer may send them,
+    // as themselves (so a worker's notifications can be trusted).
+    const receiver = (inMemoryStore.users || []).find(
+      (u: any) => Number(u.id) === Number(createMessageDto.receiverId),
+    );
+    if (receiver?.role === UserRole.WORKER && callerRole !== UserRole.SUPERUSER) {
+      const caller = parseInt(callerId, 10);
+      if (Number(createMessageDto.senderId) !== caller) {
+        throw new ForbiddenException("You can only send messages as yourself.");
+      }
+      if (callerRole !== UserRole.FARMER || Number(receiver.assignedFarmerId) !== caller) {
+        throw new ForbiddenException("You can only message workers assigned to your farm.");
+      }
+    }
+
     const message = this.messagesService.create(createMessageDto);
     return {
       success: true,
@@ -211,14 +231,26 @@ export class MessagesController {
   }
 
   @Put(":id/read")
-  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.WORKER, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Mark a message as read" })
   @ApiResponse({ status: 200, description: "Message marked as read" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  markAsRead(@Param("id") id: string): { success: boolean; data: Message } {
+  markAsRead(
+    @Param("id") id: string,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
+  ): { success: boolean; data: Message } {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
+    }
+
+    // Workers may only mark messages they received.
+    if (callerRole === UserRole.WORKER) {
+      const existing = this.messagesService.findById(msgId);
+      if (existing && Number(existing.receiverId) !== parseInt(callerId, 10)) {
+        throw new ForbiddenException("You can only update your own messages.");
+      }
     }
 
     const message = this.messagesService.markAsRead(msgId);

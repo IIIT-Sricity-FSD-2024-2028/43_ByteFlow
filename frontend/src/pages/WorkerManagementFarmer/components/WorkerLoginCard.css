@@ -1,0 +1,66 @@
+/* Login details shown once after adding a worker or resetting their password. */
+.worker-login-card {
+  padding: 16px 18px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  color: #14532d;
+}
+
+.worker-login-card .wlc-title {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.worker-login-card .wlc-hint {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: #166534;
+}
+
+.worker-login-card .wlc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px dashed #bbf7d0;
+}
+
+.worker-login-card .wlc-label {
+  min-width: 80px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #15803d;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.worker-login-card .wlc-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #0f172a;
+  background: #fff;
+  border: 1px solid #dcfce7;
+  border-radius: 6px;
+  padding: 4px 10px;
+  word-break: break-all;
+}
+
+.worker-login-card .wlc-copy-btn {
+  margin-top: 10px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #266210;
+  background: #fff;
+  color: #266210;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.worker-login-card .wlc-copy-btn:hover {
+  background: #266210;
+  color: #fff;
+}

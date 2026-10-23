@@ -1,8 +1,8 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import { apiClient } from '../../services/apiClient';
-import { inviteWorker } from '../../services/endpoints';
 import WorkerLoginCard from './components/WorkerLoginCard';
+import InviteWorkerPanel from './components/InviteWorkerPanel';
 import './AddWorker.css';
 
 const EMPTY_FORM = {
@@ -21,36 +21,6 @@ export default function AddWorker({ onNavigate }) {
   // Login details of the worker just created ({ name, phone, password }).
   // The backend returns the generated password only once, in the create response.
   const [createdLogin, setCreatedLogin] = useState(null);
-
-  // Invite-existing-worker path (V0 add-new-worker: invite by email/phone).
-  const [inviteIdentifier, setInviteIdentifier] = useState('');
-  const [inviting, setInviting] = useState(false);
-  const [inviteResult, setInviteResult] = useState(null); // { ok, message }
-
-  const handleInvite = async () => {
-    const identifier = inviteIdentifier.trim();
-    if (!identifier) {
-      setInviteResult({ ok: false, message: "Please enter the worker's email or phone number" });
-      return;
-    }
-    setInviting(true);
-    setInviteResult(null);
-    try {
-      await inviteWorker(identifier);
-      setInviteResult({
-        ok: true,
-        message: 'Invitation sent! The worker will be notified and must accept before being assigned.',
-      });
-      setInviteIdentifier('');
-    } catch (err) {
-      setInviteResult({
-        ok: false,
-        message: err?.message || 'Worker not found. Please verify the email or phone number.',
-      });
-    } finally {
-      setInviting(false);
-    }
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -134,31 +104,9 @@ export default function AddWorker({ onNavigate }) {
 
       <main className="main-content">
         <div className="form-container">
-          <div className="invite-section" data-testid="invite-worker-section">
-            <h2 className="section-title">Invite an Existing Worker</h2>
-            <p className="invite-hint">
-              The worker must accept the invitation before being assigned tasks.
-            </p>
-            <div className="invite-row">
-              <input
-                type="text"
-                value={inviteIdentifier}
-                onChange={(e) => setInviteIdentifier(e.target.value)}
-                placeholder="Worker email or phone number"
-                disabled={inviting}
-              />
-              <button type="button" className="btn btn-primary" onClick={handleInvite} disabled={inviting}>
-                {inviting ? 'Sending Invitation...' : 'Send Invitation'}
-              </button>
-            </div>
-            {inviteResult && (
-              <div className={inviteResult.ok ? 'invite-result-ok' : 'invite-result-err'} role="status">
-                <strong>{inviteResult.ok ? 'Invitation sent!' : 'Could not invite worker'}</strong>
-                <br />
-                <small>{inviteResult.message}</small>
-              </div>
-            )}
-          </div>
+          <InviteWorkerPanel />
+
+          {!createdLogin && <div className="add-worker-divider"><span>or add a new worker</span></div>}
 
           {createdLogin ? (
             <div className="worker-form" data-testid="worker-created">

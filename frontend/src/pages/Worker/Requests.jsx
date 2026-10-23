@@ -12,7 +12,10 @@ const STATUS_BADGE = {
 export default function Requests() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { requests, invitations, loading, error, reload } = useWorkerRequests();
+  const { requests: allRequests, invitations, loading, error, reload } = useWorkerRequests();
+  // The backend returns farmer invitations in this list too; "My requests" is
+  // only what the worker sent, so invitations stay in their own section.
+  const requests = allRequests.filter((r) => r.type !== 'farmer_invitation');
   const [reason, setReason] = useState('');
   const [rejectingId, setRejectingId] = useState(null);
 

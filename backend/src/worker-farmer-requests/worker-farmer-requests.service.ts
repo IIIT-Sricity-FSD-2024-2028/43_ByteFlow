@@ -132,8 +132,16 @@ export class WorkerFarmerRequestsService {
       throw new NotFoundException("Farmer not found");
     }
 
-    const identifier = dto.workerIdentifier.trim();
+    const identifier = String(dto.workerIdentifier || "").trim();
+    if (!identifier) {
+      throw new BadRequestException("Please enter the worker's email or phone number");
+    }
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+    // Farmers type numbers as "98765 43210", "+91-9876543210" etc. Compare the
+    // last 10 digits so formatting and the country code don't block a match.
+    const phoneKey = (value: unknown) =>
+      String(value || "").replace(/\D/g, "").slice(-10);
+    const wantedPhone = phoneKey(identifier);
 
     const worker = inMemoryStore.users.find(
       (u: any) =>
@@ -141,7 +149,9 @@ export class WorkerFarmerRequestsService {
         ((isEmail &&
           u.email &&
           u.email.toLowerCase() === identifier.toLowerCase()) ||
-          (!isEmail && u.phone === identifier)),
+          (!isEmail &&
+            wantedPhone.length === 10 &&
+            phoneKey(u.phone) === wantedPhone)),
     );
 
     if (!worker) {
