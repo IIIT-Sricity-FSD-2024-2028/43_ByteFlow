@@ -53,6 +53,13 @@ function dedupeName(name) {
   return String(name || '');
 }
 
+function hasCcaCertificate(certifications) {
+  return certifications.some((cert) =>
+    /certified crop advisor|\bcca\b/i.test(cert.name || '') &&
+    Boolean(cert.documentName?.trim() && cert.documentUrl?.trim()),
+  );
+}
+
 export default function SupervisorVerification({ onNavigate }) {
   const [userName] = useState(() => dedupeName(localStorage.getItem('userName') || 'Supervisor'));
   const [status, setStatus] = useState(null); // null = unknown yet
@@ -211,6 +218,10 @@ export default function SupervisorVerification({ onNavigate }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!hasCcaCertificate(certificationsData)) {
+      dialogWarning('Upload the Certified Crop Advisor (CCA) certificate before submitting your verification request.', { title: 'CCA Certificate Required' });
+      return;
+    }
     if (uploadedDocuments.length === 0) {
       dialogWarning('Please add at least one verification document (e.g. Government ID or Educational Certificate).', { title: 'Required' });
       return;
@@ -338,7 +349,7 @@ export default function SupervisorVerification({ onNavigate }) {
         <div id="formCard" className={`${styles.card} ${styles['form-card']}`} style={{ display: showForm ? 'block' : 'none' }}>
           <div className={styles['card-header']}>
             <h2>Supervisor Verification & Documentation</h2>
-            <p>Please complete your profile details and upload the required verification documents to request supervisor access.</p>
+            <p>Please complete your profile details and upload the required verification documents, including your Certified Crop Advisor (CCA) certificate, to request supervisor access.</p>
           </div>
 
           <form id="verificationForm" onSubmit={handleSubmit}>
@@ -455,7 +466,10 @@ export default function SupervisorVerification({ onNavigate }) {
 
                       <div className={styles['cert-upload-box']}>
                         <div className={styles['cert-file-header']}>
-                          <span className={styles['cert-file-label']}>Upload Certificate Document / PDF:</span>
+                          <span className={styles['cert-file-label']}>
+                            Upload Certificate Document / PDF
+                            {(/certified crop advisor|\bcca\b/i.test(cert.name || '')) && <span className={styles.required}> *</span>}
+                          </span>
                           {cert.documentUrl && (
                             <a href={cert.documentUrl} target="_blank" rel="noreferrer" className={styles['sum-cert-doc-link']} style={{ padding: '2px 8px', fontSize: 11.5 }}>
                               📄 View Attached Document

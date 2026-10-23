@@ -128,6 +128,29 @@
   padding: 20px;
 }
 
+.worker-dashboard .worker-invitation-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+}
+
+.worker-dashboard .worker-invitation-alert strong {
+  color: #1e3a8a;
+  font-size: 14px;
+}
+
+.worker-dashboard .worker-invitation-alert p {
+  margin: 4px 0 0;
+  color: #334155;
+  font-size: 13px;
+}
+
 /* Other pages' stylesheets are bundled globally and leak unscoped rules onto
    these shared classes (e.g. WorkerAttendance.css sets
    `.stat-card { flex-direction: column }`, Fertilizers.css adds a
@@ -311,6 +334,11 @@
 }
 
 @media (max-width: 768px) {
+  .worker-dashboard .worker-invitation-alert {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .wd-header .wd-actions {
     width: 100%;
   }

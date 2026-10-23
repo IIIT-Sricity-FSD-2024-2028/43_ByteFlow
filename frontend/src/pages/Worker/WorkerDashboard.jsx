@@ -9,6 +9,7 @@ import { useToast } from '../../components/feedback/ToastProvider';
 import { useAuth } from '../../features/auth/useAuth';
 import { useAttendance, useCheckInOut } from '../../features/attendance/hooks';
 import { useWorkerTasks } from '../../features/tasks/hooks';
+import { useWorkerRequests } from '../../features/people/hooks';
 import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
 import useAsyncData from '../../hooks/useAsyncData';
 import { api } from '../../services/apiClient';
@@ -102,6 +103,17 @@ const QUICK_ACTIONS = [
     ),
   },
   {
+    key: 'requests',
+    to: '/worker/requests',
+    label: 'Requests & Invitations',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <path d="M14 2v6h6M8 13h8M8 17h8" />
+      </svg>
+    ),
+  },
+  {
     key: 'find-farmer',
     to: '/worker/find-farmer',
     label: 'Find a Farmer',
@@ -123,6 +135,7 @@ export default function WorkerDashboard() {
 
   const { tasks, loading: tasksLoading, error: tasksError, reload: reloadTasks } = useWorkerTasks(user?.id);
   const { records, reload: reloadAttendance } = useAttendance(user?.id);
+  const { invitations } = useWorkerRequests();
   const { data: messages } = useAsyncData(
     useCallback(() => (user?.id ? api.getMessagesByUser(user.id) : Promise.resolve([])), [user?.id]),
     [user?.id],
@@ -338,6 +351,25 @@ export default function WorkerDashboard() {
       <div className="main-grid">
         <div className="left-column">
           <section className="section fade-in">
+            {invitations.length > 0 && (
+              <div className="worker-invitation-alert" role="status">
+                <div>
+                  <strong>
+                    {invitations.length === 1
+                      ? 'You have a farmer invitation'
+                      : `You have ${invitations.length} farmer invitations`}
+                  </strong>
+                  <p>
+                    {invitations.length === 1
+                      ? `${invitations[0].farmerName || `Farmer #${invitations[0].farmerId}`} invited you to join their farm.`
+                      : 'Review and respond to your pending farmer invitations.'}
+                  </p>
+                </div>
+                <button type="button" className="wd-btn wd-btn-primary" onClick={() => navigate('/worker/requests')}>
+                  Review invitation{invitations.length === 1 ? '' : 's'}
+                </button>
+              </div>
+            )}
             <div className="section-header">
               <div className="section-title-group">
                 <h2>Today’s Tasks</h2>

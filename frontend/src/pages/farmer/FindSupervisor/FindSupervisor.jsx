@@ -18,7 +18,12 @@ export default function FindSupervisor({ onBack, onNavigate }) {
       setLoading(true);
       try {
         const data = await api.discoverSupervisors();
-        setSupervisors(data || []);
+        setSupervisors(
+          (data || []).filter(
+            (supervisor) =>
+              supervisor.email?.trim().toLowerCase() !== 'sharma@farmops.com',
+          ),
+        );
       } catch (err) {
         console.error('Error fetching supervisors:', err);
       } finally {
@@ -236,24 +241,45 @@ export default function FindSupervisor({ onBack, onNavigate }) {
                         <div className="supervisor-name-row">
                           <span className="supervisor-name">{sup.name}</span>
                           <span className="verified-badge">✓ Verified</span>
+                          {cropsList.length > 0 && (
+                            <div className="crop-tags-row supervisor-name-tags">
+                              {cropsList.map((crop) => (
+                                <span key={crop} className="crop-tag">
+                                  {crop}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
                         <div className="supervisor-qual">{sup.qualification}</div>
                       </div>
                     </div>
 
                     <div className="supervisor-stats-pills">
-                      <span className="stat-pill rating">★ {sup.rating || 4.8} ({sup.reviewsCount || 20})</span>
-                      <span className="stat-pill">{sup.experience || '5+ yrs'} exp</span>
-                      <span className="stat-pill">{sup.serviceArea}</span>
+                      {sup.rating != null && (
+                        <span className="stat-pill rating">
+                          ★ {sup.rating}
+                          {sup.reviewCount != null && ` (${sup.reviewCount})`}
+                        </span>
+                      )}
+                      {sup.experience && <span className="stat-pill">{sup.experience} exp</span>}
+                      {sup.serviceArea && <span className="stat-pill">{sup.serviceArea}</span>}
                     </div>
 
-                    <div className="crop-tags-row">
-                      {cropsList.map((c) => (
-                        <span key={c} className="crop-tag">
-                          {c}
-                        </span>
-                      ))}
-                    </div>
+                    {(sup.experience || sup.previousEmployers || sup.expertise) && (
+                      <div className="professional-experience">
+                        <div className="professional-experience-title">Professional Experience</div>
+                        {sup.experience && (
+                          <p><strong>Years of experience:</strong> {sup.experience}</p>
+                        )}
+                        {sup.previousEmployers && (
+                          <p><strong>Previous employers:</strong> {sup.previousEmployers}</p>
+                        )}
+                        {sup.expertise && (
+                          <p><strong>Key skills / specialization:</strong> {sup.expertise}</p>
+                        )}
+                      </div>
+                    )}
 
                     <p className="supervisor-bio">{sup.bio}</p>
 

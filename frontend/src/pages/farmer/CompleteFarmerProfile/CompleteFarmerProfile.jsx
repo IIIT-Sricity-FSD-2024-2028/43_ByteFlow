@@ -25,7 +25,6 @@ export default function CompleteFarmerProfile({ onNavigate }) {
     fullName: '',
     phone: '',
     email: '',
-    preferredLanguage: 'English',
     farmName: '',
     villageTown: '',
     district: '',
@@ -83,7 +82,6 @@ export default function CompleteFarmerProfile({ onNavigate }) {
         fullName: initialName,
         phone: currentUser?.phone || regUser.phone || '',
         email: currentUser?.email || regUser.email || localStorage.getItem('userEmail') || '',
-        preferredLanguage: fp?.preferredLanguage || 'English',
         farmName: fp?.farmName || '',
         villageTown: fp?.location?.villageTown || '',
         district: fp?.location?.district || '',
@@ -132,7 +130,6 @@ export default function CompleteFarmerProfile({ onNavigate }) {
       fullName: cleanName(formData.fullName),
       phone: formData.phone.trim(),
       email: formData.email.trim(),
-      preferredLanguage: formData.preferredLanguage,
       farmName: formData.farmName.trim(),
       location: {
         villageTown: formData.villageTown.trim(),
@@ -320,39 +317,6 @@ export default function CompleteFarmerProfile({ onNavigate }) {
                       </div>
                       <span className="field-hint">Linked to your FarmOps account login.</span>
                     </div>
-                  </div>
-
-                  {/* Preferred Language */}
-                  <div className="form-group-field">
-                    <label htmlFor="preferredLanguage" className="field-label">
-                      Preferred Communication Language <span className="req-indicator">*</span>
-                    </label>
-                    <div className="select-control-wrap">
-                      <select
-                        id="preferredLanguage"
-                        className="field-select"
-                        value={formData.preferredLanguage}
-                        onChange={handleChange}
-                        required
-                      >
-                        <option value="English">English</option>
-                        <option value="Hindi">Hindi (हिंदी)</option>
-                        <option value="Telugu">Telugu (తెలుగు)</option>
-                        <option value="Tamil">Tamil (தமிழ்)</option>
-                        <option value="Marathi">Marathi (मराठी)</option>
-                        <option value="Punjabi">Punjabi (ਪੰਜਾਬੀ)</option>
-                        <option value="Gujarati">Gujarati (ગુજરાતી)</option>
-                        <option value="Bengali">Bengali (বাংলা)</option>
-                        <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
-                        <option value="Malayalam">Malayalam (മലയാളം)</option>
-                        <option value="Odia">Odia (ଓଡ଼ିଆ)</option>
-                        <option value="Other">Other</option>
-                      </select>
-                      <svg className="select-arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M6 9l6 6 6-6" />
-                      </svg>
-                    </div>
-                    <span className="field-hint">We&apos;ll use this language for advisories, task descriptions, and reports.</span>
                   </div>
 
                   {/* Farm Name */}
@@ -554,20 +518,6 @@ export default function CompleteFarmerProfile({ onNavigate }) {
                     </div>
                   </div>
 
-                  {/* Farm Notes */}
-                  <div className="form-group-field">
-                    <label htmlFor="notes" className="field-label">
-                      Additional Farm Notes / Specific Goals <span className="opt-indicator">(Optional)</span>
-                    </label>
-                    <textarea
-                      id="notes"
-                      className="field-textarea"
-                      rows="3"
-                      placeholder="Tell us about any specific challenges (e.g. soil salinity, water scarcity), upcoming plans, or supervisor preferences..."
-                      value={formData.notes}
-                      onChange={handleChange}
-                    />
-                  </div>
                 </div>
 
                 {/* Footer Submit */}
