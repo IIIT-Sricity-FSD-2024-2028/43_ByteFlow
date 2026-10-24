@@ -9,6 +9,8 @@ import { apiClient } from '../../services/apiClient';
 import { updateUser } from '../../services/endpoints';
 import { dialog } from '../../components/feedback/Dialog';
 import WorkerLoginCard, { generateWorkerPassword } from './components/WorkerLoginCard';
+import MessageWorkerPanel from './components/MessageWorkerPanel';
+import { useAuth } from '../../features/auth/useAuth';
 import './WorkerDetails.css';
 
 function initials(name) {
@@ -21,6 +23,7 @@ function initials(name) {
 }
 
 export default function WorkerDetails({ workerId, onBack, onNavigate }) {
+  const { user } = useAuth();
   const [worker, setWorker] = useState(null);
   const [tasks, setTasks] = useState(null);
   const [attendance, setAttendance] = useState(null);
@@ -163,6 +166,8 @@ export default function WorkerDetails({ workerId, onBack, onNavigate }) {
                 />
               )}
             </section>
+
+            <MessageWorkerPanel farmerId={user?.id} worker={worker} />
 
             <section className="stats-row">
               <div className="stat-card">

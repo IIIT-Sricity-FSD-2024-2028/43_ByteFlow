@@ -12,7 +12,9 @@ import { useWorkerTasks } from '../../features/tasks/hooks';
 import { useWorkerRequests } from '../../features/people/hooks';
 import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
 import useAsyncData from '../../hooks/useAsyncData';
+import useSocketEvent from '../../hooks/useSocketEvent';
 import { api } from '../../services/apiClient';
+import { markMessageAsRead } from '../../services/endpoints';
 import './WorkerDashboard.css';
 
 const ACTIVE_STATUSES = ['present', 'approved', 'pending_checkout'];
@@ -136,7 +138,7 @@ export default function WorkerDashboard() {
   const { tasks, loading: tasksLoading, error: tasksError, reload: reloadTasks } = useWorkerTasks(user?.id);
   const { records, reload: reloadAttendance } = useAttendance(user?.id);
   const { invitations } = useWorkerRequests();
-  const { data: messages } = useAsyncData(
+  const { data: messages, reload: reloadMessages } = useAsyncData(
     useCallback(() => (user?.id ? api.getMessagesByUser(user.id) : Promise.resolve([])), [user?.id]),
     [user?.id],
   );
@@ -147,6 +149,52 @@ export default function WorkerDashboard() {
     [user?.id],
   );
   const hasFarmer = Boolean(profile?.assignedFarmerId);
+  const farmerId = profile?.assignedFarmerId ? Number(profile.assignedFarmerId) : null;
+
+  // The assigned farmer's name, for the message notifications.
+  const { data: farmer } = useAsyncData(
+    useCallback(() => (farmerId ? api.getUser(farmerId) : Promise.resolve(null)), [farmerId]),
+    [farmerId],
+  );
+  const farmerName = farmer?.name || 'Your farmer';
+
+  // Messages from the assigned farmer, newest first.
+  const farmerMessages = useMemo(
+    () =>
+      (messages || [])
+        .filter((m) => farmerId && Number(m.senderId) === farmerId)
+        .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0)),
+    [messages, farmerId],
+  );
+  const unreadFarmerMessages = farmerMessages.filter((m) => !m.isRead);
+  const [markingRead, setMarkingRead] = useState(false);
+
+  // Live: the backend pushes "messages:change" to the receiver when a message is sent.
+  const handleMessageEvent = useCallback(
+    (event) => {
+      const msg = event?.data;
+      if (event?.action === 'created' && msg && Number(msg.receiverId) === Number(user?.id)) {
+        if (farmerId && Number(msg.senderId) === farmerId) {
+          showToast(`New message from ${farmerName}`);
+        }
+      }
+      reloadMessages();
+    },
+    [user?.id, farmerId, farmerName, reloadMessages, showToast],
+  );
+  useSocketEvent('messages:change', handleMessageEvent);
+
+  async function handleMarkMessagesRead() {
+    setMarkingRead(true);
+    try {
+      await Promise.all(unreadFarmerMessages.map((m) => markMessageAsRead(m.id)));
+      await reloadMessages();
+    } catch (err) {
+      showToast(err?.message || 'Could not update messages', 'error');
+    } finally {
+      setMarkingRead(false);
+    }
+  }
 
   const reloadAll = useCallback(async () => {
     await Promise.all([reloadTasks(), reloadAttendance()]);
@@ -202,13 +250,21 @@ export default function WorkerDashboard() {
     .slice(0, 2)
     .toUpperCase();
 
-  const notifications = (messages || []).map((message) => ({
-    title: message.senderName || message.subject || 'Message',
-    description: message.content || message.message || message.text || '',
-    time: message.createdAt ? new Date(message.createdAt).toLocaleDateString() : '',
-    read: Boolean(message.isRead || message.read),
-    type: 'blue',
-  }));
+  const notifications = [...(messages || [])]
+    .sort((a, b) => new Date(b.timestamp || b.createdAt || 0) - new Date(a.timestamp || a.createdAt || 0))
+    .map((message) => {
+      const fromFarmer = farmerId && Number(message.senderId) === farmerId;
+      const when = message.timestamp || message.createdAt;
+      return {
+        title: fromFarmer ? `Message from ${farmerName}` : message.senderName || message.subject || 'Message',
+        description: message.content || message.message || message.text || '',
+        time: when
+          ? new Date(when).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+          : '',
+        read: Boolean(message.isRead || message.read),
+        type: fromFarmer ? 'green' : 'blue',
+      };
+    });
 
   // "Done" asks the farmer to inspect; they approve it or send it back.
   function handleMarkComplete(taskId) {
@@ -351,6 +407,31 @@ export default function WorkerDashboard() {
       <div className="main-grid">
         <div className="left-column">
           <section className="section fade-in">
+            {unreadFarmerMessages.length > 0 && (
+              <div className="worker-message-alert" role="status" data-testid="farmer-message-alert">
+                <div className="wma-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </div>
+                <div className="wma-body">
+                  <strong>
+                    {unreadFarmerMessages.length === 1
+                      ? `New message from ${farmerName}`
+                      : `${unreadFarmerMessages.length} new messages from ${farmerName}`}
+                  </strong>
+                  <p>“{unreadFarmerMessages[0].content}”</p>
+                </div>
+                <button
+                  type="button"
+                  className="wd-btn wd-btn-primary"
+                  onClick={handleMarkMessagesRead}
+                  disabled={markingRead}
+                >
+                  {markingRead ? 'Updating...' : 'Mark as read'}
+                </button>
+              </div>
+            )}
             {invitations.length > 0 && (
               <div className="worker-invitation-alert" role="status">
                 <div>
