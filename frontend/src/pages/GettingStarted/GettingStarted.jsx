@@ -208,34 +208,43 @@ export default function GettingStarted({ onNavigate }) {
         </div>
 
         <div className={styles['finance-attendance']} id="finance">
-          <div className={styles['finance-left']}>
-            <h3 style={{ marginBottom: '15px' }}>💰 Total Revenue</h3>
-            <div className={styles['revenue-box']}>
-              <h2 id="revenue-amount">{fmtRs(REVENUE)}</h2>
-              <p>This month across all farms</p>
-              <p style={{ fontSize: '18px', color: '#2c6e2c' }}><strong>Net Income: <span id="net-income">{fmtRs(NET_INCOME)}</span></strong> (Input costs and wages)</p>
+          <h2 className={styles['section-title']}>Track Wages and Attendance</h2>
+          <p className={styles['section-subtitle']}>Review farm revenue, expense breakdown, and worker attendance.</p>
+          <div className={styles['finance-content']}>
+            <div className={styles['finance-left']}>
+              <h3 style={{ marginBottom: '15px' }}>💰 Total Revenue</h3>
+              <div className={styles['revenue-box']}>
+                <h2 id="revenue-amount">{fmtRs(REVENUE)}</h2>
+                <p>This month across all farms</p>
+                <p style={{ fontSize: '18px', color: '#2c6e2c' }}><strong>Net Income: <span id="net-income">{fmtRs(NET_INCOME)}</span></strong> (Input costs and wages)</p>
+              </div>
+              <h3 style={{ margin: '20px 0 10px' }}>Expense Breakdown</h3>
+              <table className={styles['expense-table']} id="expense-table">
+                <tbody>
+                  <tr><td>Labour Wages</td><td id="expense-labour">{fmtRs(EXPENSES.labour)}</td></tr>
+                  <tr><td>Fertilizers</td><td id="expense-fertilizer">{fmtRs(EXPENSES.fertilizer)}</td></tr>
+                  <tr><td>Equipment</td><td id="expense-equipment">{fmtRs(EXPENSES.equipment)}</td></tr>
+                  <tr><td>Seeds</td><td id="expense-seeds">{fmtRs(EXPENSES.seeds)}</td></tr>
+                  <tr><td>Water / Irrigation</td><td id="expense-water">{fmtRs(EXPENSES.water)}</td></tr>
+                  <tr><td>Others</td><td id="expense-others">{fmtRs(EXPENSES.others)}</td></tr>
+                </tbody>
+              </table>
             </div>
-            <h3 style={{ margin: '20px 0 10px' }}>Expense Breakdown</h3>
-            <table className={styles['expense-table']} id="expense-table">
-              <tbody>
-                <tr><td>Labour Wages</td><td id="expense-labour">{fmtRs(EXPENSES.labour)}</td></tr>
-                <tr><td>Fertilizers</td><td id="expense-fertilizer">{fmtRs(EXPENSES.fertilizer)}</td></tr>
-                <tr><td>Equipment</td><td id="expense-equipment">{fmtRs(EXPENSES.equipment)}</td></tr>
-                <tr><td>Seeds</td><td id="expense-seeds">{fmtRs(EXPENSES.seeds)}</td></tr>
-                <tr><td>Water / Irrigation</td><td id="expense-water">{fmtRs(EXPENSES.water)}</td></tr>
-                <tr><td>Others</td><td id="expense-others">{fmtRs(EXPENSES.others)}</td></tr>
-              </tbody>
-            </table>
+            <div className={styles['attendance-right']}>
+              <h3 style={{ marginBottom: '15px' }}>Worker Attendance</h3>
+              <p className={styles['attendance-date']} id="attendance-date">{DISPLAY_DATE}</p>
+              <ul className={styles['attendance-list']} id="attendance-list">
+                {ATTENDANCE.map((w) => (
+                  <li key={w.name}>
+                    <span>{w.name}</span>
+                    {w.present
+                      ? <span className={styles['status-present']}>Present · {w.hours}</span>
+                      : <span className={styles['status-absent']}>Absent</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <div className={styles['attendance-right']}>
-            <h3 style={{ marginBottom: '15px' }}>Worker Attendance — <span id="attendance-date">{DISPLAY_DATE}</span></h3>
-            <ul className={styles['attendance-list']} id="attendance-list">
-              {ATTENDANCE.map((w) => (
-                <li key={w.name}>{w.name} {w.present ? <span className={styles['status-present']}>Present · {w.hours}</span> : <span className={styles['status-absent']}>Absent</span>}</li>
-              ))}
-            </ul>
-          </div>
-          <div className={styles.clear}></div>
         </div>
 
         <div className={styles.cta}>

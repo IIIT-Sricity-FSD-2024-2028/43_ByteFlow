@@ -60,6 +60,18 @@
   float: right;
   margin-top: 5px;
   margin-left: 25px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wrapper .nav-buttons .btn-start,
+.wrapper .nav-buttons .btn-login {
+  box-sizing: border-box;
+  width: 110px;
+  height: 40px;
+  margin: 0;
+  padding: 0 12px;
 }
 
 .wrapper .btn-login {
@@ -71,7 +83,6 @@
   color: #2c6e2c;
   cursor: pointer;
   font-size: 14px;
-  margin-right: 10px;
 }
 
 .wrapper .btn-login:hover {
@@ -397,14 +408,37 @@
   border: 1px solid #d4e8c4;
 }
 
+.wrapper .finance-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
 .wrapper .finance-left {
-  float: left;
-  width: 48%;
+  min-width: 0;
+  background-color: #fafdf7;
+  padding: 20px;
+  border-radius: 10px;
+  border: 1px solid #e0f0d4;
 }
 
 .wrapper .attendance-right {
-  float: right;
-  width: 48%;
+  min-width: 0;
+  background-color: #fafdf7;
+  padding: 20px;
+  border-radius: 10px;
+  border: 1px solid #e0f0d4;
+}
+
+.wrapper .attendance-right h3,
+.wrapper .finance-left h3 {
+  color: #2c6e2c;
+}
+
+.wrapper .attendance-date {
+  color: #6b8c5c;
+  font-size: 13px;
+  margin: -8px 0 10px;
 }
 
 .wrapper .revenue-box {
@@ -441,6 +475,10 @@
 }
 
 .wrapper .attendance-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px;
   border-bottom: 1px solid #eee;
   font-size: 14px;
@@ -448,14 +486,29 @@
 
 .wrapper .status-present {
   color: #2c6e2c;
-  float: right;
   font-weight: bold;
+  white-space: nowrap;
 }
 
 .wrapper .status-absent {
   color: #e67e22;
-  float: right;
   font-weight: bold;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .wrapper .finance-attendance {
+    padding: 24px 18px;
+  }
+
+  .wrapper .finance-content {
+    grid-template-columns: 1fr;
+  }
+
+  .wrapper .finance-left,
+  .wrapper .attendance-right {
+    padding: 16px;
+  }
 }
 
 .wrapper .cta {

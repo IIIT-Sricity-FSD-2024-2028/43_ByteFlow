@@ -30,6 +30,7 @@ export default function CompleteFarmerProfile({ onNavigate }) {
     district: '',
     state: '',
     pinCode: '',
+    farmArea: '',
     farmAreaUnit: 'Acres',
     ownership: 'Owned',
     farmingMethod: 'Conventional',
@@ -87,6 +88,7 @@ export default function CompleteFarmerProfile({ onNavigate }) {
         district: fp?.location?.district || '',
         state: fp?.location?.state || '',
         pinCode: fp?.location?.pinCode || '',
+        farmArea: fp?.farmArea !== undefined && fp?.farmArea !== null ? String(fp.farmArea) : '',
         farmAreaUnit: fp?.farmAreaUnit || 'Acres',
         ownership: fp?.ownership || 'Owned',
         farmingMethod: fp?.farmingMethod || 'Conventional',
@@ -119,6 +121,10 @@ export default function CompleteFarmerProfile({ onNavigate }) {
       toast('Please enter your farm / estate name', 'error');
       return;
     }
+    if (!formData.farmArea || !Number.isFinite(Number(formData.farmArea)) || Number(formData.farmArea) <= 0) {
+      toast('Please enter a valid farm area greater than zero', 'error');
+      return;
+    }
     if (!formData.villageTown.trim() || !formData.district.trim() || !formData.state.trim() || !formData.pinCode.trim()) {
       toast('Please complete all farm location fields', 'error');
       return;
@@ -137,6 +143,7 @@ export default function CompleteFarmerProfile({ onNavigate }) {
         state: formData.state.trim(),
         pinCode: formData.pinCode.trim(),
       },
+      farmArea: Number(formData.farmArea),
       farmAreaUnit: formData.farmAreaUnit,
       ownership: formData.ownership,
       farmingMethod: formData.farmingMethod,
@@ -408,8 +415,26 @@ export default function CompleteFarmerProfile({ onNavigate }) {
                     </div>
                   </div>
 
-                  {/* Farm Area Unit, Land Ownership, Farming Method */}
-                  <div className="form-grid-3col">
+                  {/* Farm Area and Unit */}
+                  <div className="form-grid-2col">
+                    <div className="form-group-field">
+                      <label htmlFor="farmArea" className="field-label">
+                        Farm Area <span className="req-indicator">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        id="farmArea"
+                        className="field-input"
+                        required
+                        min="0.01"
+                        step="any"
+                        placeholder="e.g. 5"
+                        value={formData.farmArea}
+                        onChange={handleChange}
+                      />
+                      <span className="field-hint">Total area of your farm.</span>
+                    </div>
+
                     <div className="form-group-field">
                       <label htmlFor="farmAreaUnit" className="field-label">
                         Area Unit <span className="req-indicator">*</span>
@@ -433,7 +458,10 @@ export default function CompleteFarmerProfile({ onNavigate }) {
                       </div>
                       <span className="field-hint">Unit used for crop acreage allocations.</span>
                     </div>
+                  </div>
 
+                  {/* Land Ownership and Farming Method */}
+                  <div className="form-grid-2col">
                     <div className="form-group-field">
                       <label htmlFor="ownership" className="field-label">
                         Land Ownership <span className="req-indicator">*</span>
