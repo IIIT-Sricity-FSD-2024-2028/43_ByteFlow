@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import { Leave } from "./entities/leave.entity";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 export interface ApplyLeaveDto {
   userId: number;
@@ -12,12 +13,23 @@ export interface ApplyLeaveDto {
 
 @Injectable()
 export class LeavesRepository {
+  constructor(
+    @InjectRepository(Leave)
+    private readonly repository: Repository<Leave>,
+  ) {}
+
   async findByUser(userId: number): Promise<Leave[]> {
-    return inMemoryStore.leaves.filter((l) => l.userId === userId);
+    return this.repository.find({
+      where: { userId },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async findPending(): Promise<Leave[]> {
-    return inMemoryStore.leaves.filter((l) => l.status === "pending");
+    return this.repository.find({
+      where: { status: "pending" },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async apply(dto: ApplyLeaveDto): Promise<Leave> {
@@ -26,9 +38,7 @@ export class LeavesRepository {
     const totalDays =
       Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 
-    const id = getNextId("leaves");
-    const leave: any = {
-      id,
+    const leave = this.repository.create({
       userId: dto.userId,
       leaveType: dto.leaveType,
       startDate: dto.startDate,
@@ -36,31 +46,24 @@ export class LeavesRepository {
       totalDays,
       reason: dto.reason,
       status: "pending",
-      createdAt: new Date(),
-    };
-    inMemoryStore.leaves.push(leave);
-    await saveStore();
-    return leave;
+    });
+    return this.repository.save(leave);
   }
 
   async approve(id: number, approverId: number): Promise<Leave> {
-    const index = inMemoryStore.leaves.findIndex((l) => l.id === id);
-    if (index === -1) throw new Error("Leave not found");
-
-    inMemoryStore.leaves[index].status = "approved";
-    inMemoryStore.leaves[index].approverId = approverId;
-    inMemoryStore.leaves[index].approvedAt = new Date().toISOString();
-    await saveStore();
-    return inMemoryStore.leaves[index];
+    const leave = await this.repository.findOne({ where: { id } });
+    if (!leave) throw new Error("Leave not found");
+    leave.status = "approved";
+    leave.approverId = approverId;
+    leave.approvedAt = new Date();
+    return this.repository.save(leave);
   }
 
   async reject(id: number, approverId: number): Promise<Leave> {
-    const index = inMemoryStore.leaves.findIndex((l) => l.id === id);
-    if (index === -1) throw new Error("Leave not found");
-
-    inMemoryStore.leaves[index].status = "rejected";
-    inMemoryStore.leaves[index].approverId = approverId;
-    await saveStore();
-    return inMemoryStore.leaves[index];
+    const leave = await this.repository.findOne({ where: { id } });
+    if (!leave) throw new Error("Leave not found");
+    leave.status = "rejected";
+    leave.approverId = approverId;
+    return this.repository.save(leave);
   }
 }

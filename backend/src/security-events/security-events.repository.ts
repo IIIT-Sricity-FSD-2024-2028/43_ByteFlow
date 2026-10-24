@@ -1,14 +1,20 @@
 import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import {
   SecurityEvent,
   SecurityEventType,
 } from "./entities/security-event.entity";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 @Injectable()
 export class SecurityEventsRepository {
+  constructor(
+    @InjectRepository(SecurityEvent)
+    private readonly repository: Repository<SecurityEvent>,
+  ) {}
+
   async findAll(): Promise<SecurityEvent[]> {
-    return [...(inMemoryStore.securityEvents || [])];
+    return this.repository.find({ order: { timestamp: "DESC" } });
   }
 
   async record(data: {
@@ -20,24 +26,11 @@ export class SecurityEventsRepository {
     userId?: string;
     ipAddress?: string;
   }): Promise<SecurityEvent> {
-    if (!inMemoryStore.securityEvents) {
-      inMemoryStore.securityEvents = [];
-    }
-
-    const event: SecurityEvent = {
-      id: getNextId("securityEvents"),
+    const event = this.repository.create({
+      ...data,
+      userId: data.userId !== undefined && data.userId !== null ? String(data.userId) : null,
       timestamp: new Date(),
-      eventType: data.eventType,
-      endpoint: data.endpoint,
-      method: data.method,
-      statusCode: data.statusCode,
-      description: data.description,
-      userId: data.userId,
-      ipAddress: data.ipAddress,
-    };
-
-    inMemoryStore.securityEvents.push(event);
-    await saveStore();
-    return event;
+    } as any) as unknown as SecurityEvent;
+    return this.repository.save(event);
   }
 }

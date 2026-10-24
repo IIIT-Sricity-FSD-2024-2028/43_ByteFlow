@@ -1,85 +1,105 @@
 import { BadRequestException } from "@nestjs/common";
 import * as bcrypt from "bcryptjs";
-
-jest.mock("../common/data-store", () => {
-  const store: any = { users: [], idCounters: {} };
-  return {
-    inMemoryStore: store,
-    saveStore: jest.fn(async () => undefined),
-  };
-});
-
-import { inMemoryStore, saveStore } from "../common/data-store";
+import { DataSource, Repository } from "typeorm";
 import { AuthService } from "./auth.service";
+import { UsersService } from "../users/users.service";
+import { UsersRepository } from "../users/users.repository";
+import { User } from "../users/entities/user.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
+import { Farmer } from "../farmers/entities/farmer.entity";
+import { WorkerFarmerRequest } from "../worker-farmer-requests/entities/worker-farmer-request.entity";
+import { AdminAuditLog } from "../admin/entities/admin-audit-log.entity";
+import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
 
-describe("AuthService — password reset & change (Features 1 & 2)", () => {
-  const oldHash = bcrypt.hashSync("oldpassword1", 4);
+describe("AuthService — password reset & change (Features 1 & 2, database)", () => {
+  let ds: DataSource;
+  let usersRepo: UsersRepository;
+  let userRepository: Repository<User>;
   let service: AuthService;
   let mail: any;
+  let userId: number;
 
-  const makeUser = () => ({
-    id: 501,
-    name: "Test Farmer",
-    email: "reset.farmer@example.test",
-    phone: "9000000501",
-    role: "Farmer",
-    password: oldHash,
-    tokenVersion: 1,
+  beforeAll(async () => {
+    ds = createTestDataSource();
+    await ds.initialize();
+    userRepository = ds.getRepository(User);
+    usersRepo = new UsersRepository(
+      userRepository,
+      ds.getRepository(Supervision),
+    );
   });
 
-  const stored = () => (inMemoryStore as any).users[0];
+  afterAll(async () => {
+    await ds.destroy();
+  });
 
-  beforeEach(() => {
-    (inMemoryStore as any).users = [makeUser()];
-    (saveStore as jest.Mock).mockClear();
+  beforeEach(async () => {
+    await resetTestDatabase(ds);
     mail = {
       devMode: true,
       configured: false,
       sendPasswordResetCode: jest.fn(async () => false),
     };
-    const usersService = {
-      getAllUsers: jest.fn(async () => (inMemoryStore as any).users),
-      getUserById: jest.fn(async (id: number) =>
-        (inMemoryStore as any).users.find((u: any) => Number(u.id) === Number(id)),
-      ),
-    };
-    service = new AuthService(
-      usersService as any,
-      { record: jest.fn() } as any,
-      { logAudit: jest.fn() } as any,
-      mail as any,
+    const usersService = new UsersService(
+      usersRepo,
+      { broadcastUserChange: jest.fn() } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      ds.getRepository(Farmer),
+      ds.getRepository(Supervision),
+      ds.getRepository(WorkerFarmerRequest),
+      ds.getRepository(AdminAuditLog),
+      ds,
     );
+    service = new AuthService(
+      usersService,
+      { record: jest.fn() } as any,
+      { logAudit: jest.fn().mockResolvedValue(undefined) } as any,
+      mail as any,
+      userRepository,
+    );
+    const created = await usersRepo.create({
+      firstName: "Test",
+      lastName: "Farmer",
+      email: "reset.farmer@example.test",
+      phone: "9000000501",
+      password: "oldpassword1",
+      role: "Farmer" as any,
+    } as any);
+    userId = Number((created as any).id);
   });
+
+  const stored = async () => usersRepo.findRawById(userId);
 
   describe("forgotPassword", () => {
     it("stores only a hash of a 6-digit CSPRNG code and returns a dev code when SMTP is unavailable", async () => {
       const result = await service.forgotPassword("reset.farmer@example.test");
-
       expect(result.message).toMatch(/If an account exists/);
       expect(result.delivery).toBe("dev-mode");
       expect(result.devCode).toMatch(/^[0-9]{6}$/);
 
-      expect(stored().resetTokenHash).toMatch(/^[0-9a-f]{64}$/);
-      expect(stored().resetTokenHash).not.toContain(result.devCode);
-      expect(stored().resetToken).toBeNull();
-      expect(new Date(stored().resetExpiry).getTime()).toBeGreaterThan(Date.now());
-      expect(stored().resetAttempts).toBe(0);
+      const row: any = await stored();
+      expect(row.resetTokenHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(row.resetTokenHash).not.toContain(result.devCode);
+      expect(row.resetToken).toBeNull();
+      expect(new Date(row.resetExpiry).getTime()).toBeGreaterThan(Date.now());
+      expect(row.resetAttempts).toBe(0);
     });
 
-    it("is enumeration-safe: unknown accounts get the same message and response shape", async () => {
+    it("is enumeration-safe: unknown accounts get the same message and shape", async () => {
       const known = await service.forgotPassword("reset.farmer@example.test");
       const unknown = await service.forgotPassword("nobody@example.test");
-
       expect(unknown.message).toBe(known.message);
       expect(unknown.delivery).toBe(known.delivery);
       expect(unknown.devCode).toMatch(/^[0-9]{6}$/);
-      expect((inMemoryStore as any).users).toHaveLength(1);
+      expect(await userRepository.count()).toBe(1);
     });
 
     it("reports email delivery and hides the code when SMTP accepted the message", async () => {
       mail.sendPasswordResetCode.mockResolvedValueOnce(true);
       const result = await service.forgotPassword("9000000501");
-
       expect(result.delivery).toBe("email");
       expect(result.devCode).toBeUndefined();
     });
@@ -99,23 +119,23 @@ describe("AuthService — password reset & change (Features 1 & 2)", () => {
       const code = await requestCode();
       const result = await service.resetPassword(
         "reset.farmer@example.test",
-        code,
+        code!,
         "brandnew123",
       );
-
       expect(result.message).toMatch(/reset successfully/i);
-      expect(await bcrypt.compare("brandnew123", stored().password)).toBe(true);
-      expect(await bcrypt.compare("oldpassword1", stored().password)).toBe(false);
-      expect(stored().resetTokenHash).toBeNull();
-      expect(stored().resetExpiry).toBeNull();
-      expect(stored().tokenVersion).toBe(2);
+      const row: any = await stored();
+      expect(await bcrypt.compare("brandnew123", row.password)).toBe(true);
+      expect(await bcrypt.compare("oldpassword1", row.password)).toBe(false);
+      expect(row.resetTokenHash).toBeNull();
+      expect(row.resetExpiry).toBeNull();
+      expect(row.tokenVersion).toBe(2);
     });
 
     it("rejects a reused code", async () => {
       const code = await requestCode();
-      await service.resetPassword("reset.farmer@example.test", code, "brandnew123");
+      await service.resetPassword("reset.farmer@example.test", code!, "brandnew123");
       await expect(
-        service.resetPassword("reset.farmer@example.test", code, "another123"),
+        service.resetPassword("reset.farmer@example.test", code!, "another123"),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -124,9 +144,11 @@ describe("AuthService — password reset & change (Features 1 & 2)", () => {
       await expect(
         service.resetPassword("reset.farmer@example.test", "000000", "brandnew123"),
       ).rejects.toThrow(/Invalid or expired reset code/);
-      expect(stored().resetAttempts).toBe(1);
+      let row: any = await stored();
+      expect(row.resetAttempts).toBe(1);
 
-      stored().resetAttempts = 5;
+      row.resetAttempts = 5;
+      await userRepository.save(row);
       await expect(
         service.resetPassword("reset.farmer@example.test", "000000", "brandnew123"),
       ).rejects.toThrow(/Too many incorrect attempts/);
@@ -134,9 +156,11 @@ describe("AuthService — password reset & change (Features 1 & 2)", () => {
 
     it("rejects an expired code", async () => {
       const code = await requestCode();
-      stored().resetExpiry = new Date(Date.now() - 1000).toISOString();
+      const row: any = await stored();
+      row.resetExpiry = new Date(Date.now() - 1000);
+      await userRepository.save(row);
       await expect(
-        service.resetPassword("reset.farmer@example.test", code, "brandnew123"),
+        service.resetPassword("reset.farmer@example.test", code!, "brandnew123"),
       ).rejects.toThrow(/expired/i);
     });
 
@@ -149,37 +173,40 @@ describe("AuthService — password reset & change (Features 1 & 2)", () => {
     it("enforces the password policy before touching the account", async () => {
       const code = await requestCode();
       await expect(
-        service.resetPassword("reset.farmer@example.test", code, "short"),
+        service.resetPassword("reset.farmer@example.test", code!, "short"),
       ).rejects.toThrow(/at least 8 characters/);
       await expect(
-        service.resetPassword("reset.farmer@example.test", code, "onlyletters"),
+        service.resetPassword("reset.farmer@example.test", code!, "onlyletters"),
       ).rejects.toThrow(/letter and one number/);
-      expect(stored().password).toBe(oldHash);
-      expect(stored().resetTokenHash).toBeTruthy();
+      const row: any = await stored();
+      expect(await bcrypt.compare("oldpassword1", row.password)).toBe(true);
+      expect(row.resetTokenHash).toBeTruthy();
     });
   });
 
   describe("changePassword", () => {
     it("changes the password for the signed-in user and revokes old tokens", async () => {
-      const result = await service.changePassword(501, "oldpassword1", "changed123");
+      const result = await service.changePassword(userId, "oldpassword1", "changed123");
       expect(result.message).toMatch(/updated/i);
-      expect(await bcrypt.compare("changed123", stored().password)).toBe(true);
-      expect(stored().tokenVersion).toBe(2);
+      const row: any = await stored();
+      expect(await bcrypt.compare("changed123", row.password)).toBe(true);
+      expect(row.tokenVersion).toBe(2);
     });
 
     it("rejects a wrong current password without changing anything", async () => {
       await expect(
-        service.changePassword(501, "wrongpassword1", "changed123"),
+        service.changePassword(userId, "wrongpassword1", "changed123"),
       ).rejects.toThrow(/Current password is incorrect/);
-      expect(stored().password).toBe(oldHash);
+      const row: any = await stored();
+      expect(await bcrypt.compare("oldpassword1", row.password)).toBe(true);
     });
 
     it("rejects reusing the same password and weak passwords", async () => {
       await expect(
-        service.changePassword(501, "oldpassword1", "oldpassword1"),
+        service.changePassword(userId, "oldpassword1", "oldpassword1"),
       ).rejects.toThrow(/different/);
       await expect(
-        service.changePassword(501, "oldpassword1", "weakpass"),
+        service.changePassword(userId, "oldpassword1", "weakpass"),
       ).rejects.toThrow(/at least 8 characters|letter and one number/);
     });
 

@@ -60,15 +60,8 @@ export default function MySupervisionPlans({ onNavigate }) {
   useEffect(() => {
     let cancelled = false;
     async function init() {
-      const storedFarmerId = localStorage.getItem('farmerId');
-      const sessionUserId = localStorage.getItem('userId');
-      if (!sessionUserId && storedFarmerId) {
-        localStorage.setItem('userId', storedFarmerId);
-        localStorage.setItem('userRole', 'Farmer');
-      }
-
-      // Self-heal: the farmer identity used for API calls must be a real
-      // Farmer user account in the users store.
+      // Identity always comes from the authenticated session; never rewrite
+      // it from a cached browser value.
       await api.ensureFarmerUser();
       if (!cancelled) await loadMySupervisionStatus();
     }

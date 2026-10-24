@@ -1,25 +1,40 @@
 import { Injectable } from "@nestjs/common";
-import { inMemoryStore } from "../common/data-store";
+import { DataSource } from "typeorm";
 
 @Injectable()
 export class TechnicalAdminService {
-  getHealth() {
+  constructor(private readonly dataSource: DataSource) {}
+
+  async getHealth() {
     const mem = process.memoryUsage();
     const uptime = process.uptime();
 
-    let dataStoreStatus = "healthy";
+    let databaseStatus = "healthy";
+    let latencyMs: number | null = null;
+    let databaseName: string | null = null;
+    let migrationCount: number | null = null;
+    const started = Date.now();
     try {
-      const keys = Object.keys(inMemoryStore);
-      if (keys.length === 0) {
-        dataStoreStatus = "degraded";
-      }
+      const rows = await this.dataSource.query(
+        "SELECT current_database() AS name, (SELECT count(*)::int FROM typeorm_migrations) AS migrations",
+      );
+      latencyMs = Date.now() - started;
+      databaseName = rows?.[0]?.name || null;
+      migrationCount = Number(rows?.[0]?.migrations || 0);
     } catch {
-      dataStoreStatus = "unavailable";
+      databaseStatus = "unavailable";
     }
 
     return {
       apiStatus: "healthy",
-      dataStoreStatus,
+      dataStoreStatus: databaseStatus,
+      database: {
+        status: databaseStatus,
+        latencyMs,
+        name: databaseName,
+        migrations: migrationCount,
+        driver: "postgres",
+      },
       uptime: this.formatUptime(uptime),
       uptimeSeconds: Math.floor(uptime),
       memoryUsage: {
@@ -50,6 +65,11 @@ export class TechnicalAdminService {
         port,
         apiPrefix: "/api",
         host: "localhost",
+      },
+      database: {
+        driver: "postgres",
+        migrationsRun: process.env.DB_RUN_MIGRATIONS !== "false",
+        ssl: process.env.DB_SSL === "true",
       },
       limits: {
         maxFileSize: "10MB",

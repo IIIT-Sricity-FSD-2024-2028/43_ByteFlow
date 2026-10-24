@@ -31,7 +31,9 @@ import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
 import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { PdfService } from "../common/pdf/pdf.service";
-import { inMemoryStore } from "../common/data-store";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { User } from "../users/entities/user.entity";
 
 @ApiTags("Finance")
 @ApiBearerAuth("x-role")
@@ -51,6 +53,8 @@ export class FinanceController {
   constructor(
     private readonly financeService: FinanceService,
     private readonly pdfService: PdfService,
+    @InjectRepository(User)
+    private readonly usersRepository: Repository<User>,
   ) {}
 
   @Get()
@@ -267,9 +271,9 @@ export class FinanceController {
       (sum: number, value: any) => sum + (Number(value) || 0),
       0,
     );
-    const user: any = (inMemoryStore as any).users?.find(
-      (u: any) => Number(u.id) === Number(requesterId),
-    );
+    const user: any = await this.usersRepository.findOne({
+      where: { id: requesterId },
+    });
     return {
       totals: {
         revenue: Number(summary.revenue || 0),

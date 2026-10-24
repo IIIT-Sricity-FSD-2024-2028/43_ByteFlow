@@ -12,7 +12,6 @@ import { UpdateIssueDto } from "./dto/update-issue.dto";
 import { Issue, IssueStatus, IssueCategory } from "./entities/issue.entity";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { UserRole } from "../common/enums/role.enum";
-import { saveStore } from "../common/data-store";
 import { UploadService } from "../upload/upload.service";
 import { NotificationsService } from "../notifications/notifications.service";
 
@@ -286,7 +285,7 @@ export class IssuesService {
       notes: cleanReason,
     });
     issue.updatedAt = new Date();
-    await saveStore();
+    await this.repository.save(issue);
     this.broadcastGateway.broadcastIssueChange("updated", issue);
 
     const notification = {
@@ -299,7 +298,7 @@ export class IssuesService {
       await this.notifications.createForUsers([issue.assigneeId], notification);
     }
     await this.notifications.createForRole("Supervisor", notification);
-    return (this.repository as any).enrichIssue(issue);
+    return this.repository.enrichIssue(issue);
   }
 
   /** Escalate after repeated reopens (threshold) to supervisors/admins. */
@@ -349,7 +348,7 @@ export class IssuesService {
       notes: cleanReason || `Escalated after ${reopens} reopen(s)`,
     });
     issue.updatedAt = new Date();
-    await saveStore();
+    await this.repository.save(issue);
     this.broadcastGateway.broadcastIssueChange("updated", issue);
 
     const notification = {
@@ -362,7 +361,7 @@ export class IssuesService {
     await this.notifications.createForRole("Admin", notification);
     await this.notifications.createForRole("Superuser", notification);
 
-    return (this.repository as any).enrichIssue(issue);
+    return this.repository.enrichIssue(issue);
   }
 
   /** Supervisor/admin acknowledges or resolves the latest escalation. */
@@ -419,8 +418,8 @@ export class IssuesService {
       });
     }
     issue.updatedAt = new Date();
-    await saveStore();
+    await this.repository.save(issue);
     this.broadcastGateway.broadcastIssueChange("updated", issue);
-    return (this.repository as any).enrichIssue(issue);
+    return this.repository.enrichIssue(issue);
   }
 }

@@ -4,7 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
-  Unique,
+  Index,
 } from "typeorm";
 import { UserRole } from "../../common/enums/role.enum";
 
@@ -51,60 +51,60 @@ export enum PermissionAction {
 export { UserRole } from "../../common/enums/role.enum";
 
 @Entity("role_permissions")
-@Unique(["role", "module", "action"])
+@Index(["role", "module", "action"], { unique: true })
 export class RolePermission {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: "enum", enum: UserRole })
+  @Column({ type: "varchar", length: 40 })
   role: UserRole;
 
-  @Column({ type: "enum", enum: PermissionModule })
+  @Column({ type: "varchar", length: 60 })
   module: PermissionModule;
 
-  @Column({ type: "enum", enum: PermissionAction })
+  @Column({ type: "varchar", length: 20 })
   action: PermissionAction;
 
   @Column({ default: false })
   enabled: boolean;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   description?: string;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 }
 
 @Entity("user_permissions")
-@Unique(["userId", "module", "action"])
+@Index(["userId", "module", "action"], { unique: true })
 export class UserPermission {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ name: "user_id", type: "int" })
   userId: number;
 
-  @Column({ type: "enum", enum: PermissionModule })
+  @Column({ type: "varchar", length: 60 })
   module: PermissionModule;
 
-  @Column({ type: "enum", enum: PermissionAction })
+  @Column({ type: "varchar", length: 20 })
   action: PermissionAction;
 
   @Column({ default: false })
   enabled: boolean;
 
-  @Column({ nullable: true })
+  @Column({ name: "granted_by", type: "int", nullable: true })
   grantedBy?: number;
 
-  @Column({ nullable: true })
+  @Column({ name: "expires_at", type: "timestamptz", nullable: true })
   expiresAt?: Date;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 }

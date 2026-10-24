@@ -1,4 +1,6 @@
 import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import {
   InspectionRequest,
   RequestStatus,
@@ -7,39 +9,47 @@ import {
   CreateInspectionRequestDto,
   UpdateInspectionRequestDto,
 } from "./dto/inspection-request.dto";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 @Injectable()
 export class InspectionRequestRepository {
+  constructor(
+    @InjectRepository(InspectionRequest)
+    private readonly repository: Repository<InspectionRequest>,
+  ) {}
+
   async findAll(): Promise<InspectionRequest[]> {
-    return [...inMemoryStore.inspectionRequests];
+    return this.repository.find({ order: { createdAt: "DESC" } });
   }
 
   async findById(id: number): Promise<InspectionRequest | null> {
-    return inMemoryStore.inspectionRequests.find((r) => r.id === id) || null;
+    return this.repository.findOne({ where: { id } });
   }
 
   async findByFarmer(farmerId: number): Promise<InspectionRequest[]> {
-    return inMemoryStore.inspectionRequests.filter(
-      (r) => r.farmerId === farmerId,
-    );
+    return this.repository.find({
+      where: { farmerId },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async findBySupervisor(supervisorId: number): Promise<InspectionRequest[]> {
-    return inMemoryStore.inspectionRequests.filter(
-      (r) =>
-        r.status === RequestStatus.PENDING ||
-        r.supervisorId === supervisorId ||
-        r.respondedBy === supervisorId,
-    );
+    return this.repository
+      .createQueryBuilder("r")
+      .where(
+        "r.status = :pending OR r.supervisor_id = :supervisorId OR r.responded_by = :supervisorId",
+        { pending: RequestStatus.PENDING, supervisorId },
+      )
+      .orderBy("r.created_at", "DESC")
+      .getMany();
   }
 
   async findPendingBySupervisor(
     supervisorId: number,
   ): Promise<InspectionRequest[]> {
-    return inMemoryStore.inspectionRequests.filter(
-      (r) => r.status === RequestStatus.PENDING,
-    );
+    return this.repository.find({
+      where: { status: RequestStatus.PENDING },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async create(
@@ -48,49 +58,32 @@ export class InspectionRequestRepository {
     farmerName: string,
     supervisorId: number,
   ): Promise<InspectionRequest> {
-    const id = getNextId("inspectionRequests");
-    const request: any = {
-      id,
+    const request = this.repository.create({
       farmerId,
       farmerName,
       supervisorId,
-      requestType: dto.requestType,
+      requestType: (dto as any).requestType,
       status: RequestStatus.PENDING,
-      message: dto.message || null,
-      preferredDate: dto.preferredDate || null,
-      farmName: dto.farmName || null,
-      farmId: dto.farmId || null,
-      createdAt: new Date(),
-    };
-    inMemoryStore.inspectionRequests.push(request);
-    await saveStore();
-    return request;
+      message: (dto as any).message || null,
+      preferredDate: (dto as any).preferredDate || null,
+      farmName: (dto as any).farmName || null,
+      farmId: (dto as any).farmId ? String((dto as any).farmId) : null,
+    });
+    return this.repository.save(request);
   }
 
   async update(
     id: number,
     dto: UpdateInspectionRequestDto,
   ): Promise<InspectionRequest> {
-    const index = inMemoryStore.inspectionRequests.findIndex(
-      (r) => r.id === id,
-    );
-    if (index === -1) throw new Error(`Inspection request #${id} not found`);
-
-    inMemoryStore.inspectionRequests[index] = {
-      ...inMemoryStore.inspectionRequests[index],
-      ...dto,
-    };
-    await saveStore();
-    return inMemoryStore.inspectionRequests[index];
+    const request = await this.findById(id);
+    if (!request) throw new Error(`Inspection request #${id} not found`);
+    Object.assign(request, dto);
+    return this.repository.save(request);
   }
 
   async delete(id: number): Promise<boolean> {
-    const index = inMemoryStore.inspectionRequests.findIndex(
-      (r) => r.id === id,
-    );
-    if (index === -1) return false;
-    inMemoryStore.inspectionRequests.splice(index, 1);
-    await saveStore();
-    return true;
+    const result = await this.repository.delete({ id });
+    return (result.affected || 0) > 0;
   }
 }

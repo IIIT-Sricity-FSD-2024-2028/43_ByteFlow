@@ -4,174 +4,187 @@ import {
   ForbiddenException,
   BadRequestException,
 } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { In, Repository } from "typeorm";
 import { UserRole } from "../common/enums/role.enum";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { AuditLogEntry } from "./admin.entity";
 import * as bcrypt from "bcryptjs";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import { User } from "../users/entities/user.entity";
+import { AdminAuditLog } from "./entities/admin-audit-log.entity";
+import { Escalation } from "./entities/escalation.entity";
+import { Farmer } from "../farmers/entities/farmer.entity";
+import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
+import { Issue } from "../issues/entities/issue.entity";
+import { Payment } from "../payments/entities/payment.entity";
+import { Crop } from "../crops/entities/crop.entity";
+import { Task } from "../tasks/entities/task.entity";
+import { Resource } from "../resources/entities/resource.entity";
+import { Inspection } from "../inspections/entities/inspection.entity";
+import { TechnicalError } from "../technical-errors/entities/technical-error.entity";
+import { OperationalIncident } from "../operations/entities/operational-incident.entity";
+import { OperationalAlert } from "../operations/entities/operational-alert.entity";
+import { SystemError } from "../operations/entities/system-error.entity";
+
+const ADMIN_ROLES = [
+  UserRole.SUPERUSER,
+  UserRole.TECHNICAL_ADMIN,
+  UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+  UserRole.OPERATIONS_ADMIN,
+  UserRole.ADMIN,
+  UserRole.ADMIN1,
+  UserRole.ADMIN2,
+  UserRole.ADMIN3,
+];
+
+const CREATABLE_ADMIN_ROLES = [
+  UserRole.TECHNICAL_ADMIN,
+  UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+  UserRole.OPERATIONS_ADMIN,
+  UserRole.ADMIN,
+  UserRole.ADMIN1,
+  UserRole.ADMIN2,
+  UserRole.ADMIN3,
+];
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly broadcastGateway: BroadcastGateway) {}
-  private getAdminAccounts() {
-    const adminRoles = [
-      UserRole.SUPERUSER,
-      UserRole.TECHNICAL_ADMIN,
-      UserRole.SUPERVISOR_VERIFICATION_ADMIN,
-      UserRole.OPERATIONS_ADMIN,
-      UserRole.ADMIN,
-      UserRole.ADMIN1,
-      UserRole.ADMIN2,
-      UserRole.ADMIN3,
-    ];
-    return inMemoryStore.users.filter((u: any) =>
-      adminRoles.includes(u.role as UserRole),
-    );
-  }
+  constructor(
+    private readonly broadcastGateway: BroadcastGateway,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    @InjectRepository(AdminAuditLog)
+    private readonly auditLogs: Repository<AdminAuditLog>,
+    @InjectRepository(Escalation)
+    private readonly escalations: Repository<Escalation>,
+    @InjectRepository(Farmer)
+    private readonly farmers: Repository<Farmer>,
+    @InjectRepository(SupervisorVerification)
+    private readonly verifications: Repository<SupervisorVerification>,
+    @InjectRepository(Issue)
+    private readonly issues: Repository<Issue>,
+    @InjectRepository(Payment)
+    private readonly payments: Repository<Payment>,
+    @InjectRepository(Crop)
+    private readonly crops: Repository<Crop>,
+    @InjectRepository(Task)
+    private readonly tasks: Repository<Task>,
+    @InjectRepository(Resource)
+    private readonly resources: Repository<Resource>,
+    @InjectRepository(Inspection)
+    private readonly inspections: Repository<Inspection>,
+    @InjectRepository(TechnicalError)
+    private readonly technicalErrors: Repository<TechnicalError>,
+    @InjectRepository(OperationalIncident)
+    private readonly incidents: Repository<OperationalIncident>,
+    @InjectRepository(OperationalAlert)
+    private readonly alerts: Repository<OperationalAlert>,
+    @InjectRepository(SystemError)
+    private readonly systemErrors: Repository<SystemError>,
+  ) {}
 
-  private getAuditLogsStore() {
-    if (!inMemoryStore.adminAuditLogs) {
-      inMemoryStore.adminAuditLogs = [];
-    }
-    return inMemoryStore.adminAuditLogs;
+  private async getAdminAccounts(): Promise<User[]> {
+    return this.users.find({
+      where: { role: In(ADMIN_ROLES) },
+      order: { id: "ASC" },
+    });
   }
 
   async getAccounts(requesterRole: UserRole): Promise<any[]> {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can view admin accounts");
     }
-    return this.getAdminAccounts().map((u: any) => ({
+    const accounts = await this.getAdminAccounts();
+    return accounts.map((u: any) => ({
       id: u.id,
       email: u.email,
       name: u.name,
       role: u.role,
       status: u.status === "active" ? "active" : "disabled",
       createdAt: u.createdAt,
-      lastLoginAt: u.lastLoginAt,
+      lastLoginAt: (u as any).lastLoginAt,
     }));
   }
 
   async createAccount(
-    data: {
-      email: string;
-      password: string;
-      name: string;
-      role: UserRole;
-      status?: string;
-    },
+    data: { email: string; password: string; name: string; role: UserRole; status?: string },
     createdBy: number,
     requesterRole: UserRole,
   ): Promise<any> {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can create admin accounts");
     }
-
-    const allowedRoles = [
-      UserRole.TECHNICAL_ADMIN,
-      UserRole.SUPERVISOR_VERIFICATION_ADMIN,
-      UserRole.OPERATIONS_ADMIN,
-      UserRole.ADMIN,
-      UserRole.ADMIN1,
-      UserRole.ADMIN2,
-      UserRole.ADMIN3,
-    ];
-    if (!allowedRoles.includes(data.role)) {
+    if (!CREATABLE_ADMIN_ROLES.includes(data.role)) {
       throw new BadRequestException(
         "Can only create these admin roles: TechnicalAdmin, SupervisorVerificationAdmin, OperationsAdmin, Admin, Admin1, Admin2, Admin3",
       );
     }
-
-    const existing = inMemoryStore.users.find(
-      (u: any) => u.email?.toLowerCase() === data.email.toLowerCase(),
-    );
-    if (existing) {
-      throw new BadRequestException("Email already exists");
-    }
+    const existing = await this.users
+      .createQueryBuilder("u")
+      .where("lower(u.email) = lower(:email)", { email: data.email })
+      .getOne();
+    if (existing) throw new BadRequestException("Email already exists");
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
-    const newUser = {
-      id: getNextId("users"),
+    const name = data.name || data.email;
+    const newUser = this.users.create({
       email: data.email,
       password: hashedPassword,
-      name: data.name,
+      name,
+      firstName: name.split(" ")[0] || name,
       role: data.role,
       status: data.status || "active",
-      createdAt: new Date(),
       createdBy,
-    };
-
-    inMemoryStore.users.push(newUser);
-    await saveStore();
+    } as any) as unknown as User;
+    const saved = await this.users.save(newUser);
 
     await this.logAudit({
       actorId: createdBy,
       actorRole: requesterRole,
       action: "ADMIN_CREATED",
       targetType: "AdminAccount",
-      targetId: newUser.id.toString(),
+      targetId: saved.id.toString(),
       result: "SUCCESS",
       metadata: { role: data.role, email: data.email },
     });
 
     return {
-      id: newUser.id,
-      email: newUser.email,
-      name: newUser.name,
-      role: newUser.role,
-      status: newUser.status,
-      createdAt: newUser.createdAt,
+      id: saved.id,
+      email: saved.email,
+      name: saved.name,
+      role: saved.role,
+      status: saved.status,
+      createdAt: saved.createdAt,
     };
   }
 
   async updateAccount(
     adminId: number,
-    data: {
-      name?: string;
-      email?: string;
-      password?: string;
-      role?: UserRole;
-      status?: string;
-    },
+    data: { name?: string; email?: string; password?: string; role?: UserRole; status?: string },
     updatedBy: number,
     requesterRole: UserRole,
   ): Promise<any> {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can update admin accounts");
     }
-
-    const admin = inMemoryStore.users.find((u: any) => u.id === adminId);
-    if (!admin) {
-      throw new NotFoundException("Admin account not found");
-    }
-
+    const admin = await this.users.findOne({ where: { id: adminId } });
+    if (!admin) throw new NotFoundException("Admin account not found");
     if (admin.role === UserRole.SUPERUSER) {
       throw new BadRequestException("Cannot update Superuser account");
     }
 
     if (data.email && data.email !== admin.email) {
-      const existing = inMemoryStore.users.find(
-        (u: any) =>
-          u.email?.toLowerCase() === data.email.toLowerCase() &&
-          u.id !== adminId,
-      );
-      if (existing) {
-        throw new BadRequestException("Email already exists");
-      }
+      const existing = await this.users
+        .createQueryBuilder("u")
+        .where("lower(u.email) = lower(:email) AND u.id <> :id", {
+          email: data.email,
+          id: adminId,
+        })
+        .getOne();
+      if (existing) throw new BadRequestException("Email already exists");
     }
-
-    if (data.role && data.role !== admin.role) {
-      const allowedRoles = [
-        UserRole.TECHNICAL_ADMIN,
-        UserRole.SUPERVISOR_VERIFICATION_ADMIN,
-        UserRole.OPERATIONS_ADMIN,
-        UserRole.ADMIN,
-        UserRole.ADMIN1,
-        UserRole.ADMIN2,
-        UserRole.ADMIN3,
-      ];
-      if (!allowedRoles.includes(data.role)) {
-        throw new BadRequestException("Invalid admin role");
-      }
+    if (data.role && data.role !== admin.role && !CREATABLE_ADMIN_ROLES.includes(data.role)) {
+      throw new BadRequestException("Invalid admin role");
     }
 
     if (data.name) admin.name = data.name;
@@ -179,8 +192,7 @@ export class AdminService {
     if (data.password) admin.password = await bcrypt.hash(data.password, 10);
     if (data.role) admin.role = data.role;
     if (data.status) admin.status = data.status;
-    admin.updatedAt = new Date();
-    await saveStore();
+    const saved = await this.users.save(admin);
 
     await this.logAudit({
       actorId: updatedBy,
@@ -192,13 +204,7 @@ export class AdminService {
       metadata: { changes: Object.keys(data) },
     });
 
-    return {
-      id: admin.id,
-      email: admin.email,
-      name: admin.name,
-      role: admin.role,
-      status: admin.status,
-    };
+    return { id: saved.id, email: saved.email, name: saved.name, role: saved.role, status: saved.status };
   }
 
   async updateRole(
@@ -210,20 +216,14 @@ export class AdminService {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can change admin roles");
     }
-
-    const admin = inMemoryStore.users.find((u: any) => u.id === adminId);
-    if (!admin) {
-      throw new NotFoundException("Admin account not found");
-    }
-
+    const admin = await this.users.findOne({ where: { id: adminId } });
+    if (!admin) throw new NotFoundException("Admin account not found");
     if (admin.role === UserRole.SUPERUSER) {
       throw new BadRequestException("Cannot change Superuser role");
     }
-
     const oldRole = admin.role;
     admin.role = newRole;
-    admin.updatedAt = new Date();
-    await saveStore();
+    const saved = await this.users.save(admin);
 
     await this.logAudit({
       actorId: updatedBy,
@@ -235,13 +235,7 @@ export class AdminService {
       metadata: { oldRole, newRole },
     });
 
-    return {
-      id: admin.id,
-      email: admin.email,
-      name: admin.name,
-      role: admin.role,
-      status: admin.status,
-    };
+    return { id: saved.id, email: saved.email, name: saved.name, role: saved.role, status: saved.status };
   }
 
   async updateStatus(
@@ -251,23 +245,15 @@ export class AdminService {
     requesterRole: UserRole,
   ): Promise<any> {
     if (requesterRole !== UserRole.SUPERUSER) {
-      throw new ForbiddenException(
-        "Only Superuser can enable/disable admin accounts",
-      );
+      throw new ForbiddenException("Only Superuser can enable/disable admin accounts");
     }
-
-    const admin = inMemoryStore.users.find((u: any) => u.id === adminId);
-    if (!admin) {
-      throw new NotFoundException("Admin account not found");
-    }
-
+    const admin = await this.users.findOne({ where: { id: adminId } });
+    if (!admin) throw new NotFoundException("Admin account not found");
     if (admin.role === UserRole.SUPERUSER) {
       throw new BadRequestException("Cannot disable Superuser account");
     }
-
     admin.status = status;
-    admin.updatedAt = new Date();
-    await saveStore();
+    const saved = await this.users.save(admin);
 
     await this.logAudit({
       actorId: updatedBy,
@@ -278,13 +264,7 @@ export class AdminService {
       result: "SUCCESS",
     });
 
-    return {
-      id: admin.id,
-      email: admin.email,
-      name: admin.name,
-      role: admin.role,
-      status: admin.status,
-    };
+    return { id: saved.id, email: saved.email, name: saved.name, role: saved.role, status: saved.status };
   }
 
   async deleteAccount(
@@ -295,19 +275,12 @@ export class AdminService {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can delete admin accounts");
     }
-
-    const admin = inMemoryStore.users.find((u: any) => u.id === adminId);
-    if (!admin) {
-      throw new NotFoundException("Admin account not found");
-    }
-
+    const admin = await this.users.findOne({ where: { id: adminId } });
+    if (!admin) throw new NotFoundException("Admin account not found");
     if (admin.role === UserRole.SUPERUSER) {
       throw new BadRequestException("Cannot delete Superuser account");
     }
-
-    const index = inMemoryStore.users.findIndex((u: any) => u.id === adminId);
-    inMemoryStore.users.splice(index, 1);
-    await saveStore();
+    await this.users.delete({ id: adminId });
 
     await this.logAudit({
       actorId: deletedBy,
@@ -317,89 +290,56 @@ export class AdminService {
       targetId: adminId.toString(),
       result: "SUCCESS",
     });
-
     return { success: true };
   }
 
   async getAuditLogs(
-    filters: {
-      actorId?: number;
-      action?: string;
-      from?: string;
-      to?: string;
-      limit?: number;
-      offset?: number;
-    },
+    filters: { actorId?: number; action?: string; from?: string; to?: string; limit?: number; offset?: number },
     requesterRole: UserRole,
   ): Promise<{ logs: AuditLogEntry[]; total: number }> {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can view audit logs");
     }
+    const qb = this.auditLogs.createQueryBuilder("l");
+    if (filters.actorId) qb.andWhere("l.actor_id = :actorId", { actorId: filters.actorId });
+    if (filters.action) qb.andWhere("l.action = :action", { action: filters.action });
+    if (filters.from) qb.andWhere("l.timestamp >= :from", { from: new Date(filters.from) });
+    if (filters.to) qb.andWhere("l.timestamp <= :to", { to: new Date(filters.to) });
 
-    let logs = this.getAuditLogsStore();
+    const total = await qb.getCount();
+    const logs = await qb
+      .orderBy("l.timestamp", "DESC")
+      .skip(filters.offset || 0)
+      .take(filters.limit || 50)
+      .getMany();
 
-    if (filters.actorId) {
-      logs = logs.filter((l: AuditLogEntry) => l.actorId === filters.actorId);
-    }
-    if (filters.action) {
-      logs = logs.filter((l: AuditLogEntry) => l.action === filters.action);
-    }
-    if (filters.from) {
-      logs = logs.filter(
-        (l: AuditLogEntry) => new Date(l.timestamp) >= new Date(filters.from!),
-      );
-    }
-    if (filters.to) {
-      logs = logs.filter(
-        (l: AuditLogEntry) => new Date(l.timestamp) <= new Date(filters.to!),
-      );
-    }
-
-    logs.sort(
-      (a: AuditLogEntry, b: AuditLogEntry) =>
-        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    );
-
-    const total = logs.length;
-    const offset = filters.offset || 0;
-    const limit = filters.limit || 50;
-
-    const enrichedLogs = logs
-      .slice(offset, offset + limit)
-      .map((l: AuditLogEntry) => {
-        if (l.actorEmail || !l.actorId) {
-          return l;
-        }
-        const actor = inMemoryStore.users.find((u: any) => u.id === l.actorId);
-        return actor ? { ...l, actorEmail: actor.email } : l;
-      });
+    const actorIds = [...new Set(logs.map((l) => Number(l.actorId)).filter(Boolean))];
+    const actors = actorIds.length
+      ? await this.users.find({ where: { id: In(actorIds) } })
+      : [];
+    const byId = new Map(actors.map((a) => [Number(a.id), a]));
 
     return {
-      logs: enrichedLogs,
+      logs: logs.map((l) => ({
+        ...l,
+        actorEmail:
+          l.actorEmail || (byId.get(Number(l.actorId)) as any)?.email || undefined,
+      })) as any,
       total,
     };
   }
 
-  async logAudit(
-    entry: Omit<AuditLogEntry, "id" | "timestamp">,
-  ): Promise<void> {
-    const logs = this.getAuditLogsStore();
-    const newLog: AuditLogEntry = {
-      ...entry,
-      id: `audit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: new Date().toISOString(),
-    } as AuditLogEntry;
-    logs.push(newLog);
-
-    if (logs.length > 10000) {
-      logs.splice(0, logs.length - 10000);
-    }
-
+  async logAudit(entry: Omit<AuditLogEntry, "id" | "timestamp">): Promise<void> {
     try {
-      await saveStore();
-      this.broadcastGateway.broadcastAuditLogChange("created", newLog);
+      const record = this.auditLogs.create({
+        ...entry,
+        id: `audit_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
+        timestamp: new Date(),
+      } as any);
+      const saved = await this.auditLogs.save(record);
+      this.broadcastGateway.broadcastAuditLogChange("created", saved as any);
     } catch {
-      // Audit logging should not fail the main operation
+      // Audit logging should not fail the main operation.
     }
   }
 
@@ -407,48 +347,51 @@ export class AdminService {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can view overview stats");
     }
+    const [
+      allUsers,
+      totalFarms,
+      activeFarms,
+      pendingVerifications,
+      openIssues,
+      openEscalations,
+      allPayments,
+      totalCrops,
+      totalTasks,
+      totalResources,
+      totalInspections,
+      openTechnicalErrors,
+    ] = await Promise.all([
+      this.users.find(),
+      this.users.count({ where: { role: "Farmer" as any } }),
+      this.users.count({ where: { role: "Farmer" as any, status: "active" } }),
+      this.verifications
+        .createQueryBuilder("v")
+        .where("v.status IN ('PENDING_VERIFICATION','pending')")
+        .getCount(),
+      this.issues.count({ where: { status: "open" as any } }),
+      this.escalations
+        .createQueryBuilder("e")
+        .where("e.resolved_at IS NULL")
+        .getCount(),
+      this.payments.find(),
+      this.crops.count(),
+      this.tasks.count(),
+      this.resources.count(),
+      this.inspections.count(),
+      this.technicalErrors
+        .createQueryBuilder("e")
+        .where("e.status IN ('open','OPEN')")
+        .getCount(),
+    ]);
 
-    const allUsers = inMemoryStore.users || [];
     const usersByRole: Record<string, number> = {};
-    const adminRoles = [
-      UserRole.SUPERUSER,
-      UserRole.TECHNICAL_ADMIN,
-      UserRole.SUPERVISOR_VERIFICATION_ADMIN,
-      UserRole.OPERATIONS_ADMIN,
-      UserRole.ADMIN,
-      UserRole.ADMIN1,
-      UserRole.ADMIN2,
-      UserRole.ADMIN3,
-    ];
-
     for (const user of allUsers) {
-      const role = user.role as string;
-      usersByRole[role] = (usersByRole[role] || 0) + 1;
+      usersByRole[user.role] = (usersByRole[user.role] || 0) + 1;
     }
 
-    const activeFarms = (inMemoryStore.farmers || []).filter(
-      (f: any) => f.status === "active",
-    ).length;
-    const totalFarms = (inMemoryStore.farmers || []).length;
-
-    const pendingVerifications = (
-      inMemoryStore.supervisorVerifications || []
-    ).filter((v: any) => v.status === "pending").length;
-
-    const openIssues = (inMemoryStore.issues || []).filter(
-      (i: any) => i.status === "open",
-    ).length;
-
-    const escalations = (inMemoryStore.escalations || []).filter(
-      (e: any) => !e.resolvedAt,
-    ).length;
-
-    const allPayments = inMemoryStore.payments || [];
-    const completedPayments = allPayments.filter(
-      (p: any) => p.status === "paid",
-    );
+    const completedPayments = allPayments.filter((p) => p.status === "paid");
     const totalGrossRevenue = completedPayments.reduce(
-      (sum: number, p: any) => sum + Number(p.grossAmount || p.amount || 0),
+      (sum, p) => sum + Number(p.grossAmount || p.amount || 0),
       0,
     );
     const totalOrgShare = Math.round(totalGrossRevenue * 0.1 * 100) / 100;
@@ -462,7 +405,7 @@ export class AdminService {
       totalFarms,
       pendingVerifications,
       openIssues,
-      openEscalations: escalations,
+      openEscalations,
       financials: {
         totalGrossRevenue,
         totalOrgShare,
@@ -471,100 +414,17 @@ export class AdminService {
         completedPaymentsCount: completedPayments.length,
       },
       systemHealth: {
-        totalCrops: (inMemoryStore.crops || []).length,
-        totalTasks: (inMemoryStore.tasks || []).length,
-        totalResources: (inMemoryStore.resources || []).length,
-        totalInspections: (inMemoryStore.inspections || []).length,
+        totalCrops,
+        totalTasks,
+        totalResources,
+        totalInspections,
         totalPayments: allPayments.length,
-        technicalErrors: (inMemoryStore.technicalErrors || []).filter(
-          (e: any) => e.status === "open",
-        ).length,
+        technicalErrors: openTechnicalErrors,
       },
     };
   }
 
-  async getTransactions(requesterRole: UserRole): Promise<any> {
-    if (
-      requesterRole !== UserRole.SUPERUSER &&
-      requesterRole !== UserRole.ADMIN
-    ) {
-      throw new ForbiddenException("Only Super Admin can view transactions");
-    }
-
-    const payments = inMemoryStore.payments || [];
-    return payments
-      .map((p: any) => {
-        const gross = Number(p.grossAmount || p.amount || 0);
-        const orgShare =
-          p.organizationAmount !== undefined
-            ? Number(p.organizationAmount)
-            : Math.round(gross * 0.1 * 100) / 100;
-        const supShare =
-          p.supervisorAmount !== undefined
-            ? Number(p.supervisorAmount)
-            : Math.round((gross - orgShare) * 100) / 100;
-
-        const farmer = (inMemoryStore.users || []).find(
-          (u: any) => Number(u.id) === Number(p.farmerId),
-        );
-        const supervisor = (inMemoryStore.users || []).find(
-          (u: any) => Number(u.id) === Number(p.supervisorId),
-        );
-
-        return {
-          id: p.id,
-          farmerId: p.farmerId,
-          farmerName: farmer?.name || `Farmer #${p.farmerId}`,
-          farmerEmail: farmer?.email || null,
-          farmerPhone: farmer?.phone || null,
-          supervisorId: p.supervisorId,
-          supervisorName: supervisor?.name || `Supervisor #${p.supervisorId}`,
-          supervisorEmail: supervisor?.email || null,
-          supervisorPhone: supervisor?.phone || null,
-          planId: p.planId,
-          planCode: p.planCode,
-          planTitle: p.planTitle || "Supervision Plan",
-          amount: gross,
-          grossAmount: gross,
-          organizationAmount: orgShare,
-          supervisorAmount: supShare,
-          organizationDeduction: orgShare,
-          currency: p.currency || "INR",
-          status: p.status || "pending",
-          txnId: p.txnId,
-          createdAt: p.createdAt,
-          paidAt: p.paidAt,
-        };
-      })
-      .sort(
-        (a: any, b: any) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
-  }
-
-  async getTransactionById(
-    id: string | number,
-    requesterRole: UserRole,
-  ): Promise<any> {
-    if (
-      requesterRole !== UserRole.SUPERUSER &&
-      requesterRole !== UserRole.ADMIN
-    ) {
-      throw new ForbiddenException(
-        "Only Super Admin can view transaction details",
-      );
-    }
-
-    const payments = inMemoryStore.payments || [];
-    const p = payments.find(
-      (item: any) =>
-        String(item.id) === String(id) ||
-        String(item.txnId).toLowerCase() === String(id).toLowerCase(),
-    );
-    if (!p) {
-      throw new NotFoundException(`Transaction ${id} not found`);
-    }
-
+  private async enrichPaymentRow(p: any) {
     const gross = Number(p.grossAmount || p.amount || 0);
     const orgShare =
       p.organizationAmount !== undefined
@@ -574,14 +434,10 @@ export class AdminService {
       p.supervisorAmount !== undefined
         ? Number(p.supervisorAmount)
         : Math.round((gross - orgShare) * 100) / 100;
-
-    const farmer = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(p.farmerId),
-    );
-    const supervisor = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(p.supervisorId),
-    );
-
+    const [farmer, supervisor] = await Promise.all([
+      this.users.findOne({ where: { id: p.farmerId } }),
+      this.users.findOne({ where: { id: p.supervisorId } }),
+    ]);
     return {
       id: p.id,
       farmerId: p.farmerId,
@@ -608,17 +464,32 @@ export class AdminService {
     };
   }
 
+  async getTransactions(requesterRole: UserRole): Promise<any> {
+    if (requesterRole !== UserRole.SUPERUSER && requesterRole !== UserRole.ADMIN) {
+      throw new ForbiddenException("Only Super Admin can view transactions");
+    }
+    const payments = await this.payments.find({ order: { createdAt: "DESC" } });
+    return Promise.all(payments.map((p) => this.enrichPaymentRow(p)));
+  }
+
+  async getTransactionById(id: string | number, requesterRole: UserRole): Promise<any> {
+    if (requesterRole !== UserRole.SUPERUSER && requesterRole !== UserRole.ADMIN) {
+      throw new ForbiddenException("Only Super Admin can view transaction details");
+    }
+    const p = /^\d+$/.test(String(id))
+      ? await this.payments.findOne({ where: { id: Number(id) } })
+      : await this.payments.findOne({ where: { txnId: String(id) } });
+    if (!p) throw new NotFoundException(`Transaction ${id} not found`);
+    return this.enrichPaymentRow(p);
+  }
+
   async getEscalations(requesterRole: UserRole): Promise<any> {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can view escalations");
     }
-
-    if (!inMemoryStore.escalations) {
-      inMemoryStore.escalations = [];
-    }
     await this.syncEscalations();
-
-    const escalations = (inMemoryStore.escalations as any[]).map((e) => ({
+    const rows = await this.escalations.find({ order: { createdAt: "DESC" } });
+    const list = rows.map((e) => ({
       id: e.id,
       type: e.type,
       priority: e.priority,
@@ -631,27 +502,10 @@ export class AdminService {
       resolvedBy: e.resolvedBy,
       source: e.source,
     }));
-
-    escalations.sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
-
-    return { escalations, total: escalations.length };
+    return { escalations: list, total: list.length };
   }
 
-  /**
-   * Escalations are raised automatically from live system state, so the
-   * Super Admin sees what currently needs attention:
-   *  - open CRITICAL/HIGH operational incidents
-   *  - open CRITICAL operational alerts
-   *  - unresolved critical system errors
-   *  - supervisor verifications waiting longer than 24 hours
-   * Each source has a stable signature: an open escalation is auto-resolved
-   * when its source clears, and one the Super Admin resolved is not re-raised.
-   */
   private async syncEscalations(): Promise<void> {
-    const list: any[] = inMemoryStore.escalations;
     const now = Date.now();
     const DAY = 24 * 60 * 60 * 1000;
     const signals: Array<{
@@ -659,10 +513,20 @@ export class AdminService {
       type: string;
       priority: string;
       description: string;
-      since?: string;
+      since?: Date;
     }> = [];
 
-    for (const i of (inMemoryStore.incidents || []) as any[]) {
+    const [incidents, alerts, errors, verifications, users, existing] =
+      await Promise.all([
+        this.incidents.find(),
+        this.alerts.find(),
+        this.systemErrors.find(),
+        this.verifications.find(),
+        this.users.find(),
+        this.escalations.find(),
+      ]);
+
+    for (const i of incidents) {
       if (!["OPEN", "INVESTIGATING"].includes(i.status)) continue;
       if (!["CRITICAL", "HIGH"].includes(i.severity)) continue;
       signals.push({
@@ -674,7 +538,7 @@ export class AdminService {
       });
     }
 
-    for (const a of (inMemoryStore.alerts || []) as any[]) {
+    for (const a of alerts) {
       if (a.status !== "OPEN" || a.severity !== "CRITICAL") continue;
       signals.push({
         signature: `alert:${a.id}`,
@@ -685,11 +549,8 @@ export class AdminService {
       });
     }
 
-    const openCritical = ((inMemoryStore.systemErrors || []) as any[]).filter(
-      (e) =>
-        e.severity === "Critical" &&
-        e.status !== "Resolved" &&
-        e.status !== "Closed",
+    const openCritical = errors.filter(
+      (e) => e.severity === "Critical" && e.status !== "Resolved" && e.status !== "Closed",
     );
     if (openCritical.length > 0) {
       const modules = Array.from(new Set(openCritical.map((e) => e.module)));
@@ -701,13 +562,12 @@ export class AdminService {
       });
     }
 
-    for (const v of (inMemoryStore.supervisorVerifications || []) as any[]) {
+    const userById = new Map(users.map((u) => [Number(u.id), u]));
+    for (const v of verifications) {
       if (v.status !== "PENDING_VERIFICATION") continue;
       const waited = now - new Date(v.createdAt).getTime();
       if (!(waited > DAY)) continue;
-      const user = ((inMemoryStore.users || []) as any[]).find(
-        (u) => Number(u.id) === Number(v.userId),
-      );
+      const user: any = userById.get(Number(v.userId));
       const days = Math.floor(waited / DAY);
       signals.push({
         signature: `verification:${v.id}`,
@@ -718,46 +578,40 @@ export class AdminService {
       });
     }
 
-    let changed = false;
     const active = new Set(signals.map((s) => s.signature));
+    const bySignature = new Map(existing.map((e) => [e.signature, e]));
 
     for (const sig of signals) {
-      const existing = list.find((e) => e.signature === sig.signature);
-      if (!existing) {
-        list.push({
-          id: getNextId("escalations" as any),
-          signature: sig.signature,
-          source: sig.signature.split(":")[0],
-          type: sig.type,
-          priority: sig.priority,
-          description: sig.description,
-          createdBy: "System",
-          createdAt: sig.since || new Date().toISOString(),
-        });
-        changed = true;
-      } else if (!existing.resolvedAt) {
-        // Keep open escalations current (counts, status, owner change).
-        if (
-          existing.description !== sig.description ||
-          existing.priority !== sig.priority
-        ) {
-          existing.description = sig.description;
-          existing.priority = sig.priority;
-          changed = true;
+      const current = bySignature.get(sig.signature);
+      if (!current) {
+        await this.escalations.save(
+          this.escalations.create({
+            signature: sig.signature,
+            source: sig.signature.split(":")[0],
+            type: sig.type,
+            priority: sig.priority,
+            description: sig.description,
+            createdBy: "System",
+            createdAt: sig.since || new Date(),
+          } as any),
+        );
+      } else if (!current.resolvedAt) {
+        if (current.description !== sig.description || current.priority !== sig.priority) {
+          current.description = sig.description;
+          current.priority = sig.priority;
+          await this.escalations.save(current);
         }
       }
     }
 
-    for (const e of list) {
+    for (const e of existing) {
       if (e.signature && !e.resolvedAt && !active.has(e.signature)) {
-        e.resolvedAt = new Date().toISOString();
+        e.resolvedAt = new Date();
         e.resolution = "Auto-resolved: the underlying issue is no longer open";
         e.resolvedBy = null;
-        changed = true;
+        await this.escalations.save(e);
       }
     }
-
-    if (changed) await saveStore();
   }
 
   async resolveEscalation(
@@ -769,23 +623,13 @@ export class AdminService {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can resolve escalations");
     }
+    const escalation = await this.escalations.findOne({ where: { id: escalationId } });
+    if (!escalation) throw new NotFoundException("Escalation not found");
 
-    if (!inMemoryStore.escalations) {
-      inMemoryStore.escalations = [];
-    }
-
-    const escalation = inMemoryStore.escalations.find(
-      (e: any) => e.id === escalationId,
-    );
-    if (!escalation) {
-      throw new NotFoundException("Escalation not found");
-    }
-
-    escalation.resolvedAt = new Date().toISOString();
+    escalation.resolvedAt = new Date();
     escalation.resolution = resolution;
     escalation.resolvedBy = resolvedBy;
-
-    await saveStore();
+    await this.escalations.save(escalation);
 
     await this.logAudit({
       actorId: resolvedBy,
@@ -812,42 +656,35 @@ export class AdminService {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can view system reports");
     }
-
-    const dateFrom = filters.dateFrom
-      ? new Date(filters.dateFrom)
-      : new Date(0);
+    const dateFrom = filters.dateFrom ? new Date(filters.dateFrom) : new Date(0);
     const dateTo = filters.dateTo ? new Date(filters.dateTo) : new Date();
 
-    const users = (inMemoryStore.users || []).filter((u: any) => {
-      const createdAt = new Date(u.createdAt);
-      return createdAt >= dateFrom && createdAt <= dateTo;
-    });
+    const [users, payments, tasks, issues] = await Promise.all([
+      this.users
+        .createQueryBuilder("u")
+        .where("u.created_at BETWEEN :from AND :to", { from: dateFrom, to: dateTo })
+        .getMany(),
+      this.payments
+        .createQueryBuilder("p")
+        .where("COALESCE(p.paid_at, p.created_at) BETWEEN :from AND :to", {
+          from: dateFrom,
+          to: dateTo,
+        })
+        .getMany(),
+      this.tasks
+        .createQueryBuilder("t")
+        .where("t.created_at BETWEEN :from AND :to", { from: dateFrom, to: dateTo })
+        .getMany(),
+      this.issues
+        .createQueryBuilder("i")
+        .where("i.created_at BETWEEN :from AND :to", { from: dateFrom, to: dateTo })
+        .getMany(),
+    ]);
 
-    const payments = (inMemoryStore.payments || []).filter((p: any) => {
-      const paymentDate = new Date(p.paymentDate || p.createdAt);
-      return paymentDate >= dateFrom && paymentDate <= dateTo;
-    });
-
-    const tasks = (inMemoryStore.tasks || []).filter((t: any) => {
-      const createdAt = new Date(t.createdAt);
-      return createdAt >= dateFrom && createdAt <= dateTo;
-    });
-
-    const issues = (inMemoryStore.issues || []).filter((i: any) => {
-      const createdAt = new Date(i.createdAt);
-      return createdAt >= dateFrom && createdAt <= dateTo;
-    });
-
-    const totalPaymentAmount = payments.reduce(
-      (sum: number, p: any) => sum + (p.amount || 0),
-      0,
-    );
+    const totalPaymentAmount = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
     return {
-      period: {
-        dateFrom: dateFrom.toISOString(),
-        dateTo: dateTo.toISOString(),
-      },
+      period: { dateFrom: dateFrom.toISOString(), dateTo: dateTo.toISOString() },
       usersRegistered: users.length,
       paymentsProcessed: payments.length,
       totalPaymentAmount,
@@ -858,111 +695,75 @@ export class AdminService {
           acc[u.role] = (acc[u.role] || 0) + 1;
           return acc;
         }, {}),
-        paymentsByStatus: payments.reduce(
-          (acc: Record<string, number>, p: any) => {
-            acc[p.status || "completed"] =
-              (acc[p.status || "completed"] || 0) + 1;
-            return acc;
-          },
-          {},
-        ),
+        paymentsByStatus: payments.reduce((acc: Record<string, number>, p: any) => {
+          acc[p.status || "completed"] = (acc[p.status || "completed"] || 0) + 1;
+          return acc;
+        }, {}),
       },
     };
   }
 
   async searchUsers(
-    filters: {
-      query?: string;
-      role?: string;
-      status?: string;
-      verified?: boolean;
-      limit?: number;
-      offset?: number;
-    },
+    filters: { query?: string; role?: string; status?: string; verified?: boolean; limit?: number; offset?: number },
     requesterRole: UserRole,
   ): Promise<any> {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can search users");
     }
-
-    let users = inMemoryStore.users || [];
-
+    const qb = this.users.createQueryBuilder("u");
     if (filters.query) {
-      const q = filters.query.toLowerCase();
-      users = users.filter(
-        (u: any) =>
-          u.name?.toLowerCase().includes(q) ||
-          u.email?.toLowerCase().includes(q),
-      );
+      qb.andWhere("(u.name ILIKE :q OR u.email ILIKE :q OR u.phone ILIKE :q)", {
+        q: `%${filters.query}%`,
+      });
     }
-
-    if (filters.role) {
-      users = users.filter((u: any) => u.role === filters.role);
-    }
-
-    if (filters.status) {
-      users = users.filter((u: any) => u.status === filters.status);
-    }
-
+    if (filters.role) qb.andWhere("u.role = :role", { role: filters.role });
+    if (filters.status) qb.andWhere("u.status = :status", { status: filters.status });
     if (filters.verified !== undefined) {
-      users = users.filter((u: any) =>
-        filters.verified
-          ? u.verifiedAt || u.isVerified
-          : !u.verifiedAt && !u.isVerified,
-      );
+      qb.andWhere("u.is_verified = :verified", { verified: filters.verified });
     }
-
-    const total = users.length;
-    const offset = filters.offset || 0;
-    const limit = filters.limit || 50;
-
-    const paginatedUsers = users
-      .slice(offset, offset + limit)
-      .map((u: any) => ({
+    const total = await qb.getCount();
+    const users = await qb
+      .orderBy("u.id", "ASC")
+      .skip(filters.offset || 0)
+      .take(filters.limit || 50)
+      .getMany();
+    return {
+      users: users.map((u) => ({
         id: u.id,
         name: u.name,
         email: u.email,
         role: u.role,
         status: u.status,
-        verified: !!(u.verifiedAt || u.isVerified),
+        verified: !!u.isVerified,
         createdAt: u.createdAt,
-      }));
-
-    return { users: paginatedUsers, total, offset, limit };
+      })),
+      total,
+      offset: filters.offset || 0,
+      limit: filters.limit || 50,
+    };
   }
 
   async exportUsers(requesterRole: UserRole): Promise<any> {
     if (requesterRole !== UserRole.SUPERUSER) {
       throw new ForbiddenException("Only Superuser can export users");
     }
-
-    const users = inMemoryStore.users || [];
-    const csvHeaders = [
-      "ID",
-      "Name",
-      "Email",
-      "Role",
-      "Status",
-      "Verified",
-      "Created At",
-    ];
-    const csvRows = users.map((u: any) => [
+    const users = await this.users.find({ order: { id: "ASC" } });
+    const csvHeaders = ["ID", "Name", "Email", "Role", "Status", "Verified", "Created At"];
+    const csvRows = users.map((u) => [
       u.id,
       u.name,
       u.email,
       u.role,
       u.status || "active",
-      !!(u.verifiedAt || u.isVerified) ? "Yes" : "No",
+      u.isVerified ? "Yes" : "No",
       u.createdAt,
     ]);
-
     const csvContent = [
       csvHeaders.join(","),
       ...csvRows.map((row) =>
         row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
       ),
     ].join("\n");
-
     return {
       filename: `users_export_${new Date().toISOString().split("T")[0]}.csv`,
       content: csvContent,

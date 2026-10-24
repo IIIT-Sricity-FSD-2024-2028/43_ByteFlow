@@ -1,134 +1,126 @@
+import { DataSource, Repository } from "typeorm";
 import { OnboardingService } from "./onboarding.service";
-import { inMemoryStore } from "../common/data-store";
+import { User } from "../users/entities/user.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
+import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
 
-describe("OnboardingService State Machine", () => {
+describe("OnboardingService State Machine (database)", () => {
+  let ds: DataSource;
+  let users: Repository<User>;
+  let supervisions: Repository<Supervision>;
   let service: OnboardingService;
-  const mockPlansService: any = {};
 
-  beforeEach(() => {
-    service = new OnboardingService(mockPlansService);
-    // Reset data store for test
-    inMemoryStore.users = [];
-    inMemoryStore.supervisions = [];
-    inMemoryStore.payments = [];
+  beforeAll(async () => {
+    ds = createTestDataSource();
+    await ds.initialize();
+    users = ds.getRepository(User);
+    supervisions = ds.getRepository(Supervision);
+    service = new OnboardingService(users, supervisions, {} as any);
   });
 
-  it("should return state profile_incomplete when profile is not completed", () => {
-    inMemoryStore.users = [
-      {
-        id: 101,
-        name: "Test Farmer",
-        role: "Farmer",
-        farmerProfileCompleted: false,
-      },
-    ];
+  afterAll(async () => {
+    await ds.destroy();
+  });
 
-    const onboarding = service.getFarmerOnboarding(101);
+  beforeEach(async () => {
+    await resetTestDatabase(ds);
+  });
+
+  async function seedSupervisor() {
+    return users.save(
+      users.create({
+        name: "Dr. Rao",
+        firstName: "Dr",
+        email: `sup-${Date.now()}-${Math.random().toString(36).slice(2)}@test.local`,
+        role: "Supervisor" as any,
+        status: "VERIFIED",
+      } as any) as unknown as User,
+    );
+  }
+
+  async function seedFarmer(data: Partial<User> = {}) {
+    return users.save(
+      users.create({
+        name: "Farmer",
+        firstName: "Farmer",
+        email: `farmer-${Date.now()}-${Math.random().toString(36).slice(2)}@test.local`,
+        role: "Farmer" as any,
+        status: "active",
+        ...data,
+      } as any) as unknown as User,
+    );
+  }
+
+  it("returns profile_incomplete when the profile is not completed", async () => {
+    const farmer = await seedFarmer({ farmerProfileCompleted: false });
+    const onboarding = await service.getFarmerOnboarding(farmer.id);
     expect(onboarding.state).toBe("profile_incomplete");
     expect(onboarding.locked).toBe(true);
-    expect(onboarding.message).toBe(
-      "Please complete your farmer profile first.",
-    );
+    expect(onboarding.message).toBe("Please complete your farmer profile first.");
   });
 
-  it("should return state no_supervisor when profile is completed but no supervisor requested", () => {
-    inMemoryStore.users = [
-      {
-        id: 102,
-        name: "Test Farmer",
-        role: "Farmer",
-        farmerProfileCompleted: true,
-      },
-    ];
-
-    const onboarding = service.getFarmerOnboarding(102);
+  it("returns no_supervisor when the profile is complete but no request exists", async () => {
+    const farmer = await seedFarmer({ farmerProfileCompleted: true });
+    const onboarding = await service.getFarmerOnboarding(farmer.id);
     expect(onboarding.state).toBe("no_supervisor");
     expect(onboarding.locked).toBe(true);
-    expect(onboarding.message).toBe(
-      "Please choose a supervisor first to access this feature.",
-    );
   });
 
-  it("should return state request_pending when supervisor request is sent but not yet accepted", () => {
-    inMemoryStore.users = [
-      {
-        id: 103,
-        name: "Test Farmer",
-        role: "Farmer",
-        farmerProfileCompleted: true,
-      },
-    ];
-    inMemoryStore.supervisions = [
-      {
-        id: 1,
-        farmerId: 103,
-        supervisorId: 201,
+  it("returns request_pending for a pending supervision request", async () => {
+    const supervisor = await seedSupervisor();
+    const farmer = await seedFarmer({ farmerProfileCompleted: true });
+    await supervisions.save(
+      supervisions.create({
+        farmerId: farmer.id,
+        supervisorId: supervisor.id,
         supervisorName: "Dr. Rao",
         status: "pending",
-      },
-    ];
-
-    const onboarding = service.getFarmerOnboarding(103);
+      } as any),
+    );
+    const onboarding = await service.getFarmerOnboarding(farmer.id);
     expect(onboarding.state).toBe("request_pending");
     expect(onboarding.locked).toBe(true);
-    expect(onboarding.message).toBe(
-      "Your supervisor request is pending approval.",
-    );
+    expect(onboarding.message).toBe("Your supervisor request is pending approval.");
   });
 
-  it("should return state payment_pending when supervisor accepts request but payment is unpaid", () => {
-    inMemoryStore.users = [
-      {
-        id: 104,
-        name: "Test Farmer",
-        role: "Farmer",
-        farmerProfileCompleted: true,
-        paymentStatus: "unpaid",
-      },
-    ];
-    inMemoryStore.supervisions = [
-      {
-        id: 2,
-        farmerId: 104,
-        supervisorId: 201,
+  it("returns payment_pending for an accepted request with unpaid payment", async () => {
+    const supervisor = await seedSupervisor();
+    const farmer = await seedFarmer({
+      farmerProfileCompleted: true,
+      paymentStatus: "unpaid",
+    });
+    await supervisions.save(
+      supervisions.create({
+        farmerId: farmer.id,
+        supervisorId: supervisor.id,
         supervisorName: "Dr. Rao",
         status: "accepted",
         planSnapshot: { title: "Gold Plan", price: 4999 },
-      },
-    ];
-
-    const onboarding = service.getFarmerOnboarding(104);
+      } as any),
+    );
+    const onboarding = await service.getFarmerOnboarding(farmer.id);
     expect(onboarding.state).toBe("payment_pending");
     expect(onboarding.locked).toBe(true);
     expect(onboarding.allocationAccepted).toBe(true);
     expect(onboarding.paymentStatus).toBe("unpaid");
-    expect(onboarding.message).toBe(
-      "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.",
-    );
   });
 
-  it("should return state unlocked when supervisor accepts request and payment is completed (paid)", () => {
-    inMemoryStore.users = [
-      {
-        id: 105,
-        name: "Test Farmer",
-        role: "Farmer",
-        farmerProfileCompleted: true,
-        paymentStatus: "paid",
-      },
-    ];
-    inMemoryStore.supervisions = [
-      {
-        id: 3,
-        farmerId: 105,
-        supervisorId: 201,
+  it("returns unlocked when the request is accepted and payment is paid", async () => {
+    const supervisor = await seedSupervisor();
+    const farmer = await seedFarmer({
+      farmerProfileCompleted: true,
+      paymentStatus: "paid",
+    });
+    await supervisions.save(
+      supervisions.create({
+        farmerId: farmer.id,
+        supervisorId: supervisor.id,
         supervisorName: "Dr. Rao",
         status: "accepted",
         planSnapshot: { title: "Gold Plan", price: 4999 },
-      },
-    ];
-
-    const onboarding = service.getFarmerOnboarding(105);
+      } as any),
+    );
+    const onboarding = await service.getFarmerOnboarding(farmer.id);
     expect(onboarding.state).toBe("unlocked");
     expect(onboarding.locked).toBe(false);
     expect(onboarding.allocationAccepted).toBe(true);

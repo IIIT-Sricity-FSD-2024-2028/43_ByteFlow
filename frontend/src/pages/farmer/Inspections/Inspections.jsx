@@ -1,0 +1,197 @@
+import { useEffect, useState } from 'react';
+import BackButton from '../../../components/BackButton/BackButton';
+import { api } from '../../../services/apiClient';
+
+export default function Inspections({ onBack, onNavigate }) {
+  const [inspections, setInspections] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [selected, setSelected] = useState(null);
+
+  async function load() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.getInspections();
+      setInspections(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message || 'Failed to load inspection reports');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const back = onBack || (() => (onNavigate ? onNavigate('dashboard') : window.history.back()));
+
+  return (
+    <div className="main-content" data-testid="farmer-inspections-page">
+      <header className="page-header">
+        <div className="header-left">
+          <BackButton onClick={back} />
+          <div className="header-title-group">
+            <h1 className="page-title">Inspection Reports</h1>
+          </div>
+        </div>
+        <div className="header-actions">
+          <button className="action-btn secondary-btn" onClick={load}>Refresh</button>
+        </div>
+      </header>
+
+      {loading && <p style={{ padding: 24 }}>Loading inspection reports...</p>}
+      {error && (
+        <div className="error-message" role="alert" style={{ margin: 24 }}>
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && inspections.length === 0 && (
+        <div className="empty-state" style={{ padding: 32, textAlign: 'center', color: '#64748b' }}>
+          <h3>No inspection reports yet</h3>
+          <p>Your supervisor's completed inspections for your farm will appear here.</p>
+        </div>
+      )}
+
+      {!loading && !error && inspections.length > 0 && (
+        <div className="inspections-grid" data-testid="farmer-inspections-list">
+          {inspections.map((inspection) => (
+            <article
+              key={inspection.id}
+              className="inspection-card"
+              data-testid={`inspection-card-${inspection.id}`}
+              style={{
+                border: '1px solid #e2e8f0',
+                borderRadius: 10,
+                padding: 16,
+                marginBottom: 12,
+                background: '#fff',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                <div>
+                  <h3 style={{ margin: 0 }}>{inspection.farmName || 'Farm inspection'}</h3>
+                  <div style={{ color: '#64748b', fontSize: 13 }}>
+                    {String(inspection.inspectionDate || '').slice(0, 10)}
+                    {inspection.inspectorName ? ` · ${inspection.inspectorName}` : ''}
+                    {inspection.inspectionType ? ` · ${inspection.inspectionType}` : ''}
+                  </div>
+                </div>
+                <span
+                  style={{
+                    alignSelf: 'flex-start',
+                    padding: '2px 10px',
+                    borderRadius: 999,
+                    background: inspection.status === 'completed' ? '#dcfce7' : '#fef3c7',
+                    color: inspection.status === 'completed' ? '#166534' : '#92400e',
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  {String(inspection.status || 'draft').toUpperCase()}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', gap: 24, marginTop: 12, flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ fontSize: 12, color: '#64748b' }}>Score</div>
+                  <strong data-testid={`inspection-score-${inspection.id}`}>{inspection.score ?? 0}%</strong>
+                </div>
+                <div>
+                  <div style={{ fontSize: 12, color: '#64748b' }}>Priority</div>
+                  <strong>{inspection.priority || '—'}</strong>
+                </div>
+                <div>
+                  <div style={{ fontSize: 12, color: '#64748b' }}>Follow-up</div>
+                  <strong>{inspection.followUpRequired === 'yes' ? inspection.followUpDate || 'Yes' : 'No'}</strong>
+                </div>
+              </div>
+
+              {inspection.observations && (
+                <p style={{ marginTop: 12 }}>
+                  <strong>Findings:</strong> {inspection.observations}
+                </p>
+              )}
+              {inspection.recommendations && (
+                <p>
+                  <strong>Recommendations:</strong> {inspection.recommendations}
+                </p>
+              )}
+
+              {Array.isArray(inspection.attachments) && inspection.attachments.length > 0 && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                  {inspection.attachments.map((attachment, index) => (
+                    <a
+                      key={index}
+                      href={attachment.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-testid={`inspection-attachment-${inspection.id}-${index}`}
+                    >
+                      <img
+                        src={attachment.url}
+                        alt={attachment.originalName || 'Inspection evidence'}
+                        style={{
+                          width: 84,
+                          height: 84,
+                          objectFit: 'cover',
+                          borderRadius: 8,
+                          border: '1px solid #e2e8f0',
+                        }}
+                      />
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              {Array.isArray(inspection.complianceItems) && inspection.complianceItems.length > 0 && (
+                <div style={{ marginTop: 8, fontSize: 13 }}>
+                  <strong>Compliance:</strong> {inspection.complianceItems.join(', ')}
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="action-btn secondary-btn"
+                style={{ marginTop: 8 }}
+                onClick={() => setSelected(inspection)}
+              >
+                View full report
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {selected && (
+        <div
+          className="modal-overlay"
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}
+          onClick={() => setSelected(null)}
+        >
+          <div
+            className="modal"
+            style={{ background: '#fff', borderRadius: 12, padding: 20, width: 'min(560px, 92vw)', maxHeight: '85vh', overflow: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3>{selected.farmName || 'Inspection report'}</h3>
+              <button className="modal-close" onClick={() => setSelected(null)}>&times;</button>
+            </div>
+            <p style={{ color: '#64748b', marginTop: 0 }}>
+              {String(selected.inspectionDate || '').slice(0, 10)}
+              {' · '}{selected.inspectorName || 'Supervisor'}
+              {' · '}{selected.score ?? 0}%
+            </p>
+            <p><strong>Weather:</strong> {selected.weather || '—'}</p>
+            <p><strong>Findings:</strong> {selected.observations || '—'}</p>
+            <p><strong>Recommendations:</strong> {selected.recommendations || '—'}</p>
+            <p><strong>Follow-up:</strong> {selected.followUpRequired === 'yes' ? selected.followUpDate || 'Required' : 'Not required'}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

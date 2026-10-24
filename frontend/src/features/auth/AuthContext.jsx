@@ -1,7 +1,7 @@
-import { createContext, useCallback, useMemo, useState } from 'react';
-import { login as loginRequest } from '../../services/apiClient';
+import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import { login as loginRequest, request } from '../../services/apiClient';
 import { disconnectSocket } from '../../services/socket';
-import { clearSession, getSession, hasValidToken } from '../../services/storage';
+import { clearSession, getSession, hasValidToken, setSessionUser } from '../../services/storage';
 
 export const AuthContext = createContext(null);
 
@@ -15,9 +15,40 @@ export function AuthProvider({ children }) {
     return session.userId ? { id: session.userId, name: session.name, email: session.email, role: session.role } : null;
   });
 
+  // Hydrate the authoritative profile (role/onboarding flags) from the API.
+  const refreshUser = useCallback(async () => {
+    if (!hasValidToken()) return null;
+    try {
+      const fresh = await request('/auth/me');
+      if (fresh && fresh.id) {
+        setUser(fresh);
+        setSessionUser(fresh);
+        return fresh;
+      }
+    } catch {
+      /* keep the cached session if the profile call fails */
+    }
+    return null;
+  }, []);
+
+  useEffect(() => {
+    if (user?.id) refreshUser();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const signIn = useCallback(async (identifier, password) => {
     const result = await loginRequest(identifier, password);
     setUser(result.user);
+    try {
+      const fresh = await request('/auth/me');
+      if (fresh && fresh.id) {
+        setUser(fresh);
+        setSessionUser(fresh);
+        return fresh;
+      }
+    } catch {
+      /* ignore */
+    }
     return result.user;
   }, []);
 
@@ -28,8 +59,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, signIn, signOut, isAuthenticated: Boolean(user) }),
-    [user, signIn, signOut],
+    () => ({ user, signIn, signOut, refreshUser, isAuthenticated: Boolean(user) }),
+    [user, signIn, signOut, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

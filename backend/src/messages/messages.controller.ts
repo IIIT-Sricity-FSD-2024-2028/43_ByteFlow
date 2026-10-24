@@ -62,7 +62,7 @@ export class MessagesController {
     status: 200,
     description: "Returns list of active farmer conversations",
   })
-  getSupervisorConversations(
+  async getSupervisorConversations(
     @Param("supervisorId") supervisorIdStr: string,
     @Headers("x-user-id") callerId: string,
     @Headers("x-role") callerRole: string,
@@ -74,7 +74,7 @@ export class MessagesController {
     this.assertSelfOrAdmin(callerRole || "", parseInt(callerId, 10), supervisorId);
     return {
       success: true,
-      data: this.messagesService.getSupervisorConversations(supervisorId),
+      data: await this.messagesService.getSupervisorConversations(supervisorId),
     };
   }
 
@@ -85,7 +85,7 @@ export class MessagesController {
     status: 200,
     description: "Returns supervisor chat details if active",
   })
-  getFarmerSupervisorChat(
+  async getFarmerSupervisorChat(
     @Param("farmerId") farmerIdStr: string,
     @Headers("x-user-id") callerId: string,
     @Headers("x-role") callerRole: string,
@@ -97,7 +97,7 @@ export class MessagesController {
     this.assertSelfOrAdmin(callerRole || "", parseInt(callerId, 10), farmerId);
     return {
       success: true,
-      data: this.messagesService.getFarmerSupervisorChat(farmerId),
+      data: await this.messagesService.getFarmerSupervisorChat(farmerId),
     };
   }
 
@@ -105,10 +105,10 @@ export class MessagesController {
   @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get conversation between two users" })
   @ApiResponse({ status: 200, description: "Returns list of messages" })
-  getConversation(
+  async getConversation(
     @Query("user1Id") user1Id: string,
     @Query("user2Id") user2Id: string,
-  ): { success: boolean; data: Message[] } {
+  ): Promise<{ success: boolean; data: Message[] }> {
     const u1Id = parseInt(user1Id);
     const u2Id = parseInt(user2Id);
 
@@ -118,7 +118,7 @@ export class MessagesController {
 
     return {
       success: true,
-      data: this.messagesService.getConversation(u1Id, u2Id),
+      data: await this.messagesService.getConversation(u1Id, u2Id),
     };
   }
 
@@ -126,14 +126,14 @@ export class MessagesController {
   @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.WORKER, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get messages for a specific user" })
   @ApiResponse({ status: 200, description: "Returns list of messages" })
-  getByUser(
+  async getByUser(
     @Param("userId") userId: string,
     @Headers("x-user-id") callerId: string,
     @Headers("x-role") callerRole: string,
-  ): {
+  ): Promise<{
     success: boolean;
     data: Message[];
-  } {
+  }> {
     const uid = parseInt(userId);
     if (isNaN(uid)) {
       throw new BadRequestException("Invalid user ID");
@@ -142,7 +142,7 @@ export class MessagesController {
 
     return {
       success: true,
-      data: this.messagesService.findByReceiverId(uid),
+      data: await this.messagesService.findByReceiverId(uid),
     };
   }
 
@@ -151,13 +151,13 @@ export class MessagesController {
   @ApiOperation({ summary: "Get message by ID" })
   @ApiResponse({ status: 200, description: "Returns message details" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  findById(@Param("id") id: string): { success: boolean; data: Message } {
+  async findById(@Param("id") id: string): Promise<{ success: boolean; data: Message }> {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
     }
 
-    const message = this.messagesService.findById(msgId);
+    const message = await this.messagesService.findById(msgId);
     if (!message) {
       throw new NotFoundException(`Message with ID ${id} not found`);
     }
@@ -173,11 +173,11 @@ export class MessagesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({ summary: "Send a new message" })
   @ApiResponse({ status: 201, description: "Message sent successfully" })
-  create(@Body() createMessageDto: CreateMessageDto): {
+  async create(@Body() createMessageDto: CreateMessageDto): Promise<{
     success: boolean;
     data: Message;
-  } {
-    const message = this.messagesService.create(createMessageDto);
+  }> {
+    const message = await this.messagesService.create(createMessageDto);
     return {
       success: true,
       data: message,
@@ -190,16 +190,16 @@ export class MessagesController {
   @ApiOperation({ summary: "Update a message" })
   @ApiResponse({ status: 200, description: "Message updated successfully" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  update(
+  async update(
     @Param("id") id: string,
     @Body() updateMessageDto: UpdateMessageDto,
-  ): { success: boolean; data: Message } {
+  ): Promise<{ success: boolean; data: Message }> {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
     }
 
-    const message = this.messagesService.update(msgId, updateMessageDto);
+    const message = await this.messagesService.update(msgId, updateMessageDto);
     if (!message) {
       throw new NotFoundException(`Message with ID ${id} not found`);
     }
@@ -215,13 +215,13 @@ export class MessagesController {
   @ApiOperation({ summary: "Mark a message as read" })
   @ApiResponse({ status: 200, description: "Message marked as read" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  markAsRead(@Param("id") id: string): { success: boolean; data: Message } {
+  async markAsRead(@Param("id") id: string): Promise<{ success: boolean; data: Message }> {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
     }
 
-    const message = this.messagesService.markAsRead(msgId);
+    const message = await this.messagesService.markAsRead(msgId);
     if (!message) {
       throw new NotFoundException(`Message with ID ${id} not found`);
     }
@@ -236,10 +236,10 @@ export class MessagesController {
   @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Mark all messages in a conversation as read" })
   @ApiResponse({ status: 200, description: "Messages marked as read" })
-  markConversationAsRead(
+  async markConversationAsRead(
     @Query("user1Id") user1Id: string,
     @Query("user2Id") user2Id: string,
-  ): { success: boolean; message: string } {
+  ): Promise<{ success: boolean; message: string }> {
     const u1Id = parseInt(user1Id);
     const u2Id = parseInt(user2Id);
 
@@ -247,7 +247,7 @@ export class MessagesController {
       throw new BadRequestException("Invalid user IDs");
     }
 
-    this.messagesService.markAllAsRead(u1Id, u2Id);
+    await this.messagesService.markAllAsRead(u1Id, u2Id);
     return {
       success: true,
       message: "All messages marked as read",
@@ -259,13 +259,13 @@ export class MessagesController {
   @ApiOperation({ summary: "Delete a message" })
   @ApiResponse({ status: 200, description: "Message deleted successfully" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  delete(@Param("id") id: string): { success: boolean; message: string } {
+  async delete(@Param("id") id: string): Promise<{ success: boolean; message: string }> {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
     }
 
-    const deleted = this.messagesService.delete(msgId);
+    const deleted = await this.messagesService.delete(msgId);
     if (!deleted) {
       throw new NotFoundException(`Message with ID ${id} not found`);
     }

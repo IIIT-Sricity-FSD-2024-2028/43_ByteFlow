@@ -6,6 +6,12 @@ import {
 } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
+import { TypeOrmModule } from "@nestjs/typeorm";
+import { DatabaseModule } from "./database/database.module";
+import { SystemError } from "./operations/entities/system-error.entity";
+import { ClockModule } from "./common/clock/clock.module";
+import { RequestClockMiddleware } from "./common/clock/request-clock.middleware";
+import { DatabaseExceptionFilter } from "./common/filters/database-exception.filter";
 import { LoggingModule } from "./common/logging/logging.module";
 import { UsersModule } from "./users/users.module";
 import { FarmersModule } from "./farmers/farmers.module";
@@ -64,6 +70,9 @@ import { AuthIdentityMiddleware } from "./common/middleware/auth-identity.middle
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    DatabaseModule,
+    ClockModule,
+    TypeOrmModule.forFeature([SystemError]),
     LoggingModule,
     UsersModule,
     FarmersModule,
@@ -118,6 +127,10 @@ import { AuthIdentityMiddleware } from "./common/middleware/auth-identity.middle
     },
     {
       provide: APP_FILTER,
+      useClass: DatabaseExceptionFilter,
+    },
+    {
+      provide: APP_FILTER,
       useFactory: (
         fileLogger,
         technicalErrorsService,
@@ -141,6 +154,9 @@ import { AuthIdentityMiddleware } from "./common/middleware/auth-identity.middle
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
+    // The request clock must wrap every handler before identity/authorization.
+    consumer.apply(RequestClockMiddleware).forRoutes("*");
+
     // Must cover every route: identity headers are only trusted after this runs.
     consumer.apply(AuthIdentityMiddleware).forRoutes("*");
 

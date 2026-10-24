@@ -8,18 +8,9 @@ import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
 
-function readAutoCredentials() {
-  try {
-    const auto = JSON.parse(localStorage.getItem('farmerAutoCredentials') || 'null');
-    if (auto && auto.email) return { email: auto.email, password: auto.password || '' };
-  } catch (e) { /* ignore */ }
-  return { email: '', password: '' };
-}
-
 export default function UnifiedLogin({ onNavigate }) {
-  const [initial] = useState(readAutoCredentials);
-  const [email, setEmail] = useState(initial.email);
-  const [password, setPassword] = useState(initial.password);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(null);
 
@@ -49,12 +40,10 @@ export default function UnifiedLogin({ onNavigate }) {
       if (user.status) {
         localStorage.setItem('userStatus', user.status);
       }
-      localStorage.removeItem('farmerAutoCredentials');
 
       let targetPath = null;
 
       if (userRole === 'Worker') {
-        localStorage.setItem('assignedFarmerId', user.assignedFarmerId || '');
         targetPath = '/worker/dashboard';
       } else if (userRole === 'Supervisor') {
         targetPath = user.status === 'VERIFIED' || user.status === 'active' ? '/supervisor/dashboard' : '/supervisor/verification';

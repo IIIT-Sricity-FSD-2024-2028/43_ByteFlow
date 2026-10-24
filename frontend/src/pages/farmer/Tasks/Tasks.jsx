@@ -141,9 +141,10 @@ export default function Tasks({ onBack, onNavigate }) {
       setTaskFormError('Deadline must be a valid date (YYYY-MM-DD).');
       return;
     }
-    const size = fieldSize === '' || fieldSize === undefined || fieldSize === null ? null : Number(fieldSize);
-    if (size !== null && (!Number.isFinite(size) || size < 0 || size > 100000)) {
-      setTaskFormError('Field size must be a number between 0 and 100000.');
+    // Field size is free text on the backend ("5 acres"); only bound its length.
+    const size = String(fieldSize || '').trim();
+    if (size.length > 100) {
+      setTaskFormError('Field size must be 100 characters or fewer.');
       return;
     }
     const payload = {

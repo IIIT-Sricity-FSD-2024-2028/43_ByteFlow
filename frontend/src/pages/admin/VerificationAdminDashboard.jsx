@@ -62,10 +62,12 @@ export default function VerificationAdminDashboard() {
   async function confirmApprove() {
     if (!approvalTarget) return;
     setActionInProgress(true);
-    const id = approvalTarget.id || approvalTarget.userId;
+    // Supervisor rows carry userId/verificationId but no record `id`; queue
+    // rows carry the verification record `id`. Send each to its own endpoint.
+    const isSupervisorAction = Boolean(approvalTarget.userId) && !approvalTarget.id;
+    const id = isSupervisorAction ? approvalTarget.userId : approvalTarget.id;
     try {
-      // If it's a verification request id
-      const res = approvalTarget.userId && !approvalTarget.documents
+      const res = isSupervisorAction
         ? await fetch(`/api/verification-admin/supervisors/${id}/approve`, {
             method: 'PATCH',
             headers: getAuthHeaders(),
@@ -108,9 +110,10 @@ export default function VerificationAdminDashboard() {
       return;
     }
     setActionInProgress(true);
-    const id = rejectTarget.id || rejectTarget.userId;
+    const isSupervisorAction = Boolean(rejectTarget.userId) && !rejectTarget.id;
+    const id = isSupervisorAction ? rejectTarget.userId : rejectTarget.id;
     try {
-      const res = rejectTarget.userId && !rejectTarget.documents
+      const res = isSupervisorAction
         ? await fetch(`/api/verification-admin/supervisors/${id}/reject`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },

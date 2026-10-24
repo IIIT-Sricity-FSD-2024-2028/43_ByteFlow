@@ -4,6 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from "typeorm";
 
 export enum InspectionStatus {
@@ -12,41 +13,52 @@ export enum InspectionStatus {
   COMPLETED = "completed",
 }
 
+export interface InspectionAttachment {
+  url: string;
+  filename?: string;
+  originalName: string;
+  mimetype: string;
+  size: number;
+  uploadedBy: number;
+  uploadedAt: string;
+}
+
 @Entity("inspections")
+@Index(["farmerId", "inspectionDate"])
 export class Inspection {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
-  farmName: string;
+  @Column({ name: "farm_name", type: "text", nullable: true })
+  farmName?: string;
 
-  @Column()
-  farmId: string;
+  @Column({ name: "farm_id", type: "text", nullable: true })
+  farmId?: string;
 
-  @Column()
-  inspectionDate: string;
+  @Index()
+  @Column({ name: "farmer_id", type: "int", nullable: true })
+  farmerId?: number;
 
-  @Column({ nullable: true })
+  @Column({ name: "inspection_date", type: "varchar", length: 30, nullable: true })
+  inspectionDate?: string;
+
+  @Column({ name: "inspector_name", type: "text", nullable: true })
   inspectorName?: string;
 
   @Column({ type: "int", default: 0 })
   score: number;
 
-  @Column({
-    type: "enum",
-    enum: InspectionStatus,
-    default: InspectionStatus.DRAFT,
-  })
+  @Column({ type: "varchar", length: 20, default: InspectionStatus.DRAFT })
   status: InspectionStatus;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   weather?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "inspection_type", type: "text", nullable: true })
   inspectionType?: string;
 
-  @Column({ type: "simple-array", nullable: true })
-  complianceItems: string[];
+  @Column({ name: "compliance_items", type: "text", array: true, nullable: true })
+  complianceItems?: string[];
 
   @Column({ type: "text", nullable: true })
   observations?: string;
@@ -54,24 +66,31 @@ export class Inspection {
   @Column({ type: "text", nullable: true })
   recommendations?: string;
 
-  @Column({ default: "no" })
+  @Column({ name: "follow_up_required", type: "varchar", length: 10, default: "no" })
   followUpRequired: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "follow_up_date", type: "varchar", length: 30, nullable: true })
   followUpDate?: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   priority?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "submitted_at", type: "varchar", length: 40, nullable: true })
   submittedAt?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "crop_id", type: "int", nullable: true })
+  cropId?: number;
+
+  @Column({ type: "jsonb", default: () => "'[]'::jsonb" })
+  attachments?: InspectionAttachment[];
+
+  @Index()
+  @Column({ name: "created_by", type: "int", nullable: true })
   createdBy?: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 }

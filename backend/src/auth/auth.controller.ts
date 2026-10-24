@@ -29,6 +29,7 @@ import {
 import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { SecurityEventsService } from "../security-events/security-events.service";
+import { UsersService } from "../users/users.service";
 
 class LoginDto {
   @ApiPropertyOptional({ example: "user@example.com" })
@@ -201,6 +202,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly securityEventsService: SecurityEventsService,
+    private readonly usersService: UsersService,
   ) {}
 
   @Post("login")
@@ -326,6 +328,8 @@ export class AuthController {
   @ApiOperation({ summary: "Get current user profile (using JWT)" })
   @ApiResponse({ status: 200, description: "Returns user profile" })
   async me(@Request() req: any) {
-    return req.user;
+    // Return the authoritative user record (sanitised) so the SPA can refresh
+    // role/onboarding flags from the database instead of stale browser state.
+    return this.usersService.getUserById(Number(req.user.id));
   }
 }

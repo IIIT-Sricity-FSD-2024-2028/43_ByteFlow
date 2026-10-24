@@ -1,41 +1,41 @@
 import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import { Wage } from "./entities/wage.entity";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { CreateWageDto } from "./dto/create-wage.dto";
 
 @Injectable()
 export class WagesRepository {
+  constructor(
+    @InjectRepository(Wage)
+    private readonly repository: Repository<Wage>,
+  ) {}
+
   async findByUser(userId: number): Promise<Wage[]> {
-    return inMemoryStore.wages.filter((w) => w.userId === userId);
+    return this.repository.find({
+      where: { userId },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async calculate(dto: CreateWageDto, creatorId?: number): Promise<Wage> {
-    const id = getNextId("wages");
-    const wage: any = {
-      id,
+    const wage = this.repository.create({
       userId: dto.userId,
       month: dto.month,
       hoursWorked: dto.hoursWorked,
       dailyRate: dto.dailyRate,
-      totalAmount: dto.hoursWorked * dto.dailyRate,
+      totalAmount: Number(dto.hoursWorked) * Number(dto.dailyRate),
       paymentStatus: "pending",
       createdBy: creatorId || null,
-      createdAt: new Date(),
-    };
-    inMemoryStore.wages.push(wage);
-    await saveStore();
-    return wage;
+    });
+    return this.repository.save(wage);
   }
 
   async markAsPaid(id: number): Promise<Wage> {
-    const index = inMemoryStore.wages.findIndex((w) => w.id === id);
-    if (index === -1) throw new Error("Wage record not found");
-
-    inMemoryStore.wages[index].paymentStatus = "paid";
-    inMemoryStore.wages[index].paymentDate = new Date()
-      .toISOString()
-      .split("T")[0];
-    await saveStore();
-    return inMemoryStore.wages[index];
+    const wage = await this.repository.findOne({ where: { id } });
+    if (!wage) throw new Error("Wage record not found");
+    wage.paymentStatus = "paid";
+    wage.paymentDate = new Date().toISOString().split("T")[0];
+    return this.repository.save(wage);
   }
 }

@@ -15,6 +15,7 @@ export default function AddWorker({ onNavigate }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
+  const [createdWorker, setCreatedWorker] = useState(null);
 
   // Invite-existing-worker path (V0 add-new-worker: invite by email/phone).
   const [inviteIdentifier, setInviteIdentifier] = useState('');
@@ -70,18 +71,24 @@ export default function AddWorker({ onNavigate }) {
         role: formData.role,
         status: formData.status,
         field: 'Field A',
+        dailyWageRate: formData.wageRate === '' ? undefined : Number(formData.wageRate),
       };
 
       const result = await apiClient.createUser(workerData);
       setSuccess(true);
-      
-      setTimeout(() => {
-        if (onNavigate) {
-          onNavigate('worker-management-farmer');
-        } else {
-          window.location.href = '../worker-management-farmer/index.html';
-        }
-      }, 1500);
+      setCreatedWorker({
+        name: result?.name || workerData.name,
+        phone: result?.phone || workerData.phone,
+        generatedPassword: result?.generatedPassword || null,
+      });
+
+      // Only auto-redirect when there is no one-time password to hand over.
+      if (!result?.generatedPassword) {
+        setTimeout(() => {
+          if (onNavigate) onNavigate('worker-management-farmer');
+          else window.location.href = '../worker-management-farmer/index.html';
+        }, 1500);
+      }
     } catch (err) {
       const errorMessage = err.message || 'Failed to add worker. Please try again.';
       setError(errorMessage);
@@ -229,8 +236,33 @@ export default function AddWorker({ onNavigate }) {
             )}
 
             {success && (
-              <div className="success-message" role="status">
-                Worker added successfully! Redirecting...
+              <div className="success-message" role="status" data-testid="worker-created">
+                <strong>Worker added successfully.</strong>
+                {createdWorker?.generatedPassword ? (
+                  <div style={{ marginTop: 8 }}>
+                    <div>Share these one-time credentials with the worker:</div>
+                    <div style={{ marginTop: 6, fontFamily: 'monospace', background: '#f1f5f9', padding: 8, borderRadius: 6 }}>
+                      <div>Phone: {createdWorker.phone}</div>
+                      <div>Password: {createdWorker.generatedPassword}</div>
+                    </div>
+                    <div style={{ marginTop: 6, fontSize: 12, color: '#64748b' }}>
+                      The password is shown once and is not stored in plain text.
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ marginTop: 8 }}
+                      onClick={() => {
+                        if (onNavigate) onNavigate('worker-management-farmer');
+                        else window.location.href = '../worker-management-farmer/index.html';
+                      }}
+                    >
+                      Done
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ marginTop: 4 }}>Redirecting...</div>
+                )}
               </div>
             )}
 

@@ -36,14 +36,23 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const farmSize = useMemo(() => {
-    try {
-      const details = JSON.parse(localStorage.getItem('farmDetails') || '{}');
-      if (details && details.landSize && FARM_SIZE_CONFIG[details.landSize]) return details.landSize;
-    } catch {
-      /* ignore */
-    }
-    return '1-2';
+  const [farmSize, setFarmSize] = useState('1-2');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const userId = parseInt(localStorage.getItem('userId') || '', 10);
+        if (!userId) return;
+        const user = await api.getUser(userId);
+        const raw = user?.farmerProfile?.landSize || user?.farmerProfile?.farmArea;
+        const key = String(raw || '').replace(/\s*acres?$/i, '').trim();
+        if (!cancelled && FARM_SIZE_CONFIG[key]) setFarmSize(key);
+      } catch {
+        /* keep the default farm size */
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
   const farmMultiplier = FARM_SIZE_CONFIG[farmSize].multiplier;
 
@@ -132,27 +141,6 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
         calculatedPrice: pkgMonthly(selectedPlan),
         totalPrice: cycleTotal(selectedPlan, cycle),
       });
-      try {
-        localStorage.setItem(
-          'subscriptionDetails',
-          JSON.stringify({
-            packageName: selectedPlan.title,
-            planId: selectedPlan.id,
-            billingCycle: cycle,
-            cycleLabel: cycleCfg.label,
-            farmSize: farmCfg.label,
-            farmSizeMultiplier: farmMultiplier,
-            calculatedPrice: pkgMonthly(selectedPlan),
-            totalPrice: cycleTotal(selectedPlan, cycle),
-            requestedStartDate: startDate,
-            notes,
-            status: 'pending',
-            createdAt: new Date().toISOString(),
-          }),
-        );
-      } catch {
-        /* storage best-effort */
-      }
       toast('Supervision request sent successfully! Awaiting supervisor acceptance.', 'success');
       setTimeout(() => {
         if (onNavigate) onNavigate('my-supervision-plans');

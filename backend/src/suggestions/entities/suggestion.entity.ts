@@ -4,6 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from "typeorm";
 
 export enum SuggestionStatus {
@@ -13,44 +14,42 @@ export enum SuggestionStatus {
 }
 
 @Entity("suggestions")
+@Index(["farmerId"])
+@Index(["supervisorId"])
 export class Suggestion {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ name: "farmer_id", type: "int" })
   farmerId: number;
 
-  @Column()
+  @Column({ name: "farmer_name", type: "text" })
   farmerName: string;
 
-  @Column()
+  @Column({ name: "supervisor_id", type: "int" })
   supervisorId: number;
 
   @Column({ type: "text" })
   message: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   subject?: string;
 
-  @Column({
-    type: "enum",
-    enum: SuggestionStatus,
-    default: SuggestionStatus.PENDING,
-  })
+  @Column({ type: "varchar", length: 20, default: SuggestionStatus.PENDING })
   status: SuggestionStatus;
 
-  @Column({ nullable: true })
+  @Column({ name: "response_note", type: "text", nullable: true })
   responseNote?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "responded_by", type: "int", nullable: true })
   respondedBy?: number;
 
-  @Column({ nullable: true })
-  respondedAt?: string;
+  @Column({ name: "responded_at", type: "timestamptz", nullable: true })
+  respondedAt?: Date;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 }

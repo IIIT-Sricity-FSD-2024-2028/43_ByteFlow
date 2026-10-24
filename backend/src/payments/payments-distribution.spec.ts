@@ -1,137 +1,127 @@
-import { Test, TestingModule } from "@nestjs/testing";
+import { DataSource, Repository } from "typeorm";
 import { PaymentsService } from "./payments.service";
-import { NotificationsService } from "../notifications/notifications.service";
-import { UploadService } from "../upload/upload.service";
 import { SupervisionsService } from "../supervisions/supervisions.service";
 import { PlansService } from "../plans/plans.service";
-import { OnboardingService } from "../onboarding/onboarding.service";
-import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
-import { inMemoryStore } from "../common/data-store";
+import { User } from "../users/entities/user.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
+import { Payment } from "./entities/payment.entity";
+import { Crop } from "../crops/entities/crop.entity";
+import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
+import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
 
-describe("Payment Distribution & Transaction Tracking Flow", () => {
+describe("Payment Distribution & Transaction Tracking Flow (database)", () => {
+  let ds: DataSource;
+  let users: Repository<User>;
+  let supervisions: Repository<Supervision>;
   let paymentsService: PaymentsService;
   let supervisionsService: SupervisionsService;
 
   beforeAll(async () => {
-    const mockBroadcast = {
+    ds = createTestDataSource();
+    await ds.initialize();
+    users = ds.getRepository(User);
+    supervisions = ds.getRepository(Supervision);
+    const plans = new PlansService(supervisions);
+    const broadcast: any = {
       broadcastSupervisionChange: jest.fn(),
       broadcastPaymentChange: jest.fn(),
       broadcastUserChange: jest.fn(),
       broadcastMessage: jest.fn(),
     };
-
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        PaymentsService,
-        SupervisionsService,
-        PlansService,
-        OnboardingService,
-        { provide: BroadcastGateway, useValue: mockBroadcast },
-        {
-          provide: NotificationsService,
-          useValue: {
-            create: jest.fn(async () => ({})),
-            createForUsers: jest.fn(async () => []),
-            createForRole: jest.fn(async () => []),
-          },
-        },
-        {
-          provide: UploadService,
-          useValue: {
-            storePaymentProof: jest.fn(),
-            resolvePaymentProof: jest.fn(),
-            storeIssueAttachment: jest.fn(),
-            resolveIssueAttachment: jest.fn(),
-          },
-        },
-      ],
-    }).compile();
-
-    paymentsService = module.get<PaymentsService>(PaymentsService);
-    supervisionsService = module.get<SupervisionsService>(SupervisionsService);
+    supervisionsService = new SupervisionsService(
+      supervisions,
+      users,
+      ds.getRepository(SupervisorVerification),
+      plans,
+      broadcast,
+      ds,
+    );
+    paymentsService = new PaymentsService(
+      broadcast,
+      {
+        create: jest.fn(async () => ({})),
+        createForUsers: jest.fn(async () => []),
+        createForRole: jest.fn(async () => []),
+      } as any,
+      {
+        storePaymentProof: jest.fn(),
+        resolvePaymentProof: jest.fn(),
+        storeIssueAttachment: jest.fn(),
+        resolveIssueAttachment: jest.fn(),
+      } as any,
+      ds.getRepository(Payment),
+      users,
+      supervisions,
+      ds.getRepository(Crop),
+      ds,
+    );
   });
 
-  it("should calculate 10% organization deduction and 90% supervisor credit throughout payment initiation, confirmation, and admin tracking", async () => {
-    const supervisorId = 201;
-    const farmerId = 301;
+  afterAll(async () => {
+    await ds.destroy();
+  });
 
-    // Clean test records
-    inMemoryStore.users = (inMemoryStore.users || []).filter(
-      (u: any) => u.id !== farmerId && u.id !== supervisorId,
+  beforeEach(async () => {
+    await resetTestDatabase(ds);
+  });
+
+  it("splits 10% to the organization and 90% to the supervisor through initiation, confirmation, and admin tracking", async () => {
+    const supervisor = await users.save(
+      users.create({
+        name: "Supervisor Sharma",
+        firstName: "Supervisor",
+        email: "sharma@farmops.com",
+        role: "Supervisor" as any,
+        status: "VERIFIED",
+        isVerified: true,
+      } as any) as unknown as User,
     );
-    inMemoryStore.supervisions = (inMemoryStore.supervisions || []).filter(
-      (s: any) => s.farmerId !== farmerId,
+    const farmer = await users.save(
+      users.create({
+        name: "Kiran Farmer",
+        firstName: "Kiran",
+        email: "kiran@example.com",
+        phone: "9988776655",
+        role: "Farmer" as any,
+        status: "active",
+        farmerProfileCompleted: true,
+        paymentStatus: "unpaid",
+      } as any) as unknown as User,
     );
-    inMemoryStore.payments = (inMemoryStore.payments || []).filter(
-      (p: any) => p.farmerId !== farmerId,
-    );
 
-    // 1. Seed supervisor & farmer
-    inMemoryStore.users.push({
-      id: supervisorId,
-      name: "Supervisor Sharma",
-      email: "sharma@farmops.com",
-      role: "Supervisor",
-      status: "VERIFIED",
-      isVerified: true,
-    });
-
-    inMemoryStore.users.push({
-      id: farmerId,
-      name: "Kiran Farmer",
-      email: "kiran@example.com",
-      phone: "9988776655",
-      role: "Farmer",
-      status: "active",
-      farmerProfileCompleted: true,
-      paymentStatus: "unpaid",
-    });
-
-    // 2. Request supervision plan (Standard Plan: price 2500)
-    const request = await supervisionsService.requestSupervision(farmerId, {
-      supervisorId,
+    const request = await supervisionsService.requestSupervision(farmer.id, {
+      supervisorId: supervisor.id,
       planCode: "standard",
       billingCycle: "monthly",
     });
     expect(request.id).toBeDefined();
 
-    // 3. Supervisor accepts request
-    await supervisionsService.respondSupervisionRequest(
-      request.id,
-      supervisorId,
-      { status: "accepted" },
-    );
+    await supervisionsService.respondSupervisionRequest(request.id, supervisor.id, {
+      status: "accepted",
+    });
 
-    // 4. Farmer initiates payment
-    const payment = await paymentsService.initiate(farmerId);
+    const payment: any = await paymentsService.initiate(farmer.id);
     expect(payment.id).toBeDefined();
     expect(payment.status).toBe("pending");
     expect(payment.amount).toBe(2500);
     expect(payment.grossAmount).toBe(2500);
-
-    // 10% Organization share = 250
     expect(payment.organizationAmount).toBe(250);
     expect(payment.organizationDeduction).toBe(250);
-
-    // 90% Supervisor share = 2250
     expect(payment.supervisorAmount).toBe(2250);
-
     expect(payment.txnId).toMatch(/^FARMOPS-/);
 
-    // 5. Farmer confirms payment
-    const confirmed = await paymentsService.confirm(payment.id, farmerId);
+    const confirmed: any = await paymentsService.confirm(payment.id, farmer.id);
     expect(confirmed.status).toBe("paid");
     expect(confirmed.paidAt).toBeDefined();
     expect(confirmed.grossAmount).toBe(2500);
     expect(confirmed.organizationAmount).toBe(250);
     expect(confirmed.supervisorAmount).toBe(2250);
 
-    // 6. Supervisor views connected farmers
     const supervisorFarmers =
-      await paymentsService.getSupervisorConnectedFarmers(supervisorId);
+      await paymentsService.getSupervisorConnectedFarmers(supervisor.id);
     expect(supervisorFarmers.length).toBeGreaterThan(0);
     const connectedFarmer = supervisorFarmers.find(
-      (f: any) => f.farmerId === farmerId,
+      (f: any) => f.farmerId === farmer.id,
     );
     expect(connectedFarmer).toBeDefined();
     expect(connectedFarmer.farmerName).toBe("Kiran Farmer");
@@ -141,9 +131,8 @@ describe("Payment Distribution & Transaction Tracking Flow", () => {
     expect(connectedFarmer.organizationAmount).toBe(250);
     expect(connectedFarmer.txnId).toBe(payment.txnId);
 
-    // 7. Super Admin views all transactions
     const allTransactions = await paymentsService.getAllTransactions();
-    const adminTxn = allTransactions.find(
+    const adminTxn: any = allTransactions.find(
       (t: any) => t.txnId === payment.txnId,
     );
     expect(adminTxn).toBeDefined();
@@ -154,8 +143,9 @@ describe("Payment Distribution & Transaction Tracking Flow", () => {
     expect(adminTxn.supervisorAmount).toBe(2250);
     expect(adminTxn.status).toBe("paid");
 
-    // 8. Super Admin fetches single transaction details by txnId
-    const txnDetails = await paymentsService.getTransactionById(payment.txnId);
+    const txnDetails: any = await paymentsService.getTransactionById(
+      payment.txnId,
+    );
     expect(txnDetails.id).toBe(payment.id);
     expect(txnDetails.txnId).toBe(payment.txnId);
     expect(txnDetails.grossAmount).toBe(2500);

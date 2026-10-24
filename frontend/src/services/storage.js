@@ -35,6 +35,20 @@ export function clearSession() {
   Object.values(KEYS).forEach((key) => localStorage.removeItem(key));
 }
 
+/**
+ * Dev/test-only simulated work date. It lives in sessionStorage (per tab), is
+ * never used for authorization, and is ignored by the backend unless
+ * ALLOW_TEST_DATE=true.
+ */
+export function getTestDate() {
+  return sessionStorage.getItem('testDate');
+}
+
+export function setTestDate(date) {
+  if (date) sessionStorage.setItem('testDate', date);
+  else sessionStorage.removeItem('testDate');
+}
+
 export function setSessionUser(user, extra = {}) {
   if (!user || user.id === undefined || user.id === null) return;
   localStorage.setItem(KEYS.userId, String(user.id));

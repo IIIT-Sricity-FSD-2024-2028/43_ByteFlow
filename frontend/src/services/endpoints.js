@@ -47,6 +47,13 @@ export const resetPassword = ({ identifier, resetToken, newPassword }) =>
   });
 
 // ---------- ISSUE PHOTOS (Feature 3) ----------
+/** Generic file upload (POST /api/upload) used for inspection evidence. */
+export const uploadFile = (file) => {
+  const form = new FormData();
+  form.append('file', file);
+  return apiUpload('/upload', form);
+};
+
 export const uploadIssueAttachment = (issueId, file) => {
   const formData = new FormData();
   formData.append('file', file);

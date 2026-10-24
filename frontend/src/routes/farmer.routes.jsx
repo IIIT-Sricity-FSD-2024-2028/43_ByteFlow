@@ -31,6 +31,7 @@ import CompleteFarmerProfile from '../pages/farmer/CompleteFarmerProfile/Complet
 import MySupervisionPlans from '../pages/MySupervisionPlans/MySupervisionPlans';
 import SubscribePlan from '../pages/farmer/SubscribePlan/SubscribePlan';
 import FarmerPayment from '../pages/farmer/Payment/FarmerPayment';
+import FarmerInspections from '../pages/farmer/Inspections/Inspections';
 
 // Vanilla view keys -> React paths. Unknown keys fall through to /farmer/<key>,
 // which renders the "not migrated yet" placeholder instead of a blank screen.
@@ -60,6 +61,7 @@ const VIEW_PATHS = {
   'subscribe-plan': '/farmer/subscribe',
   payment: '/farmer/payment',
   'complete-profile': '/farmer/complete-profile',
+  inspections: '/farmer/inspections',
   'farmer-login': '/farmer-login',
   settings: '/farmer/settings',
 };
@@ -130,6 +132,7 @@ const FarmMyPlans = withFarmerNav(MySupervisionPlans);
 const FarmSubscribe = withFarmerNav(SubscribePlan);
 const FarmPayment = withFarmerNav(FarmerPayment);
 const FarmCompleteProfile = withFarmerNav(CompleteFarmerProfile);
+const FarmInspections = withFarmerNav(FarmerInspections);
 
 const guard = (element) => <RoleRoute roles={[ROLES.FARMER]}>{element}</RoleRoute>;
 
@@ -163,4 +166,5 @@ export default [
   { path: '/farmer/subscribe', element: guard(<FarmSubscribe />) },
   { path: '/farmer/payment', element: guard(<FarmPayment />) },
   { path: '/farmer/complete-profile', element: guard(<FarmCompleteProfile />) },
+  { path: '/farmer/inspections', element: guard(<FarmInspections />) },
 ];

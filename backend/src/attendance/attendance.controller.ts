@@ -24,6 +24,9 @@ import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { UserRole } from "../common/enums/role.enum";
 import { AttendanceService } from "./attendance.service";
 import { MarkAttendanceDto } from "./dto/mark-attendance.dto";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { User } from "../users/entities/user.entity";
 
 @ApiTags("Attendance")
 @Controller("attendance")
@@ -40,7 +43,11 @@ import { MarkAttendanceDto } from "./dto/mark-attendance.dto";
   required: false,
 })
 export class AttendanceController {
-  constructor(private readonly service: AttendanceService) {}
+  constructor(
+    private readonly service: AttendanceService,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+  ) {}
 
   @Get("farm-location")
   @Roles(UserRole.FARMER)
@@ -63,7 +70,7 @@ export class AttendanceController {
   @Roles(UserRole.WORKER, UserRole.FARMER, UserRole.SUPERVISOR, UserRole.ADMIN)
   @ApiOperation({ summary: "Worker check-in" })
   @ApiResponse({ status: 201, description: "Attendance record created" })
-  checkIn(
+  async checkIn(
     @Headers("x-user-id") userId: string,
     @Headers("x-role") role: string,
     @Body() dto: MarkAttendanceDto,
@@ -80,10 +87,9 @@ export class AttendanceController {
 
     // For workers, try to get farmerId from the worker's assignedFarmerId
     if (role === UserRole.WORKER) {
-      const { inMemoryStore } = require("../common/data-store");
-      const worker = (inMemoryStore.users || []).find(
-        (u) => Number(u.id) === Number(targetUserId),
-      );
+      const worker = await this.users.findOne({
+        where: { id: Number(targetUserId) },
+      });
       if (worker && worker.assignedFarmerId) {
         finalDto.farmerId = worker.assignedFarmerId;
       }

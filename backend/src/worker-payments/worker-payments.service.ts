@@ -15,9 +15,13 @@ import {
   WorkerPayment,
   WorkerPaymentStatus,
 } from "./entities/worker-payment.entity";
-import { inMemoryStore } from "../common/data-store";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import { PdfService } from "../common/pdf/pdf.service";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import { User } from "../users/entities/user.entity";
+import { Wage } from "../wages/entities/wage.entity";
+import { Attendance } from "../attendance/entities/attendance.entity";
 
 @Injectable()
 export class WorkerPaymentsService {
@@ -25,6 +29,12 @@ export class WorkerPaymentsService {
     private readonly repository: WorkerPaymentsRepository,
     private readonly broadcastGateway: BroadcastGateway,
     private readonly pdf: PdfService,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    @InjectRepository(Wage)
+    private readonly wages: Repository<Wage>,
+    @InjectRepository(Attendance)
+    private readonly attendance: Repository<Attendance>,
   ) {}
 
   async calculatePayment(
@@ -41,9 +51,9 @@ export class WorkerPaymentsService {
     periodStart: string;
     periodEnd: string;
   }> {
-    const worker = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(dto.workerId) && u.role === "Worker",
-    );
+    const worker = await this.users.findOne({
+      where: { id: dto.workerId, role: "Worker" as any },
+    });
 
     if (!worker) {
       throw new NotFoundException("Worker not found");
@@ -53,30 +63,30 @@ export class WorkerPaymentsService {
       throw new ForbiddenException("This worker is not assigned to you");
     }
 
-    const wageRecord = (inMemoryStore.wages || []).find(
-      (w: any) => Number(w.userId) === Number(dto.workerId),
-    );
+    const wageRecord = await this.wages.findOne({
+      where: { userId: dto.workerId },
+      order: { createdAt: "DESC" },
+    });
 
-    // Use dailyRate or default to 500 per day
-    const wageRate = wageRecord
-      ? Number(wageRecord.dailyRate || wageRecord.basicWage / 30) || 500
-      : 500;
+    // Rate resolution: explicit per-worker rate → legacy wage row → ₹500/day.
+    const wageRate =
+      Number(worker.dailyWageRate) ||
+      Number(wageRecord?.dailyRate) ||
+      (Number(wageRecord?.basicWage) ? Number(wageRecord?.basicWage) / 30 : 0) ||
+      500;
 
-    // Only count attendance that is "present" (accepted by farmer) or "approved" (checked out and accepted)
-    // Do NOT count "pending_checkin" (not yet accepted), "rejected", or "pending_checkout"
-    const attendanceRecords = (inMemoryStore.attendance || []).filter(
-      (a: any) => {
-        const inDateRange =
-          a.date >= dto.periodStart && a.date <= dto.periodEnd;
-        const isCorrectWorker = Number(a.userId) === Number(dto.workerId);
-        const isCorrectFarmer = farmerId
-          ? !a.farmerId || Number(a.farmerId) === Number(farmerId)
-          : true;
-        // Only accepted attendance counts: "present" (accepted check-in) or "approved" (fully completed)
-        const isAccepted = a.status === "present" || a.status === "approved";
-        return inDateRange && isCorrectWorker && isCorrectFarmer && isAccepted;
-      },
-    );
+    // Only accepted attendance counts: "present" or "approved".
+    const attendanceRecords = await this.attendance
+      .createQueryBuilder("a")
+      .where("a.user_id = :workerId", { workerId: dto.workerId })
+      .andWhere("a.date >= :periodStart AND a.date <= :periodEnd", {
+        periodStart: dto.periodStart,
+        periodEnd: dto.periodEnd,
+      })
+      .andWhere("(a.farmer_id IS NULL OR a.farmer_id = :farmerId)", { farmerId })
+      .andWhere("a.status IN ('present','approved')")
+      .orderBy("a.date", "ASC")
+      .getMany();
 
     const eligibleDays = attendanceRecords.length;
 
@@ -117,8 +127,7 @@ export class WorkerPaymentsService {
     dto: CreateWorkerPaymentDto,
     farmerId: number,
   ): Promise<WorkerPayment> {
-    const existingPayment = await this.repository.findByPeriod(
-      farmerId,
+    const existingPayment = await this.repository.findByWorkerAndPeriod(
       dto.workerId,
       dto.periodStart,
       dto.periodEnd,
@@ -162,12 +171,24 @@ export class WorkerPaymentsService {
       overrideEligibleDays: dto.overrideEligibleDays,
     };
 
-    const payment = await this.repository.create(
-      dto,
-      farmerId,
-      calculatedAmount,
-      attendanceDetails,
-    );
+    let payment: WorkerPayment;
+    try {
+      payment = await this.repository.create(
+        dto,
+        farmerId,
+        calculatedAmount,
+        attendanceDetails,
+        wageRate,
+        eligibleDays,
+      );
+    } catch (err: any) {
+      if (err?.driverError?.code === "23505") {
+        throw new BadRequestException(
+          "A pending or paid payment already exists for this worker and period.",
+        );
+      }
+      throw err;
+    }
 
     this.broadcastGateway.notifyRole("Farmer", "worker-payment:created", {
       action: "created",
@@ -284,9 +305,9 @@ export class WorkerPaymentsService {
     farmerId: number,
     workerId: number,
   ): Promise<WorkerPayment[]> {
-    const worker = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(workerId) && u.role === "Worker",
-    );
+    const worker = await this.users.findOne({
+      where: { id: workerId, role: "Worker" as any },
+    });
 
     if (!worker) {
       throw new NotFoundException("Worker not found");
@@ -354,13 +375,12 @@ export class WorkerPaymentsService {
       throw new ForbiddenException("You cannot download this wage slip");
     }
 
-    const users = (inMemoryStore as any).users || [];
-    const worker: any = users.find(
-      (u: any) => Number(u.id) === Number(payment.workerId),
-    );
-    const farmer: any = users.find(
-      (u: any) => Number(u.id) === Number(payment.farmerId),
-    );
+    const worker: any = await this.users.findOne({
+      where: { id: payment.workerId },
+    });
+    const farmer: any = await this.users.findOne({
+      where: { id: payment.farmerId },
+    });
 
     const buffer = await this.pdf.wageSlip({
       payment,

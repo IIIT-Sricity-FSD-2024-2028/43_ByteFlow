@@ -4,7 +4,9 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from "typeorm";
+import { numericTransformer } from "../../database/column-helpers";
 
 export enum WorkerPaymentStatus {
   PENDING = "pending",
@@ -14,65 +16,91 @@ export enum WorkerPaymentStatus {
 }
 
 @Entity("worker_payments")
+@Index(["farmerId", "status"])
+@Index(["workerId", "status"])
 export class WorkerPayment {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ name: "farmer_id", type: "int" })
   farmerId: number;
 
-  @Column()
+  @Column({ name: "worker_id", type: "int" })
   workerId: number;
 
-  @Column({ type: "date" })
+  @Column({ name: "period_start", type: "date" })
   periodStart: string;
 
-  @Column({ type: "date" })
+  @Column({ name: "period_end", type: "date" })
   periodEnd: string;
 
-  @Column({ type: "decimal", precision: 10, scale: 2 })
+  @Column({
+    name: "wage_rate",
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   wageRate: number;
 
-  @Column({ default: 0 })
+  @Column({ name: "eligible_days", type: "int", default: 0 })
   eligibleDays: number;
 
-  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
+  @Column({
+    name: "total_hours_worked",
+    type: "numeric",
+    precision: 10,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   totalHoursWorked: number;
 
-  @Column({ type: "decimal", precision: 10, scale: 2 })
+  @Column({
+    name: "calculated_amount",
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   calculatedAmount: number;
 
-  @Column({ type: "decimal", precision: 10, scale: 2, nullable: true })
+  @Column({
+    name: "actual_amount",
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
   actualAmount: number;
 
-  @Column({
-    type: "enum",
-    enum: WorkerPaymentStatus,
-    default: WorkerPaymentStatus.PENDING,
-  })
+  @Column({ type: "varchar", length: 20, default: WorkerPaymentStatus.PENDING })
   status: WorkerPaymentStatus;
 
-  @Column({ nullable: true })
+  @Column({ name: "payment_date", type: "varchar", length: 30, nullable: true })
   paymentDate: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "payment_method", type: "varchar", length: 40, nullable: true })
   paymentMethod: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "transaction_ref", type: "text", nullable: true })
   transactionRef: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   notes: string;
 
-  @Column({ type: "json", nullable: true })
+  @Column({ name: "attendance_details", type: "jsonb", nullable: true })
   attendanceDetails: any;
 
-  @Column({ nullable: true })
+  @Column({ name: "created_by", type: "int", nullable: true })
   createdBy: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 }

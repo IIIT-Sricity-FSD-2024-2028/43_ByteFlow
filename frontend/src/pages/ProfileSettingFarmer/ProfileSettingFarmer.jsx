@@ -283,17 +283,6 @@ export default function ProfileSettingFarmer({ onNavigate }) {
     setFarmerProfile(nextProfile);
     setFarmModalOpen(false);
     try {
-      localStorage.setItem(
-        'farmDetails',
-        JSON.stringify({
-          landSize: farmFormData.landSize,
-          soilType: farmFormData.soilType,
-          waterSupply: farmFormData.waterSupply,
-          ownership: farmFormData.ownership,
-          pastCrop: farmFormData.pastCrop,
-          financialCondition: farmFormData.financialCondition,
-        }),
-      );
       const userId = parseInt(localStorage.getItem('userId') || '', 10);
       if (userId) await api.updateFarmerProfile(userId, nextProfile);
       showToast('Farm details updated successfully!');

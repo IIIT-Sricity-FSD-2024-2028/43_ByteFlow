@@ -9,6 +9,8 @@ import {
 } from "@nestjs/common";
 import * as bcrypt from "bcryptjs";
 import * as crypto from "crypto";
+import { InjectRepository } from "@nestjs/typeorm";
+import { DataSource, Repository } from "typeorm";
 import { UsersRepository } from "./users.repository";
 import { User, UserRole } from "./entities/user.entity";
 import { CreateUserDto } from "./dto/create-user.dto";
@@ -18,7 +20,10 @@ import { CropsService } from "../crops/crops.service";
 import { TasksService } from "../tasks/tasks.service";
 import { IssuesService } from "../issues/issues.service";
 import { InspectionsService } from "../inspections/inspections.service";
-import { inMemoryStore, saveStore } from "../common/data-store";
+import { Farmer } from "../farmers/entities/farmer.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
+import { WorkerFarmerRequest } from "../worker-farmer-requests/entities/worker-farmer-request.entity";
+import { AdminAuditLog } from "../admin/entities/admin-audit-log.entity";
 
 import { buildDisplayName } from "./name.utils";
 
@@ -84,6 +89,15 @@ export class UsersService {
     private readonly issuesService: IssuesService,
     @Inject(forwardRef(() => InspectionsService))
     private readonly inspectionsService: InspectionsService,
+    @InjectRepository(Farmer)
+    private readonly farmersRepository: Repository<Farmer>,
+    @InjectRepository(Supervision)
+    private readonly supervisionsRepository: Repository<Supervision>,
+    @InjectRepository(WorkerFarmerRequest)
+    private readonly workerRequestsRepository: Repository<WorkerFarmerRequest>,
+    @InjectRepository(AdminAuditLog)
+    private readonly auditLogsRepository: Repository<AdminAuditLog>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async createUser(dto: CreateUserDto, createdBy?: number): Promise<User> {
@@ -205,17 +219,21 @@ export class UsersService {
     ).length;
 
     // Filter inspections by this supervisor's farmers
-    const inspections = allInspections.filter((i) =>
-      farmerIds.includes(parseInt(i.farmId)),
-    );
+    const inspections = allInspections.filter((i) => {
+      const id = Number((i as any).farmerId ?? parseInt(String(i.farmId), 10));
+      return Number.isFinite(id) && farmerIds.includes(id);
+    });
 
     // Calculate inspection stats per farmer for last inspection date
     const farmerInspectionMap = new Map<number, string>();
     inspections.forEach((inspection) => {
-      const farmId = parseInt(inspection.farmId);
+      const farmId = Number(
+        (inspection as any).farmerId ?? parseInt(String(inspection.farmId), 10),
+      );
+      if (!Number.isFinite(farmId)) return;
       const existing = farmerInspectionMap.get(farmId);
-      if (!existing || inspection.inspectionDate > existing) {
-        farmerInspectionMap.set(farmId, inspection.inspectionDate);
+      if (!existing || String(inspection.inspectionDate) > existing) {
+        farmerInspectionMap.set(farmId, String(inspection.inspectionDate));
       }
     });
 
@@ -413,42 +431,38 @@ export class UsersService {
       }
     }
 
-    // Synchronize Farm details in data store
+    // Synchronize Farm details in the relational mirror
     try {
-      if (inMemoryStore.farmers) {
-        const existingFarmer = (inMemoryStore.farmers as any[]).find(
-          (f) =>
-            f.phone === user.phone ||
-            f.name === user.name ||
-            f.userId === userId,
-        );
-        const farmLoc = profileData.location
-          ? [
-              profileData.location.villageTown,
-              profileData.location.district,
-              profileData.location.state,
-            ]
-              .filter(Boolean)
-              .join(", ")
-          : "";
-        if (existingFarmer) {
-          existingFarmer.name = updated.name;
-          if (farmLoc) existingFarmer.location = farmLoc;
-          if (profileData.farmArea)
-            existingFarmer.land_area = String(profileData.farmArea);
-          if (profileData.ownership)
-            existingFarmer.land_ownership = profileData.ownership;
-          const firstCropSoil =
-            profileData.crops?.[0]?.soilType || profileData.soilType;
-          if (firstCropSoil) existingFarmer.soil_type = firstCropSoil;
-          const firstCropIrrigation =
-            profileData.crops?.[0]?.irrigationSource ||
-            profileData.irrigationSource;
-          if (firstCropIrrigation)
-            existingFarmer.water_source = firstCropIrrigation;
-          if (profileData.primaryCrop)
-            existingFarmer.past_crop = profileData.primaryCrop;
-        }
+      const farmLoc = profileData.location
+        ? [
+            profileData.location.villageTown,
+            profileData.location.district,
+            profileData.location.state,
+          ]
+            .filter(Boolean)
+            .join(", ")
+        : "";
+      const existingFarmer = await this.farmersRepository.findOne({
+        where: [{ phone: updated.phone }, { name: updated.name }],
+      });
+      if (existingFarmer) {
+        existingFarmer.name = updated.name;
+        if (farmLoc) existingFarmer.location = farmLoc;
+        if (profileData.farmArea)
+          existingFarmer.land_area = String(profileData.farmArea);
+        if (profileData.ownership)
+          existingFarmer.land_ownership = profileData.ownership;
+        const firstCropSoil =
+          profileData.crops?.[0]?.soilType || profileData.soilType;
+        if (firstCropSoil) existingFarmer.soil_type = firstCropSoil;
+        const firstCropIrrigation =
+          profileData.crops?.[0]?.irrigationSource ||
+          profileData.irrigationSource;
+        if (firstCropIrrigation)
+          existingFarmer.water_source = firstCropIrrigation;
+        if (profileData.primaryCrop)
+          existingFarmer.past_crop = profileData.primaryCrop;
+        await this.farmersRepository.save(existingFarmer);
       }
     } catch (farmErr) {
       console.error(
@@ -472,11 +486,8 @@ export class UsersService {
     userId: number,
     input: { password?: string; confirm?: string },
   ): Promise<{ message: string; anonymized: string[]; retained: string[] }> {
-    // Must read the raw store record: the repository returns a sanitised copy
-    // without the password hash, which would make re-authentication always fail.
-    const user: any = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(userId),
-    );
+    // Must read the raw row: the repository's public read is sanitised.
+    const user: any = await this.usersRepository.findRawById(userId);
     if (!user || user.deletedAt || user.status === "deleted") {
       throw new UnauthorizedException("This account has already been deleted");
     }
@@ -497,65 +508,57 @@ export class UsersService {
     }
 
     const originalRole = user.role;
-    user.deletedAt = new Date().toISOString();
-    user.status = "deleted";
-    user.name = "Deleted User";
-    user.firstName = "";
-    user.lastName = "";
-    user.email = `deleted-${user.id}-${Date.now()}@deleted.byteflow.invalid`;
-    user.phone = null;
-    user.phoneNumber = null;
-    user.farmerProfile = null;
-    user.farmerProfileCompleted = false;
-    user.attendanceLocation = null;
-    user.assignedFarmerId = null;
-    user.assignedSupervisorId = null;
-    user.isActive = false;
-    user.password = await bcrypt.hash(
+    const hashedPassword = await bcrypt.hash(
       crypto.randomBytes(32).toString("hex"),
       10,
     );
-    user.tokenVersion = Number(user.tokenVersion || 1) + 1;
-    user.updatedAt = new Date();
 
-    // Cancel pending relationships; keep completed/financial history.
-    for (const supervision of (inMemoryStore as any).supervisions || []) {
-      if (
-        Number(supervision.farmerId) === Number(userId) &&
-        supervision.status === "pending"
-      ) {
-        supervision.status = "cancelled";
-        supervision.cancelledReason = "Farmer account deleted";
-      }
-    }
-    for (const request of (inMemoryStore as any).workerFarmerRequests || []) {
-      if (
-        (Number(request.workerId) === Number(userId) ||
-          Number(request.farmerId) === Number(userId)) &&
-        (request.status === "pending" || request.status === "accepted")
-      ) {
-        request.status = "cancelled";
-        request.cancelledReason = "Account deleted";
-      }
-    }
+    await this.dataSource.transaction(async (manager) => {
+      const users = manager.getRepository(User);
+      user.deletedAt = new Date();
+      user.status = "deleted";
+      user.name = "Deleted User";
+      user.firstName = "";
+      user.lastName = "";
+      user.email = `deleted-${user.id}-${Date.now()}@deleted.byteflow.invalid`;
+      user.phone = null;
+      user.farmerProfile = null;
+      user.farmerProfileCompleted = false;
+      user.attendanceLocation = null;
+      user.assignedFarmerId = null;
+      user.assignedSupervisorId = null;
+      user.isActive = false;
+      user.password = hashedPassword;
+      user.tokenVersion = Number(user.tokenVersion || 1) + 1;
+      await users.save(user);
 
-    // Audit trail (the admin console reads inMemoryStore.auditLogs).
-    if (!Array.isArray((inMemoryStore as any).adminAuditLogs)) {
-      (inMemoryStore as any).adminAuditLogs = [];
-    }
-    (inMemoryStore as any).adminAuditLogs.push({
-      id: `audit_${Date.now()}_deleted_${userId}`,
-      timestamp: new Date().toISOString(),
-      actorId: Number(userId),
-      actorRole: originalRole,
-      action: "ACCOUNT_DELETED",
-      targetType: "User",
-      targetId: String(userId),
-      result: "SUCCESS",
-      metadata: { selfService: true },
+      // Cancel pending relationships; keep completed/financial history.
+      await manager.getRepository(Supervision).update(
+        { farmerId: userId, status: "pending" as any },
+        { status: "cancelled" as any, cancelledReason: "Farmer account deleted" },
+      );
+      await manager.getRepository(WorkerFarmerRequest).update(
+        [
+          { workerId: userId, status: "pending" as any },
+          { workerId: userId, status: "accepted" as any },
+          { farmerId: userId, status: "pending" as any },
+          { farmerId: userId, status: "accepted" as any },
+        ],
+        { status: "cancelled" as any, cancelledReason: "Account deleted" },
+      );
+
+      await manager.getRepository(AdminAuditLog).save({
+        id: `audit_${Date.now()}_deleted_${userId}`,
+        timestamp: new Date(),
+        actorId: Number(userId),
+        actorRole: originalRole,
+        action: "ACCOUNT_DELETED",
+        targetType: "User",
+        targetId: String(userId),
+        result: "SUCCESS",
+        metadata: { selfService: true },
+      } as any);
     });
-
-    await saveStore();
 
     return {
       message: "Your account has been deleted and personal data anonymised.",

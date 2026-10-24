@@ -2,8 +2,10 @@ import {
   Entity,
   Column,
   PrimaryGeneratedColumn,
+  PrimaryColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from "typeorm";
 import { TaskStatus, TaskPriority } from "../../common/enums/task-status.enum";
 
@@ -14,60 +16,80 @@ export class Task {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ type: "text" })
   title: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   description?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "detailed_description", type: "text", nullable: true })
   detailedDescription?: string;
 
-  @Column({ type: "enum", enum: TaskStatus, default: TaskStatus.PENDING })
+  @Index()
+  @Column({ type: "varchar", length: 30, default: TaskStatus.PENDING })
   status: TaskStatus;
 
-  @Column({ type: "enum", enum: TaskPriority })
+  @Column({ type: "varchar", length: 20, default: TaskPriority.MEDIUM })
   priority: TaskPriority;
 
-  @Column({ nullable: true })
+  @Column({ type: "varchar", length: 40, nullable: true })
   deadline?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "deadline_time", type: "varchar", length: 40, nullable: true })
   deadlineTime?: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   location?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "field_size", type: "text", nullable: true })
   fieldSize?: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   distance?: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   duration?: string;
 
-  @Column("simple-array", { default: "" })
-  assignedWorkers: number[];
-
-  @Column({ default: 0 })
+  @Column({ name: "current_workers", type: "int", default: 0 })
   currentWorkers: number;
 
-  @Column({ default: 1 })
+  @Column({ name: "total_workers", type: "int", default: 1 })
   totalWorkers: number;
 
-  @Column("simple-array", { default: "" })
-  equipment: string[];
+  @Column({ type: "text", array: true, nullable: true })
+  equipment?: string[];
 
-  @Column({ default: 1 })
+  @Index()
+  @Column({ name: "created_by", type: "int", default: 1 })
   createdBy: number;
 
-  @Column({ nullable: true })
+  @Column({ name: "crop_id", type: "int", nullable: true })
+  cropId?: number;
+
+  @Column({ name: "inspection_request_id", type: "int", nullable: true })
   inspectionRequestId?: number;
 
-  @CreateDateColumn()
+  @Column({ type: "int", default: 0 })
+  progress: number;
+
+  /**
+   * Virtual: hydrated from the task_workers join table by TasksRepository.
+   * Not a database column — the join table gives us referential integrity.
+   */
+  assignedWorkers?: number[];
+
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
+}
+
+@Entity("task_workers")
+export class TaskWorker {
+  @PrimaryColumn({ name: "task_id", type: "int" })
+  taskId: number;
+
+  @PrimaryColumn({ name: "worker_id", type: "int" })
+  workerId: number;
 }

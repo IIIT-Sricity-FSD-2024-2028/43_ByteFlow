@@ -1,35 +1,46 @@
 import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import { Suggestion, SuggestionStatus } from "./entities/suggestion.entity";
 import {
   CreateSuggestionDto,
   UpdateSuggestionDto,
 } from "./dto/create-suggestion.dto";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 @Injectable()
 export class SuggestionsRepository {
+  constructor(
+    @InjectRepository(Suggestion)
+    private readonly repository: Repository<Suggestion>,
+  ) {}
+
   async findAll(): Promise<Suggestion[]> {
-    return [...inMemoryStore.suggestions];
+    return this.repository.find({ order: { createdAt: "DESC" } });
   }
 
   async findById(id: number): Promise<Suggestion | null> {
-    return inMemoryStore.suggestions.find((s) => s.id === id) || null;
+    return this.repository.findOne({ where: { id } });
   }
 
   async findByFarmer(farmerId: number): Promise<Suggestion[]> {
-    return inMemoryStore.suggestions.filter((s) => s.farmerId === farmerId);
+    return this.repository.find({
+      where: { farmerId },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async findBySupervisor(supervisorId: number): Promise<Suggestion[]> {
-    return inMemoryStore.suggestions.filter(
-      (s) => s.supervisorId === supervisorId,
-    );
+    return this.repository.find({
+      where: { supervisorId },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async findPendingByFarmer(farmerId: number): Promise<Suggestion[]> {
-    return inMemoryStore.suggestions.filter(
-      (s) => s.farmerId === farmerId && s.status === SuggestionStatus.PENDING,
-    );
+    return this.repository.find({
+      where: { farmerId, status: SuggestionStatus.PENDING },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async create(
@@ -37,38 +48,26 @@ export class SuggestionsRepository {
     farmerName: string,
     supervisorId: number,
   ): Promise<Suggestion> {
-    const id = getNextId("suggestions");
-    const suggestion: any = {
-      id,
-      farmerId: dto.farmerId,
+    const suggestion = this.repository.create({
+      farmerId: (dto as any).farmerId,
       farmerName,
       supervisorId,
-      message: dto.message,
-      subject: dto.subject || null,
+      message: (dto as any).message,
+      subject: (dto as any).subject || null,
       status: SuggestionStatus.PENDING,
-      createdAt: new Date(),
-    };
-    inMemoryStore.suggestions.push(suggestion);
-    await saveStore();
-    return suggestion;
+    });
+    return this.repository.save(suggestion);
   }
 
   async update(id: number, dto: UpdateSuggestionDto): Promise<Suggestion> {
-    const index = inMemoryStore.suggestions.findIndex((s) => s.id === id);
-    if (index === -1) throw new Error(`Suggestion #${id} not found`);
-    inMemoryStore.suggestions[index] = {
-      ...inMemoryStore.suggestions[index],
-      ...dto,
-    };
-    await saveStore();
-    return inMemoryStore.suggestions[index];
+    const suggestion = await this.findById(id);
+    if (!suggestion) throw new Error(`Suggestion #${id} not found`);
+    Object.assign(suggestion, dto);
+    return this.repository.save(suggestion);
   }
 
   async delete(id: number): Promise<boolean> {
-    const index = inMemoryStore.suggestions.findIndex((s) => s.id === id);
-    if (index === -1) return false;
-    inMemoryStore.suggestions.splice(index, 1);
-    await saveStore();
-    return true;
+    const result = await this.repository.delete({ id });
+    return (result.affected || 0) > 0;
   }
 }

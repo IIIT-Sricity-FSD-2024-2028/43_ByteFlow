@@ -1,0 +1,157 @@
+import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import { DataSource, Repository } from "typeorm";
+import { WorkerPaymentsService } from "./worker-payments.service";
+import { WorkerPaymentsRepository } from "./worker-payments.repository";
+import { WorkerPayment, WorkerPaymentStatus } from "./entities/worker-payment.entity";
+import { User } from "../users/entities/user.entity";
+import { Wage } from "../wages/entities/wage.entity";
+import { Attendance } from "../attendance/entities/attendance.entity";
+import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
+
+describe("WorkerPaymentsService (database)", () => {
+  let ds: DataSource;
+  let users: Repository<User>;
+  let attendance: Repository<Attendance>;
+  let paymentsRepo: WorkerPaymentsRepository;
+  let service: WorkerPaymentsService;
+  let farmer: User;
+  let worker: User;
+  let otherFarmer: User;
+
+  beforeAll(async () => {
+    ds = createTestDataSource();
+    await ds.initialize();
+    users = ds.getRepository(User);
+    attendance = ds.getRepository(Attendance);
+    paymentsRepo = new WorkerPaymentsRepository(ds.getRepository(WorkerPayment));
+    service = new WorkerPaymentsService(
+      paymentsRepo,
+      { notifyRole: jest.fn() } as any,
+      { wageSlip: jest.fn() } as any,
+      users,
+      ds.getRepository(Wage),
+      attendance,
+    );
+  });
+
+  afterAll(async () => {
+    await ds.destroy();
+  });
+
+  beforeEach(async () => {
+    await resetTestDatabase(ds);
+    farmer = await users.save(
+      users.create({
+        name: "Farmer One",
+        firstName: "Farmer",
+        email: "farmer.one@pay.test",
+        role: "Farmer" as any,
+        status: "active",
+      } as any) as unknown as User,
+    );
+    otherFarmer = await users.save(
+      users.create({
+        name: "Farmer Two",
+        firstName: "Farmer",
+        email: "farmer.two@pay.test",
+        role: "Farmer" as any,
+        status: "active",
+      } as any) as unknown as User,
+    );
+    worker = await users.save(
+      users.create({
+        name: "Worker One",
+        firstName: "Worker",
+        email: "worker.one@pay.test",
+        role: "Worker" as any,
+        status: "active",
+        assignedFarmerId: farmer.id,
+        createdBy: farmer.id,
+        dailyWageRate: 600,
+      } as any) as unknown as User,
+    );
+
+    for (const date of ["2026-10-20", "2026-10-21"]) {
+      await attendance.save(
+        attendance.create({
+          userId: worker.id,
+          farmerId: farmer.id,
+          date,
+          checkIn: "09:00",
+          checkOut: "17:00",
+          status: "approved",
+          hoursWorked: 8,
+        } as any),
+      );
+    }
+  });
+
+  it("calculates days, hours and amount from accepted attendance and the persisted daily rate", async () => {
+    const result = await service.calculatePayment(
+      { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
+      farmer.id,
+    );
+    expect(result.wageRate).toBe(600);
+    expect(result.eligibleDays).toBe(2);
+    expect(result.totalHoursWorked).toBe(16);
+    expect(result.calculatedAmount).toBe(1200);
+  });
+
+  it("persists the computed rate and days, then confirms exactly once", async () => {
+    const created = await service.createPayment(
+      { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
+      farmer.id,
+    );
+    expect(created.wageRate).toBe(600);
+    expect(created.eligibleDays).toBe(2);
+    expect(created.calculatedAmount).toBe(1200);
+
+    const stored = await paymentsRepo.findById(created.id);
+    expect(Number(stored?.wageRate)).toBe(600);
+    expect(Number(stored?.eligibleDays)).toBe(2);
+
+    const paid = await service.confirmPayment(
+      created.id,
+      { paymentMethod: "cash", transactionRef: "TEST-REF" } as any,
+      farmer.id,
+    );
+    expect(paid.status).toBe(WorkerPaymentStatus.PAID);
+    expect(paid.paymentDate).toBeTruthy();
+
+    await expect(
+      service.confirmPayment(created.id, {} as any, farmer.id),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("rejects a duplicate pending/paid payment for the same worker and period", async () => {
+    await service.createPayment(
+      { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
+      farmer.id,
+    );
+    await expect(
+      service.createPayment(
+        { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
+        farmer.id,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("rejects calculation for a worker assigned to another farmer", async () => {
+    await expect(
+      service.calculatePayment(
+        { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
+        otherFarmer.id,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("rejects payment confirmation by another farmer", async () => {
+    const created = await service.createPayment(
+      { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
+      farmer.id,
+    );
+    await expect(
+      service.confirmPayment(created.id, {} as any, otherFarmer.id),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});

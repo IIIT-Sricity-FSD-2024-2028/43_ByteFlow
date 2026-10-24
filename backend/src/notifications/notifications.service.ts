@@ -1,5 +1,8 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { getNextId, inMemoryStore, saveStore } from "../common/data-store";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { Notification } from "./entities/notification.entity";
+import { User } from "../users/entities/user.entity";
 
 export interface AppNotification {
   id: number;
@@ -9,7 +12,7 @@ export interface AppNotification {
   body?: string;
   link?: string;
   read: boolean;
-  createdAt: string;
+  createdAt: Date | string;
 }
 
 export interface CreateNotificationInput {
@@ -21,35 +24,29 @@ export interface CreateNotificationInput {
 }
 
 /**
- * Minimal in-app notification feed (Feature 4 / Feature 8).
- *
- * Notifications are persisted with the rest of the JSON store and scoped to a
- * single user id. There is deliberately no cross-user read path: callers can
- * only ever see their own rows because every query filters on x-user-id.
+ * Minimal in-app notification feed.
+ * There is deliberately no cross-user read path: every query filters on
+ * the authenticated x-user-id.
  */
 @Injectable()
 export class NotificationsService {
-  private ensure() {
-    if (!Array.isArray((inMemoryStore as any).notifications)) {
-      (inMemoryStore as any).notifications = [];
-    }
-  }
+  constructor(
+    @InjectRepository(Notification)
+    private readonly repository: Repository<Notification>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+  ) {}
 
   async create(input: CreateNotificationInput): Promise<AppNotification> {
-    this.ensure();
-    const notification: AppNotification = {
-      id: getNextId("notifications"),
+    const notification = this.repository.create({
       userId: Number(input.userId),
       type: input.type || "info",
       title: input.title,
       body: input.body,
       link: input.link,
       read: false,
-      createdAt: new Date().toISOString(),
-    };
-    (inMemoryStore as any).notifications.unshift(notification);
-    await saveStore();
-    return notification;
+    } as any);
+    return (await this.repository.save(notification)) as any;
   }
 
   /** Fan out one notification to every active user with the given role. */
@@ -57,14 +54,23 @@ export class NotificationsService {
     role: string,
     input: Omit<CreateNotificationInput, "userId">,
   ): Promise<AppNotification[]> {
-    const recipients = (inMemoryStore.users || []).filter(
-      (u: any) => u.role === role && !u.deletedAt,
+    const recipients = await this.users.find({
+      where: { role: role as any },
+    });
+    const active = recipients.filter((u) => !u.deletedAt);
+    if (!active.length) return [];
+    const rows = active.map(
+      (user) =>
+        this.repository.create({
+          userId: Number(user.id),
+          type: input.type || "info",
+          title: input.title,
+          body: input.body,
+          link: input.link,
+          read: false,
+        } as any) as unknown as Notification,
     );
-    const created: AppNotification[] = [];
-    for (const user of recipients) {
-      created.push(await this.create({ ...input, userId: Number(user.id) }));
-    }
-    return created;
+    return (await this.repository.save(rows)) as any;
   }
 
   /** Persist the same notification for a list of user ids (deduplicated). */
@@ -75,51 +81,53 @@ export class NotificationsService {
     const unique = Array.from(
       new Set((userIds || []).map((id) => Number(id)).filter(Boolean)),
     );
-    const created: AppNotification[] = [];
-    for (const userId of unique) {
-      created.push(await this.create({ ...input, userId }));
-    }
-    return created;
+    if (!unique.length) return [];
+    const rows = unique.map(
+      (userId) =>
+        this.repository.create({
+          userId,
+          type: input.type || "info",
+          title: input.title,
+          body: input.body,
+          link: input.link,
+          read: false,
+        } as any) as unknown as Notification,
+    );
+    return (await this.repository.save(rows)) as any;
   }
 
-  list(userId: number, unreadOnly = false): AppNotification[] {
-    this.ensure();
-    return (inMemoryStore as any).notifications
-      .filter(
-        (n: AppNotification) =>
-          Number(n.userId) === Number(userId) && (!unreadOnly || !n.read),
-      )
-      .sort((a: AppNotification, b: AppNotification) =>
-        String(b.createdAt).localeCompare(String(a.createdAt)),
-      );
+  async list(userId: number, unreadOnly = false): Promise<AppNotification[]> {
+    const where: any = { userId: Number(userId) };
+    if (unreadOnly) where.read = false;
+    const rows = await this.repository.find({
+      where,
+      order: { createdAt: "DESC" },
+    });
+    return rows as any;
   }
 
-  unreadCount(userId: number): number {
-    return this.list(userId, true).length;
+  async unreadCount(userId: number): Promise<number> {
+    return this.repository.count({
+      where: { userId: Number(userId), read: false },
+    });
   }
 
   async markRead(id: number, userId: number): Promise<AppNotification> {
-    this.ensure();
-    const notification = (inMemoryStore as any).notifications.find(
-      (n: AppNotification) =>
-        Number(n.id) === Number(id) && Number(n.userId) === Number(userId),
-    );
+    const notification = await this.repository.findOne({
+      where: { id, userId: Number(userId) },
+    });
     if (!notification) throw new NotFoundException("Notification not found");
     notification.read = true;
-    await saveStore();
-    return notification;
+    return (await this.repository.save(notification)) as any;
   }
 
   async markAllRead(userId: number): Promise<{ updated: number }> {
-    this.ensure();
-    let updated = 0;
-    for (const notification of (inMemoryStore as any).notifications) {
-      if (Number(notification.userId) === Number(userId) && !notification.read) {
-        notification.read = true;
-        updated += 1;
-      }
-    }
-    if (updated > 0) await saveStore();
-    return { updated };
+    const result = await this.repository
+      .createQueryBuilder()
+      .update(Notification)
+      .set({ read: true })
+      .where("user_id = :userId AND read = false", { userId: Number(userId) })
+      .execute();
+    return { updated: result.affected || 0 };
   }
 }

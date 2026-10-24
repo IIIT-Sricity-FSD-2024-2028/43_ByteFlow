@@ -5,6 +5,7 @@ import {
   IsEmail,
   IsEnum,
   IsOptional,
+  IsNumber,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { UserRole } from "../../common/enums/role.enum";
@@ -74,4 +75,17 @@ export class CreateUserDto {
   @IsString()
   @IsOptional()
   status?: string;
+
+  @ApiPropertyOptional({
+    example: 500,
+    description: "Worker daily wage rate used by the wage engine",
+  })
+  @IsNumber()
+  @IsOptional()
+  dailyWageRate?: number;
+
+  @ApiPropertyOptional({ example: "2026-10-21" })
+  @IsString()
+  @IsOptional()
+  lastInspection?: string;
 }

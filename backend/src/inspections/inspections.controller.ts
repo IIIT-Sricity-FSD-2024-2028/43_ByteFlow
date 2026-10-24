@@ -125,8 +125,16 @@ export class InspectionsController {
   @ApiOperation({ summary: "Get inspection by ID" })
   @ApiResponse({ status: 200, description: "Return the inspection" })
   @ApiResponse({ status: 404, description: "Inspection not found" })
-  findOne(@Param("id") id: string) {
-    return this.service.getById(+id);
+  findOne(
+    @Param("id") id: string,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.getById(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Post()

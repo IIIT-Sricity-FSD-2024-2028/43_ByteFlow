@@ -31,13 +31,12 @@ describe("FarmerOnboardingGuard", () => {
     } as any;
   }
 
-  it("allows non-farmer roles without checks", () => {
+  it("allows non-farmer roles without checks", async () => {
     const context = createMockExecutionContext({ id: 1, role: "Supervisor" });
-    const result = guard.canActivate(context);
-    expect(result).toBe(true);
+    await expect(guard.canActivate(context)).resolves.toBe(true);
   });
 
-  it("throws ForbiddenException with state message when farmer is locked (no supervisor)", () => {
+  it("throws ForbiddenException with state message when farmer is locked (no supervisor)", async () => {
     (onboardingService.isFarmerLocked as jest.Mock).mockReturnValue(true);
     (onboardingService.getFarmerLockInfo as jest.Mock).mockReturnValue({
       locked: true,
@@ -46,14 +45,14 @@ describe("FarmerOnboardingGuard", () => {
     });
 
     const context = createMockExecutionContext({ id: 10, role: "Farmer" });
-    expect(() => guard.canActivate(context)).toThrow(
+    await expect(guard.canActivate(context)).rejects.toThrow(
       new ForbiddenException(
         "Please choose a supervisor first to access this feature.",
       ),
     );
   });
 
-  it("throws ForbiddenException with state message when farmer request is pending", () => {
+  it("throws ForbiddenException with state message when farmer request is pending", async () => {
     (onboardingService.isFarmerLocked as jest.Mock).mockReturnValue(true);
     (onboardingService.getFarmerLockInfo as jest.Mock).mockReturnValue({
       locked: true,
@@ -62,12 +61,12 @@ describe("FarmerOnboardingGuard", () => {
     });
 
     const context = createMockExecutionContext({ id: 10, role: "Farmer" });
-    expect(() => guard.canActivate(context)).toThrow(
+    await expect(guard.canActivate(context)).rejects.toThrow(
       new ForbiddenException("Your supervisor request is pending approval."),
     );
   });
 
-  it("throws ForbiddenException with state message when farmer payment is pending", () => {
+  it("throws ForbiddenException with state message when farmer payment is pending", async () => {
     (onboardingService.isFarmerLocked as jest.Mock).mockReturnValue(true);
     (onboardingService.getFarmerLockInfo as jest.Mock).mockReturnValue({
       locked: true,
@@ -77,14 +76,14 @@ describe("FarmerOnboardingGuard", () => {
     });
 
     const context = createMockExecutionContext({ id: 10, role: "Farmer" });
-    expect(() => guard.canActivate(context)).toThrow(
+    await expect(guard.canActivate(context)).rejects.toThrow(
       new ForbiddenException(
         "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.",
       ),
     );
   });
 
-  it("allows farmer access when state is unlocked", () => {
+  it("allows farmer access when state is unlocked", async () => {
     (onboardingService.isFarmerLocked as jest.Mock).mockReturnValue(false);
     (onboardingService.getFarmerLockInfo as jest.Mock).mockReturnValue({
       locked: false,
@@ -93,7 +92,6 @@ describe("FarmerOnboardingGuard", () => {
     });
 
     const context = createMockExecutionContext({ id: 10, role: "Farmer" });
-    const result = guard.canActivate(context);
-    expect(result).toBe(true);
+    await expect(guard.canActivate(context)).resolves.toBe(true);
   });
 });

@@ -1,5 +1,10 @@
-import { Injectable } from "@nestjs/common";
-import { inMemoryStore, getNextId, saveStore } from "../data-store";
+import { Injectable, OnModuleDestroy } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { SystemLogRecord } from "./entities/system-log.entity";
+import { SystemEventRecord } from "./entities/system-event.entity";
+import { ApiHealthRecord } from "./entities/api-health-record.entity";
+import { SecurityEvent } from "../../security-events/entities/security-event.entity";
 
 export type LogLevel = "INFO" | "WARNING" | "ERROR" | "CRITICAL";
 export type SecurityEventType =
@@ -35,7 +40,7 @@ export interface SystemLog {
   metadata?: Record<string, any>;
 }
 
-export interface SecurityEvent {
+export interface SecurityLogEvent {
   id: number;
   timestamp: Date;
   eventType: SecurityEventType;
@@ -59,8 +64,84 @@ export interface SystemEvent {
   metadata?: Record<string, any>;
 }
 
+/**
+ * High-frequency operational logging.
+ *
+ * Writes are buffered and flushed asynchronously so request handling is never
+ * blocked by the logging pipeline. Retention keeps each table bounded.
+ */
 @Injectable()
-export class SystemLoggingService {
+export class SystemLoggingService implements OnModuleDestroy {
+  private logBuffer: any[] = [];
+  private securityBuffer: any[] = [];
+  private eventBuffer: any[] = [];
+  private healthBuffer: any[] = [];
+  private timer: NodeJS.Timeout | null = null;
+  private pruning = false;
+  private syntheticId = 0;
+
+  constructor(
+    @InjectRepository(SystemLogRecord)
+    private readonly systemLogs: Repository<SystemLogRecord>,
+    @InjectRepository(SecurityEvent)
+    private readonly securityEvents: Repository<SecurityEvent>,
+    @InjectRepository(SystemEventRecord)
+    private readonly systemEvents: Repository<SystemEventRecord>,
+    @InjectRepository(ApiHealthRecord)
+    private readonly apiHealth: Repository<ApiHealthRecord>,
+  ) {
+    this.timer = setInterval(() => void this.flush(), 2000);
+    this.timer.unref?.();
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    if (this.timer) clearInterval(this.timer);
+    await this.flush();
+  }
+
+  private nextId(): number {
+    return --this.syntheticId;
+  }
+
+  private async flush(): Promise<void> {
+    const logs = this.logBuffer.splice(0);
+    const security = this.securityBuffer.splice(0);
+    const events = this.eventBuffer.splice(0);
+    const health = this.healthBuffer.splice(0);
+    try {
+      if (logs.length) await this.systemLogs.insert(logs);
+      if (security.length) await this.securityEvents.insert(security);
+      if (events.length) await this.systemEvents.insert(events);
+      if (health.length) await this.apiHealth.insert(health);
+    } catch {
+      // Logging must never take the application down.
+    }
+  }
+
+  /** Keep each operational table bounded (called periodically). */
+  private async prune(): Promise<void> {
+    if (this.pruning) return;
+    this.pruning = true;
+    try {
+      await this.systemLogs.query(
+        `DELETE FROM system_logs WHERE id NOT IN (SELECT id FROM system_logs ORDER BY id DESC LIMIT 5000)`,
+      );
+      await this.securityEvents.query(
+        `DELETE FROM security_events WHERE id NOT IN (SELECT id FROM security_events ORDER BY id DESC LIMIT 2000)`,
+      );
+      await this.systemEvents.query(
+        `DELETE FROM system_events WHERE id NOT IN (SELECT id FROM system_events ORDER BY id DESC LIMIT 2000)`,
+      );
+      await this.apiHealth.query(
+        `DELETE FROM api_health_records WHERE id NOT IN (SELECT id FROM api_health_records ORDER BY id DESC LIMIT 5000)`,
+      );
+    } catch {
+      // ignore
+    } finally {
+      this.pruning = false;
+    }
+  }
+
   // ── System Logs ──────────────────────────────────────────────────
 
   logSystem(entry: {
@@ -74,26 +155,17 @@ export class SystemLoggingService {
     errorMessage?: string;
     metadata?: Record<string, any>;
   }): SystemLog {
-    if (!inMemoryStore.systemLogs) inMemoryStore.systemLogs = [];
-
     const log: SystemLog = {
-      id: getNextId("systemLogs"),
+      id: this.nextId(),
       timestamp: new Date(),
       ...entry,
-    };
-
-    inMemoryStore.systemLogs.push(log);
-
-    // Keep only last 5000 logs
-    if (inMemoryStore.systemLogs.length > 5000) {
-      inMemoryStore.systemLogs = inMemoryStore.systemLogs.slice(-5000);
-    }
-
-    saveStore().catch(() => {});
+    } as any;
+    this.logBuffer.push({ ...log });
+    if (this.logBuffer.length >= 200) void this.flush();
     return log;
   }
 
-  getSystemLogs(filters: {
+  async getSystemLogs(filters: {
     level?: LogLevel;
     module?: string;
     endpoint?: string;
@@ -103,71 +175,46 @@ export class SystemLoggingService {
     search?: string;
     limit?: number;
     offset?: number;
-  }): { logs: SystemLog[]; total: number } {
-    let logs = [...(inMemoryStore.systemLogs || [])];
-
-    if (filters.level) {
-      logs = logs.filter((l) => l.level === filters.level);
-    }
-    if (filters.module) {
-      logs = logs.filter((l) =>
-        l.module.toLowerCase().includes(filters.module!.toLowerCase()),
-      );
-    }
-    if (filters.endpoint) {
-      logs = logs.filter((l) =>
-        l.endpoint?.toLowerCase().includes(filters.endpoint!.toLowerCase()),
-      );
-    }
-    if (filters.httpStatus) {
-      logs = logs.filter((l) => l.httpStatus === filters.httpStatus);
-    }
-    if (filters.from) {
-      const from = new Date(filters.from);
-      logs = logs.filter((l) => new Date(l.timestamp) >= from);
-    }
-    if (filters.to) {
-      const to = new Date(filters.to);
-      logs = logs.filter((l) => new Date(l.timestamp) <= to);
-    }
+  }): Promise<{ logs: SystemLog[]; total: number }> {
+    await this.flush();
+    const qb = this.systemLogs.createQueryBuilder("l");
+    if (filters.level) qb.andWhere("l.level = :level", { level: filters.level });
+    if (filters.module) qb.andWhere("l.module ILIKE :module", { module: `%${filters.module}%` });
+    if (filters.endpoint) qb.andWhere("l.endpoint ILIKE :endpoint", { endpoint: `%${filters.endpoint}%` });
+    if (filters.httpStatus) qb.andWhere("l.http_status = :status", { status: filters.httpStatus });
+    if (filters.from) qb.andWhere("l.timestamp >= :from", { from: new Date(filters.from) });
+    if (filters.to) qb.andWhere("l.timestamp <= :to", { to: new Date(filters.to) });
     if (filters.search) {
-      const q = filters.search.toLowerCase();
-      logs = logs.filter(
-        (l) =>
-          l.event.toLowerCase().includes(q) ||
-          l.module.toLowerCase().includes(q) ||
-          l.endpoint?.toLowerCase().includes(q) ||
-          l.errorMessage?.toLowerCase().includes(q),
+      qb.andWhere(
+        "(l.event ILIKE :search OR l.module ILIKE :search OR l.endpoint ILIKE :search OR l.error_message ILIKE :search)",
+        { search: `%${filters.search}%` },
       );
     }
-
-    logs.sort(
-      (a, b) =>
-        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    );
-
-    const total = logs.length;
-    const offset = filters.offset || 0;
-    const limit = filters.limit || 100;
-
-    return { logs: logs.slice(offset, offset + limit), total };
+    const total = await qb.getCount();
+    const logs = await qb
+      .orderBy("l.timestamp", "DESC")
+      .skip(filters.offset || 0)
+      .take(filters.limit || 100)
+      .getMany();
+    return { logs: logs as any, total };
   }
 
-  getSystemLogStats(): {
+  async getSystemLogStats(): Promise<{
     total: number;
     info: number;
     warning: number;
     error: number;
     critical: number;
-  } {
-    const logs = inMemoryStore.systemLogs || [];
-    return {
-      total: logs.length,
-      info: logs.filter((l: any) => l.level === "INFO").length,
-      warning: logs.filter((l: any) => l.level === "WARNING").length,
-      error: logs.filter((l: any) => l.level === "ERROR").length,
-      critical: logs.filter((l: any) => l.level === "CRITICAL").length,
-    };
+  }> {
+    await this.flush();
+    const [total, info, warning, error, critical] = await Promise.all([
+      this.systemLogs.count(),
+      this.systemLogs.count({ where: { level: "INFO" } }),
+      this.systemLogs.count({ where: { level: "WARNING" } }),
+      this.systemLogs.count({ where: { level: "ERROR" } }),
+      this.systemLogs.count({ where: { level: "CRITICAL" } }),
+    ]);
+    return { total, info, warning, error, critical };
   }
 
   // ── Security Events ──────────────────────────────────────────────
@@ -181,28 +228,30 @@ export class SystemLoggingService {
     ipAddress?: string;
     endpoint?: string;
     metadata?: Record<string, any>;
-  }): SecurityEvent {
-    if (!inMemoryStore.securityEvents) inMemoryStore.securityEvents = [];
-
-    const event: SecurityEvent = {
-      id: getNextId("securityEvents"),
+  }): SecurityLogEvent {
+    const event: SecurityLogEvent = {
+      id: this.nextId(),
       timestamp: new Date(),
       status: "DETECTED",
       ...entry,
     };
-
-    inMemoryStore.securityEvents.push(event);
-
-    // Keep only last 2000 events
-    if (inMemoryStore.securityEvents.length > 2000) {
-      inMemoryStore.securityEvents = inMemoryStore.securityEvents.slice(-2000);
-    }
-
-    saveStore().catch(() => {});
+    this.securityBuffer.push({
+      timestamp: event.timestamp,
+      eventType: event.eventType,
+      severity: event.severity,
+      source: event.source,
+      status: event.status,
+      description: event.description,
+      userIdentifier: event.userIdentifier,
+      ipAddress: event.ipAddress,
+      endpoint: event.endpoint,
+      metadata: event.metadata,
+    });
+    if (this.securityBuffer.length >= 100) void this.flush();
     return event;
   }
 
-  getSecurityEvents(filters: {
+  async getSecurityEvents(filters: {
     eventType?: SecurityEventType;
     severity?: string;
     status?: string;
@@ -212,54 +261,44 @@ export class SystemLoggingService {
     search?: string;
     limit?: number;
     offset?: number;
-  }): { events: SecurityEvent[]; total: number } {
-    let events = [...(inMemoryStore.securityEvents || [])];
-
-    if (filters.eventType) {
-      events = events.filter((e) => e.eventType === filters.eventType);
-    }
-    if (filters.severity) {
-      events = events.filter((e) => e.severity === filters.severity);
-    }
-    if (filters.status) {
-      events = events.filter((e) => e.status === filters.status);
-    }
-    if (filters.source) {
-      events = events.filter((e) =>
-        e.source.toLowerCase().includes(filters.source!.toLowerCase()),
-      );
-    }
-    if (filters.from) {
-      const from = new Date(filters.from);
-      events = events.filter((e) => new Date(e.timestamp) >= from);
-    }
-    if (filters.to) {
-      const to = new Date(filters.to);
-      events = events.filter((e) => new Date(e.timestamp) <= to);
-    }
+  }): Promise<{ events: SecurityLogEvent[]; total: number }> {
+    await this.flush();
+    const qb = this.securityEvents.createQueryBuilder("e");
+    if (filters.eventType) qb.andWhere("e.event_type = :eventType", { eventType: filters.eventType });
+    if (filters.severity) qb.andWhere("e.severity = :severity", { severity: filters.severity });
+    if (filters.status) qb.andWhere("e.status = :status", { status: filters.status });
+    if (filters.source) qb.andWhere("e.source ILIKE :source", { source: `%${filters.source}%` });
+    if (filters.from) qb.andWhere("e.timestamp >= :from", { from: new Date(filters.from) });
+    if (filters.to) qb.andWhere("e.timestamp <= :to", { to: new Date(filters.to) });
     if (filters.search) {
-      const q = filters.search.toLowerCase();
-      events = events.filter(
-        (e) =>
-          e.description.toLowerCase().includes(q) ||
-          e.source.toLowerCase().includes(q) ||
-          e.userIdentifier?.toLowerCase().includes(q),
+      qb.andWhere(
+        "(e.description ILIKE :search OR e.source ILIKE :search OR e.user_identifier ILIKE :search)",
+        { search: `%${filters.search}%` },
       );
     }
-
-    events.sort(
-      (a, b) =>
-        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    );
-
-    const total = events.length;
-    const offset = filters.offset || 0;
-    const limit = filters.limit || 100;
-
-    return { events: events.slice(offset, offset + limit), total };
+    const total = await qb.getCount();
+    const rows = await qb
+      .orderBy("e.timestamp", "DESC")
+      .skip(filters.offset || 0)
+      .take(filters.limit || 100)
+      .getMany();
+    const events = rows.map((e: any) => ({
+      id: e.id,
+      timestamp: e.timestamp,
+      eventType: e.eventType,
+      severity: e.severity,
+      source: e.source,
+      status: e.status,
+      description: e.description,
+      userIdentifier: e.userIdentifier,
+      ipAddress: e.ipAddress,
+      endpoint: e.endpoint,
+      metadata: e.metadata,
+    }));
+    return { events, total };
   }
 
-  getSecurityEventStats(): {
+  async getSecurityEventStats(): Promise<{
     total: number;
     failedLogins: number;
     unauthorizedAccess: number;
@@ -267,36 +306,29 @@ export class SystemLoggingService {
     suspiciousPatterns: number;
     critical: number;
     high: number;
-  } {
-    const events = inMemoryStore.securityEvents || [];
+  }> {
+    await this.flush();
+    const events = await this.securityEvents.find();
     return {
       total: events.length,
-      failedLogins: events.filter((e: any) => e.eventType === "FAILED_LOGIN")
-        .length,
-      unauthorizedAccess: events.filter(
-        (e: any) => e.eventType === "UNAUTHORIZED_ACCESS",
-      ).length,
-      forbiddenRequests: events.filter(
-        (e: any) => e.eventType === "FORBIDDEN_REQUEST",
-      ).length,
-      suspiciousPatterns: events.filter(
-        (e: any) => e.eventType === "SUSPICIOUS_PATTERN",
-      ).length,
-      critical: events.filter((e: any) => e.severity === "CRITICAL").length,
-      high: events.filter((e: any) => e.severity === "HIGH").length,
+      failedLogins: events.filter((e) => e.eventType === "FAILED_LOGIN").length,
+      unauthorizedAccess: events.filter((e) => e.eventType === "UNAUTHORIZED_ACCESS").length,
+      forbiddenRequests: events.filter((e) => e.eventType === "FORBIDDEN_REQUEST").length,
+      suspiciousPatterns: events.filter((e) => e.eventType === "SUSPICIOUS_PATTERN").length,
+      critical: events.filter((e) => e.severity === "CRITICAL").length,
+      high: events.filter((e) => e.severity === "HIGH").length,
     };
   }
 
-  updateSecurityEventStatus(
+  async updateSecurityEventStatus(
     id: number,
     status: "DETECTED" | "INVESTIGATING" | "RESOLVED" | "DISMISSED",
-  ): SecurityEvent | null {
-    const events = inMemoryStore.securityEvents || [];
-    const event = events.find((e: any) => e.id === id);
+  ): Promise<SecurityLogEvent | null> {
+    const event = await this.securityEvents.findOne({ where: { id } });
     if (!event) return null;
     event.status = status;
-    saveStore().catch(() => {});
-    return event;
+    await this.securityEvents.save(event);
+    return event as any;
   }
 
   // ── System Events ────────────────────────────────────────────────
@@ -308,26 +340,17 @@ export class SystemLoggingService {
     severity: "INFO" | "WARNING" | "ERROR";
     metadata?: Record<string, any>;
   }): SystemEvent {
-    if (!inMemoryStore.systemEvents) inMemoryStore.systemEvents = [];
-
     const event: SystemEvent = {
-      id: getNextId("systemEvents"),
+      id: this.nextId(),
       timestamp: new Date(),
       ...entry,
-    };
-
-    inMemoryStore.systemEvents.push(event);
-
-    // Keep only last 2000 events
-    if (inMemoryStore.systemEvents.length > 2000) {
-      inMemoryStore.systemEvents = inMemoryStore.systemEvents.slice(-2000);
-    }
-
-    saveStore().catch(() => {});
+    } as any;
+    this.eventBuffer.push({ ...event });
+    if (this.eventBuffer.length >= 100) void this.flush();
     return event;
   }
 
-  getSystemEvents(filters: {
+  async getSystemEvents(filters: {
     eventType?: SystemEventType;
     severity?: string;
     module?: string;
@@ -336,62 +359,42 @@ export class SystemLoggingService {
     search?: string;
     limit?: number;
     offset?: number;
-  }): { events: SystemEvent[]; total: number } {
-    let events = [...(inMemoryStore.systemEvents || [])];
-
-    if (filters.eventType) {
-      events = events.filter((e) => e.eventType === filters.eventType);
-    }
-    if (filters.severity) {
-      events = events.filter((e) => e.severity === filters.severity);
-    }
-    if (filters.module) {
-      events = events.filter((e) =>
-        e.module.toLowerCase().includes(filters.module!.toLowerCase()),
-      );
-    }
-    if (filters.from) {
-      const from = new Date(filters.from);
-      events = events.filter((e) => new Date(e.timestamp) >= from);
-    }
-    if (filters.to) {
-      const to = new Date(filters.to);
-      events = events.filter((e) => new Date(e.timestamp) <= to);
-    }
+  }): Promise<{ events: SystemEvent[]; total: number }> {
+    await this.flush();
+    const qb = this.systemEvents.createQueryBuilder("e");
+    if (filters.eventType) qb.andWhere("e.event_type = :eventType", { eventType: filters.eventType });
+    if (filters.severity) qb.andWhere("e.severity = :severity", { severity: filters.severity });
+    if (filters.module) qb.andWhere("e.module ILIKE :module", { module: `%${filters.module}%` });
+    if (filters.from) qb.andWhere("e.timestamp >= :from", { from: new Date(filters.from) });
+    if (filters.to) qb.andWhere("e.timestamp <= :to", { to: new Date(filters.to) });
     if (filters.search) {
-      const q = filters.search.toLowerCase();
-      events = events.filter(
-        (e) =>
-          e.description.toLowerCase().includes(q) ||
-          e.module.toLowerCase().includes(q),
-      );
+      qb.andWhere("(e.description ILIKE :search OR e.module ILIKE :search)", {
+        search: `%${filters.search}%`,
+      });
     }
-
-    events.sort(
-      (a, b) =>
-        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    );
-
-    const total = events.length;
-    const offset = filters.offset || 0;
-    const limit = filters.limit || 100;
-
-    return { events: events.slice(offset, offset + limit), total };
+    const total = await qb.getCount();
+    const events = await qb
+      .orderBy("e.timestamp", "DESC")
+      .skip(filters.offset || 0)
+      .take(filters.limit || 100)
+      .getMany();
+    return { events: events as any, total };
   }
 
-  getSystemEventStats(): {
+  async getSystemEventStats(): Promise<{
     total: number;
     info: number;
     warning: number;
     error: number;
-  } {
-    const events = inMemoryStore.systemEvents || [];
-    return {
-      total: events.length,
-      info: events.filter((e: any) => e.severity === "INFO").length,
-      warning: events.filter((e: any) => e.severity === "WARNING").length,
-      error: events.filter((e: any) => e.severity === "ERROR").length,
-    };
+  }> {
+    await this.flush();
+    const [total, info, warning, error] = await Promise.all([
+      this.systemEvents.count(),
+      this.systemEvents.count({ where: { severity: "INFO" } }),
+      this.systemEvents.count({ where: { severity: "WARNING" } }),
+      this.systemEvents.count({ where: { severity: "ERROR" } }),
+    ]);
+    return { total, info, warning, error };
   }
 
   // ── API Health ───────────────────────────────────────────────────
@@ -404,24 +407,11 @@ export class SystemLoggingService {
     success: boolean;
     errorMessage?: string;
   }): void {
-    if (!inMemoryStore.apiHealthRecords) inMemoryStore.apiHealthRecords = [];
-
-    inMemoryStore.apiHealthRecords.push({
-      id: getNextId("apiHealthRecords"),
-      timestamp: new Date(),
-      ...entry,
-    });
-
-    // Keep only last 5000 records
-    if (inMemoryStore.apiHealthRecords.length > 5000) {
-      inMemoryStore.apiHealthRecords =
-        inMemoryStore.apiHealthRecords.slice(-5000);
-    }
-
-    // Don't save to disk on every request - too frequent
+    this.healthBuffer.push({ timestamp: new Date(), ...entry });
+    if (this.healthBuffer.length >= 200) void this.flush();
   }
 
-  getApiHealthSummary(): {
+  async getApiHealthSummary(): Promise<{
     totalRequests: number;
     successfulRequests: number;
     failedRequests: number;
@@ -436,26 +426,22 @@ export class SystemLoggingService {
       avgResponseTime: number;
       lastFailure?: Date;
     }[];
-  } {
-    const records = inMemoryStore.apiHealthRecords || [];
+  }> {
+    await this.flush();
+    const records = await this.apiHealth.find({ order: { timestamp: "DESC" }, take: 5000 });
     const totalRequests = records.length;
-    const successfulRequests = records.filter((r: any) => r.success).length;
+    const successfulRequests = records.filter((r) => r.success).length;
     const failedRequests = totalRequests - successfulRequests;
     const errorRate =
-      totalRequests > 0
-        ? Math.round((failedRequests / totalRequests) * 100)
-        : 0;
+      totalRequests > 0 ? Math.round((failedRequests / totalRequests) * 100) : 0;
     const avgResponseTime =
       totalRequests > 0
         ? Math.round(
-            records.reduce(
-              (sum: number, r: any) => sum + (r.responseTimeMs || 0),
-              0,
-            ) / totalRequests,
+            records.reduce((sum, r) => sum + (Number(r.responseTimeMs) || 0), 0) /
+              totalRequests,
           )
         : 0;
 
-    // Group by endpoint
     const endpointMap = new Map<string, any>();
     for (const record of records) {
       const key = `${record.method} ${record.endpoint}`;
@@ -465,7 +451,7 @@ export class SystemLoggingService {
           method: record.method,
           totalRequests: 0,
           errorCount: 0,
-          responseTimes: [],
+          responseTimes: [] as number[],
           lastFailure: null,
         });
       }
@@ -507,5 +493,10 @@ export class SystemLoggingService {
       avgResponseTime,
       endpoints,
     };
+  }
+
+  /** Called by the maintenance loop. */
+  async pruneNow(): Promise<void> {
+    await this.prune();
   }
 }

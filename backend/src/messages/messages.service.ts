@@ -1,56 +1,58 @@
 import {
   Injectable,
   ForbiddenException,
-  NotFoundException,
 } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { In, Repository } from "typeorm";
 import { MessagesRepository } from "./messages.repository";
 import { CreateMessageDto } from "./dto/create-message.dto";
 import { UpdateMessageDto } from "./dto/update-message.dto";
 import { Message } from "./entities/message.entity";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
-import { inMemoryStore } from "../common/data-store";
+import { User } from "../users/entities/user.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
 
 @Injectable()
 export class MessagesService {
   constructor(
     private readonly messagesRepository: MessagesRepository,
     private readonly broadcastGateway: BroadcastGateway,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    @InjectRepository(Supervision)
+    private readonly supervisions: Repository<Supervision>,
   ) {}
 
-  private validateChatAccess(user1Id: number, user2Id: number): void {
-    const users = inMemoryStore.users || [];
-    const user1 = users.find((u: any) => Number(u.id) === Number(user1Id));
-    const user2 = users.find((u: any) => Number(u.id) === Number(user2Id));
-
-    if (!user1 || !user2) {
-      // Allow fallback if users not in memory store yet (e.g. system bot)
-      return;
-    }
+  private async validateChatAccess(
+    user1Id: number,
+    user2Id: number,
+  ): Promise<void> {
+    const user1 = await this.users.findOne({ where: { id: user1Id } });
+    const user2 = await this.users.findOne({ where: { id: user2Id } });
+    if (!user1 || !user2) return;
 
     const isSup1 = user1.role === "Supervisor";
     const isSup2 = user2.role === "Supervisor";
     const isFarmer1 = user1.role === "Farmer";
     const isFarmer2 = user2.role === "Farmer";
 
-    // If conversation is between Supervisor and Farmer, verify ACTIVE ACCEPTED supervision AND payment
     if ((isSup1 && isFarmer2) || (isSup2 && isFarmer1)) {
       const supervisorId = isSup1 ? user1.id : user2.id;
       const farmerId = isFarmer1 ? user1.id : user2.id;
       const farmerUser = isFarmer1 ? user1 : user2;
 
-      const activeSupervision = (inMemoryStore.supervisions || []).find(
-        (s: any) =>
-          Number(s.supervisorId) === Number(supervisorId) &&
-          Number(s.farmerId) === Number(farmerId) &&
-          s.status === "accepted",
-      );
-
+      const activeSupervision = await this.supervisions.findOne({
+        where: {
+          supervisorId,
+          farmerId,
+          status: "accepted" as any,
+        },
+      });
       if (!activeSupervision) {
         throw new ForbiddenException(
           "Chat is only permitted between actively assigned supervisors and farmers with an accepted plan.",
         );
       }
-
       if (farmerUser.paymentStatus !== "paid") {
         throw new ForbiddenException(
           "Your supervisor has accepted your request. Please complete the payment to unlock Chat with Supervisor.",
@@ -59,121 +61,119 @@ export class MessagesService {
     }
   }
 
-  findAll(): Message[] {
+  async findAll(): Promise<Message[]> {
     return this.messagesRepository.findAll();
   }
 
-  findById(id: number): Message | undefined {
+  async findById(id: number): Promise<Message | null> {
     return this.messagesRepository.findById(id);
   }
 
-  findByUsers(user1Id: number, user2Id: number): Message[] {
-    this.validateChatAccess(user1Id, user2Id);
+  async findByUsers(user1Id: number, user2Id: number): Promise<Message[]> {
+    await this.validateChatAccess(user1Id, user2Id);
     return this.messagesRepository.findByUsers(user1Id, user2Id);
   }
 
-  findByReceiverId(receiverId: number): Message[] {
+  async findByReceiverId(receiverId: number): Promise<Message[]> {
     return this.messagesRepository.findByReceiverId(receiverId);
   }
 
-  create(createMessageDto: CreateMessageDto): Message {
-    this.validateChatAccess(
-      createMessageDto.senderId,
-      createMessageDto.receiverId,
+  async create(createMessageDto: CreateMessageDto): Promise<Message> {
+    await this.validateChatAccess(
+      (createMessageDto as any).senderId,
+      (createMessageDto as any).receiverId,
     );
-    const message = this.messagesRepository.create(createMessageDto);
+    const message = await this.messagesRepository.create(createMessageDto);
     this.broadcastGateway.broadcastMessage("created", message);
     return message;
   }
 
-  update(id: number, updateMessageDto: UpdateMessageDto): Message | undefined {
+  async update(
+    id: number,
+    updateMessageDto: UpdateMessageDto,
+  ): Promise<Message | null> {
     return this.messagesRepository.update(id, updateMessageDto);
   }
 
-  markAsRead(id: number): Message | undefined {
+  async markAsRead(id: number): Promise<Message | null> {
     return this.messagesRepository.markAsRead(id);
   }
 
-  markAllAsRead(user1Id: number, user2Id: number): void {
-    this.messagesRepository.markAllAsRead(user1Id, user2Id);
+  async markAllAsRead(user1Id: number, user2Id: number): Promise<void> {
+    await this.messagesRepository.markAllAsRead(user1Id, user2Id);
   }
 
-  delete(id: number): boolean {
+  async delete(id: number): Promise<boolean> {
     return this.messagesRepository.delete(id);
   }
 
-  getConversation(user1Id: number, user2Id: number): Message[] {
-    this.validateChatAccess(user1Id, user2Id);
+  async getConversation(user1Id: number, user2Id: number): Promise<Message[]> {
+    await this.validateChatAccess(user1Id, user2Id);
     return this.messagesRepository.findByUsers(user1Id, user2Id);
   }
 
-  getSupervisorConversations(supervisorId: number) {
-    const supervisions = (inMemoryStore.supervisions || []).filter(
-      (s: any) =>
-        Number(s.supervisorId) === Number(supervisorId) &&
-        s.status === "accepted",
-    );
-
-    const allMessages = inMemoryStore.messages || [];
-
-    return supervisions.map((sup: any) => {
-      const farmer =
-        (inMemoryStore.users || []).find(
-          (u: any) => Number(u.id) === Number(sup.farmerId),
-        ) || {};
-      const conversationMsgs = allMessages
-        .filter(
-          (m: any) =>
-            (Number(m.senderId) === Number(supervisorId) &&
-              Number(m.receiverId) === Number(sup.farmerId)) ||
-            (Number(m.senderId) === Number(sup.farmerId) &&
-              Number(m.receiverId) === Number(supervisorId)),
-        )
-        .sort(
-          (a: any, b: any) =>
-            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
-        );
-
-      const lastMsg =
-        conversationMsgs.length > 0
-          ? conversationMsgs[conversationMsgs.length - 1]
-          : null;
-      const unreadCount = conversationMsgs.filter(
-        (m: any) => Number(m.senderId) === Number(sup.farmerId) && !m.isRead,
-      ).length;
-
-      return {
-        farmerId: sup.farmerId,
-        farmerName: sup.farmerName || farmer.name || `Farmer #${sup.farmerId}`,
-        farmerEmail: sup.farmerEmail || farmer.email,
-        farmerPhone: sup.farmerPhone || farmer.phone,
-        farmerLocation:
-          sup.farmerLocation || farmer.district || farmer.location,
-        planId: sup.planId,
-        planTitle: sup.planSnapshot?.title || "Supervision Plan",
-        planPrice: sup.planSnapshot?.price || 0,
-        planDuration: sup.planSnapshot?.duration || "3 Months",
-        assignedDate: sup.startDate || sup.createdAt,
-        lastMessage: lastMsg
-          ? {
-              id: lastMsg.id,
-              content: lastMsg.content,
-              timestamp: lastMsg.timestamp,
-              isYou: Number(lastMsg.senderId) === Number(supervisorId),
-              isRead: lastMsg.isRead,
-            }
-          : null,
-        unreadCount,
-      };
+  async getSupervisorConversations(supervisorId: number) {
+    const supervisions = await this.supervisions.find({
+      where: { supervisorId, status: "accepted" as any },
     });
+    const farmerIds = supervisions
+      .map((s) => Number(s.farmerId))
+      .filter((n) => Number.isFinite(n));
+    const farmers = farmerIds.length
+      ? await this.users.find({ where: { id: In(farmerIds) } })
+      : [];
+    const farmerById = new Map(farmers.map((f) => [Number(f.id), f]));
+
+    return Promise.all(
+      supervisions.map(async (sup: any) => {
+        const farmer: any = farmerById.get(Number(sup.farmerId)) || {};
+        const conversationMsgs = await this.messagesRepository.findByUsers(
+          supervisorId,
+          Number(sup.farmerId),
+        );
+        const lastMsg =
+          conversationMsgs.length > 0
+            ? conversationMsgs[conversationMsgs.length - 1]
+            : null;
+        const unreadCount = conversationMsgs.filter(
+          (m: any) =>
+            Number(m.senderId) === Number(sup.farmerId) && !m.isRead,
+        ).length;
+        return {
+          farmerId: sup.farmerId,
+          farmerName:
+            sup.farmerName || farmer.name || `Farmer #${sup.farmerId}`,
+          farmerEmail: sup.farmerEmail || farmer.email,
+          farmerPhone: sup.farmerPhone || farmer.phone,
+          farmerLocation:
+            sup.farmerLocation ||
+            farmer.farmerProfile?.location?.district ||
+            farmer.farmerProfile?.location?.villageTown,
+          planId: sup.planId,
+          planTitle: sup.planSnapshot?.title || "Supervision Plan",
+          planPrice: sup.planSnapshot?.price || 0,
+          planDuration: sup.planSnapshot?.duration || "3 Months",
+          assignedDate: sup.startDate || sup.createdAt,
+          lastMessage: lastMsg
+            ? {
+                id: lastMsg.id,
+                content: lastMsg.content,
+                timestamp: lastMsg.timestamp,
+                isYou: Number(lastMsg.senderId) === Number(supervisorId),
+                isRead: lastMsg.isRead,
+              }
+            : null,
+          unreadCount,
+        };
+      }),
+    );
   }
 
-  getFarmerSupervisorChat(farmerId: number) {
-    const activeSupervision = (inMemoryStore.supervisions || []).find(
-      (s: any) =>
-        Number(s.farmerId) === Number(farmerId) && s.status === "accepted",
-    );
-
+  async getFarmerSupervisorChat(farmerId: number) {
+    const activeSupervision = await this.supervisions.findOne({
+      where: { farmerId, status: "accepted" as any },
+      order: { createdAt: "DESC" },
+    });
     if (!activeSupervision) {
       return {
         hasActiveSupervisor: false,
@@ -182,10 +182,7 @@ export class MessagesService {
       };
     }
 
-    const farmer = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(farmerId),
-    );
-
+    const farmer = await this.users.findOne({ where: { id: farmerId } });
     if (farmer?.paymentStatus !== "paid") {
       return {
         hasActiveSupervisor: false,
@@ -198,25 +195,14 @@ export class MessagesService {
       };
     }
 
-    const supervisor =
-      (inMemoryStore.users || []).find(
-        (u: any) => Number(u.id) === Number(activeSupervision.supervisorId),
-      ) || {};
-
-    const allMessages = inMemoryStore.messages || [];
-    const conversationMsgs = allMessages
-      .filter(
-        (m: any) =>
-          (Number(m.senderId) === Number(activeSupervision.supervisorId) &&
-            Number(m.receiverId) === Number(farmerId)) ||
-          (Number(m.senderId) === Number(farmerId) &&
-            Number(m.receiverId) === Number(activeSupervision.supervisorId)),
-      )
-      .sort(
-        (a: any, b: any) =>
-          new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
-      );
-
+    const supervisor: any =
+      (await this.users.findOne({
+        where: { id: activeSupervision.supervisorId },
+      })) || {};
+    const conversationMsgs = await this.messagesRepository.findByUsers(
+      Number(activeSupervision.supervisorId),
+      farmerId,
+    );
     const lastMsg =
       conversationMsgs.length > 0
         ? conversationMsgs[conversationMsgs.length - 1]

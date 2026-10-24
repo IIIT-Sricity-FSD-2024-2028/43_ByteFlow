@@ -3,37 +3,105 @@ import {
   Column,
   PrimaryGeneratedColumn,
   CreateDateColumn,
+  Index,
 } from "typeorm";
+import { numericTransformer } from "../../database/column-helpers";
 
 @Entity("wages")
+@Index(["userId", "month"])
 export class Wage {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ name: "user_id", type: "int" })
   userId: number;
 
-  @Column()
+  @Column({ type: "varchar", length: 30 })
   month: string;
 
-  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
+  @Column({ type: "int", nullable: true })
+  year?: number;
+
+  @Column({
+    name: "hours_worked",
+    type: "numeric",
+    precision: 10,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   hoursWorked: number;
 
-  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
+  @Column({
+    name: "daily_rate",
+    type: "numeric",
+    precision: 10,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   dailyRate: number;
 
-  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
+  @Column({
+    name: "total_amount",
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   totalAmount: number;
 
-  @Column({ default: "pending" })
+  @Column({ name: "payment_status", type: "varchar", length: 20, default: "pending" })
   paymentStatus: "paid" | "pending";
 
-  @Column({ nullable: true })
+  @Column({ name: "payment_date", type: "varchar", length: 30, nullable: true })
   paymentDate?: string;
 
-  @Column({ nullable: true })
+  @Column({
+    name: "basic_wage",
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  basicWage?: number;
+
+  @Column({
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  bonus?: number;
+
+  @Column({
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  deductions?: number;
+
+  @Column({
+    name: "net_wage",
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  netWage?: number;
+
+  @Column({ type: "varchar", length: 20, nullable: true })
+  status?: string;
+
+  @Column({ name: "created_by", type: "int", nullable: true })
   createdBy?: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 }

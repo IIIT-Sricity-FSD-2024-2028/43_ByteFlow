@@ -15,7 +15,9 @@ import { api } from '../../services/apiClient';
 import './WorkerDashboard.css';
 
 const ACTIVE_STATUSES = ['present', 'approved', 'pending_checkout'];
-const todayISO = () => new Date().toISOString().split('T')[0];
+import { getTestDate } from '../../services/storage';
+
+const todayISO = () => getTestDate() || new Date().toISOString().split('T')[0];
 
 function hoursBetween(checkIn, checkOut) {
   if (!checkIn || !checkOut) return 0;

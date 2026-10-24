@@ -22,7 +22,7 @@ import { OnboardingService } from "./onboarding.service";
 export class FarmerOnboardingGuard implements CanActivate {
   constructor(private readonly onboardingService: OnboardingService) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<any>();
     const headers = request?.headers || {};
     const role = (headers["x-role"] as string) || request?.user?.role || "";
@@ -34,8 +34,8 @@ export class FarmerOnboardingGuard implements CanActivate {
     const userId = parseInt(userIdStr, 10);
     if (!userId) return true;
 
-    if (this.onboardingService.isFarmerLocked(userId)) {
-      const lockInfo = this.onboardingService.getFarmerLockInfo(userId);
+    if (await this.onboardingService.isFarmerLocked(userId)) {
+      const lockInfo = await this.onboardingService.getFarmerLockInfo(userId);
       throw new ForbiddenException(
         lockInfo.message ||
           "Please choose a supervisor and complete the payment process to access this feature.",

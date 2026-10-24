@@ -10,7 +10,9 @@ import {
 } from "./attendance.repository";
 import { Attendance } from "./entities/attendance.entity";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
-import { inMemoryStore, saveStore } from "../common/data-store";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { User } from "../users/entities/user.entity";
 
 @Injectable()
 export class AttendanceService {
@@ -18,6 +20,8 @@ export class AttendanceService {
     private readonly repository: AttendanceRepository,
     @Inject(forwardRef(() => BroadcastGateway))
     private readonly broadcastGateway: BroadcastGateway,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
   ) {}
 
   async checkIn(dto: MarkAttendanceDto, userId?: number): Promise<Attendance> {
@@ -117,9 +121,7 @@ export class AttendanceService {
 
   /** Farm check-in location configured by the farmer (Feature 6). */
   async getFarmLocation(farmerId: number) {
-    const farmer: any = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(farmerId),
-    );
+    const farmer: any = await this.users.findOne({ where: { id: farmerId } });
     if (!farmer) throw new BadRequestException("Farmer not found");
     return {
       configured: Boolean(farmer.attendanceLocation),
@@ -145,9 +147,7 @@ export class AttendanceService {
       throw new BadRequestException("radiusMeters must be between 25 and 5000");
     }
 
-    const farmer: any = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(farmerId),
-    );
+    const farmer: any = await this.users.findOne({ where: { id: farmerId } });
     if (!farmer) throw new BadRequestException("Farmer not found");
 
     farmer.attendanceLocation = {
@@ -156,7 +156,7 @@ export class AttendanceService {
       radiusMeters,
       updatedAt: new Date().toISOString(),
     };
-    await saveStore();
+    await this.users.save(farmer);
     return { configured: true, location: farmer.attendanceLocation };
   }
 }

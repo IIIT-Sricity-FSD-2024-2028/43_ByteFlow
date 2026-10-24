@@ -5,15 +5,16 @@ import {
   Inject,
   forwardRef,
 } from "@nestjs/common";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
+import { InjectRepository } from "@nestjs/typeorm";
+import { DataSource, Repository } from "typeorm";
 import { UsersService } from "../users/users.service";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import {
   SUPERVISOR_STATUS,
-  getPendingSupervisors,
   getSupervisorApprovalState,
-  getVerificationRecordForUser,
 } from "../common/supervisors/supervisor-approval";
+import { SupervisorVerification } from "./entities/supervisor-verification.entity";
+import { User } from "../users/entities/user.entity";
 
 function buildUserName(user: any): string {
   if (!user) return "";
@@ -28,7 +29,7 @@ function buildUserName(user: any): string {
 
 export interface VerificationDocument {
   name: string;
-  type: string; // e.g. 'gov_id', 'education', 'experience', 'other'
+  type: string;
   url: string;
 }
 
@@ -37,7 +38,7 @@ export interface SupervisorCertification {
   name: string;
   description: string;
   documentName?: string;
-  documentUrl?: string; // Base64 data or downloadable URL
+  documentUrl?: string;
   issueDate?: string;
   issuer?: string;
 }
@@ -77,6 +78,11 @@ export class VerificationsService {
     private readonly usersService: UsersService,
     @Inject(forwardRef(() => BroadcastGateway))
     private readonly broadcastGateway: BroadcastGateway,
+    @InjectRepository(SupervisorVerification)
+    private readonly repository: Repository<SupervisorVerification>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async submitVerification(
@@ -89,147 +95,110 @@ export class VerificationsService {
     },
   ): Promise<SupervisorVerificationRecord> {
     const user = await this.usersService.getUserById(userId);
-    if (!user) {
-      throw new NotFoundException(`User #${userId} not found`);
-    }
+    if (!user) throw new NotFoundException(`User #${userId} not found`);
 
-    let record = inMemoryStore.supervisorVerifications.find(
-      (v: SupervisorVerificationRecord) => v.userId === userId,
-    );
-
-    const now = new Date();
+    let record = await this.repository.findOne({ where: { userId } });
     const certifications =
       data.certifications || data.education?.certificationsList || [];
 
     if (record) {
-      record.documents = data.documents || record.documents;
-      record.certifications = certifications;
-      record.education = data.education || record.education;
-      if (record.education) {
-        record.education.certificationsList = certifications;
-      }
-      record.experience = data.experience || record.experience;
+      record.documents = (data.documents || record.documents) as any;
+      record.certifications = certifications as any;
+      record.education = {
+        ...(data.education || record.education || {}),
+        certificationsList: certifications,
+      } as any;
+      record.experience = (data.experience || record.experience) as any;
       record.status = "PENDING_VERIFICATION";
-      record.rejectionReason = undefined;
-      record.updatedAt = now;
+      record.rejectionReason = null;
     } else {
-      record = {
-        id: getNextId("supervisorVerifications"),
+      record = this.repository.create({
         userId,
         status: "PENDING_VERIFICATION",
         documents: data.documents || [],
-        certifications: certifications,
+        certifications,
         education: {
           ...data.education,
           certificationsList: certifications,
         },
         experience: data.experience,
-        createdAt: now,
-        updatedAt: now,
-      };
-      inMemoryStore.supervisorVerifications.push(record);
+      } as any) as unknown as SupervisorVerification;
     }
+    const saved = await this.repository.save(record);
 
-    // Re-submitting always returns the supervisor to the pending queue and
-    // removes any previously granted approval until an admin re-approves.
+    // Re-submitting always returns the supervisor to the pending queue.
     await this.usersService.updateUser(userId, {
       status: SUPERVISOR_STATUS.PENDING,
       isVerified: false,
       approvedByAdmin: false,
       rejectionReason: null,
-      certifications: certifications,
+      certifications,
       verificationDocuments: data.documents || [],
     } as any);
 
-    await saveStore();
     this.broadcastGateway.broadcastUserChange("updated", {
       id: userId,
       status: SUPERVISOR_STATUS.PENDING,
     });
 
-    return record;
+    return saved as any;
   }
 
   async getMyVerification(
     userId: number,
   ): Promise<SupervisorVerificationRecord | null> {
-    const record = inMemoryStore.supervisorVerifications.find(
-      (v: SupervisorVerificationRecord) => v.userId === userId,
-    );
-    return record || null;
+    return (await this.repository.findOne({ where: { userId } })) as any;
+  }
+
+  private async attachUser(record: SupervisorVerification) {
+    const user = await this.usersService.getUserById(record.userId).catch(() => null);
+    if (!user) return null;
+    const displayName = buildUserName(user);
+    return {
+      ...record,
+      name: displayName,
+      email: user.email,
+      phone: user.phone,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      type: "supervisor",
+      user: {
+        id: user.id,
+        name: displayName,
+        email: user.email,
+        phone: user.phone,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        createdAt: user.createdAt,
+      },
+    };
   }
 
   async getPendingVerifications(): Promise<any[]> {
-    const pendingRecords = inMemoryStore.supervisorVerifications.filter(
-      (v: SupervisorVerificationRecord) => v.status === "PENDING_VERIFICATION",
-    );
-
+    const records = await this.repository.find({
+      where: { status: "PENDING_VERIFICATION" },
+      order: { createdAt: "ASC" },
+    });
     const result = [];
-    for (const record of pendingRecords) {
-      const user = await this.usersService
-        .getUserById(record.userId)
-        .catch(() => null);
-      if (user) {
-        const displayName = buildUserName(user);
-        result.push({
-          ...record,
-          name: displayName,
-          email: user.email,
-          phone: user.phone,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          type: "supervisor",
-          user: {
-            id: user.id,
-            name: displayName,
-            email: user.email,
-            phone: user.phone,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            createdAt: user.createdAt,
-          },
-        });
-      }
+    for (const record of records) {
+      const view = await this.attachUser(record);
+      if (view) result.push(view);
     }
     return result;
   }
 
   async getAllVerifications(): Promise<any[]> {
-    const records = inMemoryStore.supervisorVerifications;
+    const records = await this.repository.find({ order: { createdAt: "DESC" } });
     const result = [];
     for (const record of records) {
-      const user = await this.usersService
-        .getUserById(record.userId)
-        .catch(() => null);
-      if (user) {
-        const displayName = buildUserName(user);
-        result.push({
-          ...record,
-          name: displayName,
-          email: user.email,
-          phone: user.phone,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          type: "supervisor",
-          user: {
-            id: user.id,
-            name: displayName,
-            email: user.email,
-            phone: user.phone,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            createdAt: user.createdAt,
-          },
-        });
-      }
+      const view = await this.attachUser(record);
+      if (view) result.push(view);
     }
     return result;
   }
 
   async approveVerification(id: number): Promise<any> {
-    const record = inMemoryStore.supervisorVerifications.find(
-      (v: SupervisorVerificationRecord) => v.id === id,
-    );
+    const record = await this.repository.findOne({ where: { id } });
     if (!record) {
       throw new NotFoundException(`Verification record #${id} not found`);
     }
@@ -237,34 +206,19 @@ export class VerificationsService {
   }
 
   async rejectVerification(id: number, rejectionReason?: string): Promise<any> {
-    const record = inMemoryStore.supervisorVerifications.find(
-      (v: SupervisorVerificationRecord) => v.id === id,
-    );
+    const record = await this.repository.findOne({ where: { id } });
     if (!record) {
       throw new NotFoundException(`Verification record #${id} not found`);
     }
     return this.rejectSupervisor(record.userId, rejectionReason);
   }
 
-  // ==========================================================
-  // Admin supervisor approval workflow
-  // ----------------------------------------------------------
-  // Registration -> Admin approval -> Visible to farmers.
-  //
-  // These methods operate on the SUPERVISOR (userId) rather than on a
-  // verification record id, so that supervisors who registered but never
-  // uploaded documents can still be reviewed, approved or rejected.
-  // ==========================================================
-
-  /** Shape a supervisor + optional verification record for admin screens. */
-  private toAdminSupervisorView(user: any) {
-    const record = getVerificationRecordForUser(user.id);
+  private toAdminSupervisorView(user: any, record: any) {
     const displayName = user.name || buildUserName(user);
-
     return {
       userId: user.id,
       verificationId: record?.id ?? null,
-      approvalState: getSupervisorApprovalState(user),
+      approvalState: getSupervisorApprovalState(user, record),
       status: user.status || null,
       documentsSubmitted: Boolean(record),
       registeredAt: user.createdAt || null,
@@ -291,10 +245,19 @@ export class VerificationsService {
     };
   }
 
-  /** All supervisors awaiting an admin decision. */
   async getPendingSupervisors(): Promise<any[]> {
-    return getPendingSupervisors()
-      .map((user: any) => this.toAdminSupervisorView(user))
+    const supervisors = await this.users.find({
+      where: { role: "Supervisor" as any },
+      order: { createdAt: "ASC" },
+    });
+    const records = await this.repository.find();
+    const byUser = new Map(records.map((r) => [Number(r.userId), r]));
+    return supervisors
+      .filter(
+        (u) =>
+          getSupervisorApprovalState(u, byUser.get(Number(u.id))) === "pending",
+      )
+      .map((u) => this.toAdminSupervisorView(u, byUser.get(Number(u.id))))
       .sort(
         (a, b) =>
           new Date(a.registeredAt || 0).getTime() -
@@ -302,124 +265,111 @@ export class VerificationsService {
       );
   }
 
-  /** Every supervisor in the system with their approval state. */
   async getAllSupervisors(): Promise<any[]> {
-    return (inMemoryStore.users || [])
-      .filter((u: any) => u.role === "Supervisor")
-      .map((u: any) => this.toAdminSupervisorView(u));
+    const supervisors = await this.users.find({
+      where: { role: "Supervisor" as any },
+    });
+    const records = await this.repository.find();
+    const byUser = new Map(records.map((r) => [Number(r.userId), r]));
+    return supervisors.map((u) =>
+      this.toAdminSupervisorView(u, byUser.get(Number(u.id))),
+    );
   }
 
-  private async findSupervisorOrFail(userId: number): Promise<any> {
-    const user = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(userId),
-    );
-    if (!user) {
-      throw new NotFoundException(`User #${userId} not found`);
-    }
-    if (user.role !== "Supervisor") {
+  private async findSupervisorOrFail(userId: number): Promise<User> {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException(`User #${userId} not found`);
+    if (user.role !== ("Supervisor" as any)) {
       throw new BadRequestException(`User #${userId} is not a supervisor`);
     }
     return user;
   }
 
-  /**
-   * Approve a supervisor. Once approved the supervisor becomes visible to
-   * farmers and automatically offers the three predefined FarmOps plans.
-   */
   async approveSupervisor(userId: number): Promise<any> {
-    const user = await this.findSupervisorOrFail(userId);
     const now = new Date();
+    const { user, record } = await this.dataSource.transaction(async (manager) => {
+      const users = manager.getRepository(User);
+      const verifications = manager.getRepository(SupervisorVerification);
+      const user = await users.findOne({ where: { id: userId } });
+      if (!user) throw new NotFoundException(`User #${userId} not found`);
+      if (user.role !== ("Supervisor" as any)) {
+        throw new BadRequestException(`User #${userId} is not a supervisor`);
+      }
 
-    let record = getVerificationRecordForUser(userId);
-    if (record) {
-      record.status = SUPERVISOR_STATUS.APPROVED;
-      record.rejectionReason = undefined;
-      record.updatedAt = now;
-    } else {
-      // Supervisor registered but never submitted documents - record the decision.
-      record = {
-        id: getNextId("supervisorVerifications"),
-        userId: Number(userId),
-        status: SUPERVISOR_STATUS.APPROVED,
-        documents: [],
-        certifications: [],
-        education: null as any,
-        createdAt: now,
-        updatedAt: now,
-      } as SupervisorVerificationRecord;
-      inMemoryStore.supervisorVerifications.push(record);
-    }
+      let record = await verifications.findOne({ where: { userId } });
+      if (record) {
+        record.status = SUPERVISOR_STATUS.APPROVED as any;
+        record.rejectionReason = null;
+      } else {
+        record = verifications.create({
+          userId: Number(userId),
+          status: SUPERVISOR_STATUS.APPROVED as any,
+          documents: [],
+          certifications: [],
+        } as any) as unknown as SupervisorVerification;
+      }
+      record = await verifications.save(record);
 
-    await this.usersService.updateUser(userId, {
-      status: SUPERVISOR_STATUS.APPROVED,
-      isVerified: true,
-      approvedByAdmin: true,
-      isActive: true,
-      approvedAt: now.toISOString(),
-      rejectionReason: null,
-    } as any);
+      user.status = SUPERVISOR_STATUS.APPROVED;
+      user.isVerified = true;
+      user.approvedByAdmin = true;
+      user.isActive = true;
+      user.approvedAt = now;
+      user.rejectionReason = null;
+      await users.save(user);
+      return { user, record };
+    });
 
-    await saveStore();
     this.broadcastGateway.broadcastUserChange("updated", {
       id: Number(userId),
       status: SUPERVISOR_STATUS.APPROVED,
     });
-
-    return this.toAdminSupervisorView(
-      (inMemoryStore.users || []).find(
-        (u: any) => Number(u.id) === Number(userId),
-      ),
-    );
+    return this.toAdminSupervisorView(user, record);
   }
 
-  /** Reject a supervisor. Rejected supervisors are never shown to farmers. */
   async rejectSupervisor(
     userId: number,
     rejectionReason?: string,
   ): Promise<any> {
-    const user = await this.findSupervisorOrFail(userId);
-    const now = new Date();
     const reason =
       rejectionReason ||
       "Your supervisor application did not meet the required criteria.";
+    const { user, record } = await this.dataSource.transaction(async (manager) => {
+      const users = manager.getRepository(User);
+      const verifications = manager.getRepository(SupervisorVerification);
+      const user = await users.findOne({ where: { id: userId } });
+      if (!user) throw new NotFoundException(`User #${userId} not found`);
+      if (user.role !== ("Supervisor" as any)) {
+        throw new BadRequestException(`User #${userId} is not a supervisor`);
+      }
 
-    let record = getVerificationRecordForUser(userId);
-    if (record) {
-      record.status = SUPERVISOR_STATUS.REJECTED;
-      record.rejectionReason = reason;
-      record.updatedAt = now;
-    } else {
-      record = {
-        id: getNextId("supervisorVerifications"),
-        userId: Number(userId),
-        status: SUPERVISOR_STATUS.REJECTED,
-        documents: [],
-        certifications: [],
-        education: null as any,
-        rejectionReason: reason,
-        createdAt: now,
-        updatedAt: now,
-      } as SupervisorVerificationRecord;
-      inMemoryStore.supervisorVerifications.push(record);
-    }
+      let record = await verifications.findOne({ where: { userId } });
+      if (record) {
+        record.status = SUPERVISOR_STATUS.REJECTED as any;
+        record.rejectionReason = reason;
+      } else {
+        record = verifications.create({
+          userId: Number(userId),
+          status: SUPERVISOR_STATUS.REJECTED as any,
+          documents: [],
+          certifications: [],
+          rejectionReason: reason,
+        } as any) as unknown as SupervisorVerification;
+      }
+      record = await verifications.save(record);
 
-    await this.usersService.updateUser(userId, {
-      status: SUPERVISOR_STATUS.REJECTED,
-      isVerified: false,
-      approvedByAdmin: false,
-      rejectionReason: reason,
-    } as any);
+      user.status = SUPERVISOR_STATUS.REJECTED;
+      user.isVerified = false;
+      user.approvedByAdmin = false;
+      user.rejectionReason = reason;
+      await users.save(user);
+      return { user, record };
+    });
 
-    await saveStore();
     this.broadcastGateway.broadcastUserChange("updated", {
       id: Number(userId),
       status: SUPERVISOR_STATUS.REJECTED,
     });
-
-    return this.toAdminSupervisorView(
-      (inMemoryStore.users || []).find(
-        (u: any) => Number(u.id) === Number(userId),
-      ),
-    );
+    return this.toAdminSupervisorView(user, record);
   }
 }

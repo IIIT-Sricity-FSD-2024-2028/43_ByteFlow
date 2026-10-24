@@ -21,7 +21,9 @@ import { MessagesService } from "../messages/messages.service";
 import { UserRole } from "../common/enums/role.enum";
 import { normalizeDate } from "../common/utils/date.utils";
 import { sanitizeObject } from "../common/utils/sanitize.utils";
-import { inMemoryStore } from "../common/data-store";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { User } from "../users/entities/user.entity";
 
 function normalizeCropInput(crop: Partial<CreateCropDto | UpdateCropDto>): any {
   const normalized: any = { ...crop };
@@ -62,7 +64,19 @@ export class CropsService {
     private readonly broadcastGateway: BroadcastGateway,
     @Inject(forwardRef(() => MessagesService))
     private readonly messagesService: MessagesService,
+    @InjectRepository(User)
+    private readonly usersRepository: Repository<User>,
   ) {}
+
+  private async isSupervisorOf(
+    farmerId: number,
+    supervisorId: number,
+  ): Promise<boolean> {
+    const count = await this.usersRepository.count({
+      where: { id: farmerId, assignedSupervisorId: supervisorId },
+    });
+    return count > 0;
+  }
 
   private validateCropPayload(dto: any, partial = false): void {
     assertText(dto.name || dto.cropName, "Crop name", { required: !partial, max: 100 });
@@ -133,10 +147,9 @@ export class CropsService {
     const isOwner = existingCrop.createdBy === userId;
     const isSupervisorOfOwner =
       role === UserRole.SUPERVISOR && userId
-        ? inMemoryStore.users.some(
-            (u: any) =>
-              u.id === existingCrop.createdBy &&
-              u.assignedSupervisorId === userId,
+        ? await this.isSupervisorOf(
+            Number(existingCrop.createdBy),
+            Number(userId),
           )
         : false;
 
@@ -163,10 +176,9 @@ export class CropsService {
     const isOwner = existingCrop.createdBy === userId;
     const isSupervisorOfOwner =
       role === UserRole.SUPERVISOR && userId
-        ? inMemoryStore.users.some(
-            (u: any) =>
-              u.id === existingCrop.createdBy &&
-              u.assignedSupervisorId === userId,
+        ? await this.isSupervisorOf(
+            Number(existingCrop.createdBy),
+            Number(userId),
           )
         : false;
 
@@ -183,22 +195,20 @@ export class CropsService {
     return result;
   }
 
-  private canSuperviseCrop(crop: Crop, userId: number): boolean {
-    return inMemoryStore.users.some(
-      (u: any) => u.id === crop.createdBy && u.assignedSupervisorId === userId,
-    );
+  private async canSuperviseCrop(crop: Crop, userId: number): Promise<boolean> {
+    return this.isSupervisorOf(Number(crop.createdBy), Number(userId));
   }
 
-  private assertTimelineAccess(
+  private async assertTimelineAccess(
     crop: Crop,
     userId?: number,
     role?: UserRole,
-  ): void {
+  ): Promise<void> {
     if (role === UserRole.ADMIN) return;
     if (
       role === UserRole.SUPERVISOR &&
       userId &&
-      (crop.createdBy === userId || this.canSuperviseCrop(crop, userId))
+      (crop.createdBy === userId || (await this.canSuperviseCrop(crop, userId)))
     ) {
       return;
     }
@@ -233,7 +243,7 @@ export class CropsService {
     const crop = await this.cropsRepository.findById(id, userId, role);
     if (!crop) throw new NotFoundException(`Crop #${id} not found`);
 
-    this.assertTimelineAccess(crop, userId, role);
+    await this.assertTimelineAccess(crop, userId, role);
 
     const updatedCrop = await this.cropsRepository.update(id, {
       timeline: Array.isArray(dto.timeline) ? dto.timeline : [],
@@ -252,7 +262,7 @@ export class CropsService {
     const crop = await this.cropsRepository.findById(id, userId, role);
     if (!crop) throw new NotFoundException(`Crop #${id} not found`);
 
-    this.assertTimelineAccess(crop, userId, role);
+    await this.assertTimelineAccess(crop, userId, role);
 
     const updatedCrop = await this.cropsRepository.update(id, {
       timeline: Array.isArray(dto.timeline) ? dto.timeline : [],
@@ -287,9 +297,9 @@ export class CropsService {
 
     // Send a direct message from the farmer to the assigned supervisor
     if (userId) {
-      const farmerUser = (inMemoryStore.users || []).find(
-        (u: any) => u.id === Number(userId),
-      );
+      const farmerUser = await this.usersRepository.findOne({
+        where: { id: Number(userId) },
+      });
       if (farmerUser && farmerUser.assignedSupervisorId) {
         const supervisorId = Number(farmerUser.assignedSupervisorId);
         const farmerName = farmerUser.name || "Farmer";

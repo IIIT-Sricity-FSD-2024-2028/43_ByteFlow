@@ -23,9 +23,24 @@ export class InspectionsService {
     return this.repository.findAll(userId, role);
   }
 
-  async getById(id: number): Promise<Inspection> {
+  async getById(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Inspection> {
     const inspection = await this.repository.findById(id);
     if (!inspection) throw new NotFoundException(`Inspection #${id} not found`);
+
+    // Object-level authorization: a farmer may only read an inspection
+    // recorded against their own farm (or one they authored).
+    if (
+      role === UserRole.FARMER &&
+      userId &&
+      Number(inspection.farmerId) !== Number(userId) &&
+      Number(inspection.createdBy) !== Number(userId)
+    ) {
+      throw new ForbiddenException("You cannot view this inspection");
+    }
     return inspection;
   }
 

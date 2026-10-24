@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import { getTestDate } from '../../../services/storage';
 import './Attendance.css';
 
 export default function Attendance({ onBack, onNavigate }) {
@@ -9,7 +10,10 @@ export default function Attendance({ onBack, onNavigate }) {
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(
+    () => getTestDate() || new Date().toISOString().split('T')[0],
+    [],
+  );
 
   const loadAttendanceData = async () => {
     setLoading(true);

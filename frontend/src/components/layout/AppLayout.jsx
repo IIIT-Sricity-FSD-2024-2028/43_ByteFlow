@@ -1,5 +1,6 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import NotificationBell from './NotificationBell';
+import TestDateBar from '../dev/TestDateBar';
 import { useAuth } from '../../features/auth/useAuth';
 import './AppLayout.css';
 
@@ -66,6 +67,7 @@ export default function AppLayout() {
 
   return (
     <div className={`app-shell${bare ? ' app-shell-bare' : ''}`}>
+      <TestDateBar />
       {!bare && (
         <header className={`app-header${PHOTO_PAGES.has(path) ? ' app-header--over-photo' : ''}`}>
           <div className="app-brand">

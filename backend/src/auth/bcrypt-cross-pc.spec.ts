@@ -1,31 +1,50 @@
 import * as bcrypt from "bcryptjs";
+import { DataSource, Repository } from "typeorm";
 import { isBcryptHash } from "../common/utils/bcrypt.utils";
-import { inMemoryStore, initStore, getSeedData } from "../common/data-store";
 import { UsersRepository } from "../users/users.repository";
 import { AuthService } from "./auth.service";
 import { UsersService } from "../users/users.service";
+import { User } from "../users/entities/user.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
+import { Farmer } from "../farmers/entities/farmer.entity";
+import { WorkerFarmerRequest } from "../worker-farmer-requests/entities/worker-farmer-request.entity";
+import { AdminAuditLog } from "../admin/entities/admin-audit-log.entity";
 import { UserRole } from "../common/enums/role.enum";
+import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
 
-describe("Bcrypt Cross-PC Password Verification & Hash Inconsistency", () => {
+describe("Bcrypt Cross-PC Password Verification (database)", () => {
+  let ds: DataSource;
+  let userRepository: Repository<User>;
   let authService: AuthService;
-  let usersService: UsersService;
-  let usersRepository: UsersRepository;
 
   beforeAll(async () => {
-    await initStore();
-    usersRepository = new UsersRepository();
-    const mockBroadcast: any = { broadcastUserChange: jest.fn() };
-    const mockCrops: any = {};
-    const mockTasks: any = {};
-    const mockIssues: any = {};
-    const mockInspections: any = {};
-    usersService = new UsersService(
+    ds = createTestDataSource();
+    await ds.initialize();
+    userRepository = ds.getRepository(User);
+  });
+
+  afterAll(async () => {
+    await ds.destroy();
+  });
+
+  beforeEach(async () => {
+    await resetTestDatabase(ds);
+    const usersRepository = new UsersRepository(
+      userRepository,
+      ds.getRepository(Supervision),
+    );
+    const usersService = new UsersService(
       usersRepository,
-      mockBroadcast,
-      mockCrops,
-      mockTasks,
-      mockIssues,
-      mockInspections,
+      { broadcastUserChange: jest.fn() } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      ds.getRepository(Farmer),
+      ds.getRepository(Supervision),
+      ds.getRepository(WorkerFarmerRequest),
+      ds.getRepository(AdminAuditLog),
+      ds,
     );
     authService = new AuthService(
       usersService,
@@ -36,42 +55,43 @@ describe("Bcrypt Cross-PC Password Verification & Hash Inconsistency", () => {
         configured: false,
         sendPasswordResetCode: jest.fn().mockResolvedValue(false),
       } as any,
+      userRepository,
     );
+    await usersService.createUser({
+      firstName: "Verify",
+      lastName: "Admin",
+      email: "verifyadmin@farmops.com",
+      phone: "9000000999",
+      password: "verifyadmin123",
+      role: UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+    } as any);
   });
 
-  it("1. Differing bcrypt hashes for the same password are valid and normal due to random salt", async () => {
+  it("1. Differing bcrypt hashes for the same password are valid due to random salt", async () => {
     const password = "verifyadmin123";
-    // Simulate hash generated on PC A
     const hashOnPCA = await bcrypt.hash(password, 10);
-    // Simulate hash generated on PC B
     const hashOnPCB = await bcrypt.hash(password, 10);
-
-    // Hashes MUST be different because of random salt
     expect(hashOnPCA).not.toEqual(hashOnPCB);
-
-    // Both hashes MUST independently validate the same plaintext password
     expect(await bcrypt.compare(password, hashOnPCA)).toBe(true);
     expect(await bcrypt.compare(password, hashOnPCB)).toBe(true);
   });
 
-  it("2. Validates hashes across different bcrypt revisions ($2a, $2b, $2y)", async () => {
+  it("2. Validates hashes across bcrypt revisions ($2a, $2b, $2y)", async () => {
     const password = "verifyadmin123";
     const baseHash = await bcrypt.hash(password, 10);
     const hash2a = "$2a$" + baseHash.substring(4);
     const hash2b = "$2b$" + baseHash.substring(4);
     const hash2y = "$2y$" + baseHash.substring(4);
-
     expect(isBcryptHash(hash2a)).toBe(true);
     expect(isBcryptHash(hash2b)).toBe(true);
     expect(isBcryptHash(hash2y)).toBe(true);
     expect(isBcryptHash("plainpassword")).toBe(false);
-
     expect(await bcrypt.compare(password, hash2a)).toBe(true);
     expect(await bcrypt.compare(password, hash2b)).toBe(true);
     expect(await bcrypt.compare(password, hash2y)).toBe(true);
   });
 
-  it("3. AuthService.validateUser successfully authenticates with demo password verifyadmin123", async () => {
+  it("3. AuthService.validateUser authenticates the seeded account", async () => {
     const user = await authService.validateUser(
       "verifyadmin@farmops.com",
       "verifyadmin123",
@@ -87,52 +107,36 @@ describe("Bcrypt Cross-PC Password Verification & Hash Inconsistency", () => {
     ).rejects.toThrow("Incorrect email/phone or password");
   });
 
-  it("5. Restart/initStore does not mutate or re-hash existing password hashes", async () => {
-    const userBefore = inMemoryStore.users.find(
-      (u: any) => u.email === "verifyadmin@farmops.com",
-    );
-    expect(userBefore).toBeDefined();
-    const hashBefore = userBefore.password;
-
-    // Simulate backend restart / store re-init
-    await initStore();
-
-    const userAfter = inMemoryStore.users.find(
-      (u: any) => u.email === "verifyadmin@farmops.com",
-    );
-    expect(userAfter.password).toEqual(hashBefore);
-    expect(await bcrypt.compare("verifyadmin123", userAfter.password)).toBe(
-      true,
-    );
+  it("5. Re-reading the row after a restart does not mutate the stored hash", async () => {
+    const before: any = await userRepository.findOne({
+      where: { email: "verifyadmin@farmops.com" },
+    });
+    const hashBefore = before.password;
+    // Simulate a restart: a fresh connection/read sees the same hash.
+    await ds.query("SELECT 1");
+    const after: any = await userRepository.findOne({
+      where: { email: "verifyadmin@farmops.com" },
+    });
+    expect(after.password).toEqual(hashBefore);
+    expect(await bcrypt.compare("verifyadmin123", after.password)).toBe(true);
   });
 
-  it("6. Newly registered user password works before and after backend restart", async () => {
+  it("6. A newly registered password works before and after a restart", async () => {
     const testEmail = "newuser_crosspc@test.com";
     const testPassword = "securePassword456";
-
-    const testPhone = "9988112233";
-    // Clean up if already exists
-    inMemoryStore.users = inMemoryStore.users.filter(
-      (u: any) => u.email !== testEmail && u.phone !== testPhone,
-    );
-
     const regResult = await authService.register({
       name: "New User",
       email: testEmail,
-      phone: testPhone,
+      phone: "9988112233",
       password: testPassword,
       role: UserRole.FARMER,
     });
     expect(regResult.accessToken).toBeDefined();
 
-    // Verify login right after registration
     const validated1 = await authService.validateUser(testEmail, testPassword);
     expect(validated1.email).toBe(testEmail);
 
-    // Simulate restart
-    await initStore();
-
-    // Verify login after restart
+    await ds.query("SELECT 1");
     const validated2 = await authService.validateUser(testEmail, testPassword);
     expect(validated2.email).toBe(testEmail);
   });

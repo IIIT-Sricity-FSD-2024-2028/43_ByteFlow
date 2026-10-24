@@ -23,7 +23,7 @@ export class NotificationsController {
 
   @Get()
   @ApiOperation({ summary: "List the signed-in user's notifications" })
-  list(
+  async list(
     @Headers("x-user-id") userId: string,
     @Query("unread") unread?: string,
   ) {
@@ -32,8 +32,8 @@ export class NotificationsController {
 
   @Get("unread-count")
   @ApiOperation({ summary: "Unread notification count for the signed-in user" })
-  unreadCount(@Headers("x-user-id") userId: string) {
-    return { count: this.service.unreadCount(requireUserId(userId)) };
+  async unreadCount(@Headers("x-user-id") userId: string) {
+    return { count: await this.service.unreadCount(requireUserId(userId)) };
   }
 
   @Patch("read-all")

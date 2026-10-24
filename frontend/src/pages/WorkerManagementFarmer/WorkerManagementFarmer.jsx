@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState, useCallback } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import StatCard from '../../components/StatCard/StatCard';
 import DashboardCard from '../../components/DashboardCard/DashboardCard';
-import Modal from '../../components/Modal/Modal';
-import '../../components/Modal/Modal.css';
 import './WorkerManagementFarmer.css';
 import WorkerCard from './components/WorkerCard';
 import PendingRequestCard from './components/PendingRequestCard';
@@ -18,8 +16,6 @@ export default function WorkerManagementFarmer({ onNavigate }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [showPayments, setShowPayments] = useState(false);
   const [paymentWorker, setPaymentWorker] = useState(null);
-  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
-  const [pendingPayment, setPendingPayment] = useState(null);
   const [toast, setToast] = useState(null);
 
   const filteredWorkers = useMemo(() => {
@@ -130,21 +126,14 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     setPaymentWorker(worker);
   }
 
-  function handleCreatePayment(paymentData) {
-    setPendingPayment(paymentData);
-    setConfirmModalOpen(true);
-  }
-
-  async function handleConfirmPayment() {
-    if (!pendingPayment) return;
+  async function handleCreatePayment(paymentData) {
     try {
-      await apiClient.createWorkerPayment(pendingPayment);
-      showToast('Payment created successfully!');
-      setConfirmModalOpen(false);
-      setPendingPayment(null);
+      await apiClient.createWorkerPayment(paymentData);
+      showToast('Payment record created. Confirm it in Pending Payments.');
       await refreshData();
     } catch (err) {
       showToast(err.message || 'Failed to create payment', 'error');
+      throw err;
     }
   }
 
@@ -164,14 +153,11 @@ export default function WorkerManagementFarmer({ onNavigate }) {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        if (confirmModalOpen) setConfirmModalOpen(false);
-        else if (showPayments) handleClosePayments();
-      }
+      if (e.key === 'Escape' && showPayments) handleClosePayments();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [confirmModalOpen, showPayments]);
+  }, [showPayments]);
 
   const getInitials = (name) => {
     if (!name) return 'UN';
@@ -325,82 +311,6 @@ export default function WorkerManagementFarmer({ onNavigate }) {
       </main>
       </div>
 
-      <Modal
-        id="confirmModal"
-        active={confirmModalOpen}
-        onClose={() => setConfirmModalOpen(false)}
-      >
-        <div className="modal">
-          <div className="modal-header">
-            <h3>Confirm Payment</h3>
-            <button className="modal-close" onClick={() => setConfirmModalOpen(false)}>&times;</button>
-          </div>
-          {pendingPayment && (
-            <div className="modal-body">
-              <div className="payment-summary">
-                <h4>Payment Summary</h4>
-                <div className="summary-row">
-                  <span>Worker:</span>
-                  <span>{pendingPayment.workerName}</span>
-                </div>
-                <div className="summary-row">
-                  <span>Period:</span>
-                  <span>{pendingPayment.periodStart} to {pendingPayment.periodEnd}</span>
-                </div>
-                <div className="summary-row">
-                  <span>Days Worked:</span>
-                  <span>{pendingPayment.eligibleDays}</span>
-                </div>
-                <div className="summary-row">
-                  <span>Hours Worked:</span>
-                  <span>{pendingPayment.hoursWorked}</span>
-                </div>
-                <div className="summary-row highlight">
-                  <span>Wage Rate:</span>
-                  <span>₹{pendingPayment.wageRate}/day</span>
-                </div>
-                <div className="summary-row total">
-                  <span>Total Amount:</span>
-                  <span>₹{pendingPayment.totalAmount}</span>
-                </div>
-              </div>
-              <div className="form-group">
-                <label htmlFor="paymentMethod">Payment Method</label>
-                <select id="paymentMethod" defaultValue={pendingPayment.paymentMethod} onChange={(e) => setPendingPayment({ ...pendingPayment, paymentMethod: e.target.value })}>
-                  <option value="cash">Cash</option>
-                  <option value="upi">UPI Transfer</option>
-                  <option value="bank">Bank Transfer</option>
-                  <option value="cheque">Cheque</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label htmlFor="transactionRef">Transaction Reference (Optional)</label>
-                <input
-                  type="text"
-                  id="transactionRef"
-                  placeholder="Enter reference number"
-                  value={pendingPayment.transactionRef || ''}
-                  onChange={(e) => setPendingPayment({ ...pendingPayment, transactionRef: e.target.value })}
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="paymentNotes">Notes (Optional)</label>
-                <textarea
-                  id="paymentNotes"
-                  rows="2"
-                  placeholder="Add any notes..."
-                  value={pendingPayment.notes || ''}
-                  onChange={(e) => setPendingPayment({ ...pendingPayment, notes: e.target.value })}
-                />
-              </div>
-            </div>
-          )}
-          <div className="modal-actions">
-            <button className="modal-btn modal-btn-cancel" onClick={() => setConfirmModalOpen(false)}>Cancel</button>
-            <button className="modal-btn modal-btn-confirm" onClick={handleConfirmPayment}>Confirm & Pay</button>
-          </div>
-        </div>
-      </Modal>
 
       {toast && (
         <div className={`toast show ${toast.type === 'error' ? 'error' : ''}`}>

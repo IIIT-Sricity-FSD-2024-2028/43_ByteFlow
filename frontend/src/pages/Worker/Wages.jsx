@@ -10,14 +10,21 @@ import { saveBlob } from '../../utils/download';
 
 function amountOf(record) {
   return Number(
-    record?.netAmount ?? record?.amount ?? record?.totalAmount ?? record?.netWage ?? record?.netPay ?? 0,
+    record?.actualAmount ??
+      record?.calculatedAmount ??
+      record?.netAmount ??
+      record?.amount ??
+      record?.totalAmount ??
+      record?.netWage ??
+      record?.netPay ??
+      0,
   );
 }
 
 export default function Wages() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { payments, loading: paymentsLoading, error: paymentsError } = useMyWorkerPayments();
+  const { payments, loading: paymentsLoading, error: paymentsError, reload: reloadPayments } = useMyWorkerPayments();
   const { data: wages, loading: wagesLoading, error: wagesError } = useAsyncData(
     useCallback(() => (user?.id ? api.getWages(user.id) : Promise.resolve([])), [user?.id]),
     [user?.id],
@@ -27,9 +34,13 @@ export default function Wages() {
     const list = [...(payments || []), ...(wages || [])];
     return list.map((entry, index) => ({
       id: entry.id ?? index,
-      label: entry.month ? `${entry.month} ${entry.year ?? ''}` : entry.periodLabel || `Payment #${entry.id ?? index + 1}`,
+      label: entry.periodStart
+        ? `${entry.periodStart} → ${entry.periodEnd}${entry.eligibleDays ? ` · ${entry.eligibleDays} days` : ''}`
+        : entry.month
+          ? `${entry.month} ${entry.year ?? ''}`
+          : entry.periodLabel || `Payment #${entry.id ?? index + 1}`,
       amount: amountOf(entry),
-      status: entry.status || 'pending',
+      status: entry.status || entry.paymentStatus || 'pending',
       createdAt: entry.createdAt,
       isPayment: Boolean(entry.periodStart),
       raw: entry,
@@ -67,6 +78,14 @@ export default function Wages() {
       <div className="page-header">
         <BackButton onClick={() => navigate('/worker/dashboard')} />
         <h1>My Wages</h1>
+        <button
+          type="button"
+          className="btn-secondary btn-small"
+          onClick={() => reloadPayments?.()}
+          data-testid="wages-refresh"
+        >
+          Refresh
+        </button>
       </div>
 
       {error && <div className="error-banner">{error}</div>}

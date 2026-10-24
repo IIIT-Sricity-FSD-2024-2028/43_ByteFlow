@@ -4,8 +4,10 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from "typeorm";
 import { CropStatus, CropSeason } from "../../common/enums/crop-status.enum";
+import { numericTransformer } from "../../database/column-helpers";
 
 export { CropStatus, CropSeason };
 
@@ -14,69 +16,95 @@ export class Crop {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ type: "text" })
   name: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   variety?: string;
 
-  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
+  @Column({
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   area: number;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   field?: string;
 
-  @Column({ type: "enum", enum: CropSeason })
-  season: CropSeason;
+  @Column({ type: "varchar", length: 20, nullable: true })
+  season?: CropSeason;
 
-  @Column({ nullable: true })
+  @Column({ name: "sowing_date", type: "varchar", length: 30, nullable: true })
   sowingDate?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "harvest_date", type: "varchar", length: 30, nullable: true })
   harvestDate?: string;
 
-  @Column({ type: "enum", enum: CropStatus, default: CropStatus.GROWING })
+  @Index()
+  @Column({ type: "varchar", length: 30, default: CropStatus.GROWING })
   status: CropStatus;
 
-  @Column({ default: 0 })
+  @Column({ type: "int", default: 0 })
   health: number;
 
-  @Column({ nullable: true })
+  @Column({ name: "irrigation_type", type: "text", nullable: true })
   irrigationType?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "soil_type", type: "text", nullable: true })
   soilType?: string;
 
-  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
+  @Column({
+    name: "estimated_budget",
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   estimatedBudget: number;
 
-  @Column({ default: 0 })
+  @Column({
+    name: "expected_yield",
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   expectedYield: number;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   notes?: string;
 
-  @Column({ default: 1 })
+  @Index()
+  @Column({ name: "created_by", type: "int", default: 1 })
   createdBy: number;
 
-  @CreateDateColumn()
-  createdAt: Date;
+  @Index()
+  @Column({ name: "assigned_supervisor_id", type: "int", nullable: true })
+  assignedSupervisorId?: number;
 
-  @Column({ type: "json", nullable: true })
+  @Column({ type: "jsonb", nullable: true })
   activities?: any[];
 
-  @Column({ type: "json", nullable: true })
+  @Column({ type: "jsonb", nullable: true })
   timeline?: any[];
 
-  @Column({ nullable: true })
+  @Column({ name: "timeline_status", type: "varchar", length: 30, nullable: true })
   timelineStatus?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "timeline_confirmed_by", type: "int", nullable: true })
   timelineConfirmedBy?: number;
 
-  @Column({ nullable: true })
+  @Column({ name: "timeline_confirmed_at", type: "varchar", length: 40, nullable: true })
   timelineConfirmedAt?: string;
 
-  @UpdateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 }

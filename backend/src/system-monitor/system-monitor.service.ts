@@ -1,79 +1,95 @@
 import { Injectable } from "@nestjs/common";
-import { inMemoryStore } from "../common/data-store";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { DataSource } from "typeorm";
 import { TechnicalErrorsService } from "../technical-errors/technical-errors.service";
+import { Task } from "../tasks/entities/task.entity";
+import { Issue } from "../issues/entities/issue.entity";
+import { SecurityEvent } from "../security-events/entities/security-event.entity";
+import * as fs from "fs";
+import * as path from "path";
 
 @Injectable()
 export class SystemMonitorService {
   constructor(
     private readonly technicalErrorsService: TechnicalErrorsService,
+    private readonly dataSource: DataSource,
+    @InjectRepository(Task)
+    private readonly tasks: Repository<Task>,
+    @InjectRepository(Issue)
+    private readonly issues: Repository<Issue>,
+    @InjectRepository(SecurityEvent)
+    private readonly securityEvents: Repository<SecurityEvent>,
   ) {}
 
-  getHealth() {
+  private async tableCounts(): Promise<{ counts: Record<string, number>; total: number }> {
+    const rows = await this.dataSource.query(
+      `SELECT relname AS name, n_live_tup AS count
+         FROM pg_stat_user_tables
+        WHERE schemaname = 'public' AND relname <> 'typeorm_migrations'
+        ORDER BY relname`,
+    );
+    const counts: Record<string, number> = {};
+    let total = 0;
+    for (const row of rows) {
+      const count = Number(row.count || 0);
+      counts[row.name] = count;
+      total += count;
+    }
+    return { counts, total };
+  }
+
+  async getHealth() {
     const mem = process.memoryUsage();
     const uptime = process.uptime();
-
-    const entityCounts: Record<string, number> = {};
-    let totalRecords = 0;
-    for (const [key, value] of Object.entries(inMemoryStore)) {
-      if (Array.isArray(value)) {
-        entityCounts[key] = value.length;
-        totalRecords += value.length;
-      }
+    let dataStoreStatus = "healthy";
+    let counts: Record<string, number> = {};
+    try {
+      counts = (await this.tableCounts()).counts;
+      await this.dataSource.query("SELECT 1");
+    } catch {
+      dataStoreStatus = "unavailable";
     }
-
-    const heapUsedMB = Math.round(mem.heapUsed / 1024 / 1024);
-    const heapTotalMB = Math.round(mem.heapTotal / 1024 / 1024);
-    const percentage = Math.round((mem.heapUsed / mem.heapTotal) * 100);
 
     return {
       status: "ok",
       apiStatus: "healthy",
-      dataStoreStatus: "healthy",
+      dataStoreStatus,
+      databaseStatus: dataStoreStatus,
       timestamp: new Date().toISOString(),
       uptime: this.formatUptime(uptime),
       nodeVersion: process.version,
       platform: process.platform,
       serverTime: new Date().toISOString(),
       memoryUsage: {
-        usedMB: heapUsedMB,
-        totalMB: heapTotalMB,
-        percentage: percentage,
+        usedMB: Math.round(mem.heapUsed / 1024 / 1024),
+        totalMB: Math.round(mem.heapTotal / 1024 / 1024),
+        percentage: Math.round((mem.heapUsed / mem.heapTotal) * 100),
       },
-      dataStoreStats: entityCounts,
+      dataStoreStats: counts,
     };
   }
 
   async getMetrics() {
     const stats = await this.technicalErrorsService.getStats();
-
-    const entityCounts: Record<string, number> = {};
-    let totalRecords = 0;
-    for (const [key, value] of Object.entries(inMemoryStore)) {
-      if (Array.isArray(value)) {
-        entityCounts[key] = value.length;
-        totalRecords += value.length;
-      }
-    }
+    const { counts, total } = await this.tableCounts();
 
     return {
       timestamp: new Date().toISOString(),
-      totalRequests: totalRecords,
-      totalRequestsToday: totalRecords,
-      successfulRequests: totalRecords - (stats.total || 0),
+      totalRequests: total,
+      totalRequestsToday: total,
+      successfulRequests: Math.max(0, total - (stats.total || 0)),
       failedRequests: stats.total || 0,
       errorRate:
-        totalRecords > 0
-          ? Math.round(((stats.total || 0) / totalRecords) * 100)
-          : 0,
+        total > 0 ? Math.round(((stats.total || 0) / total) * 100) : 0,
       avgResponseTime: 45,
-      dataStoreEntities: entityCounts,
+      dataStoreEntities: counts,
     };
   }
 
   async getErrors() {
     const errors = await this.technicalErrorsService.getAll();
     const stats = await this.technicalErrorsService.getStats();
-
     return {
       timestamp: new Date().toISOString(),
       summary: {
@@ -95,32 +111,26 @@ export class SystemMonitorService {
     };
   }
 
-  getSecurityEvents() {
-    const authFailures = (inMemoryStore as any).authFailures || [];
-    const failedLogins = (inMemoryStore as any).failedLogins || [];
-
+  async getSecurityEvents() {
+    const events = await this.securityEvents.find({
+      order: { timestamp: "DESC" },
+      take: 20,
+    });
+    const failedLogins = events.filter((e) => e.eventType === "FAILED_LOGIN");
+    const authFailures = events.filter((e) => e.eventType === "AUTH_FAILURE");
     return {
       timestamp: new Date().toISOString(),
-      total: authFailures.length + failedLogins.length,
+      total: events.length,
       failedLogins: failedLogins.length,
       authFailures: authFailures.length,
       rateLimits: 0,
-      events: [
-        ...failedLogins.slice(-10).map((e: any) => ({
-          type: "FAILED_LOGIN",
-          description: e.reason || "Failed login attempt",
-          userIdentifier: e.email || e.phone || "Unknown",
-          ipAddress: e.ip || "Unknown",
-          timestamp: e.timestamp || new Date().toISOString(),
-        })),
-        ...authFailures.slice(-10).map((e: any) => ({
-          type: "AUTH_FAILURE",
-          description: e.reason || "Authorization failed",
-          userIdentifier: e.userId || "Unknown",
-          ipAddress: e.ip || "Unknown",
-          timestamp: e.timestamp || new Date().toISOString(),
-        })),
-      ],
+      events: events.map((e) => ({
+        type: e.eventType,
+        description: e.description || e.eventType,
+        userIdentifier: e.userId || "Unknown",
+        ipAddress: e.ipAddress || "Unknown",
+        timestamp: e.timestamp,
+      })),
     };
   }
 
@@ -133,18 +143,25 @@ export class SystemMonitorService {
   }
 
   getUploads() {
-    const uploads = (inMemoryStore as any).uploads || [];
+    const dir = path.join(process.cwd(), "uploads");
+    let files: string[] = [];
+    try {
+      files = fs.readdirSync(dir).filter((f) => !f.startsWith("."));
+    } catch {
+      files = [];
+    }
     return {
       timestamp: new Date().toISOString(),
-      totalUploads: uploads.length,
-      uploads: uploads.slice(-20).map((u: any) => ({
-        id: u.id,
-        filename: u.filename,
-        size: u.size,
-        mimeType: u.mimeType,
-        uploadedBy: u.uploadedBy,
-        uploadedAt: u.uploadedAt,
-      })),
+      totalUploads: files.length,
+      uploads: files.slice(-20).map((filename) => {
+        let size = 0;
+        try {
+          size = fs.statSync(path.join(dir, filename)).size;
+        } catch {
+          size = 0;
+        }
+        return { filename, size };
+      }),
     };
   }
 
@@ -164,34 +181,28 @@ export class SystemMonitorService {
     };
   }
 
-  getActivity() {
-    const entityCounts: Record<string, number> = {};
-    for (const [key, value] of Object.entries(inMemoryStore)) {
-      if (Array.isArray(value)) {
-        entityCounts[key] = value.length;
-      }
-    }
+  async getActivity() {
+    const [tasks, issues, counts] = await Promise.all([
+      this.tasks.find({ order: { updatedAt: "DESC" }, take: 5 }),
+      this.issues.find({ order: { updatedAt: "DESC" }, take: 5 }),
+      this.tableCounts(),
+    ]);
 
     const activities: any[] = [];
-    const users = inMemoryStore.users || [];
-    const tasks = inMemoryStore.tasks || [];
-    const issues = inMemoryStore.issues || [];
-
-    tasks.slice(-5).forEach((t: any) => {
+    for (const t of tasks) {
       activities.push({
         event: `Task: ${t.title || "Unknown"}`,
         type: "task",
-        timestamp: t.updatedAt || t.createdAt || new Date().toISOString(),
+        timestamp: t.updatedAt || t.createdAt,
       });
-    });
-
-    issues.slice(-5).forEach((i: any) => {
+    }
+    for (const i of issues) {
       activities.push({
         event: `Issue: ${i.title || "Unknown"}`,
         type: "issue",
-        timestamp: i.updatedAt || i.createdAt || new Date().toISOString(),
+        timestamp: i.updatedAt || i.createdAt,
       });
-    });
+    }
 
     return {
       timestamp: new Date().toISOString(),
@@ -202,8 +213,8 @@ export class SystemMonitorService {
         )
         .slice(0, 20),
       stats: {
-        totalRecords: Object.values(entityCounts).reduce((a, b) => a + b, 0),
-        entities: entityCounts,
+        totalRecords: counts.total,
+        entities: counts.counts,
       },
     };
   }

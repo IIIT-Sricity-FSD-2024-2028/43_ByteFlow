@@ -26,12 +26,15 @@ const HOME_BY_ROLE = {
   [ROLES.ADMIN_3]: '/admin/dashboard',
 };
 
-export function roleHome(role) {
+export function roleHome(role, user) {
   if (role === ROLES.FARMER) {
-    const isCompleted = localStorage.getItem('farmerProfileCompleted');
-    if (isCompleted === 'false') {
-      return '/farmer/complete-profile';
-    }
+    // Prefer the server-hydrated profile; the cached flag is only a fallback
+    // for the first render before /auth/me responds.
+    const completed =
+      user && user.farmerProfileCompleted !== undefined
+        ? Boolean(user.farmerProfileCompleted)
+        : localStorage.getItem('farmerProfileCompleted') !== 'false';
+    if (!completed) return '/farmer/complete-profile';
   }
   return HOME_BY_ROLE[role] || '/login';
 }

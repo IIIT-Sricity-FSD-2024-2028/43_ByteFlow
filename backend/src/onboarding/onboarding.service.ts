@@ -1,5 +1,8 @@
-import { Injectable, ForbiddenException } from "@nestjs/common";
-import { inMemoryStore } from "../common/data-store";
+import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { User } from "../users/entities/user.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
 import { PlansService } from "../plans/plans.service";
 
 export const FARMOPS_UPI_ID = "farmops@demo";
@@ -39,20 +42,30 @@ export interface FarmerOnboarding {
 
 @Injectable()
 export class OnboardingService {
-  constructor(private readonly plansService: PlansService) {}
+  constructor(
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    @InjectRepository(Supervision)
+    private readonly supervisions: Repository<Supervision>,
+    private readonly plansService: PlansService,
+  ) {}
 
   /**
-   * Determines whether a farmer is allowed to use the full set of farm
-   * management features. The gate is purely database-derived:
+   * The gate is database-derived:
    *   - an accepted supervisor allocation must exist, AND
-   *   - the associated dummy payment must be marked Paid.
+   *   - the associated demo payment must be marked Paid.
    */
-  isFarmerLocked(farmerId: number): boolean {
-    return this.getFarmerOnboarding(farmerId).locked;
+  async isFarmerLocked(farmerId: number): Promise<boolean> {
+    const onboarding = await this.getFarmerOnboarding(farmerId);
+    return onboarding.locked;
   }
 
-  getFarmerLockInfo(farmerId: number) {
-    const onboarding = this.getFarmerOnboarding(farmerId);
+  async getFarmerLockInfo(farmerId: number): Promise<{
+    locked: boolean;
+    state: FarmerOnboarding["state"];
+    message: string;
+  }> {
+    const onboarding = await this.getFarmerOnboarding(farmerId);
     return {
       locked: onboarding.locked,
       state: onboarding.state,
@@ -60,41 +73,32 @@ export class OnboardingService {
     };
   }
 
-  getFarmerOnboarding(farmerId: number): FarmerOnboarding {
+  async getFarmerOnboarding(farmerId: number): Promise<FarmerOnboarding> {
     return this.computeOnboarding(farmerId);
   }
 
-  private computeOnboarding(farmerId: number): FarmerOnboarding {
-    const user = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(farmerId),
-    );
-
+  private async computeOnboarding(
+    farmerId: number,
+  ): Promise<FarmerOnboarding> {
+    const user = await this.users.findOne({ where: { id: farmerId } });
     const profileCompleted = !!user?.farmerProfileCompleted;
 
-    const supervisions = (inMemoryStore.supervisions || []).filter(
-      (s: any) => Number(s.farmerId) === Number(farmerId),
-    );
+    const supervisions = await this.supervisions.find({
+      where: { farmerId },
+      order: { createdAt: "DESC" },
+    });
 
     const hasRequestedSupervisor = supervisions.some(
-      (s: any) => s.status === "pending" || s.status === "accepted",
+      (s) => s.status === "pending" || s.status === "accepted",
     );
-
-    const accepted = supervisions.find((s: any) => s.status === "accepted");
+    const accepted = supervisions.find((s) => s.status === "accepted");
     const allocationAccepted = !!accepted;
-
     const paymentStatus: "paid" | "unpaid" =
       user?.paymentStatus === "paid" ? "paid" : "unpaid";
-
     const locked = !(allocationAccepted && paymentStatus === "paid");
 
-    let state:
-      | "profile_incomplete"
-      | "no_supervisor"
-      | "request_pending"
-      | "payment_pending"
-      | "unlocked" = "unlocked";
+    let state: FarmerOnboarding["state"] = "unlocked";
     let message = "";
-
     if (!profileCompleted) {
       state = "profile_incomplete";
       message = "Please complete your farmer profile first.";
@@ -108,13 +112,10 @@ export class OnboardingService {
       state = "payment_pending";
       message =
         "Your supervisor has accepted your request. Please complete the payment to unlock FarmOps features.";
-    } else {
-      state = "unlocked";
-      message = "";
     }
 
     const supervisorName =
-      accepted?.supervisorName || user?.assignedSupervisorName || null;
+      accepted?.supervisorName || (user as any)?.assignedSupervisorName || null;
     const planTitle = accepted?.planSnapshot?.title || null;
     const planPrice =
       accepted != null
@@ -122,11 +123,7 @@ export class OnboardingService {
         : null;
 
     const steps: OnboardingStep[] = [
-      {
-        key: "profile",
-        label: "Complete Your Profile",
-        completed: profileCompleted,
-      },
+      { key: "profile", label: "Complete Your Profile", completed: profileCompleted },
       {
         key: "chooseSupervisor",
         label: "Choose a Supervisor & Plan",

@@ -1,12 +1,18 @@
 import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import { Resource, ResourceType } from "./entities/resource.entity";
 import { CreateResourceDto } from "./dto/create-resource.dto";
 import { UpdateResourceDto } from "./dto/update-resource.dto";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class ResourcesRepository {
+  constructor(
+    @InjectRepository(Resource)
+    private readonly repository: Repository<Resource>,
+  ) {}
+
   private isAdminRole(role?: UserRole): boolean {
     return (
       role === UserRole.ADMIN ||
@@ -27,10 +33,13 @@ export class ResourcesRepository {
 
   async findAll(userId?: number, role?: UserRole): Promise<Resource[]> {
     if (this.canSeeAll(role)) {
-      return [...inMemoryStore.resources];
+      return this.repository.find({ order: { createdAt: "DESC" } });
     }
     if (userId) {
-      return inMemoryStore.resources.filter((r) => r.createdBy === userId);
+      return this.repository.find({
+        where: { createdBy: userId },
+        order: { createdAt: "DESC" },
+      });
     }
     return [];
   }
@@ -40,8 +49,7 @@ export class ResourcesRepository {
     userId?: number,
     role?: UserRole,
   ): Promise<Resource | null> {
-    const resource =
-      inMemoryStore.resources.find((r) => r.id === id) || null;
+    const resource = await this.repository.findOne({ where: { id } });
     if (!resource) return null;
     if (this.canSeeAll(role)) return resource;
     if (!userId) return null;
@@ -49,64 +57,48 @@ export class ResourcesRepository {
   }
 
   async findByType(type: ResourceType): Promise<Resource[]> {
-    return inMemoryStore.resources.filter((r) => r.type === type);
+    return this.repository.find({ where: { type }, order: { createdAt: "DESC" } });
   }
 
   async findPesticides(): Promise<Resource[]> {
-    return inMemoryStore.resources.filter(
-      (r) => r.type === ResourceType.PESTICIDE,
-    );
+    return this.findByType(ResourceType.PESTICIDE);
   }
 
   async findFertilizers(): Promise<Resource[]> {
-    return inMemoryStore.resources.filter(
-      (r) => r.type === ResourceType.FERTILIZER,
-    );
+    return this.findByType(ResourceType.FERTILIZER);
   }
 
   async findLowStock(): Promise<Resource[]> {
-    return inMemoryStore.resources.filter((r) => r.quantity <= r.threshold);
+    return this.repository
+      .createQueryBuilder("r")
+      .where("r.quantity <= r.threshold")
+      .orderBy("r.created_at", "DESC")
+      .getMany();
   }
 
   async create(dto: CreateResourceDto, userId?: number): Promise<Resource> {
-    const id = getNextId("resources");
-    const resource: any = {
-      id,
-      ...dto,
-      status: dto.quantity <= dto.threshold ? "low" : "good",
+    const resource = this.repository.create({
+      ...(dto as any),
+      status: Number((dto as any).quantity) <= Number((dto as any).threshold) ? "low" : "good",
       createdBy: userId || 1,
-      createdAt: new Date(),
-    };
-    inMemoryStore.resources.push(resource);
-    await saveStore();
-    return resource;
+    } as any) as unknown as Resource;
+    return this.repository.save(resource);
   }
 
   async update(id: number, dto: UpdateResourceDto): Promise<Resource> {
-    const index = inMemoryStore.resources.findIndex((r) => r.id === id);
-    if (index === -1) throw new Error(`Resource #${id} not found`);
-
-    const updatedResource = {
-      ...inMemoryStore.resources[index],
-      ...dto,
-    };
-
-    // Automatically recalculate status if quantity or threshold is provided
-    if (dto.quantity !== undefined || dto.threshold !== undefined) {
-      updatedResource.status =
-        updatedResource.quantity <= updatedResource.threshold ? "low" : "good";
+    const resource = await this.repository.findOne({ where: { id } });
+    if (!resource) throw new Error(`Resource #${id} not found`);
+    Object.assign(resource, dto);
+    const data = dto as any;
+    if (data.quantity !== undefined || data.threshold !== undefined) {
+      resource.status =
+        Number(resource.quantity) <= Number(resource.threshold) ? "low" : "good";
     }
-
-    inMemoryStore.resources[index] = updatedResource;
-    await saveStore();
-    return inMemoryStore.resources[index];
+    return this.repository.save(resource);
   }
 
   async delete(id: number): Promise<boolean> {
-    const index = inMemoryStore.resources.findIndex((r) => r.id === id);
-    if (index === -1) return false;
-    inMemoryStore.resources.splice(index, 1);
-    await saveStore();
-    return true;
+    const result = await this.repository.delete({ id });
+    return (result.affected || 0) > 0;
   }
 }

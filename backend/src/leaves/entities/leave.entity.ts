@@ -3,40 +3,42 @@ import {
   Column,
   PrimaryGeneratedColumn,
   CreateDateColumn,
+  Index,
 } from "typeorm";
 
 @Entity("leaves")
+@Index(["userId"])
 export class Leave {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ name: "user_id", type: "int" })
   userId: number;
 
-  @Column({ default: "annual" })
+  @Column({ name: "leave_type", type: "varchar", length: 40, default: "annual" })
   leaveType: string;
 
-  @Column()
+  @Column({ name: "start_date", type: "varchar", length: 20 })
   startDate: string;
 
-  @Column()
+  @Column({ name: "end_date", type: "varchar", length: 20 })
   endDate: string;
 
-  @Column({ default: 1 })
+  @Column({ name: "total_days", type: "int", default: 1 })
   totalDays: number;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   reason: string;
 
-  @Column({ default: "pending" })
+  @Column({ type: "varchar", length: 20, default: "pending" })
   status: "pending" | "approved" | "rejected";
 
-  @Column({ nullable: true })
+  @Column({ name: "approver_id", type: "int", nullable: true })
   approverId?: number;
 
-  @Column({ nullable: true })
-  approvedAt?: string;
+  @Column({ name: "approved_at", type: "timestamptz", nullable: true })
+  approvedAt?: Date;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 }

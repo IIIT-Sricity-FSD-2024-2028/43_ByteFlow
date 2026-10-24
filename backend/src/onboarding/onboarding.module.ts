@@ -1,11 +1,14 @@
 import { Module } from "@nestjs/common";
+import { TypeOrmModule } from "@nestjs/typeorm";
 import { OnboardingService } from "./onboarding.service";
 import { OnboardingController } from "./onboarding.controller";
 import { FarmerOnboardingGuard } from "./farmer-onboarding.guard";
 import { PlansModule } from "../plans/plans.module";
+import { User } from "../users/entities/user.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
 
 @Module({
-  imports: [PlansModule],
+  imports: [TypeOrmModule.forFeature([User, Supervision]), PlansModule],
   controllers: [OnboardingController],
   providers: [OnboardingService, FarmerOnboardingGuard],
   exports: [OnboardingService, FarmerOnboardingGuard],

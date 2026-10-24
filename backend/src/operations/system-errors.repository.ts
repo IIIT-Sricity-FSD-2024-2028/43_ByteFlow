@@ -1,14 +1,21 @@
 import { Injectable } from "@nestjs/common";
+import { randomBytes } from "crypto";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import {
   SystemError,
   SystemErrorType,
   SystemErrorSeverity,
   SystemErrorStatus,
 } from "./entities/system-error.entity";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 @Injectable()
 export class SystemErrorsRepository {
+  constructor(
+    @InjectRepository(SystemError)
+    private readonly repository: Repository<SystemError>,
+  ) {}
+
   private deriveSeverity(statusCode: number): SystemErrorSeverity {
     if (statusCode >= 500) return "Critical";
     if (statusCode === 401 || statusCode === 403) return "High";
@@ -31,7 +38,7 @@ export class SystemErrorsRepository {
     const now = new Date();
     const datePart = now.toISOString().slice(0, 10).replace(/-/g, "");
     const timePart = now.getTime().toString(36).slice(-4).toUpperCase();
-    return `ERR-${datePart}-${timePart}`;
+    return `ERR-${datePart}-${timePart}${randomBytes(3).toString("hex").toUpperCase()}`;
   }
 
   async findAll(filters?: {
@@ -40,44 +47,21 @@ export class SystemErrorsRepository {
     module?: string;
     search?: string;
   }): Promise<SystemError[]> {
-    let errors = [...(inMemoryStore.systemErrors || [])];
-
-    if (filters) {
-      if (filters.severity) {
-        errors = errors.filter((e) => e.severity === filters.severity);
-      }
-      if (filters.status) {
-        errors = errors.filter((e) => e.status === filters.status);
-      }
-      if (filters.module) {
-        errors = errors.filter(
-          (e) =>
-            e.module &&
-            e.module.toLowerCase().includes(filters.module.toLowerCase()),
-        );
-      }
-      if (filters.search) {
-        const s = filters.search.toLowerCase();
-        errors = errors.filter(
-          (e) =>
-            (e.errorId && e.errorId.toLowerCase().includes(s)) ||
-            (e.title && e.title.toLowerCase().includes(s)) ||
-            (e.message && e.message.toLowerCase().includes(s)),
-        );
-      }
+    const qb = this.repository.createQueryBuilder("e");
+    if (filters?.severity) qb.andWhere("e.severity = :severity", { severity: filters.severity });
+    if (filters?.status) qb.andWhere("e.status = :status", { status: filters.status });
+    if (filters?.module) qb.andWhere("e.module ILIKE :module", { module: `%${filters.module}%` });
+    if (filters?.search) {
+      qb.andWhere(
+        "(e.error_id ILIKE :search OR e.title ILIKE :search OR e.message ILIKE :search)",
+        { search: `%${filters.search}%` },
+      );
     }
-
-    errors.sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
-
-    return errors;
+    return qb.orderBy("e.created_at", "DESC").getMany();
   }
 
   async findById(id: number): Promise<SystemError | null> {
-    const errors = inMemoryStore.systemErrors || [];
-    return errors.find((e) => e.id === id) || null;
+    return this.repository.findOne({ where: { id } });
   }
 
   async getStats(): Promise<{
@@ -89,7 +73,7 @@ export class SystemErrorsRepository {
     investigating: number;
     closed: number;
   }> {
-    const errors = inMemoryStore.systemErrors || [];
+    const errors = await this.repository.find();
     return {
       total: errors.length,
       open: errors.filter((e) => e.status === "Open").length,
@@ -114,22 +98,13 @@ export class SystemErrorsRepository {
     affectedUserRole?: string;
     severity?: SystemErrorSeverity;
   }): Promise<SystemError> {
-    if (!inMemoryStore.systemErrors) {
-      inMemoryStore.systemErrors = [];
-    }
-
-    const id = getNextId("systemErrors");
     const now = new Date();
     const statusCode = data.statusCode || 500;
-
-    const error: SystemError = {
-      id,
+    const error = this.repository.create({
       errorId: this.generateErrorId(),
       title: data.title,
       message: data.message,
-      type:
-        data.type ||
-        this.deriveType(statusCode, data.endpoint || ""),
+      type: data.type || this.deriveType(statusCode, data.endpoint || ""),
       module: data.module,
       severity: data.severity || this.deriveSeverity(statusCode),
       status: "Open",
@@ -151,11 +126,8 @@ export class SystemErrorsRepository {
       ],
       createdAt: now,
       updatedAt: now,
-    };
-
-    inMemoryStore.systemErrors.push(error);
-    await saveStore();
-    return error;
+    });
+    return this.repository.save(error);
   }
 
   async updateStatus(
@@ -163,123 +135,105 @@ export class SystemErrorsRepository {
     status: SystemErrorStatus,
     changedBy: string,
     note?: string,
-  ): Promise<SystemError> {
-    const errors = inMemoryStore.systemErrors || [];
-    const index = errors.findIndex((e) => e.id === id);
-    if (index === -1) return null;
-
-    const error = errors[index];
+  ): Promise<SystemError | null> {
+    const error = await this.repository.findOne({ where: { id } });
+    if (!error) return null;
     const previousStatus = error.status;
     error.status = status;
     error.updatedAt = new Date();
-
-    error.statusHistory.push({
-      from: previousStatus,
-      to: status,
-      changedBy,
-      changedAt: new Date(),
-      note,
-    });
-
-    if (status === "Resolved" && note) {
-      error.resolutionNotes = note;
-    }
-
-    await saveStore();
-    return error;
+    error.statusHistory = [
+      ...(error.statusHistory || []),
+      {
+        from: previousStatus,
+        to: status,
+        changedBy,
+        changedAt: new Date(),
+        note,
+      },
+    ];
+    if (status === "Resolved" && note) error.resolutionNotes = note;
+    return this.repository.save(error);
   }
 
   async assign(
     id: number,
     assignedTo: string,
     changedBy: string,
-  ): Promise<SystemError> {
-    const errors = inMemoryStore.systemErrors || [];
-    const index = errors.findIndex((e) => e.id === id);
-    if (index === -1) return null;
-
-    const error = errors[index];
+  ): Promise<SystemError | null> {
+    const error = await this.repository.findOne({ where: { id } });
+    if (!error) return null;
     error.assignedTo = assignedTo;
     error.updatedAt = new Date();
-
     if (error.status === "Open") {
       const previousStatus = error.status;
       error.status = "Investigating";
-      error.statusHistory.push({
-        from: previousStatus,
-        to: "Investigating",
-        changedBy,
-        changedAt: new Date(),
-        note: `Assigned to ${assignedTo}`,
-      });
+      error.statusHistory = [
+        ...(error.statusHistory || []),
+        {
+          from: previousStatus,
+          to: "Investigating",
+          changedBy,
+          changedAt: new Date(),
+          note: `Assigned to ${assignedTo}`,
+        },
+      ];
     }
-
-    await saveStore();
-    return error;
+    return this.repository.save(error);
   }
 
   async resolve(
     id: number,
     resolutionNotes: string,
     changedBy: string,
-  ): Promise<SystemError> {
-    const errors = inMemoryStore.systemErrors || [];
-    const index = errors.findIndex((e) => e.id === id);
-    if (index === -1) return null;
-
-    const error = errors[index];
+  ): Promise<SystemError | null> {
+    const error = await this.repository.findOne({ where: { id } });
+    if (!error) return null;
     const previousStatus = error.status;
     error.status = "Resolved";
     error.resolutionNotes = resolutionNotes;
     error.updatedAt = new Date();
-
-    if (!error.notes) error.notes = [];
-    error.notes.push({
-      id: `${Date.now().toString(36)}${Math.random()
-        .toString(36)
-        .slice(2, 8)}`,
-      author: changedBy,
-      text: `Marked as Resolved: ${resolutionNotes}`,
-      createdAt: new Date(),
-    });
-
-    error.statusHistory.push({
-      from: previousStatus,
-      to: "Resolved",
-      changedBy,
-      changedAt: new Date(),
-      note: resolutionNotes,
-    });
-
-    await saveStore();
-    return error;
+    error.notes = [
+      ...(error.notes || []),
+      {
+        id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+        author: changedBy,
+        text: `Marked as Resolved: ${resolutionNotes}`,
+        createdAt: new Date(),
+      },
+    ];
+    error.statusHistory = [
+      ...(error.statusHistory || []),
+      {
+        from: previousStatus,
+        to: "Resolved",
+        changedBy,
+        changedAt: new Date(),
+        note: resolutionNotes,
+      },
+    ];
+    return this.repository.save(error);
   }
 
   async addNote(
     id: number,
     note: string,
     changedBy: string,
-  ): Promise<SystemError> {
-    const errors = inMemoryStore.systemErrors || [];
-    const index = errors.findIndex((e) => e.id === id);
-    if (index === -1) return null;
-
-    const error = errors[index];
-    if (!error.notes) error.notes = [];
-    error.notes.push({
-      id: `${Date.now().toString(36)}${Math.random()
-        .toString(36)
-        .slice(2, 8)}`,
-      author: changedBy,
-      text: note,
-      createdAt: new Date(),
-    });
+  ): Promise<SystemError | null> {
+    const error = await this.repository.findOne({ where: { id } });
+    if (!error) return null;
+    error.notes = [
+      ...(error.notes || []),
+      {
+        id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+        author: changedBy,
+        text: note,
+        createdAt: new Date(),
+      },
+    ];
     error.resolutionNotes = error.resolutionNotes
       ? `${error.resolutionNotes}\n\n[${changedBy}] ${note}`
       : `[${changedBy}] ${note}`;
     error.updatedAt = new Date();
-
-    await saveStore();
-    return error;
+    return this.repository.save(error);
   }
 }

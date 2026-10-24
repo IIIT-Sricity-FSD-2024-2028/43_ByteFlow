@@ -4,15 +4,12 @@ import { ValidationPipe } from "@nestjs/common";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
-import { initStore } from "./common/data-store";
 import { FileLoggerService } from "./common/logging/file-logger.service";
 import * as path from "path";
 
 import { json, urlencoded, Request, Response, NextFunction } from "express";
 
 async function bootstrap() {
-  await initStore();
-
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
   });
@@ -55,7 +52,13 @@ async function bootstrap() {
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "x-role", "x-user-id"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "x-role",
+      "x-user-id",
+      "x-test-date",
+    ],
   });
 
   // Handle favicon.ico requests to avoid 404 logs

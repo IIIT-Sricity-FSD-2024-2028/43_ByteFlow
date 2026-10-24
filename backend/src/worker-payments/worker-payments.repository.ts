@@ -1,4 +1,6 @@
 import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import {
   WorkerPayment,
   WorkerPaymentStatus,
@@ -8,71 +10,69 @@ import {
   CalculatePaymentDto,
   WorkerPaymentFilterDto,
 } from "./dto/create-worker-payment.dto";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 @Injectable()
 export class WorkerPaymentsRepository {
+  constructor(
+    @InjectRepository(WorkerPayment)
+    private readonly repository: Repository<WorkerPayment>,
+  ) {}
+
   async findById(id: number): Promise<WorkerPayment | null> {
-    const payment = inMemoryStore.workerPayments?.find((p: any) => p.id === id);
-    return payment || null;
+    return this.repository.findOne({ where: { id } });
   }
 
   async findByFarmer(farmerId: number): Promise<WorkerPayment[]> {
-    return (inMemoryStore.workerPayments || []).filter(
-      (p: any) => Number(p.farmerId) === Number(farmerId),
-    );
+    return this.repository.find({
+      where: { farmerId },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async findByWorker(workerId: number): Promise<WorkerPayment[]> {
-    return (inMemoryStore.workerPayments || []).filter(
-      (p: any) => Number(p.workerId) === Number(workerId),
-    );
+    return this.repository.find({
+      where: { workerId },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async findByFarmerAndWorker(
     farmerId: number,
     workerId: number,
   ): Promise<WorkerPayment[]> {
-    return (inMemoryStore.workerPayments || []).filter(
-      (p: any) =>
-        Number(p.farmerId) === Number(farmerId) &&
-        Number(p.workerId) === Number(workerId),
-    );
+    return this.repository.find({
+      where: { farmerId, workerId },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async findPending(farmerId: number): Promise<WorkerPayment[]> {
-    return (inMemoryStore.workerPayments || []).filter(
-      (p: any) =>
-        Number(p.farmerId) === Number(farmerId) &&
-        p.status === WorkerPaymentStatus.PENDING,
-    );
+    return this.repository.find({
+      where: { farmerId, status: WorkerPaymentStatus.PENDING },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async findByFilter(
     filter: WorkerPaymentFilterDto,
     farmerId: number,
   ): Promise<WorkerPayment[]> {
-    let payments = await this.findByFarmer(farmerId);
-
+    const qb = this.repository
+      .createQueryBuilder("p")
+      .where("p.farmer_id = :farmerId", { farmerId });
     if (filter.workerId) {
-      payments = payments.filter(
-        (p: any) => Number(p.workerId) === Number(filter.workerId),
-      );
+      qb.andWhere("p.worker_id = :workerId", { workerId: filter.workerId });
     }
-
     if (filter.status) {
-      payments = payments.filter((p: any) => p.status === filter.status);
+      qb.andWhere("p.status = :status", { status: filter.status });
     }
-
     if (filter.fromDate) {
-      payments = payments.filter((p: any) => p.paymentDate >= filter.fromDate);
+      qb.andWhere("p.payment_date >= :fromDate", { fromDate: filter.fromDate });
     }
-
     if (filter.toDate) {
-      payments = payments.filter((p: any) => p.paymentDate <= filter.toDate);
+      qb.andWhere("p.payment_date <= :toDate", { toDate: filter.toDate });
     }
-
-    return payments;
+    return qb.orderBy("p.created_at", "DESC").getMany();
   }
 
   async findByPeriod(
@@ -81,14 +81,27 @@ export class WorkerPaymentsRepository {
     periodStart: string,
     periodEnd: string,
   ): Promise<WorkerPayment | null> {
-    const payments = (inMemoryStore.workerPayments || []).filter(
-      (p: any) =>
-        Number(p.farmerId) === Number(farmerId) &&
-        Number(p.workerId) === Number(workerId) &&
-        p.periodStart === periodStart &&
-        p.periodEnd === periodEnd,
-    );
-    return payments.length > 0 ? payments[0] : null;
+    return this.repository.findOne({
+      where: { farmerId, workerId, periodStart, periodEnd },
+      order: { createdAt: "DESC" },
+    });
+  }
+
+  async findByWorkerAndPeriod(
+    workerId: number,
+    periodStart: string,
+    periodEnd: string,
+  ): Promise<WorkerPayment | null> {
+    return this.repository
+      .createQueryBuilder("p")
+      .where("p.worker_id = :workerId", { workerId })
+      .andWhere("p.period_start = :periodStart", { periodStart })
+      .andWhere("p.period_end = :periodEnd", { periodEnd })
+      .andWhere("p.status IN (:...statuses)", {
+        statuses: [WorkerPaymentStatus.PENDING, WorkerPaymentStatus.PAID],
+      })
+      .orderBy("p.created_at", "DESC")
+      .getOne();
   }
 
   async create(
@@ -96,16 +109,17 @@ export class WorkerPaymentsRepository {
     farmerId: number,
     calculatedAmount: number,
     attendanceDetails: any,
+    wageRate: number,
+    eligibleDays: number,
   ): Promise<WorkerPayment> {
-    const payment: any = {
-      id: getNextId("workerPayments"),
+    const payment = this.repository.create({
       farmerId: Number(farmerId),
       workerId: Number(dto.workerId),
       periodStart: dto.periodStart,
       periodEnd: dto.periodEnd,
-      wageRate: dto.overrideWageRate || 0,
-      eligibleDays: dto.overrideEligibleDays || 0,
-      totalHoursWorked: attendanceDetails?.totalHoursWorked || 0,
+      wageRate,
+      eligibleDays,
+      totalHoursWorked: Number(attendanceDetails?.totalHoursWorked || 0),
       calculatedAmount,
       actualAmount: null,
       status: WorkerPaymentStatus.PENDING,
@@ -115,16 +129,8 @@ export class WorkerPaymentsRepository {
       notes: dto.notes || null,
       attendanceDetails,
       createdBy: Number(farmerId),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    if (!inMemoryStore.workerPayments) {
-      inMemoryStore.workerPayments = [];
-    }
-    inMemoryStore.workerPayments.push(payment);
-    await saveStore();
-    return payment;
+    });
+    return this.repository.save(payment);
   }
 
   async updatePaymentMade(
@@ -134,65 +140,52 @@ export class WorkerPaymentsRepository {
     transactionRef?: string,
     notes?: string,
   ): Promise<WorkerPayment> {
-    const index = inMemoryStore.workerPayments.findIndex(
-      (p: any) => p.id === id,
-    );
-    if (index === -1) throw new Error("Worker payment not found");
-
-    inMemoryStore.workerPayments[index] = {
-      ...inMemoryStore.workerPayments[index],
-      status: WorkerPaymentStatus.PAID,
-      actualAmount,
-      paymentDate: new Date().toISOString().split("T")[0],
-      paymentMethod: paymentMethod || "cash",
-      transactionRef: transactionRef || `WP-${Date.now()}`,
-      notes: notes || inMemoryStore.workerPayments[index].notes,
-      updatedAt: new Date(),
-    };
-
-    await saveStore();
-    return inMemoryStore.workerPayments[index];
+    const payment = await this.repository.findOne({ where: { id } });
+    if (!payment) throw new Error("Worker payment not found");
+    payment.status = WorkerPaymentStatus.PAID;
+    payment.actualAmount = actualAmount;
+    payment.paymentDate = new Date().toISOString().split("T")[0];
+    payment.paymentMethod = paymentMethod || "cash";
+    payment.transactionRef = transactionRef || `WP-${Date.now()}`;
+    payment.notes = notes || payment.notes;
+    return this.repository.save(payment);
   }
 
   async updateStatus(
     id: number,
     status: WorkerPaymentStatus,
   ): Promise<WorkerPayment> {
-    const index = inMemoryStore.workerPayments.findIndex(
-      (p: any) => p.id === id,
-    );
-    if (index === -1) throw new Error("Worker payment not found");
-
-    inMemoryStore.workerPayments[index].status = status;
-    inMemoryStore.workerPayments[index].updatedAt = new Date();
-
-    await saveStore();
-    return inMemoryStore.workerPayments[index];
+    const payment = await this.repository.findOne({ where: { id } });
+    if (!payment) throw new Error("Worker payment not found");
+    payment.status = status;
+    return this.repository.save(payment);
   }
 
   async getTotalPaidForFarmer(farmerId: number): Promise<number> {
-    const payments = await this.findByFarmer(farmerId);
-    return payments
-      .filter((p: any) => p.status === WorkerPaymentStatus.PAID)
-      .reduce(
-        (sum: number, p: any) =>
-          sum + Number(p.actualAmount || p.calculatedAmount),
-        0,
-      );
+    const row = await this.repository
+      .createQueryBuilder("p")
+      .select("COALESCE(SUM(COALESCE(p.actual_amount, p.calculated_amount)), 0)", "total")
+      .where("p.farmer_id = :farmerId AND p.status = :status", {
+        farmerId,
+        status: WorkerPaymentStatus.PAID,
+      })
+      .getRawOne();
+    return Number(row?.total || 0);
   }
 
   async getTotalPaidForWorker(
     farmerId: number,
     workerId: number,
   ): Promise<number> {
-    const payments = await this.findByFarmerAndWorker(farmerId, workerId);
-    return payments
-      .filter((p: any) => p.status === WorkerPaymentStatus.PAID)
-      .reduce(
-        (sum: number, p: any) =>
-          sum + Number(p.actualAmount || p.calculatedAmount),
-        0,
-      );
+    const row = await this.repository
+      .createQueryBuilder("p")
+      .select("COALESCE(SUM(COALESCE(p.actual_amount, p.calculated_amount)), 0)", "total")
+      .where(
+        "p.farmer_id = :farmerId AND p.worker_id = :workerId AND p.status = :status",
+        { farmerId, workerId, status: WorkerPaymentStatus.PAID },
+      )
+      .getRawOne();
+    return Number(row?.total || 0);
   }
 
   async getSummary(farmerId: number): Promise<{
@@ -209,31 +202,29 @@ export class WorkerPaymentsRepository {
       .split("T")[0];
 
     const paidPayments = payments.filter(
-      (p: any) => p.status === WorkerPaymentStatus.PAID,
+      (p) => p.status === WorkerPaymentStatus.PAID,
     );
     const pendingPayments = payments.filter(
-      (p: any) => p.status === WorkerPaymentStatus.PENDING,
+      (p) => p.status === WorkerPaymentStatus.PENDING,
     );
 
     const thisMonthPaid = paidPayments
-      .filter((p: any) => p.paymentDate && p.paymentDate >= startOfMonth)
+      .filter((p) => p.paymentDate && p.paymentDate >= startOfMonth)
       .reduce(
-        (sum: number, p: any) =>
-          sum + Number(p.actualAmount || p.calculatedAmount),
+        (sum, p) => sum + Number(p.actualAmount || p.calculatedAmount),
         0,
       );
 
     return {
       totalPaid: paidPayments.reduce(
-        (sum: number, p: any) =>
-          sum + Number(p.actualAmount || p.calculatedAmount),
+        (sum, p) => sum + Number(p.actualAmount || p.calculatedAmount),
         0,
       ),
       totalPending: pendingPayments.reduce(
-        (sum: number, p: any) => sum + Number(p.calculatedAmount),
+        (sum, p) => sum + Number(p.calculatedAmount),
         0,
       ),
-      totalWorkersPaid: new Set(paidPayments.map((p: any) => p.workerId)).size,
+      totalWorkersPaid: new Set(paidPayments.map((p) => p.workerId)).size,
       totalTransactions: paidPayments.length,
       thisMonthPaid,
     };

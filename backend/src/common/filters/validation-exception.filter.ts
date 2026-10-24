@@ -239,14 +239,14 @@ export class ValidationExceptionFilter implements ExceptionFilter {
       // Skip 401 auth failures — these belong in Security Events, not technical errors
       if (status === 401) return;
 
-      this.technicalErrorsService.recordError({
+      void this.technicalErrorsService.recordError({
         statusCode: status,
         endpoint,
         method,
         errorMessage: truncateMessage(errorMessage),
         errorName,
         stack: truncateStack(stack),
-      });
+      }).catch(() => {});
     } catch {
       // Do not let recording errors break the original error flow
     }
@@ -316,7 +316,7 @@ export class ValidationExceptionFilter implements ExceptionFilter {
       const affectedUserRole =
         req?.headers?.["x-role"] || undefined;
 
-      this.systemErrorsRepository.recordError({
+      void this.systemErrorsRepository.recordError({
         title,
         message: truncateMessage(errorMessage),
         module: moduleName,
@@ -330,7 +330,7 @@ export class ValidationExceptionFilter implements ExceptionFilter {
         affectedUserRole: affectedUserRole
           ? String(affectedUserRole)
           : undefined,
-      });
+      }).catch(() => {});
     } catch {
       // Do not let recording errors break the original error flow
     }

@@ -8,7 +8,8 @@ export class RateLimitMiddleware implements NestMiddleware {
     string,
     { count: number; resetTime: number; warned?: boolean }
   >();
-  private readonly LIMIT = 100; // max requests
+  // RATE_LIMIT_MAX exists for automated UI runs; production defaults to 100.
+  private readonly LIMIT = Number(process.env.RATE_LIMIT_MAX) || 100;
   private readonly WINDOW = 60 * 1000; // 1 minute window
   private lastSweep = 0;
 
@@ -46,7 +47,7 @@ export class RateLimitMiddleware implements NestMiddleware {
       if (!record.warned) {
         try {
           this.fileLogger.warn(
-            `RATE-LIMIT ${ip} exceeded 100 req/min (blocked)`,
+            `RATE-LIMIT ${ip} exceeded ${this.LIMIT} req/min (blocked)`,
             "RateLimit",
           );
         } catch {}

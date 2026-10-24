@@ -91,7 +91,9 @@ export default function Register({ onNavigate }) {
       role,
     };
 
-    sessionStorage.setItem('registrationUser', JSON.stringify(payload));
+    // Keep the onboarding hand-off free of credentials.
+    const { password: _omitPassword, ...registrationHandoff } = payload;
+    sessionStorage.setItem('registrationUser', JSON.stringify(registrationHandoff));
 
     setBusy(true);
     try {

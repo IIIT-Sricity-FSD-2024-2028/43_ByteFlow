@@ -58,19 +58,80 @@ https://www.figma.com/proto/i27CfOFaJJATCMsm7p9YjL/Agriculture?node-id=126-19&p=
 
 ## Setup
 
+ByteFlow now persists all business data in **PostgreSQL**. The old
+`backend/data/byteflow-data.json` file is only a migration backup and is never
+read by the application.
+
+### 1. Database
+
 ```bash
-cd backend && cp .env.example .env
-# then configure JWT_SECRET
+# One-time local cluster (port 55432) + byteflow / byteflow_test databases.
+# Writes DATABASE_URL and TEST_DATABASE_URL into backend/.env.
+bash backend/scripts/pg-local.sh init
 
+# After a machine reboot, restart the cluster (init is a one-time step):
+bash backend/scripts/pg-local.sh start
+
+cd backend
+cp .env.example .env        # if .env does not exist yet
+# generate a strong JWT secret and paste it into .env
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-# paste the output into JWT_SECRET in .env
 
-./start.sh
-# serves UI + API on one port, normally starting at 8000
+npm run db:migrate          # apply versioned migrations
+npm run db:import -- --file data/byteflow-data.json --confirm   # once, if migrating legacy data
+npm run db:seed             # additive demo accounts; safe to rerun
 ```
 
-- Swagger: http://localhost:<port>/api/docs
+For a team-shared database, see `docs/DATABASE_TEAM_SETUP.md`. Full database
+documentation, schema, import, backup, and rollback instructions are in
+`docs/DATABASE.md`.
+
+Further reading:
+
+- `docs/DATABASE_TEAM_SETUP.md` — shared database vs. per-machine PostgreSQL
+- `docs/MIGRATION_REPORT.md` — JSON→PostgreSQL migration counts, fixes, limitations
+- `docs/E2E_DB_WORKFLOW.md` — the verified end-to-end UI scenario and evidence
+
+### 2. Start the platform
+
+```bash
+./start.sh
+```
+
+- UI + API: `http://localhost:<port>/`
+- Swagger: `http://localhost:<port>/api/docs`
 - Runtime logs: `backend/logs/app-YYYY-MM-DD.log`
 - Error logs: `backend/logs/error-YYYY-MM-DD.log`
-- Uploads: `backend/uploads`
-- Upload URL: `/uploads/<filename>`
+- Uploads: `backend/uploads` (served at `/uploads/<filename>`)
+
+The script builds the React app and the NestJS backend, applies pending
+migrations on boot, and fails with a clear message if the database is
+unreachable. `ALLOW_TEST_DATE` is **false** by default; the dev-only test date
+bar is compiled only when the frontend is built with
+`VITE_ALLOW_TEST_DATE=true`.
+
+### 3. Tests
+
+```bash
+cd backend
+npm test              # unit + database integration tests (byteflow_test)
+npm run test:e2e      # Nest app + supertest against byteflow_test
+npm run build
+
+cd ../frontend
+npm run build
+```
+
+### Demo accounts (created by `npm run db:seed`)
+
+| Role | Login | Password |
+|---|---|---|
+| Superuser | `superadmin@farmops.com` | `superadmin123` |
+| Verification Admin | `verifyadmin@farmops.com` | `verifyadmin123` |
+| Operations Admin | `opsadmin@farmops.com` | `opsadmin123` |
+| Technical Admin | `techadmin@farmops.com` | `techadmin123` |
+| Farmer | `farmer@farmops.com` | `farmer123` |
+| Supervisor | `supervisor@farmops.com` | `supervisor123` |
+| Worker | phone `9876543215` / `9876543216` | `worker123` |
+
+Change these credentials before exposing a shared deployment.

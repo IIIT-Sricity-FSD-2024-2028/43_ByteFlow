@@ -1,7 +1,13 @@
 import { Module, forwardRef } from "@nestjs/common";
+import { TypeOrmModule } from "@nestjs/typeorm";
 import { UsersController } from "./users.controller";
 import { UsersService } from "./users.service";
 import { UsersRepository } from "./users.repository";
+import { User } from "./entities/user.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
+import { Farmer } from "../farmers/entities/farmer.entity";
+import { WorkerFarmerRequest } from "../worker-farmer-requests/entities/worker-farmer-request.entity";
+import { AdminAuditLog } from "../admin/entities/admin-audit-log.entity";
 import { CropsModule } from "../crops/crops.module";
 import { TasksModule } from "../tasks/tasks.module";
 import { IssuesModule } from "../issues/issues.module";
@@ -11,6 +17,13 @@ import { OnboardingModule } from "../onboarding/onboarding.module";
 
 @Module({
   imports: [
+    TypeOrmModule.forFeature([
+      User,
+      Supervision,
+      Farmer,
+      WorkerFarmerRequest,
+      AdminAuditLog,
+    ]),
     forwardRef(() => CommonModule),
     OnboardingModule,
     forwardRef(() => CropsModule),

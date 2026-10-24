@@ -4,6 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from "typeorm";
 
 @Entity("farmers")
@@ -11,39 +12,40 @@ export class Farmer {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ type: "text" })
   name: string;
 
-  @Column()
-  phone: string;
+  @Index()
+  @Column({ type: "text", nullable: true })
+  phone?: string;
 
-  @Column()
-  location: string;
+  @Column({ type: "text", nullable: true })
+  location?: string;
 
-  @Column()
-  land_area: string;
+  @Column({ name: "land_area", type: "text", nullable: true })
+  land_area?: string;
 
-  @Column()
-  land_ownership: string;
+  @Column({ name: "land_ownership", type: "text", nullable: true })
+  land_ownership?: string;
 
-  @Column()
-  soil_type: string;
+  @Column({ name: "soil_type", type: "text", nullable: true })
+  soil_type?: string;
 
-  @Column()
-  water_source: string;
+  @Column({ name: "water_source", type: "text", nullable: true })
+  water_source?: string;
 
-  @Column()
-  past_crop: string;
+  @Column({ name: "past_crop", type: "text", nullable: true })
+  past_crop?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "land_problem", type: "text", nullable: true })
   land_problem?: string;
 
-  @Column({ type: "json", nullable: true })
+  @Column({ type: "jsonb", nullable: true })
   subscription?: any;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 }

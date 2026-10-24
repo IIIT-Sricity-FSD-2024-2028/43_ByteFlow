@@ -1,21 +1,42 @@
 import { Injectable } from "@nestjs/common";
-import { inMemoryStore } from "../common/data-store";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { SystemError } from "./entities/system-error.entity";
+import { OperationalIncident } from "./entities/operational-incident.entity";
+import { OperationalAlert } from "./entities/operational-alert.entity";
+import { User } from "../users/entities/user.entity";
+import { Task } from "../tasks/entities/task.entity";
 
 @Injectable()
 export class OpsHealthService {
+  constructor(
+    @InjectRepository(SystemError)
+    private readonly systemErrors: Repository<SystemError>,
+    @InjectRepository(OperationalIncident)
+    private readonly incidents: Repository<OperationalIncident>,
+    @InjectRepository(OperationalAlert)
+    private readonly alerts: Repository<OperationalAlert>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    @InjectRepository(Task)
+    private readonly tasks: Repository<Task>,
+  ) {}
+
   /**
    * Operational health overview for the Operational Admin.
-   *
-   * Uses REAL process + data-store signals. This is intentionally a focused
-   * operational summary (service liveness, data volumes, error pressure) and
-   * does NOT duplicate the Technical Admin's deep process/metrics diagnostics.
+   * Uses real database signals; does not duplicate the Technical Admin's
+   * deep process diagnostics.
    */
   async getHealth() {
     const mem = process.memoryUsage();
     const uptimeSec = process.uptime();
-    const errors = inMemoryStore.systemErrors || [];
-    const incidents = inMemoryStore.incidents || [];
-    const alerts = inMemoryStore.alerts || [];
+    const [errors, incidents, alerts, users, tasks] = await Promise.all([
+      this.systemErrors.find(),
+      this.incidents.find(),
+      this.alerts.find(),
+      this.users.count(),
+      this.tasks.count(),
+    ]);
 
     const criticalErrors = errors.filter(
       (e) => e.severity === "Critical" && e.status !== "Resolved" && e.status !== "Closed",
@@ -23,15 +44,13 @@ export class OpsHealthService {
     const openIncidents = incidents.filter(
       (i) => i.status === "OPEN" || i.status === "INVESTIGATING",
     ).length;
-    const openAlerts = alerts.filter(
-      (a) => a.status === "OPEN",
-    ).length;
+    const openAlerts = alerts.filter((a) => a.status === "OPEN").length;
 
-    const services = this.buildServices();
-
-    const overall = criticalErrors > 0 || openIncidents > 0 || openAlerts > 0
-      ? "DEGRADED"
-      : "OPERATIONAL";
+    const services = await this.buildServices(errors);
+    const overall =
+      criticalErrors > 0 || openIncidents > 0 || openAlerts > 0
+        ? "DEGRADED"
+        : "OPERATIONAL";
 
     return {
       status: "ok",
@@ -48,42 +67,35 @@ export class OpsHealthService {
         heapTotal: mem.heapTotal,
         heapUsedMb: Math.round((mem.heapUsed / 1024 / 1024) * 100) / 100,
       },
-      errorPressure: {
-        totalErrors: errors.length,
-        criticalErrors,
-      },
+      errorPressure: { totalErrors: errors.length, criticalErrors },
       dataVolumes: {
-        users: (inMemoryStore.users || []).length,
-        tasks: (inMemoryStore.tasks || []).length,
+        users,
+        tasks,
         incidents: incidents.length,
         alerts: alerts.length,
         errors: errors.length,
       },
-      openWork: {
-        openIncidents,
-        openAlerts,
-      },
+      openWork: { openIncidents, openAlerts },
       services,
     };
   }
 
-  private buildServices(): Array<{
-    name: string;
-    status: "OPERATIONAL" | "DEGRADED" | "DOWN";
-    detail: string;
-  }> {
+  private async buildServices(errors: SystemError[]): Promise<
+    Array<{
+      name: string;
+      status: "OPERATIONAL" | "DEGRADED" | "DOWN";
+      detail: string;
+    }>
+  > {
     const services: Array<{
       name: string;
       status: "OPERATIONAL" | "DEGRADED" | "DOWN";
       detail: string;
     }> = [];
-    const errors = inMemoryStore.systemErrors || [];
     const now = Date.now();
     const within = (e: any, ms: number) =>
       now - new Date(e.createdAt).getTime() < ms;
 
-    // The API is degraded when the server itself failed (HTTP 5xx) recently;
-    // 4xx errors are client mistakes, not an outage.
     const recentServerErrors = errors.filter(
       (e) => Number(e.statusCode) >= 500 && within(e, 15 * 60 * 1000),
     ).length;
@@ -93,7 +105,6 @@ export class OpsHealthService {
       detail: `uptime ${this.formatUptime(process.uptime())} · ${recentServerErrors} server errors in last 15 min`,
     });
 
-    // Same rule as the overall status: only unresolved critical errors count.
     const openCritical = errors.filter(
       (e) =>
         e.severity === "Critical" &&

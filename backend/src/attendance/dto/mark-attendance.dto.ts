@@ -2,9 +2,14 @@ import { IsNumber, IsObject, IsOptional, IsString } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class MarkAttendanceDto {
-  @ApiProperty({ example: 1 })
+  @ApiPropertyOptional({
+    example: 1,
+    description:
+      "Target worker id. Required when a farmer/supervisor records a worker's attendance; the server fills it for worker self check-in.",
+  })
   @IsNumber()
-  userId: number;
+  @IsOptional()
+  userId?: number;
 
   @ApiPropertyOptional({ example: 6 })
   @IsNumber()

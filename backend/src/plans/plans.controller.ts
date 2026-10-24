@@ -58,7 +58,7 @@ export class PlansController {
     summary:
       "Get the three predefined plans for a supervisor, including live slot availability",
   })
-  getSupervisorPlans(@Param("supervisorId") supervisorIdStr: string) {
+  async getSupervisorPlans(@Param("supervisorId") supervisorIdStr: string) {
     return this.plansService.getPlansForSupervisor(
       parseInt(supervisorIdStr, 10),
     );
@@ -68,7 +68,7 @@ export class PlansController {
   @ApiOperation({
     summary: "Get per-plan and overall capacity usage for a supervisor",
   })
-  getSupervisorCapacity(@Param("supervisorId") supervisorIdStr: string) {
+  async getSupervisorCapacity(@Param("supervisorId") supervisorIdStr: string) {
     return this.plansService.getSupervisorCapacity(
       parseInt(supervisorIdStr, 10),
     );
@@ -78,7 +78,7 @@ export class PlansController {
   @ApiOperation({
     summary: "Resolve a plan from a supervisorId plus a plan code",
   })
-  resolvePlan(
+  async resolvePlan(
     @Query("supervisorId") supervisorId?: string,
     @Query("planCode") planCode?: string,
     @Query("planId") planId?: string,
@@ -88,7 +88,7 @@ export class PlansController {
 
   @Get(":id")
   @ApiOperation({ summary: "Get a supervisor plan by its encoded plan id" })
-  getPlanById(@Param("id") idStr: string) {
+  async getPlanById(@Param("id") idStr: string) {
     return this.plansService.getPlanById(parseInt(idStr, 10));
   }
 }

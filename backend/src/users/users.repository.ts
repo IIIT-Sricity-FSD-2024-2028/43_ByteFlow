@@ -1,12 +1,25 @@
 import { Injectable, BadRequestException } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { In, Repository } from "typeorm";
 import { User } from "./entities/user.entity";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { UserRole } from "../common/enums/role.enum";
 import * as bcrypt from "bcryptjs";
 import { buildDisplayName } from "./name.utils";
 import { sanitizeUser } from "./user-sanitize.utils";
+import { Supervision } from "../supervisions/entities/supervision.entity";
+
+const FULL_ADMIN_ROLES = [
+  UserRole.SUPERUSER,
+  UserRole.TECHNICAL_ADMIN,
+  UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+  UserRole.OPERATIONS_ADMIN,
+  UserRole.ADMIN,
+  UserRole.ADMIN1,
+  UserRole.ADMIN2,
+  UserRole.ADMIN3,
+];
 
 function generateDefaultPassword(length: number = 8): string {
   const chars =
@@ -20,62 +33,51 @@ function generateDefaultPassword(length: number = 8): string {
 
 @Injectable()
 export class UsersRepository {
-  private UserRole = {
-    SUPERUSER: "Superuser",
-    TECHNICAL_ADMIN: "TechnicalAdmin",
-    SUPERVISOR_VERIFICATION_ADMIN: "SupervisorVerificationAdmin",
-    OPERATIONS_ADMIN: "OperationsAdmin",
-    ADMIN: "Admin",
-    ADMIN1: "Admin1",
-    ADMIN2: "Admin2",
-    ADMIN3: "Admin3",
-    SUPERVISOR: "Supervisor",
-    FARMER: "Farmer",
-    WORKER: "Worker",
-  };
+  constructor(
+    @InjectRepository(User)
+    private readonly repository: Repository<User>,
+    @InjectRepository(Supervision)
+    private readonly supervisions: Repository<Supervision>,
+  ) {}
 
   async findAll(userId?: number, role?: UserRole): Promise<User[]> {
-    const fullAdminRoles = [
-      UserRole.SUPERUSER,
-      UserRole.TECHNICAL_ADMIN,
-      UserRole.SUPERVISOR_VERIFICATION_ADMIN,
-      UserRole.OPERATIONS_ADMIN,
-      UserRole.ADMIN,
-      UserRole.ADMIN1,
-      UserRole.ADMIN2,
-      UserRole.ADMIN3,
-    ];
-    if (role === undefined || fullAdminRoles.includes(role)) {
-      return [...inMemoryStore.users].map(sanitizeUser);
+    let users: User[];
+    if (role === undefined || FULL_ADMIN_ROLES.includes(role)) {
+      users = await this.repository.find({ order: { id: "ASC" } });
+    } else if (role === UserRole.SUPERVISOR) {
+      users = await this.repository.find({
+        where: [
+          { assignedSupervisorId: userId },
+          { role: UserRole.FARMER },
+        ],
+        order: { id: "ASC" },
+      });
+    } else if (role === UserRole.FARMER && userId) {
+      users = await this.repository.find({
+        where: [
+          { assignedFarmerId: userId, role: UserRole.WORKER },
+          { createdBy: userId, role: UserRole.WORKER },
+        ],
+        order: { id: "ASC" },
+      });
+    } else {
+      users = [];
     }
-    if (role === UserRole.SUPERVISOR) {
-      return inMemoryStore.users
-        .filter(
-          (u) =>
-            u.assignedSupervisorId === userId || u.role === UserRole.FARMER,
-        )
-        .map(sanitizeUser);
-    }
-    if (role === UserRole.FARMER && userId) {
-      return inMemoryStore.users
-        .filter(
-          (u) =>
-            (u.assignedFarmerId === userId || u.createdBy === userId) &&
-            u.role === UserRole.WORKER,
-        )
-        .map(sanitizeUser);
-    }
-    return [];
+    return users.map(sanitizeUser);
   }
 
-  // raw on purpose: auth.service bcrypt-compares against password (audit constraint)
+  // raw on purpose: auth.service bcrypt-compares against password
   async findAllUnfiltered(): Promise<User[]> {
-    return [...inMemoryStore.users];
+    return this.repository.find();
   }
 
   async findById(id: number): Promise<User | null> {
-    const user = inMemoryStore.users.find((u) => u.id === id) || null;
+    const user = await this.repository.findOne({ where: { id } });
     return user ? sanitizeUser(user) : null;
+  }
+
+  async findRawById(id: number): Promise<User | null> {
+    return this.repository.findOne({ where: { id } });
   }
 
   async findByRole(
@@ -83,108 +85,109 @@ export class UsersRepository {
     userId?: number,
     roleType?: UserRole,
   ): Promise<User[]> {
+    let users: User[];
     if (
-      roleType === UserRole.ADMIN ||
+      roleType === undefined ||
+      FULL_ADMIN_ROLES.includes(roleType) ||
       roleType === UserRole.SUPERVISOR
     ) {
-      return inMemoryStore.users
-        .filter((u) => u.role === role)
-        .map(sanitizeUser);
-    }
-    if (roleType === UserRole.WORKER) {
-      // Workers discovering farmers: return ALL farmers (for discovery)
-      // Workers seeing other workers: return workers assigned to same farmer
+      users = await this.repository.find({ where: { role: role as any } });
+    } else if (roleType === UserRole.WORKER) {
       if (role === UserRole.FARMER) {
-        return inMemoryStore.users
-          .filter((u) => u.role === UserRole.FARMER)
-          .map(sanitizeUser);
+        users = await this.repository.find({
+          where: { role: UserRole.FARMER },
+          order: { id: "ASC" },
+        });
+      } else {
+        users = await this.repository.find({
+          where: [
+            { role: role as any, assignedFarmerId: userId },
+            { role: role as any, createdBy: userId },
+          ],
+          order: { id: "ASC" },
+        });
       }
-      return inMemoryStore.users
-        .filter(
-          (u) =>
-            u.role === role &&
-            userId &&
-            (u.assignedFarmerId === userId || u.createdBy === userId),
-        )
-        .map(sanitizeUser);
+    } else if (roleType === UserRole.FARMER && userId) {
+      users = await this.repository.find({
+        where: [
+          { role: role as any, assignedFarmerId: userId },
+          { role: role as any, createdBy: userId },
+        ],
+        order: { id: "ASC" },
+      });
+    } else if (userId) {
+      users = await this.repository.find({
+        where: [
+          { role: role as any, assignedFarmerId: userId },
+          { role: role as any, createdBy: userId },
+        ],
+        order: { id: "ASC" },
+      });
+    } else {
+      users = [];
     }
-    if (roleType === UserRole.FARMER && userId) {
-      return inMemoryStore.users
-        .filter(
-          (u) =>
-            u.role === role &&
-            (u.assignedFarmerId === userId || u.createdBy === userId),
-        )
-        .map(sanitizeUser);
-    }
-    if (userId) {
-      return inMemoryStore.users
-        .filter(
-          (u) =>
-            u.role === role &&
-            (u.assignedFarmerId === userId || u.createdBy === userId),
-        )
-        .map(sanitizeUser);
-    }
-    return [];
+    return users.map(sanitizeUser);
   }
 
   async findBySupervisor(supervisorId: number): Promise<User[]> {
-    // Get farmers with direct assignedSupervisorId
-    const directFarmers = inMemoryStore.users.filter(
-      (u) =>
-        u.role === this.UserRole.FARMER &&
-        u.assignedSupervisorId === supervisorId,
-    );
+    const directFarmers = await this.repository.find({
+      where: {
+        role: UserRole.FARMER,
+        assignedSupervisorId: supervisorId,
+      },
+    });
 
-    // Also get farmers from supervisions table (those with pending/accepted supervision)
-    const supervisions = inMemoryStore.supervisions || [];
-    const supervisedFarmerIds = supervisions
-      .filter((s: any) => Number(s.supervisorId) === Number(supervisorId))
-      .map((s: any) => Number(s.farmerId));
-
-    const supervisedFarmers = inMemoryStore.users.filter(
-      (u) =>
-        u.role === this.UserRole.FARMER &&
-        supervisedFarmerIds.includes(Number(u.id)) &&
-        !directFarmers.find((df) => df.id === u.id), // Avoid duplicates
-    );
+    const supervisionRows = await this.supervisions.find({
+      where: { supervisorId },
+      select: ["farmerId"],
+    });
+    const supervisedIds = [
+      ...new Set(supervisionRows.map((s) => Number(s.farmerId))),
+    ].filter((id) => Number.isFinite(id));
+    const directIds = new Set(directFarmers.map((u) => Number(u.id)));
+    const extraIds = supervisedIds.filter((id) => !directIds.has(id));
+    const supervisedFarmers = extraIds.length
+      ? await this.repository.find({
+          where: { role: UserRole.FARMER, id: In(extraIds) },
+        })
+      : [];
 
     return [...directFarmers, ...supervisedFarmers].map(sanitizeUser);
   }
 
   async search(query: string): Promise<User[]> {
-    const q = query.toLowerCase();
-    return inMemoryStore.users
-      .filter(
-        (u) =>
-          u.name?.toLowerCase().includes(q) ||
-          u.email?.toLowerCase().includes(q) ||
-          u.phone?.includes(q),
-      )
-      .map(sanitizeUser);
+    const users = await this.repository
+      .createQueryBuilder("u")
+      .where("u.name ILIKE :q OR u.email ILIKE :q OR u.phone ILIKE :q", {
+        q: `%${query}%`,
+      })
+      .orderBy("u.id", "ASC")
+      .getMany();
+    return users.map(sanitizeUser);
   }
 
   async create(dto: CreateUserDto, createdBy?: number): Promise<User> {
-    const existingPhone = inMemoryStore.users.find(
-      (u) => u.phone === dto.phone,
-    );
-    if (existingPhone) {
-      throw new BadRequestException(
-        "A user with this phone number already exists",
-      );
+    if (dto.phone) {
+      const existingPhone = await this.repository.findOne({
+        where: { phone: dto.phone },
+      });
+      if (existingPhone) {
+        throw new BadRequestException(
+          "A user with this phone number already exists",
+        );
+      }
     }
 
     if (dto.email) {
-      const existingEmail = inMemoryStore.users.find(
-        (u) => u.email === dto.email,
-      );
+      const existingEmail = await this.repository
+        .createQueryBuilder("u")
+        .where("lower(u.email) = lower(:email)", { email: dto.email })
+        .getOne();
       if (existingEmail) {
         throw new BadRequestException("A user with this email already exists");
       }
     }
 
-    const id = getNextId("users");
     const rawPassword = dto.password || generateDefaultPassword();
     const wasAutoGenerated = !dto.password;
     const hashedPassword = await bcrypt.hash(rawPassword, 10);
@@ -196,8 +199,8 @@ export class UsersRepository {
         ? `${fName} ${lName}`.trim()
         : fName;
     const isWorker = dto.role === UserRole.WORKER;
-    const user: any = {
-      id,
+
+    const user = this.repository.create({
       name: buildDisplayName(fName, lName, dto.name) || calculatedName,
       firstName: fName,
       lastName: lName,
@@ -210,17 +213,15 @@ export class UsersRepository {
       tasks: 0,
       joinedDate: new Date().toISOString().split("T")[0],
       createdBy: createdBy || null,
-      createdAt: new Date(),
       jobTitle: dto.jobTitle || null,
       skills: dto.skills || [],
       password: hashedPassword,
       assignedFarmerId: isWorker && createdBy ? createdBy : null,
-    };
-    inMemoryStore.users.push(user);
-    await saveStore();
+      dailyWageRate: (dto as any).dailyWageRate ?? null,
+    } as any);
+    const saved = await this.repository.save(user);
 
-    // Return sanitized copy; attach plaintext password only to the response
-    const safe = sanitizeUser(user) as any;
+    const safe = sanitizeUser(saved) as any;
     if (wasAutoGenerated) {
       safe.generatedPassword = rawPassword;
     }
@@ -228,13 +229,10 @@ export class UsersRepository {
   }
 
   async update(id: number, dto: UpdateUserDto): Promise<User> {
-    const index = inMemoryStore.users.findIndex((u) => u.id === id);
-    if (index === -1) throw new Error(`User #${id} not found`);
+    const user = await this.repository.findOne({ where: { id } });
+    if (!user) throw new Error(`User #${id} not found`);
 
-    const user = inMemoryStore.users[index];
     const updateData: any = { ...dto };
-    // create() hashes passwords; without this an admin-set password was stored
-    // as plain text and bcrypt login always failed for that user.
     if (dto.password) {
       updateData.password = await bcrypt.hash(dto.password, 10);
     } else {
@@ -257,20 +255,23 @@ export class UsersRepository {
       updateData.name = buildDisplayName(f, nextLastName, user.name || "");
     }
 
-    inMemoryStore.users[index] = { ...user, ...updateData };
-    await saveStore();
-    return sanitizeUser(inMemoryStore.users[index]);
+    // generatedPassword is a response-only field.
+    delete updateData.generatedPassword;
+    Object.assign(user, updateData);
+    const saved = await this.repository.save(user);
+    return sanitizeUser(saved);
   }
 
   async delete(id: number): Promise<boolean> {
-    const index = inMemoryStore.users.findIndex((u) => u.id === id);
-    if (index === -1) return false;
-    inMemoryStore.users.splice(index, 1);
-    await saveStore();
-    return true;
+    const result = await this.repository.delete({ id });
+    return (result.affected || 0) > 0;
   }
 
   async getNextId(): Promise<number> {
-    return inMemoryStore.idCounters.users + 1;
+    const row = await this.repository
+      .createQueryBuilder("u")
+      .select("COALESCE(MAX(u.id), 0)", "max")
+      .getRawOne();
+    return Number(row?.max || 0) + 1;
   }
 }

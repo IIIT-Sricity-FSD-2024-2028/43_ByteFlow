@@ -23,3 +23,11 @@ uploads/
 # Private uploaded files (issue photos, payment proofs)
 data/issue-uploads/
 data/payment-proofs/
+
+# Local PostgreSQL cluster + backups (never commit data or credentials)
+.pgdata/
+.pgsocket/
+.pgpassword
+data/backups/
+data/migration-report.json
+*.dump

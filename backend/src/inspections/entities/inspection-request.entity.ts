@@ -4,6 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from "typeorm";
 
 export enum RequestType {
@@ -19,56 +20,50 @@ export enum RequestStatus {
 }
 
 @Entity("inspection_requests")
+@Index(["supervisorId", "status"])
 export class InspectionRequest {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ name: "farmer_id", type: "int" })
   farmerId: number;
 
-  @Column()
+  @Column({ name: "farmer_name", type: "text" })
   farmerName: string;
 
-  @Column()
+  @Column({ name: "supervisor_id", type: "int" })
   supervisorId: number;
 
-  @Column({
-    type: "enum",
-    enum: RequestType,
-  })
+  @Column({ name: "request_type", type: "varchar", length: 20 })
   requestType: RequestType;
 
-  @Column({
-    type: "enum",
-    enum: RequestStatus,
-    default: RequestStatus.PENDING,
-  })
+  @Column({ type: "varchar", length: 20, default: RequestStatus.PENDING })
   status: RequestStatus;
 
   @Column({ type: "text", nullable: true })
   message?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "preferred_date", type: "varchar", length: 30, nullable: true })
   preferredDate?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "farm_name", type: "text", nullable: true })
   farmName?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "farm_id", type: "text", nullable: true })
   farmId?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "responded_by", type: "int", nullable: true })
   respondedBy?: number;
 
-  @Column({ nullable: true })
-  respondedAt?: string;
+  @Column({ name: "responded_at", type: "timestamp", nullable: true })
+  respondedAt?: Date;
 
-  @Column({ nullable: true })
+  @Column({ name: "response_note", type: "text", nullable: true })
   responseNote?: string;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 }

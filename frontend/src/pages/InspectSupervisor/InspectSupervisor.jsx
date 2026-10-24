@@ -66,7 +66,7 @@ export default function InspectSupervisor({ onNavigate, params }) {
   const [followUpRequired, setFollowUpRequired] = useState('no');
   const [followUpDate, setFollowUpDate] = useState('');
   const [priority, setPriority] = useState('medium');
-  const [photos, setPhotos] = useState([]);
+  const [photos, setPhotos] = useState([]); // { file, preview }
   const [dragOver, setDragOver] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -131,13 +131,16 @@ export default function InspectSupervisor({ onNavigate, params }) {
 
   function handleFiles(fileList) {
     Array.from(fileList || []).forEach((file) => {
-      if (file.type && file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          setPhotos((prev) => [...prev, e.target.result]);
-        };
-        reader.readAsDataURL(file);
+      if (!file.type || !file.type.startsWith('image/')) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showDialog('warning', `${file.name} is larger than 5 MB and was skipped.`, { title: 'File too large' });
+        return;
       }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setPhotos((prev) => [...prev, { file, preview: e.target.result }]);
+      };
+      reader.readAsDataURL(file);
     });
   }
 
@@ -162,6 +165,29 @@ export default function InspectSupervisor({ onNavigate, params }) {
       return;
     }
 
+    setSubmitting(true);
+    let attachments = [];
+    try {
+      attachments = await Promise.all(
+        photos.map(async ({ file }) => {
+          const meta = await api.uploadFile(file);
+          return {
+            url: meta.url,
+            filename: meta.filename,
+            originalName: meta.originalName,
+            mimetype: meta.mimetype,
+            size: meta.size,
+            uploadedBy: Number(localStorage.getItem('userId')) || 0,
+            uploadedAt: new Date().toISOString(),
+          };
+        }),
+      );
+    } catch (err) {
+      setSubmitting(false);
+      await showDialog('error', err?.message || 'Failed to upload inspection photos.', { title: 'Upload failed' });
+      return;
+    }
+
     const formData = {
       farmName: farm.name,
       farmId: farmerId,
@@ -178,9 +204,9 @@ export default function InspectSupervisor({ onNavigate, params }) {
       priority,
       submittedAt: new Date().toISOString(),
       status: 'completed',
+      attachments,
     };
 
-    setSubmitting(true);
     try {
       const result = await api.createInspection(formData);
 
@@ -465,7 +491,7 @@ export default function InspectSupervisor({ onNavigate, params }) {
                 <line x1="12" y1="3" x2="12" y2="15" />
               </svg>
               <p>Click to upload or drag and drop</p>
-              <span>PNG, JPG up to 10MB</span>
+              <span>PNG, JPG up to 5MB</span>
               <input
                 type="file"
                 id="photoUpload"
@@ -477,8 +503,8 @@ export default function InspectSupervisor({ onNavigate, params }) {
               />
             </div>
             <div className={styles.photoPreview} id="photoPreview">
-              {photos.map((src, idx) => (
-                <img key={idx} src={src} alt={`Inspection evidence ${idx + 1}`} />
+              {photos.map(({ preview }, idx) => (
+                <img key={idx} src={preview} alt={`Inspection evidence ${idx + 1}`} />
               ))}
             </div>
           </div>

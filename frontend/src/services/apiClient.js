@@ -6,20 +6,26 @@ export const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 // Auth endpoints used by signed-in users still need the session token.
 const SIGNED_IN_AUTH_PATHS = ['/auth/change-password', '/auth/me'];
 
+function clockHeaders() {
+  // Dev/test-only simulated work date. The backend ignores it unless
+  // ALLOW_TEST_DATE=true, so it can never alter production timestamps.
+  const testDate = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('testDate') : null;
+  return testDate ? { 'x-test-date': testDate } : {};
+}
+
 function buildHeaders(requestPath) {
   const isAuthCall =
     typeof requestPath === 'string' &&
     requestPath.startsWith('/auth/') &&
     !SIGNED_IN_AUTH_PATHS.includes(requestPath);
   if (isAuthCall) {
-    return { 'Content-Type': 'application/json' };
+    return { 'Content-Type': 'application/json', ...clockHeaders() };
   }
-  const { token, userId, role } = getSession();
+  const { token } = getSession();
   return {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(role ? { 'x-role': role } : {}),
-    ...(userId ? { 'x-user-id': String(userId) } : {}),
+    ...clockHeaders(),
   };
 }
 
@@ -198,6 +204,13 @@ export const api = {
   getSuggestionsByFarmer: (farmerId) => request(`/suggestions/farmer/${farmerId}`),
   requestInspection: (payload) => request('/inspections/requests', { method: 'POST', body: payload }),
   getInspectionRequests: () => request('/inspections/requests/all'),
+  getInspections: () => request('/inspections'),
+  getInspection: (id) => request(`/inspections/${id}`),
+  uploadFile: (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    return upload('/upload', form);
+  },
   getResources: () => request('/resources'),
   getLowStock: () => request('/resources/low-stock/all'),
   getPaymentStatus: () => request('/payments/status'),
@@ -237,6 +250,11 @@ export const apiClient = {
       body: { status, rejectionReason },
     }),
   createWorkerPayment: (payload) => request('/worker-payments', { method: 'POST', body: payload }),
+  getPendingWorkerPayments: () => request('/worker-payments/pending'),
+  getWorkerPaymentSummary: () => request('/worker-payments/summary'),
+  confirmWorkerPayment: (id, payload = {}) =>
+    request(`/worker-payments/${id}/confirm`, { method: 'POST', body: payload }),
+  cancelWorkerPayment: (id) => request(`/worker-payments/${id}`, { method: 'DELETE' }),
 
   // messages
   getConversation: (user1Id, user2Id) =>
@@ -267,13 +285,12 @@ export const apiClient = {
 
 /** Multipart upload — the browser sets the multipart boundary. */
 export async function upload(requestPath, formData) {
-  const { token, userId, role } = getSession();
+  const { token } = getSession();
   const response = await fetch(`${API_BASE}${requestPath}`, {
     method: "POST",
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(role ? { "x-role": role } : {}),
-      ...(userId ? { "x-user-id": String(userId) } : {}),
+      ...clockHeaders(),
     },
     body: formData,
   });
@@ -282,12 +299,11 @@ export async function upload(requestPath, formData) {
 
 /** Authenticated binary fetch (private issue photos are not public URLs). */
 export async function fetchBlob(requestPath) {
-  const { token, userId, role } = getSession();
+  const { token } = getSession();
   const response = await fetch(`${API_BASE}${requestPath}`, {
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(role ? { "x-role": role } : {}),
-      ...(userId ? { "x-user-id": String(userId) } : {}),
+      ...clockHeaders(),
     },
   });
   if (!response.ok) {

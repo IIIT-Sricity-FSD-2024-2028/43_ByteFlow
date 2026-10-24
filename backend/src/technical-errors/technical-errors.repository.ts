@@ -1,13 +1,19 @@
 import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import {
   TechnicalError,
   ErrorSeverity,
   ErrorStatus,
 } from "./entities/technical-error.entity";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 
 @Injectable()
 export class TechnicalErrorsRepository {
+  constructor(
+    @InjectRepository(TechnicalError)
+    private readonly repository: Repository<TechnicalError>,
+  ) {}
+
   private deriveSeverity(statusCode: number): ErrorSeverity {
     if (statusCode >= 500) return "CRITICAL";
     if (statusCode === 400 || statusCode === 422) return "MEDIUM";
@@ -15,17 +21,18 @@ export class TechnicalErrorsRepository {
   }
 
   async findAll(): Promise<TechnicalError[]> {
-    return [...(inMemoryStore.technicalErrors || [])];
+    return this.repository.find({ order: { timestamp: "DESC" } });
   }
 
   async findById(id: number): Promise<TechnicalError | null> {
-    const errors = inMemoryStore.technicalErrors || [];
-    return errors.find((e) => e.id === id) || null;
+    return this.repository.findOne({ where: { id } });
   }
 
   async findByStatus(status: ErrorStatus): Promise<TechnicalError[]> {
-    const errors = inMemoryStore.technicalErrors || [];
-    return errors.filter((e) => e.status === status);
+    return this.repository.find({
+      where: { status },
+      order: { timestamp: "DESC" },
+    });
   }
 
   async getStats(): Promise<{
@@ -34,14 +41,15 @@ export class TechnicalErrorsRepository {
     resolved: number;
     criticalHigh: number;
   }> {
-    const errors = inMemoryStore.technicalErrors || [];
-    const total = errors.length;
-    const open = errors.filter((e) => e.status === "OPEN").length;
-    const resolved = errors.filter((e) => e.status === "RESOLVED").length;
-    const criticalHigh = errors.filter(
-      (e) => e.severity === "CRITICAL" || e.severity === "HIGH",
-    ).length;
-
+    const [total, open, resolved, criticalHigh] = await Promise.all([
+      this.repository.count(),
+      this.repository.count({ where: { status: "OPEN" } }),
+      this.repository.count({ where: { status: "RESOLVED" } }),
+      this.repository
+        .createQueryBuilder("e")
+        .where("e.severity IN (:...severities)", { severities: ["CRITICAL", "HIGH"] })
+        .getCount(),
+    ]);
     return { total, open, resolved, criticalHigh };
   }
 
@@ -53,15 +61,8 @@ export class TechnicalErrorsRepository {
     errorName: string;
     stack?: string;
   }): Promise<TechnicalError> {
-    if (!inMemoryStore.technicalErrors) {
-      inMemoryStore.technicalErrors = [];
-    }
-
-    const id = getNextId("technicalErrors");
     const now = new Date();
-
-    const error: TechnicalError = {
-      id,
+    const error = this.repository.create({
       timestamp: now,
       statusCode: data.statusCode,
       endpoint: data.endpoint,
@@ -74,58 +75,43 @@ export class TechnicalErrorsRepository {
       adminNotes: [],
       createdAt: now,
       updatedAt: now,
-    };
-
-    inMemoryStore.technicalErrors.push(error);
-    await saveStore();
-    return error;
+    });
+    return this.repository.save(error);
   }
 
   async updateStatus(
     id: number,
     status: ErrorStatus,
     resolutionNote?: string,
-  ): Promise<TechnicalError> {
-    const errors = inMemoryStore.technicalErrors || [];
-    const index = errors.findIndex((e) => e.id === id);
-    if (index === -1) return null;
-
-    const error = errors[index];
+  ): Promise<TechnicalError | null> {
+    const error = await this.repository.findOne({ where: { id } });
+    if (!error) return null;
     error.status = status;
     error.updatedAt = new Date();
-
     if (resolutionNote) {
-      error.adminNotes.push({
-        id: error.adminNotes.length + 1,
+      const notes = Array.isArray(error.adminNotes) ? error.adminNotes : [];
+      notes.push({
+        id: notes.length + 1,
         note: resolutionNote,
         addedBy: "System",
         addedAt: new Date(),
       });
+      error.adminNotes = notes;
     }
-
-    await saveStore();
-    return error;
+    return this.repository.save(error);
   }
 
   async addAdminNote(
     id: number,
     note: string,
     addedBy: string,
-  ): Promise<TechnicalError> {
-    const errors = inMemoryStore.technicalErrors || [];
-    const index = errors.findIndex((e) => e.id === id);
-    if (index === -1) return null;
-
-    const error = errors[index];
-    error.adminNotes.push({
-      id: error.adminNotes.length + 1,
-      note,
-      addedBy,
-      addedAt: new Date(),
-    });
+  ): Promise<TechnicalError | null> {
+    const error = await this.repository.findOne({ where: { id } });
+    if (!error) return null;
+    const notes = Array.isArray(error.adminNotes) ? error.adminNotes : [];
+    notes.push({ id: notes.length + 1, note, addedBy, addedAt: new Date() });
+    error.adminNotes = notes;
     error.updatedAt = new Date();
-
-    await saveStore();
-    return error;
+    return this.repository.save(error);
   }
 }

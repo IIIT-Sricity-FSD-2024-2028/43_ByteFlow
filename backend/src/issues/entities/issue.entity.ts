@@ -4,6 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from "typeorm";
 import {
   IssueStatus,
@@ -45,49 +46,53 @@ export class Issue {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ type: "text" })
   title: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   description: string;
 
-  @Column({ type: "enum", enum: IssueCategory })
+  @Column({ type: "varchar", length: 30 })
   category: IssueCategory;
 
-  @Column({ type: "enum", enum: IssuePriority })
+  @Index()
+  @Column({ type: "varchar", length: 20 })
   priority: IssuePriority;
 
-  @Column({ type: "enum", enum: IssueStatus, default: IssueStatus.OPEN })
+  @Index()
+  @Column({ type: "varchar", length: 20, default: IssueStatus.OPEN })
   status: IssueStatus;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   location?: string;
 
-  @Column({ default: 1 })
+  @Index()
+  @Column({ name: "reporter_id", type: "int" })
   reporterId: number;
 
-  @Column({ nullable: true })
+  @Index()
+  @Column({ name: "assignee_id", type: "int", nullable: true })
   assigneeId?: number;
 
-  @Column({ nullable: true })
+  @Column({ name: "resolution_notes", type: "text", nullable: true })
   resolutionNotes?: string;
 
-  @Column("simple-json", { default: "[]" })
+  @Column({ type: "jsonb", default: () => "'[]'::jsonb" })
   history: IssueHistory[];
 
-  @Column("simple-json", { default: "[]" })
+  @Column({ type: "jsonb", default: () => "'[]'::jsonb" })
   attachments?: IssueAttachment[];
 
-  @Column({ default: 0 })
+  @Column({ name: "reopen_count", type: "int", default: 0 })
   reopenCount?: number;
 
-  @Column("simple-json", { default: "[]" })
+  @Column({ type: "jsonb", default: () => "'[]'::jsonb" })
   escalations?: IssueEscalation[];
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 
   reporter?: {

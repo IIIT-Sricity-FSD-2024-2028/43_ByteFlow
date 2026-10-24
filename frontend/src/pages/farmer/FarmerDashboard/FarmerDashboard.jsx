@@ -546,6 +546,10 @@ export default function FarmerDashboard({ onNavigate }) {
               <img src="/assets/farmer/calendar.png" alt="Inspection" />
               Request Inspection
             </button>
+            <button className="quick-action-btn" onClick={() => onNavigate && onNavigate('inspections')}>
+              <img src="/assets/farmer/calendar.png" alt="Reports" />
+              Inspection Reports
+            </button>
           </div>
         </main>
       </div>

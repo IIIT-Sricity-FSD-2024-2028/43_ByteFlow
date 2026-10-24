@@ -3,8 +3,9 @@ import {
   BadRequestException,
   NotFoundException,
 } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { DataSource, Repository } from "typeorm";
 import * as QRCode from "qrcode";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { NotificationsService } from "../notifications/notifications.service";
 import { UploadService } from "../upload/upload.service";
@@ -12,6 +13,10 @@ import {
   FARMOPS_UPI_ID,
   FARMOPS_COMPANY_NAME,
 } from "../onboarding/onboarding.service";
+import { Payment } from "./entities/payment.entity";
+import { User } from "../users/entities/user.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
+import { Crop } from "../crops/entities/crop.entity";
 
 export interface PaymentRecord {
   id: number;
@@ -20,18 +25,18 @@ export interface PaymentRecord {
   planId: number;
   planCode: string;
   planTitle: string;
-  amount: number; // Gross payment amount (100%)
-  grossAmount: number; // Gross payment amount (100%)
-  organizationAmount: number; // 10% Organization deduction/share
-  supervisorAmount: number; // 90% Supervisor credit/share
-  organizationDeduction: number; // 10% Organization deduction
+  amount: number;
+  grossAmount: number;
+  organizationAmount: number;
+  supervisorAmount: number;
+  organizationDeduction: number;
   currency: string;
   status: "pending" | "paid";
   txnId: string;
   upiId: string;
   companyName: string;
-  createdAt: string;
-  paidAt: string | null;
+  createdAt: Date | string;
+  paidAt: Date | string | null;
 }
 
 @Injectable()
@@ -40,17 +45,24 @@ export class PaymentsService {
     private readonly broadcastGateway: BroadcastGateway,
     private readonly notifications: NotificationsService,
     private readonly uploadService: UploadService,
+    @InjectRepository(Payment)
+    private readonly payments: Repository<Payment>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    @InjectRepository(Supervision)
+    private readonly supervisions: Repository<Supervision>,
+    @InjectRepository(Crop)
+    private readonly crops: Repository<Crop>,
+    private readonly dataSource: DataSource,
   ) {}
 
-  /** The farmer's accepted supervisor allocation, if any. */
-  private getAcceptedAllocation(farmerId: number) {
-    return (inMemoryStore.supervisions || []).find(
-      (s: any) =>
-        Number(s.farmerId) === Number(farmerId) && s.status === "accepted",
-    );
+  private async getAcceptedAllocation(farmerId: number) {
+    return this.supervisions.findOne({
+      where: { farmerId, status: "accepted" as any },
+      order: { createdAt: "DESC" },
+    });
   }
 
-  /** Calculate organization (10%) and supervisor (90%) split */
   private calculateDistribution(grossAmount: number) {
     const gross = Number(grossAmount) || 0;
     const orgAmount = Math.round(gross * 0.1 * 100) / 100;
@@ -63,38 +75,37 @@ export class PaymentsService {
     };
   }
 
-  /** Enriches a raw payment object with distribution fields and related entities */
-  enrichPayment(payment: any) {
+  async enrichPayment(payment: any) {
     if (!payment) return null;
     const gross = Number(payment.grossAmount || payment.amount || 0);
     const dist = this.calculateDistribution(gross);
 
-    const farmer = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(payment.farmerId),
-    );
-    const supervisor = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(payment.supervisorId),
-    );
-    const supervision = (inMemoryStore.supervisions || []).find(
-      (s: any) =>
-        Number(s.farmerId) === Number(payment.farmerId) &&
-        Number(s.supervisorId) === Number(payment.supervisorId),
-    );
+    const [farmer, supervisor, supervision] = await Promise.all([
+      this.users.findOne({ where: { id: payment.farmerId } }),
+      this.users.findOne({ where: { id: payment.supervisorId } }),
+      this.supervisions.findOne({
+        where: {
+          farmerId: payment.farmerId,
+          supervisorId: payment.supervisorId,
+        },
+        order: { createdAt: "DESC" },
+      }),
+    ]);
 
-    const farmerLocation = farmer?.farmerProfile?.location
+    const farmerLocation = (farmer as any)?.farmerProfile?.location
       ? [
-          farmer.farmerProfile.location.villageTown,
-          farmer.farmerProfile.location.district,
-          farmer.farmerProfile.location.state,
+          (farmer as any).farmerProfile.location.villageTown,
+          (farmer as any).farmerProfile.location.district,
+          (farmer as any).farmerProfile.location.state,
         ]
           .filter(Boolean)
           .join(", ")
-      : farmer?.location || supervision?.farmerLocation || "N/A";
+      : supervision?.farmerLocation || "N/A";
 
     const farmerType =
-      farmer?.farmerProfile?.farmerType ||
-      farmer?.farmerProfile?.landDetails?.ownershipType ||
-      farmer?.farmerType ||
+      (farmer as any)?.farmerProfile?.farmerType ||
+      (farmer as any)?.farmerProfile?.landDetails?.ownershipType ||
+      (farmer as any)?.farmerType ||
       "Standard Farmer";
 
     return {
@@ -127,10 +138,8 @@ export class PaymentsService {
         `${supervisor?.firstName || ""} ${supervisor?.lastName || ""}`.trim() ||
         supervision?.supervisorName ||
         `Supervisor #${payment.supervisorId}`,
-      supervisorEmail:
-        supervisor?.email || supervision?.supervisorEmail || null,
-      supervisorPhone:
-        supervisor?.phone || supervision?.supervisorPhone || null,
+      supervisorEmail: supervisor?.email || supervision?.supervisorEmail || null,
+      supervisorPhone: supervisor?.phone || supervision?.supervisorPhone || null,
       planTitle:
         payment.planTitle ||
         supervision?.planSnapshot?.title ||
@@ -140,10 +149,8 @@ export class PaymentsService {
   }
 
   async getStatusForFarmer(farmerId: number) {
-    const allocation = this.getAcceptedAllocation(farmerId);
-    const user = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(farmerId),
-    );
+    const allocation = await this.getAcceptedAllocation(farmerId);
+    const user = await this.users.findOne({ where: { id: farmerId } });
 
     if (!allocation) {
       return {
@@ -160,16 +167,11 @@ export class PaymentsService {
     const amount = Number(
       allocation.totalPrice || allocation.planSnapshot?.price || 0,
     );
-    const payments = (inMemoryStore.payments || []).filter(
-      (p: any) => Number(p.farmerId) === Number(farmerId),
-    );
-    const rawPayment =
-      payments.sort(
-        (a: any, b: any) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      )[0] || null;
-
-    const payment = rawPayment ? this.enrichPayment(rawPayment) : null;
+    const rawPayment = await this.payments.findOne({
+      where: { farmerId },
+      order: { createdAt: "DESC" },
+    });
+    const payment = rawPayment ? await this.enrichPayment(rawPayment) : null;
 
     return {
       allocationAccepted: true,
@@ -182,13 +184,8 @@ export class PaymentsService {
     };
   }
 
-  /**
-   * Begin a simulated payment for the farmer's accepted allocation.
-   * Returns a pending payment record plus the dummy company QR payload so the
-   * UI can render a scannable code for demonstration purposes only.
-   */
   async initiate(farmerId: number) {
-    const allocation = this.getAcceptedAllocation(farmerId);
+    const allocation = await this.getAcceptedAllocation(farmerId);
     if (!allocation) {
       throw new BadRequestException(
         "No accepted supervisor allocation found. Please choose a supervisor, select a plan, and wait for approval before making a payment.",
@@ -200,16 +197,10 @@ export class PaymentsService {
     );
     const dist = this.calculateDistribution(amount);
 
-    // Reuse an existing payment row for this farmer (pending or paid).
-    let payment = (inMemoryStore.payments || []).find(
-      (p: any) => Number(p.farmerId) === Number(farmerId),
-    );
-
+    let payment = await this.payments.findOne({ where: { farmerId } });
     if (!payment) {
-      const now = new Date().toISOString();
       const txnId = `FARMOPS-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-      payment = {
-        id: getNextId("payments" as any),
+      payment = this.payments.create({
         farmerId: Number(farmerId),
         supervisorId: Number(allocation.supervisorId),
         planId: Number(allocation.planId),
@@ -225,21 +216,16 @@ export class PaymentsService {
         txnId,
         upiId: FARMOPS_UPI_ID,
         companyName: FARMOPS_COMPANY_NAME,
-        createdAt: now,
         paidAt: null,
-      };
-      inMemoryStore.payments.push(payment);
-      await saveStore();
+      } as any) as unknown as Payment;
+      payment = await this.payments.save(payment);
       this.broadcastGateway.broadcastPaymentChange("created", payment);
-    } else {
-      // Ensure distribution fields exist on the existing record
-      if (
-        payment.grossAmount === undefined ||
-        payment.organizationAmount === undefined
-      ) {
-        Object.assign(payment, dist);
-        await saveStore();
-      }
+    } else if (
+      payment.grossAmount === undefined ||
+      payment.organizationAmount === undefined
+    ) {
+      Object.assign(payment, dist);
+      payment = await this.payments.save(payment);
     }
 
     const qrPayload = this.buildUpiString(payment);
@@ -249,125 +235,113 @@ export class PaymentsService {
     });
 
     return {
-      ...this.enrichPayment(payment),
+      ...(await this.enrichPayment(payment)),
       qrPayload,
       qrImage,
     };
   }
 
-  /** Mark a simulated payment as Paid and unlock the farmer's features. */
   async confirm(paymentId: number, farmerId: number) {
-    const payment = (inMemoryStore.payments || []).find(
-      (p: any) => Number(p.id) === Number(paymentId),
-    );
-    if (!payment) {
-      throw new NotFoundException(`Payment with ID ${paymentId} not found.`);
-    }
-    if (Number(payment.farmerId) !== Number(farmerId)) {
-      throw new BadRequestException("This payment does not belong to you.");
-    }
+    const result = await this.dataSource.transaction(async (manager) => {
+      const payments = manager.getRepository(Payment);
+      const payment = await payments.findOne({ where: { id: paymentId } });
+      if (!payment) {
+        throw new NotFoundException(`Payment with ID ${paymentId} not found.`);
+      }
+      if (Number(payment.farmerId) !== Number(farmerId)) {
+        throw new BadRequestException("This payment does not belong to you.");
+      }
+      if (payment.status === "paid") {
+        throw new BadRequestException("This payment has already been completed.");
+      }
 
-    const dist = this.calculateDistribution(payment.amount);
-    payment.status = "paid";
-    payment.paidAt = new Date().toISOString();
-    payment.grossAmount = dist.grossAmount;
-    payment.organizationAmount = dist.organizationAmount;
-    payment.supervisorAmount = dist.supervisorAmount;
-    payment.organizationDeduction = dist.organizationDeduction;
+      const dist = this.calculateDistribution(payment.amount);
+      payment.status = "paid";
+      payment.paidAt = new Date();
+      payment.grossAmount = dist.grossAmount;
+      payment.organizationAmount = dist.organizationAmount;
+      payment.supervisorAmount = dist.supervisorAmount;
+      payment.organizationDeduction = dist.organizationDeduction;
 
-    const user = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(farmerId),
-    );
-    if (user) {
-      user.paymentStatus = "paid";
-    }
+      const users = manager.getRepository(User);
+      const user = await users.findOne({ where: { id: farmerId } });
+      if (user) {
+        user.paymentStatus = "paid";
+        user.paymentConfirmedAt = new Date();
+        await users.save(user);
+      }
+      return { payment: await payments.save(payment), user };
+    });
 
-    await saveStore();
-    const enriched = this.enrichPayment(payment);
+    const enriched = await this.enrichPayment(result.payment);
     this.broadcastGateway.broadcastPaymentChange("confirmed", enriched);
-    if (user) {
-      this.broadcastGateway.broadcastUserChange("updated", user);
+    if (result.user) {
+      this.broadcastGateway.broadcastUserChange("updated", result.user);
     }
     return enriched;
   }
 
-  /** Get payments received by a supervisor */
   async getPaymentsForSupervisor(supervisorId: number) {
-    const payments = (inMemoryStore.payments || []).filter(
-      (p: any) => Number(p.supervisorId) === Number(supervisorId),
-    );
-    return payments
-      .map((p: any) => this.enrichPayment(p))
-      .sort(
-        (a: any, b: any) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
+    const payments = await this.payments.find({
+      where: { supervisorId },
+      order: { createdAt: "DESC" },
+    });
+    return Promise.all(payments.map((p) => this.enrichPayment(p)));
   }
 
-  /**
-   * Get connected farmers for supervisor with their subscription plan & payment details.
-   */
   async getSupervisorConnectedFarmers(supervisorId: number) {
-    const acceptedSupervisions = (inMemoryStore.supervisions || []).filter(
-      (s: any) =>
-        Number(s.supervisorId) === Number(supervisorId) &&
-        s.status === "accepted",
-    );
+    const acceptedSupervisions = await this.supervisions.find({
+      where: { supervisorId, status: "accepted" as any },
+      order: { createdAt: "DESC" },
+    });
 
     const result = [];
     for (const sup of acceptedSupervisions) {
-      const farmerUser = (inMemoryStore.users || []).find(
-        (u: any) => Number(u.id) === Number(sup.farmerId),
-      );
-      const farmerCrops = (inMemoryStore.crops || []).filter(
-        (c: any) => Number(c.createdBy) === Number(sup.farmerId),
-      );
-
-      const payments = (inMemoryStore.payments || []).filter(
-        (p: any) => Number(p.farmerId) === Number(sup.farmerId),
-      );
-      const latestPayment =
-        payments.sort(
-          (a: any, b: any) =>
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        )[0] || null;
-
+      const farmerUser = await this.users.findOne({
+        where: { id: sup.farmerId },
+      });
+      const cropsCount = await this.crops.count({
+        where: { createdBy: sup.farmerId },
+      });
+      const latestPayment = await this.payments.findOne({
+        where: { farmerId: sup.farmerId },
+        order: { createdAt: "DESC" },
+      });
       const enrichedPayment = latestPayment
-        ? this.enrichPayment(latestPayment)
+        ? await this.enrichPayment(latestPayment)
         : null;
       const planGrossAmount = Number(
         sup.totalPrice || sup.planSnapshot?.price || 0,
       );
       const dist = this.calculateDistribution(planGrossAmount);
 
-      const farmerLocation = farmerUser?.farmerProfile?.location
+      const farmerLocation = (farmerUser as any)?.farmerProfile?.location
         ? [
-            farmerUser.farmerProfile.location.villageTown,
-            farmerUser.farmerProfile.location.district,
-            farmerUser.farmerProfile.location.state,
+            (farmerUser as any).farmerProfile.location.villageTown,
+            (farmerUser as any).farmerProfile.location.district,
+            (farmerUser as any).farmerProfile.location.state,
           ]
             .filter(Boolean)
             .join(", ")
-        : farmerUser?.location || sup.farmerLocation || "N/A";
+        : sup.farmerLocation || "N/A";
 
       const farmerType =
-        farmerUser?.farmerProfile?.farmerType ||
-        farmerUser?.farmerProfile?.landDetails?.ownershipType ||
-        farmerUser?.farmerType ||
+        (farmerUser as any)?.farmerProfile?.farmerType ||
+        (farmerUser as any)?.farmerProfile?.landDetails?.ownershipType ||
+        (farmerUser as any)?.farmerType ||
         "Standard Farmer";
 
       result.push({
         supervisionId: sup.id,
         farmerId: sup.farmerId,
-        farmerName:
-          farmerUser?.name || sup.farmerName || `Farmer #${sup.farmerId}`,
+        farmerName: farmerUser?.name || sup.farmerName || `Farmer #${sup.farmerId}`,
         farmerEmail: farmerUser?.email || sup.farmerEmail || null,
         farmerPhone: farmerUser?.phone || sup.farmerPhone || null,
         farmerLocation,
         farmerType,
         farmDetails:
-          farmerUser?.farmerProfile?.farmDetails ||
-          farmerUser?.farmerProfile?.landDetails ||
+          (farmerUser as any)?.farmerProfile?.farmDetails ||
+          (farmerUser as any)?.farmerProfile?.landDetails ||
           null,
         planId: sup.planId,
         planCode: sup.planCode,
@@ -382,9 +356,7 @@ export class PaymentsService {
         status: sup.status,
         paymentStatus:
           enrichedPayment?.status || farmerUser?.paymentStatus || "unpaid",
-        paymentAmount: enrichedPayment
-          ? enrichedPayment.amount
-          : planGrossAmount,
+        paymentAmount: enrichedPayment ? enrichedPayment.amount : planGrossAmount,
         grossAmount: enrichedPayment
           ? enrichedPayment.grossAmount
           : dist.grossAmount,
@@ -400,36 +372,21 @@ export class PaymentsService {
         txnId: enrichedPayment?.txnId || null,
         paidAt: enrichedPayment?.paidAt || null,
         createdAt: enrichedPayment?.createdAt || sup.createdAt,
-        cropsCount: farmerCrops.length,
+        cropsCount,
       });
     }
-
     return result;
   }
 
-  /**
-   * Get all transactions across the system for Super Admin tracking
-   */
   async getAllTransactions() {
-    const payments = inMemoryStore.payments || [];
-    return payments
-      .map((p: any) => this.enrichPayment(p))
-      .sort(
-        (a: any, b: any) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
+    const payments = await this.payments.find({ order: { createdAt: "DESC" } });
+    return Promise.all(payments.map((p) => this.enrichPayment(p)));
   }
 
-  /**
-   * Get single transaction details by ID or TxnId for Super Admin
-   */
   async getTransactionById(idOrTxnId: string | number) {
-    const payments = inMemoryStore.payments || [];
-    const payment = payments.find(
-      (p: any) =>
-        String(p.id) === String(idOrTxnId) ||
-        String(p.txnId).toLowerCase() === String(idOrTxnId).toLowerCase(),
-    );
+    const payment = /^\d+$/.test(String(idOrTxnId))
+      ? await this.payments.findOne({ where: { id: Number(idOrTxnId) } })
+      : await this.payments.findOne({ where: { txnId: String(idOrTxnId) } });
     if (!payment) {
       throw new NotFoundException(`Transaction ${idOrTxnId} not found`);
     }
@@ -447,26 +404,23 @@ export class PaymentsService {
     return `upi://pay?${params.toString()}`;
   }
 
-
-  // ------------------------------------------------------------------
-  // Payment proof upload + supervisor review (Feature 8)
-  // ------------------------------------------------------------------
-
   async uploadProof(
     paymentId: number,
     farmerId: number,
     file: Express.Multer.File,
     transactionRef: string,
   ) {
-    const payment: any = (inMemoryStore.payments || []).find(
-      (p: any) => Number(p.id) === Number(paymentId),
-    );
-    if (!payment) throw new NotFoundException(`Payment with ID ${paymentId} not found.`);
+    const payment = await this.payments.findOne({ where: { id: paymentId } });
+    if (!payment) {
+      throw new NotFoundException(`Payment with ID ${paymentId} not found.`);
+    }
     if (Number(payment.farmerId) !== Number(farmerId)) {
       throw new BadRequestException("This payment does not belong to you.");
     }
     if (!file || !file.path) {
-      throw new BadRequestException("Attach a PNG or JPEG screenshot of the payment.");
+      throw new BadRequestException(
+        "Attach a PNG or JPEG screenshot of the payment.",
+      );
     }
     const ref = String(transactionRef || "").trim();
     if (ref.length < 4 || ref.length > 64) {
@@ -494,11 +448,9 @@ export class PaymentsService {
     };
     payment.proofStatus = "submitted";
     payment.proofReview = null;
-    await saveStore();
+    await this.payments.save(payment);
 
-    const farmer = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(farmerId),
-    );
+    const farmer = await this.users.findOne({ where: { id: farmerId } });
     await this.notifications.createForUsers([payment.supervisorId], {
       type: "payment_proof_submitted",
       title: `Payment proof submitted by ${farmer?.name || "a farmer"}`,
@@ -514,9 +466,7 @@ export class PaymentsService {
     requesterId: number,
     role: string,
   ): Promise<{ path: string; mimetype: string; originalName: string }> {
-    const payment: any = (inMemoryStore.payments || []).find(
-      (p: any) => Number(p.id) === Number(paymentId),
-    );
+    const payment = await this.payments.findOne({ where: { id: paymentId } });
     if (!payment) throw new NotFoundException("Payment not found");
     if (!payment.proof?.filename) {
       throw new NotFoundException("No payment proof uploaded for this payment");
@@ -548,55 +498,67 @@ export class PaymentsService {
     notes?: string,
   ) {
     if (role !== "Supervisor" && !/admin|superuser/i.test(String(role || ""))) {
-      throw new BadRequestException("Only the supervisor or an admin can review payment proofs");
-    }
-    const payment: any = (inMemoryStore.payments || []).find(
-      (p: any) => Number(p.id) === Number(paymentId),
-    );
-    if (!payment) throw new NotFoundException("Payment not found");
-    if (role === "Supervisor" && Number(payment.supervisorId) !== Number(reviewerId)) {
-      throw new BadRequestException("This payment belongs to another supervisor");
-    }
-    if (payment.proofStatus !== "submitted") {
       throw new BadRequestException(
-        "This payment proof is not awaiting review (already reviewed or missing).",
+        "Only the supervisor or an admin can review payment proofs",
       );
     }
 
     const cleanNotes = String(notes || "").trim().slice(0, 500);
-    if (action === "confirm") {
-      const dist = this.calculateDistribution(payment.amount);
-      payment.status = "paid";
-      payment.paidAt = new Date().toISOString();
-      payment.grossAmount = dist.grossAmount;
-      payment.organizationAmount = dist.organizationAmount;
-      payment.supervisorAmount = dist.supervisorAmount;
-      payment.organizationDeduction = dist.organizationDeduction;
-      payment.proofStatus = "confirmed";
-      // Mirror the demo confirm endpoint: onboarding reads the farmer's own
-      // paymentStatus flag, not just the payment record.
-      const paidFarmer: any = (inMemoryStore.users || []).find(
-        (u: any) => Number(u.id) === Number(payment.farmerId),
-      );
-      if (paidFarmer) {
-        paidFarmer.paymentStatus = "paid";
-        paidFarmer.paymentConfirmedAt = payment.paidAt;
+    const { payment } = await this.dataSource.transaction(async (manager) => {
+      const payments = manager.getRepository(Payment);
+      const payment = await payments.findOne({ where: { id: paymentId } });
+      if (!payment) throw new NotFoundException("Payment not found");
+      if (
+        role === "Supervisor" &&
+        Number(payment.supervisorId) !== Number(reviewerId)
+      ) {
+        throw new BadRequestException(
+          "This payment belongs to another supervisor",
+        );
       }
-    } else {
-      payment.proofStatus = "rejected";
-      payment.status = "pending";
-    }
-    payment.proofReview = {
-      reviewedBy: Number(reviewerId),
-      role,
-      action,
-      notes: cleanNotes || null,
-      at: new Date().toISOString(),
-    };
-    await saveStore();
+      if (payment.proofStatus !== "submitted") {
+        throw new BadRequestException(
+          "This payment proof is not awaiting review (already reviewed or missing).",
+        );
+      }
+
+      if (action === "confirm") {
+        const dist = this.calculateDistribution(payment.amount);
+        payment.status = "paid";
+        payment.paidAt = new Date();
+        payment.grossAmount = dist.grossAmount;
+        payment.organizationAmount = dist.organizationAmount;
+        payment.supervisorAmount = dist.supervisorAmount;
+        payment.organizationDeduction = dist.organizationDeduction;
+        payment.proofStatus = "confirmed";
+        const users = manager.getRepository(User);
+        const paidFarmer = await users.findOne({
+          where: { id: payment.farmerId },
+        });
+        if (paidFarmer) {
+          paidFarmer.paymentStatus = "paid";
+          paidFarmer.paymentConfirmedAt = payment.paidAt;
+          await users.save(paidFarmer);
+        }
+      } else {
+        payment.proofStatus = "rejected";
+        payment.status = "pending";
+      }
+      payment.proofReview = {
+        reviewedBy: Number(reviewerId),
+        role,
+        action,
+        notes: cleanNotes || null,
+        at: new Date().toISOString(),
+      };
+      return { payment: await payments.save(payment) };
+    });
 
     await this.notifications.createForUsers([payment.farmerId], {
-      type: action === "confirm" ? "payment_proof_confirmed" : "payment_proof_rejected",
+      type:
+        action === "confirm"
+          ? "payment_proof_confirmed"
+          : "payment_proof_rejected",
       title:
         action === "confirm"
           ? "Payment proof confirmed by your supervisor"
@@ -613,16 +575,13 @@ export class PaymentsService {
   }
 
   async listProofInbox(supervisorId: number) {
-    return (inMemoryStore.payments || [])
-      .filter(
-        (p: any) =>
-          Number(p.supervisorId) === Number(supervisorId) &&
-          p.proofStatus === "submitted",
-      )
-      .map((p: any) => {
-        const farmer = (inMemoryStore.users || []).find(
-          (u: any) => Number(u.id) === Number(p.farmerId),
-        );
+    const payments = await this.payments.find({
+      where: { supervisorId, proofStatus: "submitted" as any },
+      order: { createdAt: "DESC" },
+    });
+    return Promise.all(
+      payments.map(async (p) => {
+        const farmer = await this.users.findOne({ where: { id: p.farmerId } });
         return {
           id: p.id,
           farmerId: p.farmerId,
@@ -634,17 +593,21 @@ export class PaymentsService {
           proofStatus: p.proofStatus,
           filename: p.proof?.filename,
         };
-      });
+      }),
+    );
   }
 
-  async getPaymentForRequester(paymentId: number, requesterId: number, role: string) {
-    const payment: any = (inMemoryStore.payments || []).find(
-      (p: any) => Number(p.id) === Number(paymentId),
-    );
+  async getPaymentForRequester(
+    paymentId: number,
+    requesterId: number,
+    role: string,
+  ) {
+    const payment = await this.payments.findOne({ where: { id: paymentId } });
     if (!payment) throw new NotFoundException("Payment not found");
     const allowed =
       (role === "Farmer" && Number(payment.farmerId) === Number(requesterId)) ||
-      (role === "Supervisor" && Number(payment.supervisorId) === Number(requesterId)) ||
+      (role === "Supervisor" &&
+        Number(payment.supervisorId) === Number(requesterId)) ||
       /admin|superuser/i.test(String(role || ""));
     if (!allowed) {
       throw new BadRequestException("You cannot view this payment");

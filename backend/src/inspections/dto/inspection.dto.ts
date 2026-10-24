@@ -81,6 +81,14 @@ export class CreateInspectionDto {
   @IsString()
   @IsOptional()
   submittedAt?: string;
+
+  @ApiPropertyOptional({
+    description: "Uploaded evidence photos (POST /api/upload results)",
+    example: [{ url: "/uploads/123.png", originalName: "pest.png", mimetype: "image/png", size: 1024 }],
+  })
+  @IsArray()
+  @IsOptional()
+  attachments?: any[];
 }
 
 export class UpdateInspectionDto {
@@ -153,4 +161,8 @@ export class UpdateInspectionDto {
   @IsString()
   @IsOptional()
   priority?: string;
+  @ApiPropertyOptional({ description: "Uploaded evidence photos" })
+  @IsArray()
+  @IsOptional()
+  attachments?: any[];
 }

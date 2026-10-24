@@ -4,7 +4,10 @@ import {
   ForbiddenException,
   Inject,
   forwardRef,
+  OnModuleInit,
 } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { In, Repository } from "typeorm";
 import {
   RolePermission,
   UserPermission,
@@ -12,47 +15,38 @@ import {
   PermissionModule,
   PermissionAction,
 } from "./entities/permission.entity";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { UsersService } from "../users/users.service";
 import { ModuleRef } from "@nestjs/core";
 import { AdminService } from "../admin/admin.service";
 
 @Injectable()
-export class PermissionsService {
+export class PermissionsService implements OnModuleInit {
   constructor(
     @Inject(forwardRef(() => UsersService))
     private readonly usersService: UsersService,
     private readonly moduleRef: ModuleRef,
-  ) {
-    this.initializeDefaultPermissions();
+    @InjectRepository(RolePermission)
+    private readonly rolePermissions: Repository<RolePermission>,
+    @InjectRepository(UserPermission)
+    private readonly userPermissions: Repository<UserPermission>,
+  ) {}
+
+  async onModuleInit(): Promise<void> {
+    await this.initializeDefaultPermissions();
   }
 
-  private initializeDefaultPermissions() {
-    if (!inMemoryStore.rolePermissions) {
-      inMemoryStore.rolePermissions = [];
-    }
-    if (!inMemoryStore.userPermissions) {
-      inMemoryStore.userPermissions = [];
-    }
-
+  private async initializeDefaultPermissions(): Promise<void> {
     const defaultPermissions = this.getDefaultPermissions();
-    defaultPermissions.forEach((perm) => {
-      const exists = inMemoryStore.rolePermissions!.find(
-        (p) =>
-          p.role === perm.role &&
-          p.module === perm.module &&
-          p.action === perm.action,
-      );
-      if (!exists) {
-        inMemoryStore.rolePermissions!.push({
-          ...perm,
-          id: getNextId("rolePermissions"),
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-      }
-    });
-    saveStore();
+    const existing = await this.rolePermissions.find();
+    const keys = new Set(
+      existing.map((p) => `${p.role}|${p.module}|${p.action}`),
+    );
+    const missing = defaultPermissions
+      .filter(
+        (perm) => !keys.has(`${perm.role}|${perm.module}|${perm.action}`),
+      )
+      .map((perm) => this.rolePermissions.create(perm as any) as unknown as RolePermission);
+    if (missing.length) await this.rolePermissions.save(missing);
   }
 
   private getDefaultPermissions(): Partial<RolePermission>[] {
@@ -672,11 +666,11 @@ export class PermissionsService {
   }
 
   async getRolePermissions(role: UserRole): Promise<RolePermission[]> {
-    return inMemoryStore.rolePermissions!.filter((p) => p.role === role);
+    return this.rolePermissions.find({ where: { role } });
   }
 
   async getAllRolePermissions(): Promise<RolePermission[]> {
-    return [...inMemoryStore.rolePermissions!];
+    return this.rolePermissions.find();
   }
 
   async getPermission(
@@ -684,11 +678,9 @@ export class PermissionsService {
     module: PermissionModule,
     action: PermissionAction,
   ): Promise<RolePermission | null> {
-    return (
-      inMemoryStore.rolePermissions!.find(
-        (p) => p.role === role && p.module === module && p.action === action,
-      ) || null
-    );
+    return this.rolePermissions.findOne({
+      where: { role, module, action },
+    });
   }
 
   // Only the Super Admin manages permissions, and the Super Admin's own row is
@@ -753,17 +745,13 @@ export class PermissionsService {
   ): Promise<RolePermission> {
     let permission = await this.getPermission(role, module, action);
     if (!permission) {
-      permission = {
-        id: getNextId("rolePermissions"),
+      permission = this.rolePermissions.create({
         role,
         module,
         action,
         enabled,
         description,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as RolePermission;
-      inMemoryStore.rolePermissions!.push(permission);
+      } as any) as unknown as RolePermission;
     } else {
       if (permission.enabled !== enabled) {
         this.audit(actor, "ROLE_PERMISSION_CHANGED", `${role}:${module}:${action}`, {
@@ -776,10 +764,8 @@ export class PermissionsService {
       }
       permission.enabled = enabled;
       permission.description = description || permission.description;
-      permission.updatedAt = new Date();
     }
-    await saveStore();
-    return permission;
+    return this.rolePermissions.save(permission);
   }
 
   async bulkUpdateRolePermissions(
@@ -812,7 +798,7 @@ export class PermissionsService {
   }
 
   async getUserPermissions(userId: number): Promise<UserPermission[]> {
-    return inMemoryStore.userPermissions!.filter((p) => p.userId === userId);
+    return this.userPermissions.find({ where: { userId } });
   }
 
   async getUserPermission(
@@ -820,12 +806,9 @@ export class PermissionsService {
     module: PermissionModule,
     action: PermissionAction,
   ): Promise<UserPermission | null> {
-    return (
-      inMemoryStore.userPermissions!.find(
-        (p) =>
-          p.userId === userId && p.module === module && p.action === action,
-      ) || null
-    );
+    return this.userPermissions.findOne({
+      where: { userId, module, action },
+    });
   }
 
   async setUserPermission(
@@ -855,26 +838,20 @@ export class PermissionsService {
 
     let permission = await this.getUserPermission(userId, module, action);
     if (!permission) {
-      permission = {
-        id: getNextId("userPermissions"),
+      permission = this.userPermissions.create({
         userId,
         module,
         action,
         enabled,
         grantedBy,
         expiresAt: expiresAt ? new Date(expiresAt) : undefined,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as UserPermission;
-      inMemoryStore.userPermissions!.push(permission);
+      } as any) as unknown as UserPermission;
     } else {
       permission.enabled = enabled;
       permission.grantedBy = grantedBy;
       permission.expiresAt = expiresAt ? new Date(expiresAt) : undefined;
-      permission.updatedAt = new Date();
     }
-    await saveStore();
-    return permission;
+    return this.userPermissions.save(permission);
   }
 
   async removeUserPermission(
@@ -889,13 +866,12 @@ export class PermissionsService {
       module,
       permissionAction: action,
     });
-    const index = inMemoryStore.userPermissions!.findIndex(
-      (p) => p.userId === userId && p.module === module && p.action === action,
-    );
-    if (index === -1) return false;
-    inMemoryStore.userPermissions!.splice(index, 1);
-    await saveStore();
-    return true;
+    const result = await this.userPermissions.delete({
+      userId,
+      module,
+      action,
+    });
+    return (result.affected || 0) > 0;
   }
 
   async checkPermission(
@@ -951,9 +927,10 @@ export class PermissionsService {
     const modules = Object.values(PermissionModule);
     const allActions = Object.values(PermissionAction);
 
+    const allPermissions = await this.rolePermissions.find();
     return modules.map((module) => {
       const usedActions = new Set<PermissionAction>();
-      inMemoryStore.rolePermissions!.forEach((p) => {
+      allPermissions.forEach((p) => {
         if (p.module === module && p.enabled) {
           usedActions.add(p.action);
         }

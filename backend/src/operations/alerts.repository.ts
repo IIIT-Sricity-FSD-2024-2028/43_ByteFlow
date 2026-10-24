@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
+import { randomBytes } from "crypto";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import {
   OperationalAlert,
   AlertStatus,
@@ -19,42 +21,42 @@ export interface AlertFilters {
 
 @Injectable()
 export class AlertsRepository {
+  constructor(
+    @InjectRepository(OperationalAlert)
+    private readonly repository: Repository<OperationalAlert>,
+    @InjectRepository(SystemError)
+    private readonly systemErrors: Repository<SystemError>,
+  ) {}
+
   private generateAlertId(): string {
     const now = new Date();
     const datePart = now.toISOString().slice(0, 10).replace(/-/g, "");
     const timePart = now.getTime().toString(36).slice(-4).toUpperCase();
-    return `ALT-${datePart}-${timePart}`;
+    return `ALT-${datePart}-${timePart}${randomBytes(3).toString("hex").toUpperCase()}`;
   }
 
-  /**
-   * Generate (and deduplicate) alerts from real system signals.
-   *
-   * Alerts are derived from:
-   *  - CRITICAL/HIGH severity system errors (keyed by module+type signature)
-   *  - Repeated failures of the same module within a window (module signature)
-   *
-   * Deduplication: an OPEN/ACKNOWLEDGED alert with the same signature is
-   * bumped (occurrenceCount++, lastSeenAt) instead of creating a duplicate.
-   */
-  async hydrate(): Promise<OperationalAlert[]> {
-    const errors: SystemError[] = inMemoryStore.systemErrors || [];
-    const alerts = inMemoryStore.alerts || [];
+  private dateToMs(value: unknown): number {
+    const ms =
+      value instanceof Date ? value.getTime() : new Date(value as string).getTime();
+    return Number.isFinite(ms) ? ms : Date.now();
+  }
 
-    // Build signature -> count map for real system errors.
-    // NOTE: createdAt values round-trip through JSON as strings, so never call
-    // Date methods on them directly — normalize before use (see dateToMs).
-    const dateToMs = (value: unknown): number => {
-      const ms =
-        value instanceof Date ? value.getTime() : new Date(value as string).getTime();
-      return Number.isFinite(ms) ? ms : Date.now();
-    };
+  /** Derive and deduplicate alerts from real system errors. */
+  async hydrate(): Promise<OperationalAlert[]> {
+    const errors = await this.systemErrors.find();
+    const alerts = await this.repository.find();
 
     const bySignature = new Map<string, { count: number; last: Date }>();
     for (const e of errors) {
       const sig = `${e.module}:${e.type}`;
-      const existing = bySignature.get(sig) || { count: 0, last: new Date(dateToMs(e.createdAt)) };
+      const existing = bySignature.get(sig) || {
+        count: 0,
+        last: new Date(this.dateToMs(e.createdAt)),
+      };
       existing.count += 1;
-      existing.last = new Date(Math.max(dateToMs(existing.last), dateToMs(e.createdAt)));
+      existing.last = new Date(
+        Math.max(this.dateToMs(existing.last), this.dateToMs(e.createdAt)),
+      );
       bySignature.set(sig, existing);
     }
 
@@ -66,11 +68,9 @@ export class AlertsRepository {
         (e) => `${e.module}:${e.type}` === sig && e.severity === "High",
       ).length;
 
-      // Signals: >1 same-signature error OR any critical error
       const isCritical = crit > 0;
       const isHigh = !isCritical && high > 0;
       const isRepeated = !isCritical && !isHigh && info.count >= 2;
-
       if (!isCritical && !isHigh && !isRepeated) continue;
 
       const [module] = sig.split(":");
@@ -79,9 +79,12 @@ export class AlertsRepository {
         : isRepeated
           ? "REPEATED_FAILURE"
           : "SYSTEM_ERROR";
-      const severity: AlertSeverity = isCritical ? "CRITICAL" : isHigh ? "HIGH" : "MEDIUM";
+      const severity: AlertSeverity = isCritical
+        ? "CRITICAL"
+        : isHigh
+          ? "HIGH"
+          : "MEDIUM";
 
-      // Dedup: reuse an active alert with the same signature
       const active = alerts.find(
         (a) =>
           a.signature === sig &&
@@ -92,11 +95,11 @@ export class AlertsRepository {
         active.occurrenceCount = info.count;
         active.lastSeenAt = info.last;
         active.updatedAt = new Date();
+        await this.repository.save(active);
         continue;
       }
 
-      alerts.push({
-        id: getNextId("alerts"),
+      const alert = this.repository.create({
         alertId: this.generateAlertId(),
         title: `${severity} alert in ${module}`,
         message: `${info.count} error${info.count > 1 ? "s" : ""} recorded in module "${module}".`,
@@ -112,10 +115,10 @@ export class AlertsRepository {
         createdAt: new Date(),
         updatedAt: new Date(),
       });
+      await this.repository.save(alert);
     }
 
-    await saveStore();
-    return alerts;
+    return this.repository.find({ order: { lastSeenAt: "DESC" } });
   }
 
   async findAll(filters: AlertFilters = {}): Promise<{
@@ -126,26 +129,30 @@ export class AlertsRepository {
     totalPages: number;
   }> {
     await this.hydrate();
-    let items = [...(inMemoryStore.alerts || [])];
-
-    if (filters.severity) items = items.filter((a) => a.severity === filters.severity);
-    if (filters.status) items = items.filter((a) => a.status === filters.status);
-    if (filters.source) items = items.filter((a) => a.source === filters.source);
-    if (filters.module) {
-      items = items.filter((a) => a.module && a.module.toLowerCase().includes(filters.module.toLowerCase()));
-    }
-
-    items.sort(
-      (a, b) => new Date(b.lastSeenAt).getTime() - new Date(a.lastSeenAt).getTime(),
-    );
-
-    const total = items.length;
     const page = filters.page && filters.page > 0 ? filters.page : 1;
     const limit = filters.limit && filters.limit > 0 ? filters.limit : 20;
-    const totalPages = Math.ceil(total / limit);
-    const start = (page - 1) * limit;
 
-    return { items: items.slice(start, start + limit), total, page, limit, totalPages };
+    const qb = this.repository.createQueryBuilder("a");
+    if (filters.severity) qb.andWhere("a.severity = :severity", { severity: filters.severity });
+    if (filters.status) qb.andWhere("a.status = :status", { status: filters.status });
+    if (filters.source) qb.andWhere("a.source = :source", { source: filters.source });
+    if (filters.module) {
+      qb.andWhere("a.module ILIKE :module", { module: `%${filters.module}%` });
+    }
+    const total = await qb.getCount();
+    const items = await qb
+      .orderBy("a.last_seen_at", "DESC")
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getMany();
+
+    return {
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async getStats(): Promise<{
@@ -157,7 +164,7 @@ export class AlertsRepository {
     high: number;
   }> {
     await this.hydrate();
-    const items = inMemoryStore.alerts || [];
+    const items = await this.repository.find();
     return {
       total: items.length,
       open: items.filter((a) => a.status === "OPEN").length,
@@ -170,8 +177,7 @@ export class AlertsRepository {
 
   async findById(id: number): Promise<OperationalAlert | null> {
     await this.hydrate();
-    const items = inMemoryStore.alerts || [];
-    return items.find((a) => a.id === id) || null;
+    return this.repository.findOne({ where: { id } });
   }
 
   async updateStatus(
@@ -179,16 +185,11 @@ export class AlertsRepository {
     status: AlertStatus,
     note?: string,
   ): Promise<OperationalAlert | null> {
-    const items = inMemoryStore.alerts || [];
-    const index = items.findIndex((a) => a.id === id);
-    if (index === -1) return null;
-
-    const alert = items[index];
+    const alert = await this.repository.findOne({ where: { id } });
+    if (!alert) return null;
     alert.status = status;
     alert.updatedAt = new Date();
     if (note) alert.message = `${alert.message} ${note}`;
-
-    await saveStore();
-    return alert;
+    return this.repository.save(alert);
   }
 }

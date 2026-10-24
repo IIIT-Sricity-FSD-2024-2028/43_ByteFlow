@@ -4,8 +4,10 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from "typeorm";
 import { ResourceType } from "../../common/enums/resource-type.enum";
+import { numericTransformer } from "../../database/column-helpers";
 
 export { ResourceType };
 
@@ -14,72 +16,91 @@ export class Resource {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ type: "text" })
   name: string;
 
-  @Column({ type: "enum", enum: ResourceType })
+  @Index()
+  @Column({ type: "varchar", length: 30 })
   type: ResourceType;
 
-  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
+  @Column({
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   quantity: number;
 
-  @Column({ default: "units" })
+  @Column({ type: "varchar", length: 20, default: "units" })
   unit: string;
 
-  @Column({ default: 0 })
+  @Column({
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    default: 0,
+    transformer: numericTransformer,
+  })
   threshold: number;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   location?: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   notes?: string;
 
-  @Column({ default: "good" })
+  @Column({ type: "varchar", length: 20, default: "good" })
   status: "good" | "low" | "out";
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   brand?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "target_pests", type: "text", nullable: true })
   targetPests?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "suitable_crops", type: "text", nullable: true })
   suitableCrops?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "mode_of_action", type: "text", nullable: true })
   modeOfAction?: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   dosage?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "pre_harvest_interval", type: "text", nullable: true })
   preHarvestInterval?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "residual_effect", type: "text", nullable: true })
   residualEffect?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "nutrient_content", type: "text", nullable: true })
   nutrientContent?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "application_method", type: "text", nullable: true })
   applicationMethod?: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   timing?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: "crops_stage", type: "text", nullable: true })
   cropsStage?: string;
 
-  @Column({ nullable: true })
+  @Column({
+    type: "numeric",
+    precision: 6,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
   effectiveness?: number;
 
-  @Column({ nullable: true })
+  @Column({ name: "created_by", type: "int", nullable: true })
   createdBy?: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 }

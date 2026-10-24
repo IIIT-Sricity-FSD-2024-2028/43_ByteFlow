@@ -1,68 +1,71 @@
 import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import { Inspection, InspectionStatus } from "./entities/inspection.entity";
 import { CreateInspectionDto, UpdateInspectionDto } from "./dto/inspection.dto";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
 import { UserRole } from "../common/enums/role.enum";
 
 @Injectable()
 export class InspectionsRepository {
+  constructor(
+    @InjectRepository(Inspection)
+    private readonly repository: Repository<Inspection>,
+  ) {}
+
   async findAll(userId?: number, role?: UserRole): Promise<Inspection[]> {
     if (role === UserRole.ADMIN || role === UserRole.SUPERVISOR) {
-      return [...inMemoryStore.inspections];
+      return this.repository.find({ order: { createdAt: "DESC" } });
     }
     if (userId) {
-      return inMemoryStore.inspections.filter((i) => i.createdBy === userId);
+      // A farmer sees inspections recorded against their farm (farmerId) and,
+      // defensively, any inspection they authored themselves.
+      return this.repository.find({
+        where: [{ farmerId: userId }, { createdBy: userId }],
+        order: { createdAt: "DESC" },
+      });
     }
-    return [...inMemoryStore.inspections];
+    return this.repository.find({ order: { createdAt: "DESC" } });
   }
 
   async findById(id: number): Promise<Inspection | null> {
-    return inMemoryStore.inspections.find((i) => i.id === id) || null;
+    return this.repository.findOne({ where: { id } });
   }
 
   async findByFarm(farmId: string): Promise<Inspection[]> {
-    return inMemoryStore.inspections.filter((i) => i.farmId === farmId);
+    return this.repository.find({ where: { farmId }, order: { createdAt: "DESC" } });
   }
 
   async findByStatus(status: InspectionStatus): Promise<Inspection[]> {
-    return inMemoryStore.inspections.filter((i) => i.status === status);
+    return this.repository.find({ where: { status }, order: { createdAt: "DESC" } });
   }
 
   async findByCreator(userId: number): Promise<Inspection[]> {
-    return inMemoryStore.inspections.filter((i) => i.createdBy === userId);
+    return this.repository.find({ where: { createdBy: userId }, order: { createdAt: "DESC" } });
   }
 
   async create(dto: CreateInspectionDto, userId?: number): Promise<Inspection> {
-    const id = getNextId("inspections");
-    const inspection: any = {
-      id,
-      ...dto,
-      status: dto.status || InspectionStatus.DRAFT,
-      createdBy: userId || null,
-      createdAt: new Date(),
-    };
-    inMemoryStore.inspections.push(inspection);
-    await saveStore();
-    return inspection;
+    const numericFarmId =
+      dto.farmId !== undefined && dto.farmId !== null && /^\d+$/.test(String(dto.farmId))
+        ? Number(dto.farmId)
+        : null;
+    const inspection = this.repository.create({
+      ...(dto as any),
+      farmerId: (dto as any).farmerId ?? numericFarmId,
+      status: (dto as any).status || InspectionStatus.DRAFT,
+      createdBy: userId ?? null,
+    } as any) as unknown as Inspection;
+    return this.repository.save(inspection);
   }
 
   async update(id: number, dto: UpdateInspectionDto): Promise<Inspection> {
-    const index = inMemoryStore.inspections.findIndex((i) => i.id === id);
-    if (index === -1) throw new Error(`Inspection #${id} not found`);
-
-    inMemoryStore.inspections[index] = {
-      ...inMemoryStore.inspections[index],
-      ...dto,
-    };
-    await saveStore();
-    return inMemoryStore.inspections[index];
+    const inspection = await this.findById(id);
+    if (!inspection) throw new Error(`Inspection #${id} not found`);
+    Object.assign(inspection, dto);
+    return this.repository.save(inspection);
   }
 
   async delete(id: number): Promise<boolean> {
-    const index = inMemoryStore.inspections.findIndex((i) => i.id === id);
-    if (index === -1) return false;
-    inMemoryStore.inspections.splice(index, 1);
-    await saveStore();
-    return true;
+    const result = await this.repository.delete({ id });
+    return (result.affected || 0) > 0;
   }
 }

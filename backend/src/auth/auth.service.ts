@@ -17,7 +17,8 @@ import * as jwt from "jsonwebtoken";
 import * as crypto from "crypto";
 import { jwtSecret } from "./jwt.config";
 import { MailService } from "./mail.service";
-import { inMemoryStore, saveStore } from "../common/data-store";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 
 export interface JwtPayload {
   sub: number;
@@ -35,6 +36,8 @@ export class AuthService {
     @Inject(forwardRef(() => AdminService))
     private readonly adminService: AdminService,
     private readonly mailService: MailService,
+    @InjectRepository(User)
+    private readonly usersRepository: Repository<User>,
   ) {}
 
   async validateUser(emailOrPhone: string, password: string): Promise<User> {
@@ -382,9 +385,9 @@ export class AuthService {
     );
 
     if (user) {
-      const stored = (inMemoryStore.users || []).find(
-        (u: any) => Number(u.id) === Number(user.id),
-      );
+      const stored = await this.usersRepository.findOne({
+        where: { id: Number(user.id) },
+      });
       const lastSent = stored?.resetSentAt
         ? new Date(stored.resetSentAt).getTime()
         : 0;
@@ -396,12 +399,12 @@ export class AuthService {
 
       if (stored) {
         stored.resetTokenHash = AuthService.hashResetCode(resetToken);
-        stored.resetExpiry = resetExpiry.toISOString();
+        stored.resetExpiry = resetExpiry;
         stored.resetAttempts = 0;
-        stored.resetSentAt = new Date().toISOString();
+        stored.resetSentAt = new Date();
         // Clear the legacy plaintext fields if an older record still has them.
         stored.resetToken = null;
-        await saveStore();
+        await this.usersRepository.save(stored);
       }
 
       const delivered = await this.mailService.sendPasswordResetCode(
@@ -437,9 +440,9 @@ export class AuthService {
     currentPassword: string,
     newPassword: string,
   ): Promise<{ message: string }> {
-    const user = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(userId),
-    );
+    const user = await this.usersRepository.findOne({
+      where: { id: Number(userId) },
+    });
     if (!user) {
       throw new UnauthorizedException("User not found");
     }
@@ -465,7 +468,7 @@ export class AuthService {
     user.updatedAt = new Date();
     // Revoke other sessions: tokens minted before this point carry the old tv.
     user.tokenVersion = Number(user.tokenVersion || 1) + 1;
-    await saveStore();
+    await this.usersRepository.save(user);
     return { message: "Password updated successfully" };
   }
 
@@ -490,9 +493,9 @@ export class AuthService {
     );
     if (!user) throw invalidCode;
 
-    const stored = (inMemoryStore.users || []).find(
-      (u: any) => Number(u.id) === Number(user.id),
-    );
+    const stored = await this.usersRepository.findOne({
+      where: { id: Number(user.id) },
+    });
     if (!stored || !stored.resetTokenHash || !stored.resetExpiry) {
       throw invalidCode;
     }
@@ -501,7 +504,7 @@ export class AuthService {
       stored.resetTokenHash = null;
       stored.resetExpiry = null;
       stored.resetAttempts = 0;
-      await saveStore();
+      await this.usersRepository.save(stored);
       throw new BadRequestException(
         "Reset code has expired. Request a new code.",
       );
@@ -525,7 +528,7 @@ export class AuthService {
 
     if (!codeMatches) {
       stored.resetAttempts = attempts + 1;
-      await saveStore();
+      await this.usersRepository.save(stored);
       throw invalidCode;
     }
 
@@ -543,7 +546,7 @@ export class AuthService {
     stored.resetSentAt = null;
     // Revoke every session issued before the reset.
     stored.tokenVersion = Number(stored.tokenVersion || 1) + 1;
-    await saveStore();
+    await this.usersRepository.save(stored);
 
     return { message: "Password has been reset successfully" };
   }

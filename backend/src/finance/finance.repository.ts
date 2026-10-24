@@ -1,40 +1,43 @@
 import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import { Finance } from "./entities/finance.entity";
 import { CreateFinanceDto, UpdateFinanceDto } from "./dto/finance.dto";
-import { inMemoryStore, saveStore } from "../common/data-store";
 
 @Injectable()
 export class FinanceRepository {
+  constructor(
+    @InjectRepository(Finance)
+    private readonly repository: Repository<Finance>,
+  ) {}
+
   async find(userId?: number): Promise<Finance | null> {
-    if (!userId) return inMemoryStore.finance?.[0] || null;
-    return (
-      inMemoryStore.finance?.find((f: any) => f.createdBy === userId) || null
-    );
+    if (!userId) {
+      const rows = await this.repository.find({ order: { id: "ASC" }, take: 1 });
+      return rows[0] || null;
+    }
+    return this.repository.findOne({ where: { createdBy: userId } });
   }
 
   async createOrUpdate(
-    dto: CreateFinanceDto,
+    dto: CreateFinanceDto | UpdateFinanceDto,
     userId?: number,
   ): Promise<Finance> {
+    const data: any = dto as any;
     const existing = await this.find(userId);
 
     if (existing) {
       Object.assign(existing, {
-        ...dto,
-        revenue: dto.revenue ?? existing.revenue,
-        expenses: { ...existing.expenses, ...dto.expenses },
-        expenseCategories: dto.expenseCategories ?? existing.expenseCategories,
-        updatedAt: new Date(),
+        revenue: data.revenue ?? existing.revenue,
+        expenses: { ...(existing.expenses || {}), ...(data.expenses || {}) },
+        expenseCategories: data.expenseCategories ?? existing.expenseCategories,
       });
-      await saveStore();
-      return existing;
+      return this.repository.save(existing);
     }
 
-    const id = inMemoryStore.finance.length + 1;
-    const finance: any = {
-      id,
-      revenue: dto.revenue || 0,
-      expenses: dto.expenses || {
+    const finance = this.repository.create({
+      revenue: data.revenue || 0,
+      expenses: data.expenses || {
         labour: 0,
         fertilizer: 0,
         equipment: 0,
@@ -42,7 +45,7 @@ export class FinanceRepository {
         water: 0,
         others: 0,
       },
-      expenseCategories: dto.expenseCategories || [
+      expenseCategories: data.expenseCategories || [
         "labour",
         "fertilizer",
         "equipment",
@@ -51,24 +54,16 @@ export class FinanceRepository {
         "others",
       ],
       createdBy: userId || 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    inMemoryStore.finance.push(finance);
-    await saveStore();
-    return finance;
+    });
+    return this.repository.save(finance);
   }
 
   async updateCategories(categories: string[]): Promise<Finance> {
     const existing = await this.find();
     if (!existing) {
-      return this.createOrUpdate({ expenseCategories: categories });
+      return this.createOrUpdate({ expenseCategories: categories } as any);
     }
-
     existing.expenseCategories = categories;
-    existing.updatedAt = new Date();
-    await saveStore();
-    return existing;
+    return this.repository.save(existing);
   }
 }

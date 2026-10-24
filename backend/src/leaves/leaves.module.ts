@@ -1,13 +1,15 @@
 import { Module } from "@nestjs/common";
+import { TypeOrmModule } from "@nestjs/typeorm";
 import { LeavesController } from "./leaves.controller";
 import { LeavesService } from "./leaves.service";
 import { LeavesRepository } from "./leaves.repository";
+import { Leave } from "./entities/leave.entity";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 
 import { OnboardingModule } from "../onboarding/onboarding.module";
 
 @Module({
-  imports: [OnboardingModule],
+  imports: [TypeOrmModule.forFeature([Leave]), OnboardingModule],
   controllers: [LeavesController],
   providers: [LeavesService, LeavesRepository, BroadcastGateway],
   exports: [LeavesService, LeavesRepository],

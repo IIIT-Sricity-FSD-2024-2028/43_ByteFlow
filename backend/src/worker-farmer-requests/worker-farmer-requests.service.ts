@@ -4,7 +4,8 @@ import {
   ForbiddenException,
   BadRequestException,
 } from "@nestjs/common";
-import { inMemoryStore, getNextId, saveStore } from "../common/data-store";
+import { InjectRepository } from "@nestjs/typeorm";
+import { DataSource, Repository } from "typeorm";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { UserRole } from "../common/enums/role.enum";
 import {
@@ -12,70 +13,67 @@ import {
   CreateFarmerInvitationDto,
 } from "./dto/create-request.dto";
 import { RespondRequestDto } from "./dto/respond-request.dto";
+import { WorkerFarmerRequest } from "./entities/worker-farmer-request.entity";
+import { User } from "../users/entities/user.entity";
 
 @Injectable()
 export class WorkerFarmerRequestsService {
-  constructor(private readonly broadcastGateway: BroadcastGateway) {}
+  constructor(
+    private readonly broadcastGateway: BroadcastGateway,
+    @InjectRepository(WorkerFarmerRequest)
+    private readonly repository: Repository<WorkerFarmerRequest>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    private readonly dataSource: DataSource,
+  ) {}
 
-  private ensureStore() {
-    if (!inMemoryStore.workerFarmerRequests) {
-      inMemoryStore.workerFarmerRequests = [];
-    }
-    if (!inMemoryStore.users) {
-      inMemoryStore.users = [];
-    }
-    if (!inMemoryStore.idCounters) {
-      inMemoryStore.idCounters = {};
-    }
-    if (!inMemoryStore.idCounters.workerFarmerRequests) {
-      inMemoryStore.idCounters.workerFarmerRequests = 0;
-    }
+  private displayName(user: any): string {
+    return (
+      user?.name ||
+      `${user?.firstName || ""} ${user?.lastName || ""}`.trim() ||
+      `User #${user?.id}`
+    );
+  }
+
+  private locationOf(user: any): string | null {
+    return user?.farmerProfile?.location
+      ? [
+          user.farmerProfile.location.villageTown,
+          user.farmerProfile.location.district,
+          user.farmerProfile.location.state,
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : user?.field || null;
   }
 
   async workerRequestsToFarmer(
     workerId: number,
     dto: CreateWorkerFarmerRequestDto,
   ) {
-    this.ensureStore();
+    const worker = await this.users.findOne({
+      where: { id: workerId, role: UserRole.WORKER as any },
+    });
+    if (!worker) throw new NotFoundException("Worker not found");
 
-    const worker = inMemoryStore.users.find(
-      (u: any) =>
-        Number(u.id) === Number(workerId) && u.role === UserRole.WORKER,
-    );
-    if (!worker) {
-      throw new NotFoundException("Worker not found");
+    const farmer = await this.users.findOne({
+      where: { id: dto.farmerId, role: UserRole.FARMER as any },
+    });
+    if (!farmer) throw new NotFoundException("Farmer not found");
+
+    if (worker.assignedFarmerId) {
+      if (Number(worker.assignedFarmerId) === Number(dto.farmerId)) {
+        throw new BadRequestException("You are already assigned to this farmer");
+      }
+      throw new BadRequestException("You are already assigned to another farmer");
     }
 
-    const farmer = inMemoryStore.users.find(
-      (u: any) =>
-        Number(u.id) === Number(dto.farmerId) && u.role === UserRole.FARMER,
-    );
-    if (!farmer) {
-      throw new NotFoundException("Farmer not found");
-    }
-
-    if (
-      worker.assignedFarmerId &&
-      Number(worker.assignedFarmerId) === Number(dto.farmerId)
-    ) {
-      throw new BadRequestException("You are already assigned to this farmer");
-    }
-
-    if (
-      worker.assignedFarmerId &&
-      Number(worker.assignedFarmerId) !== Number(dto.farmerId)
-    ) {
-      throw new BadRequestException(
-        "You are already assigned to another farmer",
-      );
-    }
-
-    const existingRequest = inMemoryStore.workerFarmerRequests.find(
-      (r: any) =>
-        Number(r.workerId) === Number(workerId) &&
-        Number(r.farmerId) === Number(dto.farmerId) &&
-        (r.status === "pending" || r.status === "accepted"),
-    );
+    const existingRequest = await this.repository.findOne({
+      where: [
+        { workerId, farmerId: dto.farmerId, status: "pending" as any },
+        { workerId, farmerId: dto.farmerId, status: "accepted" as any },
+      ],
+    });
     if (existingRequest) {
       throw new BadRequestException(
         existingRequest.status === "accepted"
@@ -84,65 +82,43 @@ export class WorkerFarmerRequestsService {
       );
     }
 
-    const now = new Date().toISOString();
-    const newRequest = {
-      id: getNextId("workerFarmerRequests" as any),
+    const request = this.repository.create({
       workerId: Number(workerId),
-      workerName:
-        worker.name ||
-        `${worker.firstName || ""} ${worker.lastName || ""}`.trim(),
+      workerName: this.displayName(worker),
       workerEmail: worker.email || null,
       workerPhone: worker.phone || null,
       farmerId: Number(dto.farmerId),
-      farmerName:
-        farmer.name ||
-        `${farmer.firstName || ""} ${farmer.lastName || ""}`.trim(),
-      farmerLocation: farmer.farmerProfile?.location
-        ? [
-            farmer.farmerProfile.location.villageTown,
-            farmer.farmerProfile.location.district,
-            farmer.farmerProfile.location.state,
-          ]
-            .filter(Boolean)
-            .join(", ")
-        : farmer.field || farmer.location || null,
-      status: "pending" as const,
+      farmerName: this.displayName(farmer),
+      farmerLocation: this.locationOf(farmer),
+      status: "pending",
       type: "worker_request",
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    inMemoryStore.workerFarmerRequests.push(newRequest);
-    await saveStore();
-    this.broadcastGateway.broadcastWorkerFarmerRequestChange(
-      "created",
-      newRequest,
-    );
-    return newRequest;
+    } as any);
+    const saved = await this.repository.save(request);
+    this.broadcastGateway.broadcastWorkerFarmerRequestChange("created", saved);
+    return saved;
   }
 
-  async farmerInvitesWorker(farmerId: number, dto: CreateFarmerInvitationDto) {
-    this.ensureStore();
-
-    const farmer = inMemoryStore.users.find(
-      (u: any) =>
-        Number(u.id) === Number(farmerId) && u.role === UserRole.FARMER,
-    );
-    if (!farmer) {
-      throw new NotFoundException("Farmer not found");
-    }
+  async farmerInvitesWorker(
+    farmerId: number,
+    dto: CreateFarmerInvitationDto,
+  ) {
+    const farmer = await this.users.findOne({
+      where: { id: farmerId, role: UserRole.FARMER as any },
+    });
+    if (!farmer) throw new NotFoundException("Farmer not found");
 
     const identifier = dto.workerIdentifier.trim();
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
-
-    const worker = inMemoryStore.users.find(
-      (u: any) =>
-        u.role === UserRole.WORKER &&
-        ((isEmail &&
-          u.email &&
-          u.email.toLowerCase() === identifier.toLowerCase()) ||
-          (!isEmail && u.phone === identifier)),
-    );
+    const worker = await this.users
+      .createQueryBuilder("u")
+      .where("u.role = :role", { role: UserRole.WORKER })
+      .andWhere(
+        isEmail
+          ? "lower(u.email) = lower(:identifier)"
+          : "u.phone = :identifier",
+        { identifier },
+      )
+      .getOne();
 
     if (!worker) {
       throw new NotFoundException(
@@ -150,30 +126,23 @@ export class WorkerFarmerRequestsService {
       );
     }
 
-    if (
-      worker.assignedFarmerId &&
-      Number(worker.assignedFarmerId) === Number(farmerId)
-    ) {
-      throw new BadRequestException(
-        "This worker is already assigned to your farm",
-      );
-    }
-
-    if (
-      worker.assignedFarmerId &&
-      Number(worker.assignedFarmerId) !== Number(farmerId)
-    ) {
+    if (worker.assignedFarmerId) {
+      if (Number(worker.assignedFarmerId) === Number(farmerId)) {
+        throw new BadRequestException(
+          "This worker is already assigned to your farm",
+        );
+      }
       throw new BadRequestException(
         "This worker is already assigned to another farmer",
       );
     }
 
-    const existingRequest = inMemoryStore.workerFarmerRequests.find(
-      (r: any) =>
-        Number(r.farmerId) === Number(farmerId) &&
-        Number(r.workerId) === Number(worker.id) &&
-        (r.status === "pending" || r.status === "accepted"),
-    );
+    const existingRequest = await this.repository.findOne({
+      where: [
+        { farmerId, workerId: worker.id, status: "pending" as any },
+        { farmerId, workerId: worker.id, status: "accepted" as any },
+      ],
+    });
     if (existingRequest) {
       throw new BadRequestException(
         existingRequest.status === "accepted"
@@ -182,75 +151,56 @@ export class WorkerFarmerRequestsService {
       );
     }
 
-    const now = new Date().toISOString();
-    const newRequest = {
-      id: getNextId("workerFarmerRequests" as any),
+    const request = this.repository.create({
       workerId: Number(worker.id),
-      workerName:
-        worker.name ||
-        `${worker.firstName || ""} ${worker.lastName || ""}`.trim(),
+      workerName: this.displayName(worker),
       workerEmail: worker.email || null,
       workerPhone: worker.phone || null,
       farmerId: Number(farmerId),
-      farmerName:
-        farmer.name ||
-        `${farmer.firstName || ""} ${farmer.lastName || ""}`.trim(),
-      farmerLocation: farmer.farmerProfile?.location
-        ? [
-            farmer.farmerProfile.location.villageTown,
-            farmer.farmerProfile.location.district,
-            farmer.farmerProfile.location.state,
-          ]
-            .filter(Boolean)
-            .join(", ")
-        : farmer.field || farmer.location || null,
-      status: "pending" as const,
+      farmerName: this.displayName(farmer),
+      farmerLocation: this.locationOf(farmer),
+      status: "pending",
       type: "farmer_invitation",
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    inMemoryStore.workerFarmerRequests.push(newRequest);
-    await saveStore();
-    this.broadcastGateway.broadcastWorkerFarmerRequestChange(
-      "created",
-      newRequest,
-    );
-    return newRequest;
+    } as any);
+    const saved = await this.repository.save(request);
+    this.broadcastGateway.broadcastWorkerFarmerRequestChange("created", saved);
+    return saved;
   }
 
   async getWorkerRequests(workerId: number) {
-    this.ensureStore();
-    return inMemoryStore.workerFarmerRequests.filter(
-      (r: any) => Number(r.workerId) === Number(workerId),
-    );
+    return this.repository.find({
+      where: { workerId },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async getWorkerInvitations(workerId: number) {
-    this.ensureStore();
-    return inMemoryStore.workerFarmerRequests.filter(
-      (r: any) =>
-        Number(r.workerId) === Number(workerId) &&
-        r.type === "farmer_invitation" &&
-        r.status === "pending",
-    );
+    return this.repository.find({
+      where: {
+        workerId,
+        type: "farmer_invitation" as any,
+        status: "pending" as any,
+      },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async getFarmerRequests(farmerId: number) {
-    this.ensureStore();
-    return inMemoryStore.workerFarmerRequests.filter(
-      (r: any) => Number(r.farmerId) === Number(farmerId),
-    );
+    return this.repository.find({
+      where: { farmerId },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async getFarmerPendingRequests(farmerId: number) {
-    this.ensureStore();
-    return inMemoryStore.workerFarmerRequests.filter(
-      (r: any) =>
-        Number(r.farmerId) === Number(farmerId) &&
-        r.status === "pending" &&
-        r.type === "worker_request",
-    );
+    return this.repository.find({
+      where: {
+        farmerId,
+        status: "pending" as any,
+        type: "worker_request" as any,
+      },
+      order: { createdAt: "DESC" },
+    });
   }
 
   async workerRespondToInvitation(
@@ -258,53 +208,50 @@ export class WorkerFarmerRequestsService {
     workerId: number,
     dto: RespondRequestDto,
   ) {
-    this.ensureStore();
+    const { request, worker } = await this.dataSource.transaction(
+      async (manager) => {
+        const repo = manager.getRepository(WorkerFarmerRequest);
+        const request = await repo.findOne({
+          where: { id: requestId },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (!request) throw new NotFoundException("Request not found");
+        if (Number(request.workerId) !== Number(workerId)) {
+          throw new ForbiddenException(
+            "You can only respond to your own invitations",
+          );
+        }
+        if (request.type !== ("farmer_invitation" as any)) {
+          throw new BadRequestException("This is not a farmer invitation");
+        }
+        if (request.status !== "pending") {
+          throw new BadRequestException("This request has already been processed");
+        }
 
-    const request = inMemoryStore.workerFarmerRequests.find(
-      (r: any) => Number(r.id) === Number(requestId),
+        const users = manager.getRepository(User);
+        const worker = await users.findOne({ where: { id: workerId } });
+        if (dto.status === "accepted") {
+          if (worker?.assignedFarmerId) {
+            throw new BadRequestException(
+              "You are already assigned to a farmer",
+            );
+          }
+          request.status = "accepted";
+          if (worker) {
+            worker.assignedFarmerId = Number(request.farmerId);
+            worker.createdBy = Number(request.farmerId);
+            await users.save(worker);
+          }
+        } else {
+          request.status = "rejected";
+          request.rejectionReason = dto.rejectionReason || "Declined by worker";
+        }
+        return { request: await repo.save(request), worker };
+      },
     );
-    if (!request) {
-      throw new NotFoundException("Request not found");
-    }
-    if (Number(request.workerId) !== Number(workerId)) {
-      throw new ForbiddenException(
-        "You can only respond to your own invitations",
-      );
-    }
-    if (request.type !== "farmer_invitation") {
-      throw new BadRequestException("This is not a farmer invitation");
-    }
-    if (request.status !== "pending") {
-      throw new BadRequestException("This request has already been processed");
-    }
 
-    const now = new Date().toISOString();
-    const worker = inMemoryStore.users.find(
-      (u: any) => Number(u.id) === Number(workerId),
-    );
-
-    if (dto.status === "accepted") {
-      request.status = "accepted";
-      request.updatedAt = now;
-
-      if (worker) {
-        worker.assignedFarmerId = Number(request.farmerId);
-        worker.createdBy = Number(request.farmerId);
-      }
-    } else {
-      request.status = "rejected";
-      request.rejectionReason = dto.rejectionReason || "Declined by worker";
-      request.updatedAt = now;
-    }
-
-    await saveStore();
-    this.broadcastGateway.broadcastWorkerFarmerRequestChange(
-      "updated",
-      request,
-    );
-    if (worker) {
-      this.broadcastGateway.broadcastUserChange("updated", worker);
-    }
+    this.broadcastGateway.broadcastWorkerFarmerRequestChange("updated", request);
+    if (worker) this.broadcastGateway.broadcastUserChange("updated", worker);
     return request;
   }
 
@@ -313,62 +260,53 @@ export class WorkerFarmerRequestsService {
     farmerId: number,
     dto: RespondRequestDto,
   ) {
-    this.ensureStore();
+    const { request, worker } = await this.dataSource.transaction(
+      async (manager) => {
+        const repo = manager.getRepository(WorkerFarmerRequest);
+        const request = await repo.findOne({
+          where: { id: requestId },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (!request) throw new NotFoundException("Request not found");
+        if (Number(request.farmerId) !== Number(farmerId)) {
+          throw new ForbiddenException(
+            "You can only respond to requests sent to you",
+          );
+        }
+        if (request.status !== "pending") {
+          throw new BadRequestException("This request has already been processed");
+        }
 
-    const request = inMemoryStore.workerFarmerRequests.find(
-      (r: any) => Number(r.id) === Number(requestId),
+        const users = manager.getRepository(User);
+        const worker = await users.findOne({ where: { id: request.workerId } });
+        if (dto.status === "accepted") {
+          if (worker?.assignedFarmerId) {
+            throw new BadRequestException(
+              "This worker is already assigned to a farmer",
+            );
+          }
+          request.status = "accepted";
+          if (worker) {
+            worker.assignedFarmerId = Number(farmerId);
+            worker.createdBy = Number(farmerId);
+            await users.save(worker);
+          }
+        } else {
+          request.status = "rejected";
+          request.rejectionReason = dto.rejectionReason || "Declined by farmer";
+        }
+        return { request: await repo.save(request), worker };
+      },
     );
-    if (!request) {
-      throw new NotFoundException("Request not found");
-    }
-    if (Number(request.farmerId) !== Number(farmerId)) {
-      throw new ForbiddenException(
-        "You can only respond to requests sent to you",
-      );
-    }
-    if (request.status !== "pending") {
-      throw new BadRequestException("This request has already been processed");
-    }
 
-    const now = new Date().toISOString();
-    const worker = inMemoryStore.users.find(
-      (u: any) => Number(u.id) === Number(request.workerId),
-    );
-
-    if (dto.status === "accepted") {
-      request.status = "accepted";
-      request.updatedAt = now;
-
-      if (worker) {
-        worker.assignedFarmerId = Number(farmerId);
-        worker.createdBy = Number(farmerId);
-      }
-    } else {
-      request.status = "rejected";
-      request.rejectionReason = dto.rejectionReason || "Declined by farmer";
-      request.updatedAt = now;
-    }
-
-    await saveStore();
-    this.broadcastGateway.broadcastWorkerFarmerRequestChange(
-      "updated",
-      request,
-    );
-    if (worker) {
-      this.broadcastGateway.broadcastUserChange("updated", worker);
-    }
+    this.broadcastGateway.broadcastWorkerFarmerRequestChange("updated", request);
+    if (worker) this.broadcastGateway.broadcastUserChange("updated", worker);
     return request;
   }
 
   async cancelRequest(requestId: number, userId: number, userRole: string) {
-    this.ensureStore();
-
-    const request = inMemoryStore.workerFarmerRequests.find(
-      (r: any) => Number(r.id) === Number(requestId),
-    );
-    if (!request) {
-      throw new NotFoundException("Request not found");
-    }
+    const request = await this.repository.findOne({ where: { id: requestId } });
+    if (!request) throw new NotFoundException("Request not found");
 
     const isWorker =
       Number(request.workerId) === Number(userId) &&
@@ -376,23 +314,16 @@ export class WorkerFarmerRequestsService {
     const isFarmer =
       Number(request.farmerId) === Number(userId) &&
       userRole === UserRole.FARMER;
-
     if (!isWorker && !isFarmer) {
       throw new ForbiddenException("Not authorized to cancel this request");
     }
-
     if (request.status !== "pending") {
       throw new BadRequestException("Only pending requests can be cancelled");
     }
 
     request.status = "cancelled";
-    request.updatedAt = new Date().toISOString();
-
-    await saveStore();
-    this.broadcastGateway.broadcastWorkerFarmerRequestChange(
-      "updated",
-      request,
-    );
-    return request;
+    const saved = await this.repository.save(request);
+    this.broadcastGateway.broadcastWorkerFarmerRequestChange("updated", saved);
+    return saved;
   }
 }
