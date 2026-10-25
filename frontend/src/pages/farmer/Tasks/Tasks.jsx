@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import { useToast } from '../../../components/feedback/ToastProvider';
+import { reviewTask } from '../../../features/tasks/api';
 import './Tasks.css';
+
+/** One week from today, as YYYY-MM-DD for the date input. */
+function defaultDeadline() {
+  const date = new Date(Date.now() + 7 * 86400000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
 export default function Tasks({ onBack, onNavigate }) {
   const [tasks, setTasks] = useState([]);
@@ -43,6 +52,47 @@ export default function Tasks({ onBack, onNavigate }) {
     fetchTasks();
   }, []);
 
+  const { showToast } = useToast();
+  const [reviewingId, setReviewingId] = useState(null);
+
+  const workerName = (id) => workerRoster.find((w) => String(w.id) === String(id))?.name || `Worker #${id}`;
+
+  // After inspecting the work in person: Approve (optional inspection notes)
+  // marks it completed; Send Back returns it to the worker with a reason.
+  async function handleReview(task, decision) {
+    let reason;
+    if (decision === 'approve') {
+      reason = await window.dialog.prompt('Inspection notes (optional):', '', {
+        title: 'Approve after inspection',
+        placeholder: 'e.g. Checked beds 1–3, all clear',
+        confirmText: 'Approve',
+      });
+      if (reason === null) return;
+    }
+    if (decision === 'send-back') {
+      reason = await window.dialog.prompt('What still needs to be done?', '', {
+        title: 'Send task back',
+        placeholder: 'e.g. Rows 4–6 are still dry',
+        confirmText: 'Send Back',
+      });
+      if (reason === null) return;
+      if (!reason.trim()) {
+        showToast('Tell the worker what still needs doing.', 'error');
+        return;
+      }
+    }
+    setReviewingId(task.id);
+    try {
+      await reviewTask(task.id, decision, reason);
+      showToast(decision === 'approve' ? 'Inspected and approved — task completed' : 'Task sent back to the worker');
+      await fetchTasks();
+    } catch (err) {
+      showToast(err?.message || 'Could not review the task', 'error');
+    } finally {
+      setReviewingId(null);
+    }
+  }
+
   // Load only workers assigned to or created by the current farmer.
   useEffect(() => {
     let cancelled = false;
@@ -78,7 +128,8 @@ export default function Tasks({ onBack, onNavigate }) {
     const total = tasks.length;
     const inProgress = tasks.filter((t) => t.status === 'in-progress').length;
     const completed = tasks.filter((t) => t.status === 'completed').length;
-    return { total, inProgress, completed };
+    const awaitingReview = tasks.filter((t) => t.status === 'pending-review').length;
+    return { total, inProgress, completed, awaitingReview };
   }, [tasks]);
 
   const filteredTasks = useMemo(() => {
@@ -105,10 +156,27 @@ export default function Tasks({ onBack, onNavigate }) {
     setStatus('in-progress');
     setPriority('medium');
     setFieldSize('5 acres');
-    setDeadline('2026-10-18');
+    setDeadline(defaultDeadline());
     setAssignedWorker(workerRoster[0] ? String(workerRoster[0].id) : '');
     setShowAddEditModal(true);
   };
+
+  // "Assign Task" on Worker Management links here as ?assign=<workerId>:
+  // open the create form with that worker already chosen.
+  useEffect(() => {
+    if (workerRosterLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    const workerId = params.get('assign');
+    if (!workerId) return;
+    openCreateModal();
+    if (workerRoster.some((w) => String(w.id) === workerId)) {
+      setAssignedWorker(workerId);
+    }
+    params.delete('assign');
+    const query = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : ''));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workerRosterLoading]);
 
   const openEditModal = (task) => {
     setEditingTask(task);
@@ -141,10 +209,11 @@ export default function Tasks({ onBack, onNavigate }) {
       setTaskFormError('Deadline must be a valid date (YYYY-MM-DD).');
       return;
     }
-    // Field size is free text on the backend ("5 acres"); only bound its length.
-    const size = String(fieldSize || '').trim();
-    if (size.length > 100) {
-      setTaskFormError('Field size must be 100 characters or fewer.');
+    // Field size is free text ("5 acres"); only its leading number is checked.
+    const sizeText = String(fieldSize ?? '').trim();
+    const size = sizeText === '' ? null : parseFloat(sizeText);
+    if (size !== null && (!Number.isFinite(size) || size < 0 || size > 100000)) {
+      setTaskFormError('Field size must start with a number between 0 and 100000 (e.g. "5 acres").');
       return;
     }
     const payload = {
@@ -228,6 +297,10 @@ export default function Tasks({ onBack, onNavigate }) {
             <div className="summary-card-label">Completed</div>
             <div className="summary-card-value">{stats.completed}</div>
           </div>
+          <div className="summary-card awaiting-review" onClick={() => setStatusFilter('pending-review')}>
+            <div className="summary-card-label">Awaiting Your Inspection</div>
+            <div className="summary-card-value">{stats.awaitingReview}</div>
+          </div>
         </div>
 
         {/* Filter Controls */}
@@ -259,6 +332,12 @@ export default function Tasks({ onBack, onNavigate }) {
               Pending
             </button>
             <button
+              className={`filter-btn ${statusFilter === 'pending-review' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('pending-review')}
+            >
+              Awaiting Inspection
+            </button>
+            <button
               className={`filter-btn ${statusFilter === 'completed' ? 'active' : ''}`}
               onClick={() => setStatusFilter('completed')}
             >
@@ -287,7 +366,9 @@ export default function Tasks({ onBack, onNavigate }) {
                   </div>
                   <div className="task-badges">
                     <span className={`badge ${task.priority || 'medium'}`}>{task.priority}</span>
-                    <span className={`badge ${task.status || 'pending'}`}>{task.status}</span>
+                    <span className={`badge ${task.status || 'pending'}`}>
+                      {task.status === 'pending-review' ? 'awaiting inspection' : task.status}
+                    </span>
                   </div>
                 </div>
 
@@ -314,9 +395,30 @@ export default function Tasks({ onBack, onNavigate }) {
                   <div className="worker-tags">
                     {task.assignedWorkers.map((w, idx) => (
                       <span key={idx} className="worker-tag">
-                        👷 {w}
+                        👷 {workerName(w)}
                       </span>
                     ))}
+                  </div>
+                )}
+
+                {task.status === 'completed' && task.completionReport?.decision === 'approved' && task.completionReport?.reviewReason && (
+                  <p className="inspection-note">Inspection: “{task.completionReport.reviewReason}”</p>
+                )}
+
+                {task.status === 'pending-review' && (
+                  <div className="review-panel">
+                    <div className="review-panel-title">
+                      {workerName(task.completionReport?.submittedBy)} finished this task — inspect the work
+                    </div>
+                    {task.completionReport?.note && <p className="review-note">Worker's note: “{task.completionReport.note}”</p>}
+                    <div className="review-actions">
+                      <button className="action-btn approve" disabled={reviewingId === task.id} onClick={() => handleReview(task, 'approve')}>
+                        Inspected — Approve
+                      </button>
+                      <button className="action-btn send-back" disabled={reviewingId === task.id} onClick={() => handleReview(task, 'send-back')}>
+                        Send Back
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -380,6 +482,7 @@ export default function Tasks({ onBack, onNavigate }) {
                   <select value={status} onChange={(e) => setStatus(e.target.value)}>
                     <option value="pending">Pending</option>
                     <option value="in-progress">In Progress</option>
+                    <option value="pending-review">Awaiting Inspection</option>
                     <option value="completed">Completed</option>
                   </select>
                 </div>

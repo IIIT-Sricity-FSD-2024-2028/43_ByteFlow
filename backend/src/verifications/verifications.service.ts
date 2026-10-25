@@ -100,6 +100,18 @@ export class VerificationsService {
     let record = await this.repository.findOne({ where: { userId } });
     const certifications =
       data.certifications || data.education?.certificationsList || [];
+    const hasCcaCertificate =
+      Array.isArray(certifications) &&
+      certifications.some(
+        (cert) =>
+          /certified crop advisor|\bcca\b/i.test(cert?.name || "") &&
+          Boolean(cert.documentName?.trim() && cert.documentUrl?.trim()),
+      );
+    if (!hasCcaCertificate) {
+      throw new BadRequestException(
+        "Upload the Certified Crop Advisor (CCA) certificate before submitting your verification request.",
+      );
+    }
 
     if (record) {
       record.documents = (data.documents || record.documents) as any;

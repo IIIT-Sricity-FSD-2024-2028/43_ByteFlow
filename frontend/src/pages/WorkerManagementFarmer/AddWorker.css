@@ -256,57 +256,23 @@
   }
 }
 
-/* Invite-existing-worker section (V0 add-new-worker parity). */
-.add-worker-page .invite-section {
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 18px;
-  margin-bottom: 18px;
-  background: #f8fafc;
-}
-
-.add-worker-page .invite-hint {
-  font-size: 13px;
-  color: #64748b;
-  margin: 4px 0 12px;
-}
-
-.add-worker-page .invite-row {
+/* "or add a new worker" divider between the invite panel and the form. */
+.add-worker-page .add-worker-divider {
   display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 18px;
+  color: #4b6b53;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.add-worker-page .invite-row input {
+.add-worker-page .add-worker-divider::before,
+.add-worker-page .add-worker-divider::after {
+  content: '';
   flex: 1;
-  min-width: 220px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 14px;
-}
-
-.add-worker-page .invite-row input:focus {
-  outline: none;
-  border-color: #00a955;
-}
-
-.add-worker-page .invite-result-ok,
-.add-worker-page .invite-result-err {
-  margin-top: 12px;
-  border-radius: 9px;
-  padding: 10px 14px;
-  font-size: 13px;
-}
-
-.add-worker-page .invite-result-ok {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
-}
-
-.add-worker-page .invite-result-err {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  height: 1px;
+  background: #d9eadd;
 }

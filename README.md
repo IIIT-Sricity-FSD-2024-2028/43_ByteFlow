@@ -1,62 +1,59 @@
 # Farm Operations & Activity Management Platform
 
-## Overview
-The **Farm Operations & Activity Management Platform** is a centralized digital system designed to improve farm productivity, coordination, and decision-making.  
-It connects **Farmers**, **Workers**, and **Supervisors** on a single platform to manage daily farm activities, resources, labor, and finances efficiently.
+## Project Overview
+A React-based platform connecting farmers, workers, and supervisors to manage farm activities, crop planning, resources, labor, and finances efficiently.
 
----
+## Key Features
 
-## Actors & Roles
+**Farmer Features**
+- Crop planning, activity timelines, and reminders
+- Weather alerts and crop disease guidance
+- Resource and financial management
+- Farm reports, analytics, and worker management
+- Fertilizer, pesticide, and weed management guidance
 
-### Farmers
-Farmers use the platform to plan, monitor, and manage all farm-related activities, including crop planning, labor management, resource usage, and financial tracking.
+**Supervisor Features**
+- Farmer communication and chat
+- Profile and farm records management
+- Inspections, follow-ups, and to-do lists
 
-### Workers
-Workers manage daily tasks, mark attendance, track wages, and report field-level issues directly through the platform.
+**Worker Features**
+- Attendance and leave management
+- Wage tracking and payment history
+- Task schedules and daily to-do lists
+- Field issue and safety reporting
 
-### Supervisors
-Supervisors monitor farm operations, provide advisory support, and communicate with farmers to ensure smooth execution of activities.
+## Technology & Project Structure
+**Technology:** React.js, JavaScript, CSS
 
----
-
-## Features
-
-### Farmer Features
-1. Reminders – Alerts for irrigation, fertilization, harvesting, and payments  
-2. Warnings – Weather alerts, pest outbreaks, crop diseases, and resource shortages  
-3. Crop Planner – Crop selection, sowing schedules, harvesting timelines, and input estimation  
-4. Activity Timeline – Chronological view of completed, ongoing, and upcoming activities  
-5. Resource Management – Tracking seeds, fertilizers, equipment, and water usage  
-6. Financial Management – Expense, income, profit, and loss tracking  
-7. Crop Disease & Treatment – Disease identification, symptoms, and treatment recommendations  
-8. Farm Reports & Analytics – Yield, productivity, and cost insights  
-9. Worker Management – Task assignment, attendance tracking, and labor records  
-10. Pesticide & Fertilizer Guidance – Dosage, timing, and safe usage recommendations  
-11. Weed Management – Weed identification and control guidance  
-
----
-
-### Supervisor Features  
-1. Communication System (Chat) – Direct messaging between supervisors and farmers  
-2. Profile & Records Management – Supervisor profiles and farm/farmer records  
-3. Supervisor To-Do List – Inspections, follow-ups, scheduled visits, and advisory tasks  
-
----
-
-### Worker Features
-1. Attendance & Leave Management  
-2. Wages Dashboard – Work hours, earnings, and payment history  
-3. Flexible Payment Models – Daily, weekly, or task-based payments  
-4. Issue Reporting – Equipment damage, crop issues, and safety concerns  
-5. Task To-Do List – Assigned tasks and daily work schedules  
+- `frontend/` — Contains the React application, including pages, components, hooks, routing, API services, styles, and utilities.
 
 
-### Figma Design
-https://www.figma.com/proto/i27CfOFaJJATCMsm7p9YjL/Agriculture?node-id=126-19&p=f&t=jRyXw5KosFo1BHe7-1&scaling=scale-down&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=126%3A19
 
----
 
-## Setup
+
+
+## Individual Contribution
+
+**Contributor:** Tejoram GV (`tejoramgv`)  
+**Repository:** [43_ByteFlow](https://github.com/IIIT-Sricity-FSD-2024-2028/43_ByteFlow)  
+**Branch:** `react-conversion`  
+**Period:** October 1–17, 2026
+
+Authored **9 commits affecting 121+ unique files**, primarily focused on React frontend development.
+
+1. **React Application:** Built the application structure, reusable hooks, shared components, services, styles, and role-specific pages.
+2. **Authentication & Routing:** Implemented protected routes, role-based redirects, registration fixes, and logout flows.
+3. **Supervisor Features:** Developed approval-status routing, dynamic analytics, and chat improvements.
+4. **Worker Features:** Improved dashboards, attendance, wages, schedules, issue reporting, and leave pages.
+5. **Integration:** Resolved merge conflicts and integrated teammates' frontend contributions.
+6. **Testing:** Added worker dashboard testing support and supervisor approval-guard tests.
+
+**Attribution:** Items 1–4 describe my authored work. Merge contributions are limited to conflict resolution; teammates retain credit for their original features.
+
+## Setup and Run
+
+Run these steps from the project root:
 
 ByteFlow now persists all business data in **PostgreSQL**. The old
 `backend/data/byteflow-data.json` file is only a migration backup and is never
@@ -121,6 +118,19 @@ npm run build
 cd ../frontend
 npm run build
 ```
+
+### 4. Frontend-only development
+
+If you only need the React dev server while an API is already running:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Set `VITE_API_BASE` in `frontend/.env` if the API is not on the same origin
+(see `frontend/.env.example`).
 
 ### Demo accounts (created by `npm run db:seed`)
 

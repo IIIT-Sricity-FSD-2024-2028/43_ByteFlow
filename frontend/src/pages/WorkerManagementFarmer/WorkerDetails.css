@@ -250,3 +250,57 @@
   font-size: 12.5px;
   color: #64748b;
 }
+
+/* Login access: reset a worker's password and show the new one once. */
+.worker-details-page .login-access-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.worker-details-page .login-access-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.worker-details-page .login-access-head h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.worker-details-page .login-access-head p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.worker-details-page .btn-reset-password {
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: none;
+  background: #266210;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.worker-details-page .btn-reset-password:hover:not(:disabled) {
+  background: #1e4d0d;
+}
+
+.worker-details-page .btn-reset-password:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

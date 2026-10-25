@@ -1,0 +1,149 @@
+/* Farmer → worker message panel (farmer theme, green #266210). */
+.message-worker-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.message-worker-panel .mwp-head h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.message-worker-panel .mwp-head p,
+.message-worker-panel .mwp-note {
+  margin: 0;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.message-worker-panel .mwp-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 76px;
+  border: 1px solid #c7e5cf;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: #0f172a;
+  background: #fbfefc;
+}
+
+.message-worker-panel .mwp-form textarea:focus {
+  outline: none;
+  border-color: #266210;
+  box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.15);
+}
+
+.message-worker-panel .mwp-form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.message-worker-panel .mwp-counter {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.message-worker-panel .mwp-send {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #266210;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.message-worker-panel .mwp-send:hover:not(:disabled) {
+  background: #1e4d0d;
+}
+
+.message-worker-panel .mwp-send:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.message-worker-panel .mwp-result {
+  border-radius: 9px;
+  padding: 9px 13px;
+  font-size: 13px;
+}
+
+.message-worker-panel .mwp-result.ok {
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #14532d;
+}
+
+.message-worker-panel .mwp-result.err {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.message-worker-panel .mwp-history {
+  border-top: 1px dashed #d9eadd;
+  padding-top: 12px;
+}
+
+.message-worker-panel .mwp-history h4 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #166534;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.message-worker-panel .mwp-history ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.message-worker-panel .mwp-history li {
+  max-width: 85%;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.message-worker-panel .mwp-history li.from-me {
+  align-self: flex-end;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.message-worker-panel .mwp-history li.from-worker {
+  align-self: flex-start;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.message-worker-panel .mwp-history li p {
+  margin: 0 0 3px;
+  font-size: 14px;
+  color: #0f172a;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.message-worker-panel .mwp-history li span {
+  font-size: 11.5px;
+  color: #64748b;
+}

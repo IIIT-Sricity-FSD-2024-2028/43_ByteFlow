@@ -4,6 +4,7 @@ import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { saveTask, setTaskStatus } from '../../features/tasks/api';
 import { useTask } from '../../features/tasks/hooks';
+import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
 
 export default function TaskDetails() {
   const { taskId } = useParams();
@@ -12,6 +13,7 @@ export default function TaskDetails() {
   const { task, loading, error, reload } = useTask(taskId);
   const [progress, setProgress] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const currentProgress = progress ?? task?.progress ?? (task?.status === 'completed' ? 100 : 0);
 
@@ -44,18 +46,15 @@ export default function TaskDetails() {
     }
   }
 
-  async function markComplete() {
-    setBusy(true);
-    try {
-      await setTaskStatus(taskId, 'completed');
-      await reload();
-      showToast('Task marked complete');
-      navigate('/worker/schedule');
-    } catch (err) {
-      showToast(err?.message || 'Could not complete the task', 'error');
-      setBusy(false);
-    }
+  async function handleSubmitted() {
+    setReviewOpen(false);
+    showToast('Inspection requested — your farmer will check the work');
+    await reload();
   }
+
+  // Locked while the farmer inspects it, and once it's done.
+  const editable = task?.status !== 'completed' && task?.status !== 'pending-review';
+  const report = task?.completionReport;
 
   return (
     <div className="page page-narrow">
@@ -73,7 +72,7 @@ export default function TaskDetails() {
             <h2>{task.title || task.taskName}</h2>
             <div className="badges">
               <span className={`priority-badge ${(task.priority || 'medium').toLowerCase()}`}>{task.priority || 'medium'}</span>
-              <span className="badge badge-neutral">{task.status}</span>
+              <span className="badge badge-neutral">{task.status === 'pending-review' ? 'awaiting inspection' : task.status}</span>
             </div>
           </div>
 
@@ -121,7 +120,7 @@ export default function TaskDetails() {
               <div className="progress-bar" style={{ width: `${currentProgress}%` }} />
             </div>
             <p className="progress-text">{currentProgress}% complete</p>
-            {task.status !== 'completed' && (
+            {editable && (
               <div className="progress-slider">
                 <input
                   type="range"
@@ -139,15 +138,36 @@ export default function TaskDetails() {
             )}
           </div>
 
+          {report && (
+            <div className="section-block">
+              <h3>Inspection</h3>
+              {report.note && <p className="muted">Your note: “{report.note}”</p>}
+              {task.status === 'pending-review' && <p className="muted">Waiting for your farmer to inspect the work.</p>}
+              {report.decision === 'approved' && (
+                <p className="muted">
+                  Inspected and approved by your farmer{report.reviewReason ? `: “${report.reviewReason}”` : '.'}
+                </p>
+              )}
+              {report.decision === 'sent-back' && task.status !== 'pending-review' && (
+                <div className="error-banner">Sent back by your farmer: {report.reviewReason}</div>
+              )}
+            </div>
+          )}
+
           <div className="form-actions">
             {task.status === 'pending' && (
               <button type="button" className="btn-primary" onClick={() => update('in-progress')} disabled={busy}>
                 Start Task
               </button>
             )}
-            {task.status !== 'completed' && (
-              <button type="button" className="btn-primary" onClick={markComplete} disabled={busy}>
-                Mark Complete
+            {editable && (
+              <button type="button" className="btn-primary" onClick={() => setReviewOpen(true)} disabled={busy}>
+                Request Inspection
+              </button>
+            )}
+            {task.status === 'pending-review' && (
+              <button type="button" className="btn-secondary" disabled>
+                Awaiting inspection
               </button>
             )}
             {task.status === 'completed' && (
@@ -158,6 +178,12 @@ export default function TaskDetails() {
           </div>
         </div>
       )}
+
+      <SubmitForReviewModal
+        task={reviewOpen ? task : null}
+        onClose={() => setReviewOpen(false)}
+        onSubmitted={handleSubmitted}
+      />
     </div>
   );
 }

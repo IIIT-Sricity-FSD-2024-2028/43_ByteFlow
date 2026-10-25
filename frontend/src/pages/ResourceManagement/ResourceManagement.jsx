@@ -52,14 +52,6 @@ export default function ResourceManagement({ onNavigate }) {
   });
   const [agriSearchDebounce, setAgriSearchDebounce] = useState(null);
 
-  const handleOpenFertilizers = useCallback(() => {
-    onNavigate('fertilizers');
-  }, [onNavigate]);
-
-  const handleOpenPesticides = useCallback(() => {
-    onNavigate('pesticides');
-  }, [onNavigate]);
-
   const pollingIntervalRef = useRef(null);
 
   const showToast = useCallback((message, type = 'success') => {
@@ -498,18 +490,6 @@ export default function ResourceManagement({ onNavigate }) {
           </div>
         </div>
         <div className="header-actions">
-          <button className="action-btn secondary-btn" onClick={handleOpenFertilizers}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#15803D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Fertilizer Guide
-          </button>
-          <button className="action-btn secondary-btn" onClick={handleOpenPesticides}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#15803D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Pesticide Guide
-          </button>
           <button className="add-worker-btn" onClick={handleAddResource}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="12" y1="5" x2="12" y2="19" />

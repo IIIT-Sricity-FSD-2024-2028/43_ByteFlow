@@ -229,7 +229,15 @@
   height: 16px;
   border-radius: 50%;
   border: 2px solid #cbd5e1;
-  display: inline-block;
+  padding: 0;
+  background: #fff;
+  appearance: none;
+  cursor: pointer;
+  flex: 0 0 16px;
+}
+
+.selectCircle:disabled {
+  cursor: not-allowed;
 }
 
 .selectCircleOn {

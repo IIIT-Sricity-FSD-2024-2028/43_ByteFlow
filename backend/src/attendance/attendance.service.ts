@@ -13,6 +13,7 @@ import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { User } from "../users/entities/user.entity";
+import { NotificationsService } from "../notifications/notifications.service";
 
 @Injectable()
 export class AttendanceService {
@@ -22,7 +23,26 @@ export class AttendanceService {
     private readonly broadcastGateway: BroadcastGateway,
     @InjectRepository(User)
     private readonly users: Repository<User>,
+    private readonly notifications: NotificationsService,
   ) {}
+
+  /** Tell the worker's farmer a check-in/check-out is waiting for approval. */
+  private async notifyFarmer(record: Attendance, kind: "check-in" | "check-out") {
+    const farmerId = Number((record as any)?.farmerId);
+    if (!farmerId) return;
+    const worker = await this.users.findOne({
+      where: { id: Number(record.userId) },
+    });
+    const name = worker?.name || `Worker #${record.userId}`;
+    await this.notifications
+      .createForUsers([farmerId], {
+        type: kind === "check-in" ? "attendance_checkin_request" : "attendance_checkout_request",
+        title: `${name} ${kind === "check-in" ? "checked in" : "checked out"} — approve it`,
+        body: `Approve or reject the ${kind} on the Attendance page.`,
+        link: "/farmer/attendance",
+      })
+      .catch(() => {});
+  }
 
   async checkIn(dto: MarkAttendanceDto, userId?: number): Promise<Attendance> {
     if (dto.location) {
@@ -51,6 +71,7 @@ export class AttendanceService {
     }
     const record = await this.repository.checkIn(dto, userId);
     this.broadcastGateway.broadcastAttendanceChange("checkIn", record);
+    await this.notifyFarmer(record, "check-in");
     return record;
   }
 
@@ -61,6 +82,7 @@ export class AttendanceService {
   async checkOut(userId: number): Promise<Attendance> {
     const record = await this.repository.checkOut(userId);
     this.broadcastGateway.broadcastAttendanceChange("checkOut", record);
+    await this.notifyFarmer(record, "check-out");
     return record;
   }
 

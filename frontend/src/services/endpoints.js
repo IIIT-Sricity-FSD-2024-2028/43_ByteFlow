@@ -36,14 +36,14 @@ export const changePassword = (currentPassword, newPassword) =>
   request('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
 
 /** Request a single-use 6-digit reset code (Feature 1). */
-export const forgotPassword = (identifier) =>
-  request('/auth/forgot-password', { method: 'POST', body: { identifier } });
+export const forgotPassword = (identifier, role) =>
+  request('/auth/forgot-password', { method: 'POST', body: { identifier, role } });
 
 /** Complete the reset with the emailed code and a new password (Feature 1). */
-export const resetPassword = ({ identifier, resetToken, newPassword }) =>
+export const resetPassword = ({ identifier, resetToken, newPassword, role }) =>
   request('/auth/reset-password', {
     method: 'POST',
-    body: { identifier, resetToken, newPassword },
+    body: { identifier, resetToken, newPassword, role },
   });
 
 // ---------- ISSUE PHOTOS (Feature 3) ----------

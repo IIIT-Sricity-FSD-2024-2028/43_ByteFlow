@@ -35,3 +35,5 @@ dashboard-attendance-components.pdf
 # PDF generation helper scripts
 generate-admin-components-pdf.js
 md-to-pdf*.js
+# Generated guides
+*Guide.docx

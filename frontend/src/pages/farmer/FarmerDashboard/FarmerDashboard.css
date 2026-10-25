@@ -300,6 +300,13 @@
   min-height: 240px;
 }
 
+.farmer-dashboard-root .reminders-card,
+.farmer-dashboard-root .warnings-card,
+.farmer-dashboard-root .crops-card,
+.farmer-dashboard-root .suggestions-card {
+  height: 300px;
+}
+
 .farmer-dashboard-root .card-header {
   display: flex;
   justify-content: space-between;

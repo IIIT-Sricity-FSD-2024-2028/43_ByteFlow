@@ -43,7 +43,7 @@ describe("IssuesService — photo attachment access control (Feature 3)", () => 
     };
     const gateway = { broadcastIssueChange: jest.fn() };
     const notifications = { createForRole: jest.fn(async () => []), createForUsers: jest.fn(async () => []) };
-    service = new IssuesService(repository as any, gateway as any, uploadService as any, notifications as any);
+    service = new IssuesService(repository as any, gateway as any, uploadService as any, notifications as any, {} as any);
   });
 
   it("allows the reporter to download an attachment", async () => {

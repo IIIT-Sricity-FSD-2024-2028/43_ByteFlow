@@ -9,9 +9,12 @@ import { useToast } from '../../components/feedback/ToastProvider';
 import { useAuth } from '../../features/auth/useAuth';
 import { useAttendance, useCheckInOut } from '../../features/attendance/hooks';
 import { useWorkerTasks } from '../../features/tasks/hooks';
-import { setTaskStatus } from '../../features/tasks/api';
+import { useWorkerRequests } from '../../features/people/hooks';
+import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
 import useAsyncData from '../../hooks/useAsyncData';
+import useSocketEvent from '../../hooks/useSocketEvent';
 import { api } from '../../services/apiClient';
+import { markMessageAsRead } from '../../services/endpoints';
 import './WorkerDashboard.css';
 
 const ACTIVE_STATUSES = ['present', 'approved', 'pending_checkout'];
@@ -104,6 +107,17 @@ const QUICK_ACTIONS = [
     ),
   },
   {
+    key: 'requests',
+    to: '/worker/requests',
+    label: 'Requests & Invitations',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <path d="M14 2v6h6M8 13h8M8 17h8" />
+      </svg>
+    ),
+  },
+  {
     key: 'find-farmer',
     to: '/worker/find-farmer',
     label: 'Find a Farmer',
@@ -121,13 +135,68 @@ export default function WorkerDashboard() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [reviewTask, setReviewTask] = useState(null);
 
   const { tasks, loading: tasksLoading, error: tasksError, reload: reloadTasks } = useWorkerTasks(user?.id);
   const { records, reload: reloadAttendance } = useAttendance(user?.id);
-  const { data: messages } = useAsyncData(
+  const { invitations } = useWorkerRequests();
+  const { data: messages, reload: reloadMessages } = useAsyncData(
     useCallback(() => (user?.id ? api.getMessagesByUser(user.id) : Promise.resolve([])), [user?.id]),
     [user?.id],
   );
+
+  // Fresh profile: the farmer may have accepted the worker after sign-in.
+  const { data: profile } = useAsyncData(
+    useCallback(() => (user?.id ? api.getUser(user.id) : Promise.resolve(null)), [user?.id]),
+    [user?.id],
+  );
+  const hasFarmer = Boolean(profile?.assignedFarmerId);
+  const farmerId = profile?.assignedFarmerId ? Number(profile.assignedFarmerId) : null;
+
+  // The assigned farmer's name, for the message notifications.
+  const { data: farmer } = useAsyncData(
+    useCallback(() => (farmerId ? api.getUser(farmerId) : Promise.resolve(null)), [farmerId]),
+    [farmerId],
+  );
+  const farmerName = farmer?.name || 'Your farmer';
+
+  // Messages from the assigned farmer, newest first.
+  const farmerMessages = useMemo(
+    () =>
+      (messages || [])
+        .filter((m) => farmerId && Number(m.senderId) === farmerId)
+        .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0)),
+    [messages, farmerId],
+  );
+  const unreadFarmerMessages = farmerMessages.filter((m) => !m.isRead);
+  const [markingRead, setMarkingRead] = useState(false);
+
+  // Live: the backend pushes "messages:change" to the receiver when a message is sent.
+  const handleMessageEvent = useCallback(
+    (event) => {
+      const msg = event?.data;
+      if (event?.action === 'created' && msg && Number(msg.receiverId) === Number(user?.id)) {
+        if (farmerId && Number(msg.senderId) === farmerId) {
+          showToast(`New message from ${farmerName}`);
+        }
+      }
+      reloadMessages();
+    },
+    [user?.id, farmerId, farmerName, reloadMessages, showToast],
+  );
+  useSocketEvent('messages:change', handleMessageEvent);
+
+  async function handleMarkMessagesRead() {
+    setMarkingRead(true);
+    try {
+      await Promise.all(unreadFarmerMessages.map((m) => markMessageAsRead(m.id)));
+      await reloadMessages();
+    } catch (err) {
+      showToast(err?.message || 'Could not update messages', 'error');
+    } finally {
+      setMarkingRead(false);
+    }
+  }
 
   const reloadAll = useCallback(async () => {
     await Promise.all([reloadTasks(), reloadAttendance()]);
@@ -149,7 +218,11 @@ export default function WorkerDashboard() {
     await reloadAll();
   });
 
-  const today = records.find((record) => record.date === todayISO());
+  // Latest session today: a worker can check in again after checking out.
+  const today = records
+    .filter((record) => record.date === todayISO())
+    .sort((a, b) => Number(a.id) - Number(b.id))
+    .pop();
 
   const stats = useMemo(() => {
     const completed = tasks.filter((task) => task.status === 'completed').length;
@@ -168,7 +241,8 @@ export default function WorkerDashboard() {
   }, [tasks, records]);
 
   const activeTasks = tasks.filter((task) => task.status !== 'completed');
-  const canCheckIn = !today || today.status === 'rejected';
+  const sessionOpen = today?.status === 'pending_checkin' || today?.status === 'present';
+  const canCheckIn = hasFarmer && !sessionOpen;
   const canCheckOut = today?.status === 'present';
 
   const initials = (user?.name || 'Worker')
@@ -178,23 +252,33 @@ export default function WorkerDashboard() {
     .slice(0, 2)
     .toUpperCase();
 
-  const notifications = (messages || []).map((message) => ({
-    title: message.senderName || message.subject || 'Message',
-    description: message.content || message.message || message.text || '',
-    time: message.createdAt ? new Date(message.createdAt).toLocaleDateString() : '',
-    read: Boolean(message.isRead || message.read),
-    type: 'blue',
-  }));
+  const notifications = [...(messages || [])]
+    .sort((a, b) => new Date(b.timestamp || b.createdAt || 0) - new Date(a.timestamp || a.createdAt || 0))
+    .map((message) => {
+      const fromFarmer = farmerId && Number(message.senderId) === farmerId;
+      const when = message.timestamp || message.createdAt;
+      return {
+        title: fromFarmer ? `Message from ${farmerName}` : message.senderName || message.subject || 'Message',
+        description: message.content || message.message || message.text || '',
+        time: when
+          ? new Date(when).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+          : '',
+        read: Boolean(message.isRead || message.read),
+        type: fromFarmer ? 'green' : 'blue',
+      };
+    });
 
-  async function handleMarkComplete(taskId) {
-    try {
-      await setTaskStatus(taskId, 'completed');
-      showToast('Task marked complete');
-      await reloadTasks();
-    } catch (err) {
-      showToast(err?.message || 'Could not update the task', 'error');
-    }
+  // "Done" asks the farmer to inspect; they approve it or send it back.
+  function handleMarkComplete(taskId) {
+    setReviewTask(tasks.find((task) => task.id === taskId) || null);
   }
+
+  async function handleSubmitted() {
+    setReviewTask(null);
+    showToast('Inspection requested — your farmer will check the work');
+    await reloadTasks();
+  }
+
 
   function handleLogout() {
     signOut();
@@ -229,6 +313,13 @@ export default function WorkerDashboard() {
               </span>
             </span>
           )}
+          {profile && !hasFarmer && (
+            <span className="status-info status-rejected">
+              Not working under any farmer —{' '}
+              <button type="button" className="wd-link-btn" onClick={() => navigate('/worker/find-farmer')}>find a farmer</button>{' '}
+              to check in
+            </span>
+          )}
           {today?.status === 'rejected' && (
             <span className="status-info status-rejected">Today’s check-in was rejected by your farmer</span>
           )}
@@ -238,7 +329,7 @@ export default function WorkerDashboard() {
             disabled={!canCheckIn || submitting}
             onClick={() => checkIn().catch((err) => showToast(err.message, 'error'))}
           >
-            {canCheckIn ? 'Check In' : 'Checked In'}
+            {sessionOpen ? 'Checked In' : 'Check In'}
           </button>
           <button
             type="button"
@@ -318,6 +409,50 @@ export default function WorkerDashboard() {
       <div className="main-grid">
         <div className="left-column">
           <section className="section fade-in">
+            {unreadFarmerMessages.length > 0 && (
+              <div className="worker-message-alert" role="status" data-testid="farmer-message-alert">
+                <div className="wma-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </div>
+                <div className="wma-body">
+                  <strong>
+                    {unreadFarmerMessages.length === 1
+                      ? `New message from ${farmerName}`
+                      : `${unreadFarmerMessages.length} new messages from ${farmerName}`}
+                  </strong>
+                  <p>“{unreadFarmerMessages[0].content}”</p>
+                </div>
+                <button
+                  type="button"
+                  className="wd-btn wd-btn-primary"
+                  onClick={handleMarkMessagesRead}
+                  disabled={markingRead}
+                >
+                  {markingRead ? 'Updating...' : 'Mark as read'}
+                </button>
+              </div>
+            )}
+            {invitations.length > 0 && (
+              <div className="worker-invitation-alert" role="status">
+                <div>
+                  <strong>
+                    {invitations.length === 1
+                      ? 'You have a farmer invitation'
+                      : `You have ${invitations.length} farmer invitations`}
+                  </strong>
+                  <p>
+                    {invitations.length === 1
+                      ? `${invitations[0].farmerName || `Farmer #${invitations[0].farmerId}`} invited you to join their farm.`
+                      : 'Review and respond to your pending farmer invitations.'}
+                  </p>
+                </div>
+                <button type="button" className="wd-btn wd-btn-primary" onClick={() => navigate('/worker/requests')}>
+                  Review invitation{invitations.length === 1 ? '' : 's'}
+                </button>
+              </div>
+            )}
             <div className="section-header">
               <div className="section-title-group">
                 <h2>Today’s Tasks</h2>
@@ -387,6 +522,7 @@ export default function WorkerDashboard() {
           </div>
         </div>
       </Modal>
+      <SubmitForReviewModal task={reviewTask} onClose={() => setReviewTask(null)} onSubmitted={handleSubmitted} />
     </div>
   );
 }

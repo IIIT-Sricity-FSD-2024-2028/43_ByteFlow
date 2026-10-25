@@ -76,14 +76,9 @@ export default function FarmerDashboard({ onNavigate }) {
         const activeTasksCount = (tasksData || []).filter(t => t.status !== 'completed').length;
         const workersCount = (usersData || []).filter(u => u.role === 'Worker').length;
 
-        // Single source of truth for both the summary counters and the Warnings
-        // card: the same fallback warnings the Warnings & Alerts page renders,
-        // minus any the farmer has completed (persisted in localStorage).
-        const completedWarningIds = loadCompletedWarningIds();
-        const activeWarnings = buildFallbackWarnings().filter(
-          (w) => !completedWarningIds.includes(w.id),
-        );
-        const highAlertsCount = activeWarnings.filter((w) => w.priority === 'high').length;
+        // Fresh farmer accounts should start with no pre-populated reminders or warnings.
+        const activeWarnings = [];
+        const highAlertsCount = 0;
 
         setWarnings(activeWarnings);
 
@@ -94,12 +89,7 @@ export default function FarmerDashboard({ onNavigate }) {
           totalAlerts: activeWarnings.length,
         });
 
-        // Set realistic reminders based on crops
-        setReminders([
-          { id: 1, title: 'Irrigation cycle for Wheat (Field 2)', time: 'Today at 04:00 PM', priority: 'high' },
-          { id: 2, title: 'Check mulch moisture in Tomato plot', time: 'Tomorrow morning', priority: 'medium' },
-          { id: 3, title: 'Weekly wage settlement verification', time: 'Friday 05:00 PM', priority: 'medium' },
-        ]);
+        setReminders([]);
       } catch (err) {
         console.error('Error loading dashboard data:', err);
       }

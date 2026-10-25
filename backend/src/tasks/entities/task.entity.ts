@@ -78,6 +78,19 @@ export class Task {
    */
   assignedWorkers?: number[];
 
+  /** Worker's inspection request and the farmer's inspection result. */
+  @Column({ name: "completion_report", type: "jsonb", nullable: true })
+  completionReport?: {
+    submittedBy: number;
+    submittedAt: string;
+    note?: string;
+    reviewedBy?: number;
+    reviewedAt?: string;
+    decision?: "approved" | "sent-back";
+    /** Inspection notes on approval, or what still needs doing when sent back. */
+    reviewReason?: string;
+  } | null;
+
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 

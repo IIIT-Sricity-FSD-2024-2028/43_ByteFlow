@@ -59,6 +59,7 @@ export class AttendanceRepository {
     return record || undefined;
   }
 
+  /** Today's open session: checked in (pending or accepted) and not yet checked out. */
   async findActiveByUser(userId: number): Promise<Attendance | undefined> {
     const today = this.clock.today();
     const record = await this.repository
@@ -80,10 +81,12 @@ export class AttendanceRepository {
         dto.farmerId,
         date,
       );
+      // A checked-out session (approval pending or done) doesn't block a new
+      // check-in; only a session that is still open does.
       if (
         existingSameFarmer &&
-        existingSameFarmer.status !== "approved" &&
-        existingSameFarmer.status !== "rejected"
+        (existingSameFarmer.status === "pending_checkin" ||
+          existingSameFarmer.status === "present")
       ) {
         return existingSameFarmer;
       }

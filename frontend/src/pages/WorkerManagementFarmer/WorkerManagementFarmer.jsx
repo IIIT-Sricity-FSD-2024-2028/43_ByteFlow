@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
 import StatCard from '../../components/StatCard/StatCard';
 import DashboardCard from '../../components/DashboardCard/DashboardCard';
@@ -7,6 +8,7 @@ import WorkerCard from './components/WorkerCard';
 import PendingRequestCard from './components/PendingRequestCard';
 import PaymentSection from './components/PaymentSection';
 import { apiClient } from '../../services/apiClient';
+import { useToast } from '../../components/feedback/ToastProvider';
 
 export default function WorkerManagementFarmer({ onNavigate }) {
   const [workers, setWorkers] = useState([]);
@@ -38,10 +40,9 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     return { total, active, onLeave, avgAttendance };
   }, [workers]);
 
-  const showToast = useCallback((message, type = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  }, []);
+  // App-wide toast: the page's own .toast clashed with the global .toast styles.
+  const { showToast } = useToast();
+  const navigate = useNavigate();
 
   async function loadWorkers() {
     try {
@@ -98,11 +99,8 @@ export default function WorkerManagementFarmer({ onNavigate }) {
   }
 
   function handleAssignTask(workerId) {
-    if (onNavigate) {
-      onNavigate('tasks');
-    } else {
-      window.location.href = `../assign-task/index.html?workerId=${workerId}`;
-    }
+    // Opens the Tasks page with the create form open for this worker.
+    navigate(`/farmer/tasks?assign=${workerId}`);
   }
 
   function handleAddWorker() {
@@ -312,11 +310,6 @@ export default function WorkerManagementFarmer({ onNavigate }) {
       </div>
 
 
-      {toast && (
-        <div className={`toast show ${toast.type === 'error' ? 'error' : ''}`}>
-          {toast.message}
-        </div>
-      )}
     </div>
   );
 }

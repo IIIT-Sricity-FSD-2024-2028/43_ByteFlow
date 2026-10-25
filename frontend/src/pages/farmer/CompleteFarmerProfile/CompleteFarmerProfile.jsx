@@ -25,12 +25,12 @@ export default function CompleteFarmerProfile({ onNavigate }) {
     fullName: '',
     phone: '',
     email: '',
-    preferredLanguage: 'English',
     farmName: '',
     villageTown: '',
     district: '',
     state: '',
     pinCode: '',
+    farmArea: '',
     farmAreaUnit: 'Acres',
     ownership: 'Owned',
     farmingMethod: 'Conventional',
@@ -83,12 +83,12 @@ export default function CompleteFarmerProfile({ onNavigate }) {
         fullName: initialName,
         phone: currentUser?.phone || regUser.phone || '',
         email: currentUser?.email || regUser.email || localStorage.getItem('userEmail') || '',
-        preferredLanguage: fp?.preferredLanguage || 'English',
         farmName: fp?.farmName || '',
         villageTown: fp?.location?.villageTown || '',
         district: fp?.location?.district || '',
         state: fp?.location?.state || '',
         pinCode: fp?.location?.pinCode || '',
+        farmArea: fp?.farmArea !== undefined && fp?.farmArea !== null ? String(fp.farmArea) : '',
         farmAreaUnit: fp?.farmAreaUnit || 'Acres',
         ownership: fp?.ownership || 'Owned',
         farmingMethod: fp?.farmingMethod || 'Conventional',
@@ -121,6 +121,10 @@ export default function CompleteFarmerProfile({ onNavigate }) {
       toast('Please enter your farm / estate name', 'error');
       return;
     }
+    if (!formData.farmArea || !Number.isFinite(Number(formData.farmArea)) || Number(formData.farmArea) <= 0) {
+      toast('Please enter a valid farm area greater than zero', 'error');
+      return;
+    }
     if (!formData.villageTown.trim() || !formData.district.trim() || !formData.state.trim() || !formData.pinCode.trim()) {
       toast('Please complete all farm location fields', 'error');
       return;
@@ -132,7 +136,6 @@ export default function CompleteFarmerProfile({ onNavigate }) {
       fullName: cleanName(formData.fullName),
       phone: formData.phone.trim(),
       email: formData.email.trim(),
-      preferredLanguage: formData.preferredLanguage,
       farmName: formData.farmName.trim(),
       location: {
         villageTown: formData.villageTown.trim(),
@@ -140,6 +143,7 @@ export default function CompleteFarmerProfile({ onNavigate }) {
         state: formData.state.trim(),
         pinCode: formData.pinCode.trim(),
       },
+      farmArea: Number(formData.farmArea),
       farmAreaUnit: formData.farmAreaUnit,
       ownership: formData.ownership,
       farmingMethod: formData.farmingMethod,
@@ -322,39 +326,6 @@ export default function CompleteFarmerProfile({ onNavigate }) {
                     </div>
                   </div>
 
-                  {/* Preferred Language */}
-                  <div className="form-group-field">
-                    <label htmlFor="preferredLanguage" className="field-label">
-                      Preferred Communication Language <span className="req-indicator">*</span>
-                    </label>
-                    <div className="select-control-wrap">
-                      <select
-                        id="preferredLanguage"
-                        className="field-select"
-                        value={formData.preferredLanguage}
-                        onChange={handleChange}
-                        required
-                      >
-                        <option value="English">English</option>
-                        <option value="Hindi">Hindi (हिंदी)</option>
-                        <option value="Telugu">Telugu (తెలుగు)</option>
-                        <option value="Tamil">Tamil (தமிழ்)</option>
-                        <option value="Marathi">Marathi (मराठी)</option>
-                        <option value="Punjabi">Punjabi (ਪੰਜਾਬੀ)</option>
-                        <option value="Gujarati">Gujarati (ગુજરાતી)</option>
-                        <option value="Bengali">Bengali (বাংলা)</option>
-                        <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
-                        <option value="Malayalam">Malayalam (മലയാളം)</option>
-                        <option value="Odia">Odia (ଓଡ଼ିଆ)</option>
-                        <option value="Other">Other</option>
-                      </select>
-                      <svg className="select-arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M6 9l6 6 6-6" />
-                      </svg>
-                    </div>
-                    <span className="field-hint">We&apos;ll use this language for advisories, task descriptions, and reports.</span>
-                  </div>
-
                   {/* Farm Name */}
                   <div className="form-group-field">
                     <label htmlFor="farmName" className="field-label">
@@ -444,8 +415,26 @@ export default function CompleteFarmerProfile({ onNavigate }) {
                     </div>
                   </div>
 
-                  {/* Farm Area Unit, Land Ownership, Farming Method */}
-                  <div className="form-grid-3col">
+                  {/* Farm Area and Unit */}
+                  <div className="form-grid-2col">
+                    <div className="form-group-field">
+                      <label htmlFor="farmArea" className="field-label">
+                        Farm Area <span className="req-indicator">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        id="farmArea"
+                        className="field-input"
+                        required
+                        min="0.01"
+                        step="any"
+                        placeholder="e.g. 5"
+                        value={formData.farmArea}
+                        onChange={handleChange}
+                      />
+                      <span className="field-hint">Total area of your farm.</span>
+                    </div>
+
                     <div className="form-group-field">
                       <label htmlFor="farmAreaUnit" className="field-label">
                         Area Unit <span className="req-indicator">*</span>
@@ -469,7 +458,10 @@ export default function CompleteFarmerProfile({ onNavigate }) {
                       </div>
                       <span className="field-hint">Unit used for crop acreage allocations.</span>
                     </div>
+                  </div>
 
+                  {/* Land Ownership and Farming Method */}
+                  <div className="form-grid-2col">
                     <div className="form-group-field">
                       <label htmlFor="ownership" className="field-label">
                         Land Ownership <span className="req-indicator">*</span>
@@ -554,20 +546,6 @@ export default function CompleteFarmerProfile({ onNavigate }) {
                     </div>
                   </div>
 
-                  {/* Farm Notes */}
-                  <div className="form-group-field">
-                    <label htmlFor="notes" className="field-label">
-                      Additional Farm Notes / Specific Goals <span className="opt-indicator">(Optional)</span>
-                    </label>
-                    <textarea
-                      id="notes"
-                      className="field-textarea"
-                      rows="3"
-                      placeholder="Tell us about any specific challenges (e.g. soil salinity, water scarcity), upcoming plans, or supervisor preferences..."
-                      value={formData.notes}
-                      onChange={handleChange}
-                    />
-                  </div>
                 </div>
 
                 {/* Footer Submit */}

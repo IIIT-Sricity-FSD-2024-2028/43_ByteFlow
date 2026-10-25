@@ -1,51 +1,26 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import { apiClient } from '../../services/apiClient';
-import { inviteWorker } from '../../services/endpoints';
+import WorkerLoginCard from './components/WorkerLoginCard';
+import InviteWorkerPanel from './components/InviteWorkerPanel';
 import './AddWorker.css';
 
+const EMPTY_FORM = {
+  name: '',
+  phone: '',
+  role: 'Worker',
+  status: 'active',
+  wageRate: '',
+};
+
 export default function AddWorker({ onNavigate }) {
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    role: 'Worker',
-    status: 'active',
-    wageRate: '',
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
-  const [createdWorker, setCreatedWorker] = useState(null);
-
-  // Invite-existing-worker path (V0 add-new-worker: invite by email/phone).
-  const [inviteIdentifier, setInviteIdentifier] = useState('');
-  const [inviting, setInviting] = useState(false);
-  const [inviteResult, setInviteResult] = useState(null); // { ok, message }
-
-  const handleInvite = async () => {
-    const identifier = inviteIdentifier.trim();
-    if (!identifier) {
-      setInviteResult({ ok: false, message: "Please enter the worker's email or phone number" });
-      return;
-    }
-    setInviting(true);
-    setInviteResult(null);
-    try {
-      await inviteWorker(identifier);
-      setInviteResult({
-        ok: true,
-        message: 'Invitation sent! The worker will be notified and must accept before being assigned.',
-      });
-      setInviteIdentifier('');
-    } catch (err) {
-      setInviteResult({
-        ok: false,
-        message: err?.message || 'Worker not found. Please verify the email or phone number.',
-      });
-    } finally {
-      setInviting(false);
-    }
-  };
+  // Login details of the worker just created ({ name, phone, password }).
+  // The backend returns the generated password only once, in the create response.
+  const [createdLogin, setCreatedLogin] = useState(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -71,24 +46,28 @@ export default function AddWorker({ onNavigate }) {
         role: formData.role,
         status: formData.status,
         field: 'Field A',
-        dailyWageRate: formData.wageRate === '' ? undefined : Number(formData.wageRate),
       };
 
       const result = await apiClient.createUser(workerData);
       setSuccess(true);
-      setCreatedWorker({
-        name: result?.name || workerData.name,
-        phone: result?.phone || workerData.phone,
-        generatedPassword: result?.generatedPassword || null,
-      });
 
-      // Only auto-redirect when there is no one-time password to hand over.
-      if (!result?.generatedPassword) {
-        setTimeout(() => {
-          if (onNavigate) onNavigate('worker-management-farmer');
-          else window.location.href = '../worker-management-farmer/index.html';
-        }, 1500);
+      if (result?.generatedPassword) {
+        // Stay on the page so the farmer can note the password for the worker.
+        setCreatedLogin({
+          name: result.name || workerData.name,
+          phone: result.phone || workerData.phone,
+          password: result.generatedPassword,
+        });
+        return;
       }
+
+      setTimeout(() => {
+        if (onNavigate) {
+          onNavigate('worker-management-farmer');
+        } else {
+          window.location.href = '../worker-management-farmer/index.html';
+        }
+      }, 1500);
     } catch (err) {
       const errorMessage = err.message || 'Failed to add worker. Please try again.';
       setError(errorMessage);
@@ -106,6 +85,12 @@ export default function AddWorker({ onNavigate }) {
     }
   };
 
+  const handleAddAnother = () => {
+    setCreatedLogin(null);
+    setSuccess(false);
+    setFormData(EMPTY_FORM);
+  };
+
   return (
     <div className="add-worker-page">
       <header className="page-header">
@@ -119,32 +104,26 @@ export default function AddWorker({ onNavigate }) {
 
       <main className="main-content">
         <div className="form-container">
-          <div className="invite-section" data-testid="invite-worker-section">
-            <h2 className="section-title">Invite an Existing Worker</h2>
-            <p className="invite-hint">
-              The worker must accept the invitation before being assigned tasks.
-            </p>
-            <div className="invite-row">
-              <input
-                type="text"
-                value={inviteIdentifier}
-                onChange={(e) => setInviteIdentifier(e.target.value)}
-                placeholder="Worker email or phone number"
-                disabled={inviting}
-              />
-              <button type="button" className="btn btn-primary" onClick={handleInvite} disabled={inviting}>
-                {inviting ? 'Sending Invitation...' : 'Send Invitation'}
-              </button>
-            </div>
-            {inviteResult && (
-              <div className={inviteResult.ok ? 'invite-result-ok' : 'invite-result-err'} role="status">
-                <strong>{inviteResult.ok ? 'Invitation sent!' : 'Could not invite worker'}</strong>
-                <br />
-                <small>{inviteResult.message}</small>
-              </div>
-            )}
-          </div>
+          <InviteWorkerPanel />
 
+          {!createdLogin && <div className="add-worker-divider"><span>or add a new worker</span></div>}
+
+          {createdLogin ? (
+            <div className="worker-form" data-testid="worker-created">
+              <div className="success-message" role="status">
+                {createdLogin.name} was added successfully.
+              </div>
+              <WorkerLoginCard phone={createdLogin.phone} password={createdLogin.password} />
+              <div className="form-actions">
+                <button type="button" className="btn btn-secondary" onClick={handleAddAnother}>
+                  Add Another Worker
+                </button>
+                <button type="button" className="btn btn-primary" onClick={handleBack}>
+                  Done
+                </button>
+              </div>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="worker-form" noValidate>
             <div className="form-section">
               <h2 className="section-title">Worker Information</h2>
@@ -236,33 +215,8 @@ export default function AddWorker({ onNavigate }) {
             )}
 
             {success && (
-              <div className="success-message" role="status" data-testid="worker-created">
-                <strong>Worker added successfully.</strong>
-                {createdWorker?.generatedPassword ? (
-                  <div style={{ marginTop: 8 }}>
-                    <div>Share these one-time credentials with the worker:</div>
-                    <div style={{ marginTop: 6, fontFamily: 'monospace', background: '#f1f5f9', padding: 8, borderRadius: 6 }}>
-                      <div>Phone: {createdWorker.phone}</div>
-                      <div>Password: {createdWorker.generatedPassword}</div>
-                    </div>
-                    <div style={{ marginTop: 6, fontSize: 12, color: '#64748b' }}>
-                      The password is shown once and is not stored in plain text.
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      style={{ marginTop: 8 }}
-                      onClick={() => {
-                        if (onNavigate) onNavigate('worker-management-farmer');
-                        else window.location.href = '../worker-management-farmer/index.html';
-                      }}
-                    >
-                      Done
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ marginTop: 4 }}>Redirecting...</div>
-                )}
+              <div className="success-message" role="status">
+                Worker added successfully! Redirecting...
               </div>
             )}
 
@@ -275,6 +229,7 @@ export default function AddWorker({ onNavigate }) {
               </button>
             </div>
           </form>
+          )}
         </div>
       </main>
     </div>

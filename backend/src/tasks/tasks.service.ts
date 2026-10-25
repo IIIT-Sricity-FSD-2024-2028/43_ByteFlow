@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
   Inject,
   forwardRef,
 } from "@nestjs/common";
@@ -186,6 +187,23 @@ export class TasksService {
       throw new ForbiddenException("You can only update tasks assigned to you");
     }
 
+    // Workers can't close a task themselves: "done" goes to the farmer for review.
+    if (role === UserRole.WORKER) {
+      if (status === TaskStatus.COMPLETED || status === TaskStatus.PENDING_REVIEW) {
+        throw new BadRequestException(
+          "Request an inspection — your farmer marks the task completed.",
+        );
+      }
+      if (existingTask.status === TaskStatus.PENDING_REVIEW) {
+        throw new BadRequestException(
+          "This task is waiting for your farmer's inspection.",
+        );
+      }
+      if (existingTask.status === TaskStatus.COMPLETED) {
+        throw new BadRequestException("This task is already completed.");
+      }
+    }
+
     const patch: any = { status };
     if (progress !== undefined && progress !== null && !Number.isNaN(Number(progress))) {
       patch.progress = Math.max(0, Math.min(100, Number(progress)));
@@ -194,6 +212,92 @@ export class TasksService {
     const task = await this.tasksRepository.update(id, patch);
     this.broadcastGateway.broadcastTaskChange("updated", task);
     return task;
+  }
+
+  /** Worker says an assigned task is done and asks the farmer to inspect it. */
+  async submitForReview(
+    id: number,
+    userId: number,
+    body: { note?: string },
+  ): Promise<Task> {
+    const task = await this.tasksRepository.findById(id);
+    if (!task) throw new NotFoundException(`Task #${id} not found`);
+    if (!task.assignedWorkers?.map(Number).includes(Number(userId))) {
+      throw new ForbiddenException("You can only submit tasks assigned to you");
+    }
+    if (task.status === TaskStatus.PENDING_REVIEW) {
+      throw new BadRequestException("This task is already waiting for inspection.");
+    }
+    if (task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED) {
+      throw new BadRequestException(`This task is already ${task.status}.`);
+    }
+
+    const note = String(body?.note ?? "").trim();
+    if (note.length > 1000) {
+      throw new BadRequestException("Note must be at most 1000 characters");
+    }
+
+    const updated = await this.tasksRepository.update(id, {
+      status: TaskStatus.PENDING_REVIEW,
+      progress: 100,
+      completionReport: {
+        submittedBy: Number(userId),
+        submittedAt: new Date().toISOString(),
+        note: note || undefined,
+      },
+    } as any);
+    this.broadcastGateway.broadcastTaskChange("updated", updated);
+    return updated;
+  }
+
+  /**
+   * Farmer (task owner) inspects the work in person, then approves it (with
+   * optional inspection notes) or sends it back with what still needs doing.
+   */
+  async reviewTask(
+    id: number,
+    userId: number,
+    role: UserRole,
+    body: { decision: "approve" | "send-back"; reason?: string },
+  ): Promise<Task> {
+    const task = await this.tasksRepository.findById(id);
+    if (!task) throw new NotFoundException(`Task #${id} not found`);
+    if (
+      role !== UserRole.ADMIN &&
+      role !== UserRole.SUPERVISOR &&
+      Number(task.createdBy) !== Number(userId)
+    ) {
+      throw new ForbiddenException("Only the farmer who created this task can inspect it");
+    }
+    if (task.status !== TaskStatus.PENDING_REVIEW) {
+      throw new BadRequestException("This task is not waiting for inspection.");
+    }
+    const decision = body?.decision;
+    if (decision !== "approve" && decision !== "send-back") {
+      throw new BadRequestException('Decision must be "approve" or "send-back"');
+    }
+    const reason = String(body?.reason ?? "").trim();
+    if (decision === "send-back" && !reason) {
+      throw new BadRequestException("Tell the worker what still needs doing.");
+    }
+    if (reason.length > 1000) {
+      throw new BadRequestException("Reason must be at most 1000 characters");
+    }
+
+    const approved = decision === "approve";
+    const updated = await this.tasksRepository.update(id, {
+      status: approved ? TaskStatus.COMPLETED : TaskStatus.IN_PROGRESS,
+      ...(approved ? {} : { progress: 50 }),
+      completionReport: {
+        ...(task.completionReport || {}),
+        reviewedBy: Number(userId),
+        reviewedAt: new Date().toISOString(),
+        decision: approved ? "approved" : "sent-back",
+        reviewReason: reason || undefined,
+      },
+    } as any);
+    this.broadcastGateway.broadcastTaskChange("updated", updated);
+    return updated;
   }
 
   async deleteTask(

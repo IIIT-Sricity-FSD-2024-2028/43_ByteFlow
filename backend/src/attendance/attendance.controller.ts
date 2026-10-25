@@ -90,9 +90,13 @@ export class AttendanceController {
       const worker = await this.users.findOne({
         where: { id: Number(targetUserId) },
       });
-      if (worker && worker.assignedFarmerId) {
-        finalDto.farmerId = worker.assignedFarmerId;
+      // Attendance belongs to a farm, so a worker with no farmer can't check in.
+      if (!worker || !worker.assignedFarmerId) {
+        throw new ForbiddenException(
+          "You are not working under any farmer yet. Join a farmer before checking in.",
+        );
       }
+      finalDto.farmerId = worker.assignedFarmerId;
     }
 
     return this.service.checkIn(finalDto, targetUserId);

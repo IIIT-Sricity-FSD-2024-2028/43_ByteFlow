@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import { useToast } from '../../../components/feedback/ToastProvider';
 import { uploadIssueAttachment } from '../../../services/endpoints';
 import IssueAttachments from '../../../components/Issues/IssueAttachments';
 import IssueActionModal from '../../../components/Issues/IssueActionModal';
@@ -7,6 +8,7 @@ import { ISSUE_CATEGORIES } from '../../../features/issues/api';
 import './Issues.css';
 
 export default function Issues({ onBack, onNavigate }) {
+  const { showToast } = useToast();
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -165,12 +167,13 @@ export default function Issues({ onBack, onNavigate }) {
   const handleResolveIssue = async (issueId) => {
     try {
       await api.updateIssueStatus(issueId, 'resolved', `Marked resolved by ${(localStorage.getItem('userRole') || 'Farmer').toLowerCase()}`);
-      alert('Issue status marked as resolved.');
+      showToast('Issue marked as resolved');
       setIssues((prev) =>
         prev.map((i) => (i.id === issueId ? { ...i, status: 'resolved' } : i))
       );
-    } catch {
-      alert('Failed to resolve issue.');
+      setSelectedIssue((prev) => (prev && prev.id === issueId ? { ...prev, status: 'resolved' } : prev));
+    } catch (err) {
+      showToast(err?.message || 'Failed to resolve issue.', 'error');
     }
   };
 

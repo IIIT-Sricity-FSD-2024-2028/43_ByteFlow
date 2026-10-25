@@ -23,6 +23,9 @@ import {
   ApiResponse,
 } from "@nestjs/swagger";
 import { UserRole } from "../common/enums/role.enum";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { User } from "../users/entities/user.entity";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { MessagesService } from "./messages.service";
@@ -40,7 +43,11 @@ import { Message } from "./entities/message.entity";
 @Controller("messages")
 @UseGuards(RolesGuard)
 export class MessagesController {
-  constructor(private readonly messagesService: MessagesService) {}
+  constructor(
+    private readonly messagesService: MessagesService,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+  ) {}
 
   /** Role-scope guard for self-owned resources (farmers/workers read only their own). */
   private assertSelfOrAdmin(role: string, callerId: number, targetId: number) {
@@ -173,10 +180,29 @@ export class MessagesController {
   @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({ summary: "Send a new message" })
   @ApiResponse({ status: 201, description: "Message sent successfully" })
-  async create(@Body() createMessageDto: CreateMessageDto): Promise<{
+  async create(
+    @Body() createMessageDto: CreateMessageDto,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
+  ): Promise<{
     success: boolean;
     data: Message;
   }> {
+    // Messages to a worker: only their own assigned farmer may send them,
+    // as themselves (so a worker's notifications can be trusted).
+    const receiver = await this.users.findOne({
+      where: { id: Number(createMessageDto.receiverId) },
+    });
+    if (receiver?.role === UserRole.WORKER && callerRole !== UserRole.SUPERUSER) {
+      const caller = parseInt(callerId, 10);
+      if (Number(createMessageDto.senderId) !== caller) {
+        throw new ForbiddenException("You can only send messages as yourself.");
+      }
+      if (callerRole !== UserRole.FARMER || Number(receiver.assignedFarmerId) !== caller) {
+        throw new ForbiddenException("You can only message workers assigned to your farm.");
+      }
+    }
+
     const message = await this.messagesService.create(createMessageDto);
     return {
       success: true,
@@ -211,14 +237,26 @@ export class MessagesController {
   }
 
   @Put(":id/read")
-  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.WORKER, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Mark a message as read" })
   @ApiResponse({ status: 200, description: "Message marked as read" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  async markAsRead(@Param("id") id: string): Promise<{ success: boolean; data: Message }> {
+  async markAsRead(
+    @Param("id") id: string,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
+  ): Promise<{ success: boolean; data: Message }> {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
+    }
+
+    // Workers may only mark messages they received.
+    if (callerRole === UserRole.WORKER) {
+      const existing = await this.messagesService.findById(msgId);
+      if (existing && Number(existing.receiverId) !== parseInt(callerId, 10)) {
+        throw new ForbiddenException("You can only update your own messages.");
+      }
     }
 
     const message = await this.messagesService.markAsRead(msgId);

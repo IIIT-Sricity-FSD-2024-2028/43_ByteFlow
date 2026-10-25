@@ -271,6 +271,10 @@
   flex-wrap: wrap;
 }
 
+.find-supervisors-page .supervisor-name-row .supervisor-name-tags {
+  margin: 0;
+}
+
 .find-supervisors-page .supervisor-name {
   font-size: 16px;
   font-weight: 700;
@@ -311,6 +315,30 @@
 .find-supervisors-page .stat-pill.rating {
   background: #FEF3C7;
   color: #92400E;
+}
+
+.find-supervisors-page .professional-experience {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.find-supervisors-page .professional-experience-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.find-supervisors-page .professional-experience p {
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.5;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
 }
 
 .find-supervisors-page .crop-tags-row {

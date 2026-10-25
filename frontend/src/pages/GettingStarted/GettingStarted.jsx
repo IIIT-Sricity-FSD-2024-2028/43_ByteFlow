@@ -1,29 +1,38 @@
-import { useEffect, useRef, useState } from 'react';
-import { getCrops, getUsers, getFinanceSummary, saveFinance } from '../../services/endpoints';
+import { useEffect, useState } from 'react';
 import styles from './GettingStarted.module.css';
 
-const cropEmojis = {
-  Wheat: '🌾', Rice: '🍚', Corn: '🌽', Tomatoes: '🍅',
-  Cotton: '🧵', Sugarcane: '🎋', Potatoes: '🥔', Onions: '🧅',
-};
+const STATS = { workers: 5, fields: 4, crops: 4, area: 50 };
 
-const DEFAULT_EXPENSES = {
+const CROPS = [
+  { name: 'Wheat', emoji: '🌾', area: 15, status: 'Growing', progress: '85%' },
+  { name: 'Corn', emoji: '🌽', area: 10, status: 'Growing', progress: '78%' },
+  { name: 'Tomatoes', emoji: '🍅', area: 5, status: 'Ready to harvest', progress: '95%' },
+  { name: 'Rice', emoji: '🍚', area: 20, status: 'Harvested', progress: '✓ Done' },
+];
+
+const REVENUE = 244000;
+
+const EXPENSES = {
   labour: 45000, fertilizer: 22000, equipment: 18000,
   seeds: 15000, water: 8000, others: 12000,
 };
 
-const DEFAULT_ATTENDANCE = [
+const NET_INCOME = REVENUE - Object.values(EXPENSES).reduce((sum, v) => sum + v, 0);
+
+const DISPLAY_DATE = 'March 4, 2026';
+
+const ATTENDANCE = [
   { name: 'Ramu Pandu', present: true, hours: '8h' },
   { name: 'Priya Singh', present: true, hours: '7.5h' },
   { name: 'Amit Gupta', present: false, hours: '' },
-  { name: 'Sunita Devi', present: true, hours: '8h' },
+  { name: 'Sunita Devi', present: true, hours: '6h' },
   { name: 'Vikram Reddy', present: true, hours: '8h' },
 ];
 
 const FEATURES = [
   { icon: '📋', title: 'Task Management', text: 'Assign, track, and complete daily tasks with a Kanban board. Monitor progress from spraying to harvesting.' },
   { icon: '👥', title: 'Attendance Tracking', text: 'Mark daily attendance, track hours worked, manage leave requests, and view weekly summaries.' },
-  { icon: '🌱', title: 'Crop Planning', text: 'Plan planting cycles, monitor crop health, and get alerts when it\u2019s time to harvest or replant.' },
+  { icon: '🌱', title: 'Crop Planning', text: 'Plan planting cycles, monitor crop health, and get alerts when it’s time to harvest or replant.' },
   { icon: '📦', title: 'Resource Management', text: 'Track fertilizers, seeds, equipment, and water. Get low-stock alerts before you run out.' },
   { icon: '💰', title: 'Finance Dashboard', text: 'Monitor revenue, expenses, and net income with charts. Access loan suggestions at competitive rates.' },
   { icon: '⏰', title: 'Smart Reminders', text: 'Never miss irrigation, fertilization, salary payments, or maintenance with priority-based reminders.' },
@@ -39,183 +48,14 @@ function fmtRs(n) {
   return '₹' + Number(n || 0).toLocaleString('en-IN');
 }
 
-function stripRs(s) {
-  return String(s == null ? '' : s).replace(/₹/g, '').replace(/,/g, '').trim();
-}
-
 function showAlert(message) {
   window.dialog.info(message, { title: 'Notice' });
 }
 
 export default function GettingStarted({ onNavigate }) {
-  const [crops, setCrops] = useState(null);
-  const [cropsError, setCropsError] = useState(false);
-  const [workerCount, setWorkerCount] = useState(5);
-  const [cropCount, setCropCount] = useState(4);
-  const [areaCount, setAreaCount] = useState(50);
-  const [revenue, setRevenue] = useState(244000);
-  const [netIncome, setNetIncome] = useState(71000);
-  const [expenses, setExpenses] = useState(DEFAULT_EXPENSES);
-  const [workers, setWorkers] = useState(DEFAULT_ATTENDANCE);
-  const [currentDate, setCurrentDate] = useState('March 4, 2026');
   const [containerWidth, setContainerWidth] = useState('1100px');
-  const attendanceMarked = useRef(false);
-  const stateRef = useRef({ revenue, expenses });
-  stateRef.current = { revenue, expenses };
-
-  function calcNet(rev, exp) {
-    const total = exp.labour + exp.fertilizer + exp.equipment + exp.seeds + exp.water + exp.others;
-    setNetIncome(rev - total);
-  }
-
-  async function loadCrops() {
-    try {
-      const data = await getCrops();
-      if (!data || data.length === 0) {
-        setCrops([]);
-        return;
-      }
-      setCrops(data);
-      data.forEach((c) => {
-        if (c.status !== 'harvested' && (c.health || 85) >= 90) {
-          console.log('Crop is ready for harvest!');
-        }
-      });
-    } catch (e) {
-      console.error('Failed to load crops:', e);
-      setCropsError(true);
-    }
-  }
-
-  async function loadFinanceData() {
-    try {
-      const summary = await getFinanceSummary();
-      if (summary && summary.data) {
-        const finance = summary.data;
-        if (finance.expenses) {
-          const next = {
-            labour: finance.expenses.labour || 45000,
-            fertilizer: finance.expenses.fertilizer || 22000,
-            equipment: finance.expenses.equipment || 18000,
-            seeds: finance.expenses.seeds || 15000,
-            water: finance.expenses.water || 8000,
-            others: finance.expenses.others || 12000,
-          };
-          setExpenses(next);
-          const rev = finance.revenue || stateRef.current.revenue;
-          if (finance.revenue) setRevenue(finance.revenue);
-          if (finance.netIncome !== undefined) {
-            setNetIncome(finance.netIncome);
-          } else {
-            const total = next.labour + next.fertilizer + next.equipment + next.seeds + next.water + next.others;
-            setNetIncome(rev - total);
-          }
-        } else {
-          if (finance.revenue) setRevenue(finance.revenue);
-          if (finance.netIncome !== undefined) setNetIncome(finance.netIncome);
-        }
-      }
-    } catch (e) {
-      console.log('Using default finance data');
-    }
-  }
-
-  async function loadWorkers() {
-    try {
-      const users = await getUsers();
-      const list = (users || []).filter((u) => u.role === 'Worker');
-      if (!list || list.length === 0) {
-        setWorkers([]);
-        return;
-      }
-      const now = new Date();
-      const timeString = now.getHours() + 'h ' + (now.getMinutes() > 0 ? now.getMinutes() + 'm' : '');
-      setWorkers(list.map((w) => ({
-        name: w.name || (w.firstName + ' ' + w.lastName),
-        present: true,
-        hours: timeString,
-      })));
-    } catch (e) {
-      console.error('Failed to load workers:', e);
-    }
-  }
-
-  async function updateFarmStats() {
-    try {
-      const [users, cropData] = await Promise.all([getUsers(), getCrops()]);
-      const farmWorkers = (users || []).filter((u) => u.role === 'Worker');
-      const totalArea = (cropData || []).reduce((sum, c) => sum + (c.area || 0), 0);
-      setWorkerCount(farmWorkers.length);
-      setCropCount((cropData || []).length);
-      setAreaCount(totalArea);
-    } catch (e) {
-      console.log('Using default farm stats');
-    }
-  }
-
-  async function updateExpenses() {
-    const cur = stateRef.current.expenses;
-    const fields = [
-      ['labour', 'Labour Wages'],
-      ['fertilizer', 'Fertilizer Cost'],
-      ['equipment', 'Equipment Cost'],
-      ['seeds', 'Seeds Cost'],
-      ['water', 'Water/Irrigation Cost'],
-      ['others', 'Other Expenses'],
-    ];
-
-    const next = { ...cur };
-    for (const [key, label] of fields) {
-      const value = await window.dialog.prompt(`Enter ${label}:`, stripRs(fmtRs(cur[key])) || String(DEFAULT_EXPENSES[key]), { title: label });
-      // Cancel stops the whole update and keeps the old figures.
-      if (value === null) return;
-      if (!isNaN(parseFloat(value))) next[key] = parseFloat(value);
-    }
-    setExpenses(next);
-
-    try {
-      await saveFinance({ expenses: next });
-    } catch (e) {
-      console.log('Could not save to backend');
-    }
-
-    calcNet(stateRef.current.revenue, next);
-    window.dialog.success('Expenses updated successfully!', { title: 'Success' });
-  }
-
-  async function updateRevenue() {
-    const currentRevenue = stripRs(fmtRs(stateRef.current.revenue)) || '244000';
-    const newRevenue = await window.dialog.prompt('Enter total revenue for this month:', currentRevenue, { title: 'Update Revenue' });
-    if (newRevenue !== null && !isNaN(parseFloat(newRevenue))) {
-      const rev = parseFloat(newRevenue);
-      setRevenue(rev);
-      try {
-        await saveFinance({ revenue: rev });
-      } catch (e) {
-        console.log('Could not save to backend');
-      }
-      calcNet(rev, stateRef.current.expenses);
-      window.dialog.success('Revenue updated successfully!', { title: 'Success' });
-    }
-  }
-
-  async function toggleAttendance() {
-    if (!attendanceMarked.current) {
-      await loadWorkers();
-      attendanceMarked.current = true;
-      showAlert('Attendance marked for today!');
-    } else {
-      showAlert('Attendance already marked for today. Come back tomorrow!');
-    }
-  }
 
   useEffect(() => {
-    const today = new Date();
-    setCurrentDate(today.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
-    updateFarmStats();
-    loadFinanceData();
-    loadCrops();
-    loadWorkers();
     function handleResize() {
       if (window.innerWidth < 768) {
         setContainerWidth('95%');
@@ -226,7 +66,6 @@ export default function GettingStarted({ onNavigate }) {
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function scrollToFeatures() {
@@ -234,32 +73,19 @@ export default function GettingStarted({ onNavigate }) {
   }
 
   function renderCrops() {
-    if (cropsError) {
-      return <div className={styles['crop-item']}><div className={styles['crop-name']}>Failed to load crops</div></div>;
-    }
-    if (crops === null) {
-      return <div className={styles['crop-item']}><div className={styles['crop-name']}>Loading crops...</div></div>;
-    }
-    if (crops.length === 0) {
-      return <div className={styles['crop-item']}><div className={styles['crop-name']}>No crops found</div><div className={styles['crop-details']}>Add a new crop to get started</div></div>;
-    }
-    return crops.map((crop, i) => {
-      const emoji = cropEmojis[crop.name] || '🌱';
-      const statusText = crop.status === 'harvested' ? '✓ Done' : ((crop.health || 85) + '%');
-      return (
-        <div className={styles['crop-item']} key={crop.id || i}>
-          <div className={styles['crop-name']}>{emoji} {crop.name}</div>
-          <div className={styles['crop-details']}>{crop.area || 0} acres - {crop.status || 'Growing'}</div>
-          <div className={styles['crop-progress']}>{statusText}</div>
-          <div className={styles.clear}></div>
-        </div>
-      );
-    });
+    return CROPS.map((crop) => (
+      <div className={styles['crop-item']} key={crop.name}>
+        <div className={styles['crop-name']}>{crop.emoji} {crop.name}</div>
+        <div className={styles['crop-details']}>{crop.area} acres - {crop.status}</div>
+        <div className={styles['crop-progress']}>{crop.progress}</div>
+        <div className={styles.clear}></div>
+      </div>
+    ));
   }
 
   return (
     <div className={styles.wrapper}>
-      <title>FarmOps - Indias #1 Farm Management Platform</title>
+      <title>{`FarmOps - {India's} #1 Farm Management Platform`}</title>
       <div className={styles.header}>
         <div className={styles.container} style={{ width: containerWidth }}>
           <div className={styles.logo}>Farm<span>Ops</span></div>
@@ -290,25 +116,25 @@ export default function GettingStarted({ onNavigate }) {
           <div className={styles['hero-right']}>
             <div className={styles['stats-row']} id="stats-container">
               <div className={styles['stat-box']}>
-                <h3 id="worker-count">{workerCount}</h3>
+                <h3 id="worker-count">{STATS.workers}</h3>
                 <p>Workers</p>
               </div>
               <div className={styles['stat-box']}>
-                <h3 id="field-count">4</h3>
+                <h3 id="field-count">{STATS.fields}</h3>
                 <p>Fields</p>
               </div>
               <div className={styles['stat-box']}>
-                <h3 id="crop-count">{cropCount}</h3>
+                <h3 id="crop-count">{STATS.crops}</h3>
                 <p>Crops</p>
               </div>
               <div className={styles['stat-box']}>
-                <h3 id="area-count">{areaCount}</h3>
+                <h3 id="area-count">{STATS.area}</h3>
                 <p>Total Area (ac)</p>
               </div>
               <div className={styles.clear}></div>
             </div>
             <div id="crop-list">{renderCrops()}</div>
-            <div style={{ marginTop: '10px', fontSize: '12px', color: '#888', textAlign: 'center' }} id="current-date">{currentDate}</div>
+            <div style={{ marginTop: '10px', fontSize: '12px', color: '#888', textAlign: 'center' }} id="current-date">{DISPLAY_DATE}</div>
           </div>
           <div className={styles.clear}></div>
         </div>
@@ -382,40 +208,43 @@ export default function GettingStarted({ onNavigate }) {
         </div>
 
         <div className={styles['finance-attendance']} id="finance">
-          <div className={styles['finance-left']}>
-            <h3 style={{ marginBottom: '15px' }}>💰 Total Revenue</h3>
-            <div className={styles['revenue-box']} onDoubleClick={updateRevenue}>
-              <h2 id="revenue-amount">{fmtRs(revenue)}</h2>
-              <p>This month across all farms</p>
-              <p style={{ fontSize: '18px', color: '#2c6e2c' }}><strong>Net Income: <span id="net-income">{fmtRs(netIncome)}</span></strong> (Input costs and wages)</p>
+          <h2 className={styles['section-title']}>Track Wages and Attendance</h2>
+          <p className={styles['section-subtitle']}>Review farm revenue, expense breakdown, and worker attendance.</p>
+          <div className={styles['finance-content']}>
+            <div className={styles['finance-left']}>
+              <h3 style={{ marginBottom: '15px' }}>💰 Total Revenue</h3>
+              <div className={styles['revenue-box']}>
+                <h2 id="revenue-amount">{fmtRs(REVENUE)}</h2>
+                <p>This month across all farms</p>
+                <p style={{ fontSize: '18px', color: '#2c6e2c' }}><strong>Net Income: <span id="net-income">{fmtRs(NET_INCOME)}</span></strong> (Input costs and wages)</p>
+              </div>
+              <h3 style={{ margin: '20px 0 10px' }}>Expense Breakdown</h3>
+              <table className={styles['expense-table']} id="expense-table">
+                <tbody>
+                  <tr><td>Labour Wages</td><td id="expense-labour">{fmtRs(EXPENSES.labour)}</td></tr>
+                  <tr><td>Fertilizers</td><td id="expense-fertilizer">{fmtRs(EXPENSES.fertilizer)}</td></tr>
+                  <tr><td>Equipment</td><td id="expense-equipment">{fmtRs(EXPENSES.equipment)}</td></tr>
+                  <tr><td>Seeds</td><td id="expense-seeds">{fmtRs(EXPENSES.seeds)}</td></tr>
+                  <tr><td>Water / Irrigation</td><td id="expense-water">{fmtRs(EXPENSES.water)}</td></tr>
+                  <tr><td>Others</td><td id="expense-others">{fmtRs(EXPENSES.others)}</td></tr>
+                </tbody>
+              </table>
             </div>
-            <h3 style={{ margin: '20px 0 10px' }}>Expense Breakdown</h3>
-            <table className={styles['expense-table']} id="expense-table">
-              <tbody>
-                <tr><td>Labour Wages</td><td id="expense-labour">{fmtRs(expenses.labour)}</td></tr>
-                <tr><td>Fertilizers</td><td id="expense-fertilizer">{fmtRs(expenses.fertilizer)}</td></tr>
-                <tr><td>Equipment</td><td id="expense-equipment">{fmtRs(expenses.equipment)}</td></tr>
-                <tr><td>Seeds</td><td id="expense-seeds">{fmtRs(expenses.seeds)}</td></tr>
-                <tr><td>Water / Irrigation</td><td id="expense-water">{fmtRs(expenses.water)}</td></tr>
-                <tr><td>Others</td><td id="expense-others">{fmtRs(expenses.others)}</td></tr>
-              </tbody>
-            </table>
-            <button className={styles['btn-small']} onClick={updateExpenses} style={{ marginTop: '15px', padding: '8px 16px', backgroundColor: '#2c6e2c', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>Update Expenses</button>
+            <div className={styles['attendance-right']}>
+              <h3 style={{ marginBottom: '15px' }}>Worker Attendance</h3>
+              <p className={styles['attendance-date']} id="attendance-date">{DISPLAY_DATE}</p>
+              <ul className={styles['attendance-list']} id="attendance-list">
+                {ATTENDANCE.map((w) => (
+                  <li key={w.name}>
+                    <span>{w.name}</span>
+                    {w.present
+                      ? <span className={styles['status-present']}>Present · {w.hours}</span>
+                      : <span className={styles['status-absent']}>Absent</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <div className={styles['attendance-right']}>
-            <h3 style={{ marginBottom: '15px' }}>Worker Attendance — <span id="attendance-date">{currentDate}</span></h3>
-            <ul className={styles['attendance-list']} id="attendance-list">
-              {workers.length === 0 ? (
-                <li>No workers found</li>
-              ) : (
-                workers.map((w, i) => (
-                  <li key={w.name + i}>{w.name} {w.present ? <span className={styles['status-present']}>Present · {w.hours}</span> : <span className={styles['status-absent']}>Absent</span>}</li>
-                ))
-              )}
-            </ul>
-            <button className={styles['btn-small']} onClick={toggleAttendance} style={{ marginTop: '15px', padding: '8px 16px', backgroundColor: '#2c6e2c', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>Mark Today's Attendance</button>
-          </div>
-          <div className={styles.clear}></div>
         </div>
 
         <div className={styles.cta}>
@@ -430,7 +259,7 @@ export default function GettingStarted({ onNavigate }) {
         <div className={styles.container} style={{ width: containerWidth }}>
           <div className={styles['footer-left']}>
             <h3 style={{ color: '#ffa500', marginBottom: '10px' }}>FarmOps</h3>
-            <p>Indias comprehensive farm operations platform. Built for farmers, workers and supervisors by people who understand the land.</p>
+            <p>India's comprehensive farm operations platform. Built for farmers, workers and supervisors by people who understand the land.</p>
             <p style={{ marginTop: '15px' }}><strong>Platform:</strong> Farmer Dashboard<br />
             <strong>Features:</strong> Crop Planning, Task Management, Resource Tracking, Worker Management, Tasks Allotment and Management, Reports &amp; Analytics</p>
           </div>

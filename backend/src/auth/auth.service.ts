@@ -366,7 +366,7 @@ export class AuthService {
    */
   async forgotPassword(emailOrPhone: string, role?: string): Promise<{
     message: string;
-    delivery: "email" | "dev-mode" | "unconfigured" | "throttled";
+    delivery: "email" | "dev-mode" | "unconfigured" | "throttled" | "not-found";
     devCode?: string;
     expiresInMinutes?: number;
   }> {
@@ -383,6 +383,18 @@ export class AuthService {
     const user = users.find(
       (u) => this.matchesIdentifier(u, identifier) && this.matchesRole(u, role),
     );
+
+    // Dev mode already shows the code on screen, so hiding whether the account
+    // exists protects nothing there — it only handed out a code that could
+    // never work ("Invalid or expired reset code"). Say so plainly instead.
+    if (!user && this.mailService.devMode) {
+      return {
+        message: role
+          ? `No ${role} account is registered with this email or phone.`
+          : "No account is registered with this email or phone.",
+        delivery: "not-found",
+      };
+    }
 
     if (user) {
       const stored = await this.usersRepository.findOne({

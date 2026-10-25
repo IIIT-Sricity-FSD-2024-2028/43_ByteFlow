@@ -12,6 +12,9 @@ import { UpdateIssueDto } from "./dto/update-issue.dto";
 import { Issue, IssueStatus, IssueCategory } from "./entities/issue.entity";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { UserRole } from "../common/enums/role.enum";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { User } from "../users/entities/user.entity";
 import { UploadService } from "../upload/upload.service";
 import { NotificationsService } from "../notifications/notifications.service";
 
@@ -23,6 +26,8 @@ export class IssuesService {
     private readonly broadcastGateway: BroadcastGateway,
     private readonly uploadService: UploadService,
     private readonly notifications: NotificationsService,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
   ) {}
 
   async create(dto: CreateIssueDto, reporterId: number): Promise<Issue> {
@@ -35,15 +40,31 @@ export class IssuesService {
     return this.repository.findAll(userId, role);
   }
 
+  /**
+   * The reporter, or the farmer whose worker reported it. Matches what
+   * IssuesRepository.findAll already shows a farmer in their issue list.
+   */
+  private async canManageIssue(issue: Issue, userId?: number, role?: UserRole): Promise<boolean> {
+    if (role === UserRole.ADMIN || role === UserRole.SUPERVISOR) return true;
+    if (!userId) return false;
+    if (Number(issue.reporterId) === Number(userId)) return true;
+    if (role !== UserRole.FARMER) return false;
+    const reporter = await this.users.findOne({
+      where: { id: Number(issue.reporterId) },
+    });
+    return (
+      reporter?.role === "Worker" &&
+      (Number(reporter.assignedFarmerId) === Number(userId) ||
+        Number(reporter.createdBy) === Number(userId))
+    );
+  }
+
   async getById(id: number, userId?: number, role?: UserRole): Promise<Issue> {
     const issue = await this.repository.findById(id);
     if (!issue) throw new NotFoundException(`Issue #${id} not found`);
 
-    if (role === UserRole.FARMER && userId) {
-      const canView = issue.reporterId === userId;
-      if (!canView) {
-        throw new ForbiddenException("You can only view your own issues");
-      }
+    if (role === UserRole.FARMER && userId && !(await this.canManageIssue(issue, userId, role))) {
+      throw new ForbiddenException("You can only view your own or your workers' issues");
     }
 
     return issue;
@@ -84,12 +105,8 @@ export class IssuesService {
     const existingIssue = await this.repository.findById(id);
     if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
 
-    if (
-      role !== UserRole.ADMIN &&
-      role !== UserRole.SUPERVISOR &&
-      existingIssue.reporterId !== userId
-    ) {
-      throw new ForbiddenException("You can only update your own issues");
+    if (!(await this.canManageIssue(existingIssue, userId, role))) {
+      throw new ForbiddenException("You can only update your own or your workers' issues");
     }
 
     const issue = await this.repository.update(id, dto, userName || "Admin");
@@ -108,12 +125,8 @@ export class IssuesService {
     const existingIssue = await this.repository.findById(id);
     if (!existingIssue) throw new NotFoundException(`Issue #${id} not found`);
 
-    if (
-      role !== UserRole.ADMIN &&
-      role !== UserRole.SUPERVISOR &&
-      existingIssue.reporterId !== userId
-    ) {
-      throw new ForbiddenException("You can only update your own issues");
+    if (!(await this.canManageIssue(existingIssue, userId, role))) {
+      throw new ForbiddenException("You can only update your own or your workers' issues");
     }
 
     const issue = await this.repository.updateStatus(id, status, user, notes);

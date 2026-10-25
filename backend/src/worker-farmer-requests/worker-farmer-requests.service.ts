@@ -107,16 +107,25 @@ export class WorkerFarmerRequestsService {
     });
     if (!farmer) throw new NotFoundException("Farmer not found");
 
-    const identifier = dto.workerIdentifier.trim();
+    const identifier = String(dto.workerIdentifier || "").trim();
+    if (!identifier) {
+      throw new BadRequestException("Please enter the worker's email or phone number");
+    }
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+    // Farmers type numbers as "98765 43210", "+91-9876543210" etc. Compare the
+    // last 10 digits so formatting and the country code don't block a match.
+    const phoneKey = (value: unknown) =>
+      String(value || "").replace(/\D/g, "").slice(-10);
+    const wantedPhone = phoneKey(identifier);
+
     const worker = await this.users
       .createQueryBuilder("u")
       .where("u.role = :role", { role: UserRole.WORKER })
       .andWhere(
         isEmail
           ? "lower(u.email) = lower(:identifier)"
-          : "u.phone = :identifier",
-        { identifier },
+          : "RIGHT(regexp_replace(u.phone, '\\D', '', 'g'), 10) = :wantedPhone",
+        isEmail ? { identifier } : { wantedPhone },
       )
       .getOne();
 

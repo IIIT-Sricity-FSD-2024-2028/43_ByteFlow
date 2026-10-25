@@ -234,7 +234,14 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
                 return (
                   <div key={plan.id} className={`${styles.planCard} ${isSelected ? styles.planCardSelected : ''} ${isFull ? styles.planCardFull : ''}`}>
                     <div className={styles.planSelectRow}>
-                      <span className={`${styles.selectCircle} ${isSelected ? styles.selectCircleOn : ''}`} />
+                      <button
+                        type="button"
+                        className={`${styles.selectCircle} ${isSelected ? styles.selectCircleOn : ''}`}
+                        onClick={() => selectPlan(plan, 'monthly')}
+                        disabled={isFull}
+                        aria-label={`Select ${plan.title}`}
+                        aria-pressed={isSelected}
+                      />
                       <span className={styles.selectLabel}>{isFull ? 'Plan Full' : isSelected ? 'Selected' : 'Select this plan'}</span>
                       <span className={`${styles.capacityBadge} ${isFull ? styles.capacityBadgeFull : ''}`}>
                         {isFull ? '❌ Full (3/3 Farmers)' : `✓ ${availableSlots} of 3 Slots Open`}
