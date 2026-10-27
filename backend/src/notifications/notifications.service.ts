@@ -11,6 +11,12 @@ export interface AppNotification {
   title: string;
   body?: string;
   link?: string;
+  farmerId?: number;
+  farmerName?: string;
+  cropId?: number;
+  cropName?: string;
+  cropSeason?: string;
+  cropField?: string;
   read: boolean;
   createdAt: Date | string;
 }
@@ -21,6 +27,12 @@ export interface CreateNotificationInput {
   title: string;
   body?: string;
   link?: string;
+  farmerId?: number;
+  farmerName?: string;
+  cropId?: number;
+  cropName?: string;
+  cropSeason?: string;
+  cropField?: string;
 }
 
 /**
@@ -44,6 +56,12 @@ export class NotificationsService {
       title: input.title,
       body: input.body,
       link: input.link,
+      farmerId: input.farmerId ? Number(input.farmerId) : undefined,
+      farmerName: input.farmerName,
+      cropId: input.cropId ? Number(input.cropId) : undefined,
+      cropName: input.cropName,
+      cropSeason: input.cropSeason,
+      cropField: input.cropField,
       read: false,
     } as any);
     return (await this.repository.save(notification)) as any;

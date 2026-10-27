@@ -41,6 +41,7 @@ function formatDate(value) {
 
 export default function InviteWorkerPanel() {
   const [identifier, setIdentifier] = useState('');
+  const [dailyWageRate, setDailyWageRate] = useState('');
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null); // { ok, message }
   const [invitations, setInvitations] = useState([]);
@@ -72,16 +73,22 @@ export default function InviteWorkerPanel() {
       setResult({ ok: false, message: problem });
       return;
     }
+    const wageRate = Number(dailyWageRate);
+    if (!dailyWageRate || !Number.isFinite(wageRate) || wageRate <= 0) {
+      setResult({ ok: false, message: 'Enter a valid daily wage greater than zero.' });
+      return;
+    }
     setSending(true);
     setResult(null);
     try {
-      const invite = await inviteWorker(identifier.trim());
+      const invite = await inviteWorker(identifier.trim(), wageRate);
       const who = invite?.workerName || identifier.trim();
       setResult({
         ok: true,
         message: `Invitation sent to ${who}. They'll join your farm once they accept it from their dashboard.`,
       });
       setIdentifier('');
+      setDailyWageRate('');
       await loadInvitations();
     } catch (err) {
       setResult({
@@ -122,7 +129,7 @@ export default function InviteWorkerPanel() {
         <div>
           <h2 className="invite-panel-title">Invite an Existing Worker</h2>
           <p className="invite-panel-hint">
-            Already registered on FarmOps? Invite them by email or phone. They join your farm after accepting.
+            Already registered on FarmOps? Enter their contact and daily wage offer. They join your farm after accepting.
           </p>
         </div>
       </div>
@@ -139,6 +146,23 @@ export default function InviteWorkerPanel() {
           aria-label="Worker email or phone number"
           disabled={sending}
         />
+        <label className="invite-wage-field">
+          <span>Daily wage (₹)</span>
+          <input
+            type="number"
+            min="0.01"
+            step="0.01"
+            value={dailyWageRate}
+            onChange={(e) => {
+              setDailyWageRate(e.target.value);
+              if (result && !result.ok) setResult(null);
+            }}
+            placeholder="e.g. 500"
+            aria-label="Worker daily wage in rupees"
+            required
+            disabled={sending}
+          />
+        </label>
         <button type="submit" className="invite-panel-send" disabled={sending}>
           {sending ? 'Sending...' : 'Send Invitation'}
         </button>
@@ -168,6 +192,7 @@ export default function InviteWorkerPanel() {
                   <span className="invite-item-name">{invite.workerName || `Worker #${invite.workerId}`}</span>
                   <span className="invite-item-meta">
                     {invite.workerPhone || invite.workerEmail || ''}
+                    {invite.dailyWageRate ? ` · Offer: ₹${Number(invite.dailyWageRate).toLocaleString('en-IN')}/day` : ''}
                     {invite.createdAt ? ` • Sent ${formatDate(invite.createdAt)}` : ''}
                   </span>
                 </div>

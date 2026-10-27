@@ -106,6 +106,10 @@ export class WorkerFarmerRequestsService {
       where: { id: farmerId, role: UserRole.FARMER as any },
     });
     if (!farmer) throw new NotFoundException("Farmer not found");
+    const dailyWageRate = Number(dto.dailyWageRate);
+    if (!Number.isFinite(dailyWageRate) || dailyWageRate <= 0) {
+      throw new BadRequestException("Please enter a valid daily wage rate");
+    }
 
     const identifier = String(dto.workerIdentifier || "").trim();
     if (!identifier) {
@@ -170,6 +174,7 @@ export class WorkerFarmerRequestsService {
       farmerLocation: this.locationOf(farmer),
       status: "pending",
       type: "farmer_invitation",
+      dailyWageRate,
     } as any);
     const saved = await this.repository.save(request);
     this.broadcastGateway.broadcastWorkerFarmerRequestChange("created", saved);
@@ -249,6 +254,7 @@ export class WorkerFarmerRequestsService {
           if (worker) {
             worker.assignedFarmerId = Number(request.farmerId);
             worker.createdBy = Number(request.farmerId);
+            if (Number(request.dailyWageRate) > 0) worker.dailyWageRate = Number(request.dailyWageRate);
             await users.save(worker);
           }
         } else {

@@ -2,20 +2,16 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
-import { saveTask, setTaskStatus } from '../../features/tasks/api';
+import { setTaskStatus } from '../../features/tasks/api';
 import { useTask } from '../../features/tasks/hooks';
-import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
+import './TaskDetails.css';
 
 export default function TaskDetails() {
   const { taskId } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { task, loading, error, reload } = useTask(taskId);
-  const [progress, setProgress] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
-
-  const currentProgress = progress ?? task?.progress ?? (task?.status === 'completed' ? 100 : 0);
 
   async function update(status, extra = {}) {
     setBusy(true);
@@ -33,31 +29,9 @@ export default function TaskDetails() {
     }
   }
 
-  async function saveProgress() {
-    setBusy(true);
-    try {
-      await setTaskStatus(taskId, task?.status || 'in-progress', Number(currentProgress));
-      await reload();
-      showToast('Progress saved');
-    } catch (err) {
-      showToast(err?.message || 'Could not save progress', 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleSubmitted() {
-    setReviewOpen(false);
-    showToast('Inspection requested — your farmer will check the work');
-    await reload();
-  }
-
-  // Locked while the farmer inspects it, and once it's done.
-  const editable = task?.status !== 'completed' && task?.status !== 'pending-review';
   const report = task?.completionReport;
-
   return (
-    <div className="page page-narrow">
+    <div className="page page-narrow worker-task-details">
       <div className="page-header">
         <BackButton onClick={() => navigate(-1)} />
         <h1>Task details</h1>
@@ -67,20 +41,39 @@ export default function TaskDetails() {
       {loading && <div className="loading-state">Loading task…</div>}
 
       {task && (
-        <div className="card">
+        <div className="task-details-card">
           <div className="task-header">
             <h2>{task.title || task.taskName}</h2>
             <div className="badges">
-              <span className={`priority-badge ${(task.priority || 'medium').toLowerCase()}`}>{task.priority || 'medium'}</span>
-              <span className="badge badge-neutral">{task.status === 'pending-review' ? 'awaiting inspection' : task.status}</span>
+              <span className={`priority-badge ${String(task.priority || 'medium').toLowerCase()}`}>
+                {String(task.priority || 'medium').toUpperCase()} PRIORITY
+              </span>
+              <span className="task-status-pill">
+                {task.status === 'pending-review' ? 'Awaiting inspection' : String(task.status || 'pending').replace(/-/g, ' ')}
+              </span>
             </div>
           </div>
 
-          <p className="muted">
-            {task.description || task.detailedDescription || task.shortDesc || 'No description provided.'}
-          </p>
+          {(task.description || task.shortDesc || task.desc) && (
+            <section className="task-description-block">
+              <h3>Task description</h3>
+              <p>{task.description || task.shortDesc || task.desc}</p>
+            </section>
+          )}
+          {(task.detailedDescription || task.instructions) && (
+            <section className="task-instructions-block">
+              <h3>Detailed instructions</h3>
+              <p>{task.detailedDescription || task.instructions}</p>
+            </section>
+          )}
 
-          <div className="info-grid" style={{ marginTop: 20 }}>
+          <div className="info-grid task-detail-grid">
+            {task.fieldSize && (
+              <div className="info-item">
+                <span className="info-label">Field size</span>
+                <span className="info-value">{task.fieldSize}</span>
+              </div>
+            )}
             <div className="info-item">
               <span className="info-label">Location</span>
               <span className="info-value">{task.location || task.field || '—'}</span>
@@ -114,30 +107,6 @@ export default function TaskDetails() {
             </div>
           </div>
 
-          <div className="section-block">
-            <h3>Progress</h3>
-            <div className="progress-bar-container">
-              <div className="progress-bar" style={{ width: `${currentProgress}%` }} />
-            </div>
-            <p className="progress-text">{currentProgress}% complete</p>
-            {editable && (
-              <div className="progress-slider">
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  value={currentProgress}
-                  onChange={(event) => setProgress(Number(event.target.value))}
-                />
-                <span className="progress-value">{currentProgress}%</span>
-                <button type="button" className="btn-secondary btn-small" onClick={saveProgress} disabled={busy}>
-                  Save
-                </button>
-              </div>
-            )}
-          </div>
-
           {report && (
             <div className="section-block">
               <h3>Inspection</h3>
@@ -160,11 +129,6 @@ export default function TaskDetails() {
                 Start Task
               </button>
             )}
-            {editable && (
-              <button type="button" className="btn-primary" onClick={() => setReviewOpen(true)} disabled={busy}>
-                Request Inspection
-              </button>
-            )}
             {task.status === 'pending-review' && (
               <button type="button" className="btn-secondary" disabled>
                 Awaiting inspection
@@ -179,11 +143,6 @@ export default function TaskDetails() {
         </div>
       )}
 
-      <SubmitForReviewModal
-        task={reviewOpen ? task : null}
-        onClose={() => setReviewOpen(false)}
-        onSubmitted={handleSubmitted}
-      />
     </div>
   );
 }

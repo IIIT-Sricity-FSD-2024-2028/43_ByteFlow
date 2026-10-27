@@ -41,9 +41,10 @@
 }
 
 .invite-panel-form {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(150px, 200px) auto;
+  align-items: end;
   gap: 10px;
-  flex-wrap: wrap;
 }
 
 .invite-panel-form input {
@@ -61,6 +62,20 @@
   outline: none;
   border-color: #266210;
   box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.15);
+}
+
+.invite-panel-form .invite-wage-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #36523B;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.invite-panel-form .invite-wage-field input {
+  width: 100%;
+  min-width: 0;
 }
 
 .invite-panel-send {
@@ -223,5 +238,6 @@
 
 @media (max-width: 520px) {
   .invite-panel { padding: 16px; }
+  .invite-panel-form { grid-template-columns: minmax(0, 1fr); }
   .invite-panel-send { width: 100%; }
 }

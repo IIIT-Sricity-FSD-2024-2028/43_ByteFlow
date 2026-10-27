@@ -19,6 +19,16 @@ export class CreateSuggestionDto {
 }
 
 export class UpdateSuggestionDto {
+  @ApiPropertyOptional({ example: "Updated crop report" })
+  @IsOptional()
+  @IsString()
+  message?: string;
+
+  @ApiPropertyOptional({ example: "Supervisor crop report and next-season plan" })
+  @IsOptional()
+  @IsString()
+  subject?: string;
+
   @ApiPropertyOptional({ enum: SuggestionStatus, example: "addressed" })
   @IsOptional()
   status?: SuggestionStatus;

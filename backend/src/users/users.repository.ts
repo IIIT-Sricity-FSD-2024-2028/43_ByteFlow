@@ -209,6 +209,9 @@ export class UsersRepository {
       role: dto.role,
       field: dto.field,
       status: (dto as any).status || "active",
+      dailyWageRate: isWorker && Number.isFinite(Number((dto as any).dailyWageRate))
+        ? Number((dto as any).dailyWageRate)
+        : undefined,
       attendance: 0,
       tasks: 0,
       joinedDate: new Date().toISOString().split("T")[0],

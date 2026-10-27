@@ -32,6 +32,25 @@ function parseInspectionTask(task) {
   return { farmer: find('Farmer:'), farm: find('Farm:'), inspectionDate: find('Inspection Date:') };
 }
 
+function parseSeasonPlan(message = '') {
+  const values = Object.fromEntries(String(message).split('\n').map((line) => {
+    const separator = line.indexOf(':');
+    return separator < 0 ? ['', ''] : [line.slice(0, separator).trim(), line.slice(separator + 1).trim()];
+  }));
+  const investment = (values['Maximum investment'] || '').replace(/[^\d.]/g, '');
+  return {
+    crop: values['Next-season crop'] || '',
+    maxInvestment: investment,
+    cropHealth: values['Crop health'] || '',
+    pestObservations: values['Pest signs'] || '',
+    diseaseObservations: values['Disease signs'] || '',
+    landCondition: values['Land condition'] || '',
+    waterCondition: values['Water condition'] || '',
+    weather: values['Season weather'] || '',
+    plan: values['Future plan'] || '',
+  };
+}
+
 export default function SupervisorDashboard({ onNavigate }) {
   const supervisorIdRef = useRef(parseInt(localStorage.getItem('userId'), 10));
   const supervisorId = supervisorIdRef.current;
@@ -50,6 +69,12 @@ export default function SupervisorDashboard({ onNavigate }) {
   const [conversationsState, setConversationsState] = useState('loading');
   const [inspectionRequests, setInspectionRequests] = useState(null);
   const [inspectionReqState, setInspectionReqState] = useState('loading');
+  const [reportNotifications, setReportNotifications] = useState([]);
+  const [activeReportRequest, setActiveReportRequest] = useState(null);
+  const [editingReportId, setEditingReportId] = useState(null);
+  const [reportEditorLoading, setReportEditorLoading] = useState(false);
+  const [reportSaving, setReportSaving] = useState(false);
+  const [seasonPlan, setSeasonPlan] = useState({ crop: '', maxInvestment: '', cropHealth: '', pestObservations: '', diseaseObservations: '', landCondition: '', waterCondition: '', weather: '', plan: '' });
 
   const [expanded, setExpanded] = useState(false);
   const [headerChatOpen, setHeaderChatOpen] = useState(false);
@@ -149,6 +174,15 @@ export default function SupervisorDashboard({ onNavigate }) {
     }
   }, []);
 
+  const loadReportNotifications = useCallback(async () => {
+    try {
+      const notifications = await api.fetchNotifications();
+      setReportNotifications((notifications || []).filter((item) => item.type === 'report_request'));
+    } catch (error) {
+      console.error('Failed to load report requests:', error);
+    }
+  }, []);
+
   // Initial load + sockets + pageshow (mirrors DOMContentLoaded block)
   useEffect(() => {
     loadOverview();
@@ -157,6 +191,7 @@ export default function SupervisorDashboard({ onNavigate }) {
     loadPlans();
     loadSupervisions();
     loadInspectionRequests();
+    loadReportNotifications();
 
     registerSocket('Supervisor', supervisorId);
 
@@ -169,6 +204,7 @@ export default function SupervisorDashboard({ onNavigate }) {
       ['crops:change', () => { loadOverview(); loadCropTimelineRequests(); }],
       ['messages:change', () => {}],
       ['inspectionRequests:change', () => loadInspectionRequests()],
+      ['notifications:change', () => loadReportNotifications()],
     ];
     subs.forEach(([event, cb]) => on(event, cb));
 
@@ -183,12 +219,13 @@ export default function SupervisorDashboard({ onNavigate }) {
       subs.forEach(([event, cb]) => off(event, cb));
       window.removeEventListener('pageshow', onPageshow);
     };
-  }, [loadOverview, loadTasks, loadCropTimelineRequests, loadPlans, loadSupervisions, loadInspectionRequests, supervisorId]);
+  }, [loadOverview, loadTasks, loadCropTimelineRequests, loadPlans, loadSupervisions, loadInspectionRequests, loadReportNotifications, supervisorId]);
 
   // 30s refresh of overview + tasks
   usePolling(() => {
     loadOverview();
     loadTasks();
+    loadReportNotifications();
   }, 30000);
 
   // Escape closes modals + dropdowns
@@ -343,6 +380,66 @@ export default function SupervisorDashboard({ onNavigate }) {
     } catch (error) {
       console.error('Failed to respond to inspection request:', error);
       toast('Failed to respond: ' + (error.message || 'Unknown error'), 'error');
+    }
+  }
+
+  async function openSeasonReportEditor(notification) {
+    setActiveReportRequest(notification);
+    setEditingReportId(null);
+    setReportEditorLoading(true);
+    setSeasonPlan({ crop: '', maxInvestment: '', cropHealth: '', pestObservations: '', diseaseObservations: '', landCondition: '', waterCondition: '', weather: '', plan: '' });
+    try {
+      const suggestions = await api.getSuggestionsBySupervisor(supervisorId);
+      const existing = (suggestions || [])
+        .filter((item) => Number(item.farmerId) === Number(notification.farmerId)
+          && item.subject === 'Supervisor crop report and next-season plan')
+        .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))[0];
+      if (existing) {
+        setEditingReportId(existing.id);
+        setSeasonPlan(parseSeasonPlan(existing.message));
+      }
+    } catch (error) {
+      console.error('Could not load the existing crop report:', error);
+      toast('Could not load the existing report for editing.', 'error');
+    } finally {
+      setReportEditorLoading(false);
+    }
+  }
+
+  async function submitSeasonPlan(event) {
+    event.preventDefault();
+    if (!activeReportRequest?.farmerId) return;
+    setReportSaving(true);
+    const message = [
+      `Next-season crop: ${seasonPlan.crop}`,
+      `Maximum investment: ₹${Number(seasonPlan.maxInvestment).toLocaleString('en-IN')}`,
+      `Crop health: ${seasonPlan.cropHealth}`,
+      `Pest signs: ${seasonPlan.pestObservations}`,
+      `Disease signs: ${seasonPlan.diseaseObservations}`,
+      `Land condition: ${seasonPlan.landCondition}`,
+      `Water condition: ${seasonPlan.waterCondition}`,
+      `Season weather: ${seasonPlan.weather}`,
+      `Future plan: ${seasonPlan.plan}`,
+    ].join('\n');
+    try {
+      if (editingReportId) {
+        await api.updateSuggestion(editingReportId, { message, subject: 'Supervisor crop report and next-season plan', status: 'pending' });
+      } else {
+        await api.createSuggestion({
+          farmerId: Number(activeReportRequest.farmerId),
+          subject: 'Supervisor crop report and next-season plan',
+          message,
+        });
+      }
+      toast(editingReportId ? 'Crop report updated.' : 'Crop report and season plan sent to farmer.');
+      setActiveReportRequest(null);
+      setEditingReportId(null);
+      setSeasonPlan({ crop: '', maxInvestment: '', cropHealth: '', pestObservations: '', diseaseObservations: '', landCondition: '', waterCondition: '', weather: '', plan: '' });
+    } catch (error) {
+      console.error('Failed to save the season plan:', error);
+      toast('Could not save the crop report.', 'error');
+    } finally {
+      setReportSaving(false);
     }
   }
 
@@ -891,6 +988,69 @@ export default function SupervisorDashboard({ onNavigate }) {
                       </button>
                     </div>
                   </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className={`${styles.card} ${styles['inspection-requests-card']}`}>
+            <div className={styles['card-header']}>
+              <div>
+                <h3 className={styles['card-title']}>Crop Report Requests</h3>
+                <p className={styles['card-subtitle']}>Farmers asking for their latest supervisor report</p>
+              </div>
+              <span className={`${styles.badge} ${styles['badge-red']}`}>{reportNotifications.length} New</span>
+            </div>
+            <div className={styles['inspection-requests-list']}>
+              {reportNotifications.length === 0 && <div className={styles['no-data']}>No crop report requests.</div>}
+              {reportNotifications.map((notification) => {
+                const farmer = farmers.find((item) => Number(item.id) === Number(notification.farmerId));
+                const farmerName = notification.farmerName || farmer?.ownerName || farmer?.name || `Farmer #${notification.farmerId || '—'}`;
+                const cropName = notification.cropName || farmer?.currentCrop?.name || farmer?.activeCropName;
+                const farmName = farmer?.farmName || farmer?.farm?.name;
+                return (
+                <div key={notification.id} className={`${styles['inspection-request-item']} ${styles['report-request-item']}`}>
+                  <div className={styles['report-request-heading']}>
+                    <div className={styles['req-farmer']}>{farmerName}</div>
+                    <span className={`${styles['req-status-badge']} ${notification.read ? '' : styles.pending}`}>{notification.read ? 'Viewed' : 'New request'}</span>
+                  </div>
+                  <div className={styles['report-request-facts']}>
+                    <div><span>Requested report</span><strong>{cropName || (notification.cropId ? 'Selected crop' : 'Latest farm report')}</strong></div>
+                    {notification.farmerId && <div><span>Farmer ID</span><strong>#{notification.farmerId}</strong></div>}
+                    {farmName && <div><span>Farm</span><strong>{farmName}</strong></div>}
+                    {notification.cropSeason && <div><span>Season</span><strong>{notification.cropSeason}</strong></div>}
+                    {notification.cropField && <div><span>Field</span><strong>{notification.cropField}</strong></div>}
+                    {notification.cropId && <div><span>Crop ID</span><strong>#{notification.cropId}</strong></div>}
+                  </div>
+                  <div className={styles['req-message']}>{notification.body || notification.title}</div>
+                  <div className={styles['req-footer']}>
+                    <span className={styles['req-date']}>Requested {notification.createdAt ? new Date(notification.createdAt).toLocaleString() : 'date unavailable'}</span>
+                  </div>
+                  {activeReportRequest?.id === notification.id && reportEditorLoading ? (
+                    <div className={styles['no-data']}>Loading the saved report…</div>
+                  ) : activeReportRequest?.id === notification.id ? (
+                    <form onSubmit={submitSeasonPlan} className={styles['report-plan-form']}>
+                      <div className={styles['report-editor-heading']}>
+                        <strong>{editingReportId ? 'Edit crop report' : 'Write crop report'}</strong>
+                        <button type="button" className={styles['view-all-link']} onClick={() => { setActiveReportRequest(null); setEditingReportId(null); }}>Cancel</button>
+                      </div>
+                      <label>Recommended next-season crop<input required value={seasonPlan.crop} onChange={(e) => setSeasonPlan((form) => ({ ...form, crop: e.target.value }))} /></label>
+                      <label>Maximum investment (₹)<input required min="0" type="number" value={seasonPlan.maxInvestment} onChange={(e) => setSeasonPlan((form) => ({ ...form, maxInvestment: e.target.value }))} /></label>
+                      <label>Crop health<textarea required rows="2" value={seasonPlan.cropHealth} onChange={(e) => setSeasonPlan((form) => ({ ...form, cropHealth: e.target.value }))} /></label>
+                      <label>Pest signs<textarea required rows="2" value={seasonPlan.pestObservations} onChange={(e) => setSeasonPlan((form) => ({ ...form, pestObservations: e.target.value }))} /></label>
+                      <label>Disease signs<textarea required rows="2" value={seasonPlan.diseaseObservations} onChange={(e) => setSeasonPlan((form) => ({ ...form, diseaseObservations: e.target.value }))} /></label>
+                      <label>Land / soil condition<textarea required rows="2" value={seasonPlan.landCondition} onChange={(e) => setSeasonPlan((form) => ({ ...form, landCondition: e.target.value }))} /></label>
+                      <label>Water condition<textarea required rows="2" value={seasonPlan.waterCondition} onChange={(e) => setSeasonPlan((form) => ({ ...form, waterCondition: e.target.value }))} /></label>
+                      <label>Season weather<textarea required rows="2" value={seasonPlan.weather} onChange={(e) => setSeasonPlan((form) => ({ ...form, weather: e.target.value }))} /></label>
+                      <label>Predictive plan<textarea required rows="3" value={seasonPlan.plan} onChange={(e) => setSeasonPlan((form) => ({ ...form, plan: e.target.value }))} /></label>
+                      <button className={styles['req-accept-btn']} type="submit" disabled={reportSaving}>{reportSaving ? 'Saving…' : editingReportId ? 'Update report' : 'Send crop report'}</button>
+                    </form>
+                  ) : (
+                    <button className={styles['req-accept-btn']} disabled={!notification.farmerId || reportEditorLoading} onClick={() => openSeasonReportEditor(notification)}>
+                      {notification.farmerId ? 'Write / edit report' : 'Farmer details unavailable'}
+                    </button>
+                  )}
+                </div>
                 );
               })}
             </div>

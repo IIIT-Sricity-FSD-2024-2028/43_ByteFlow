@@ -6,6 +6,7 @@ import {
   UpdateDateColumn,
   Index,
 } from "typeorm";
+import { numericTransformer } from "../../database/column-helpers";
 
 @Entity("worker_farmer_requests")
 @Index(["farmerId", "status"])
@@ -34,6 +35,16 @@ export class WorkerFarmerRequest {
 
   @Column({ name: "farmer_location", type: "text", nullable: true })
   farmerLocation?: string;
+
+  @Column({
+    name: "daily_wage_rate",
+    type: "numeric",
+    precision: 12,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  dailyWageRate?: number;
 
   @Column({ type: "varchar", length: 20, default: "pending" })
   status: "pending" | "accepted" | "rejected" | "cancelled";

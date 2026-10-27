@@ -43,7 +43,7 @@ describe("RateLimitMiddleware", () => {
 
     expect(mockWarn).toHaveBeenCalledTimes(1);
     expect(mockWarn).toHaveBeenCalledWith(
-      expect.stringContaining("RATE-LIMIT 5.6.7.8 exceeded"),
+      expect.stringContaining("RATE-LIMIT ip:5.6.7.8 exceeded"),
       "RateLimit",
     );
   });

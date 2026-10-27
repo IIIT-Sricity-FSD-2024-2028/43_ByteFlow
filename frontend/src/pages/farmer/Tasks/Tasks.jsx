@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '../../../services/apiClient';
 import { useToast } from '../../../components/feedback/ToastProvider';
 import { reviewTask } from '../../../features/tasks/api';
+import { on, registerSocket } from '../../../services/socket';
 import './Tasks.css';
 
 /** One week from today, as YYYY-MM-DD for the date input. */
@@ -30,13 +31,17 @@ export default function Tasks({ onBack, onNavigate }) {
   const [status, setStatus] = useState('in-progress');
   const [priority, setPriority] = useState('medium');
   const [fieldSize, setFieldSize] = useState('5 acres');
+  const [location, setLocation] = useState('');
   const [deadline, setDeadline] = useState('');
+  const [deadlineTime, setDeadlineTime] = useState('');
+  const [duration, setDuration] = useState('');
+  const [equipmentText, setEquipmentText] = useState('');
   const [assignedWorker, setAssignedWorker] = useState('');
   const [workerRoster, setWorkerRoster] = useState([]);
   const [workerRosterLoading, setWorkerRosterLoading] = useState(true);
   const [workerRosterError, setWorkerRosterError] = useState('');
 
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
     setLoading(true);
     try {
       const data = await api.getTasks();
@@ -46,11 +51,15 @@ export default function Tasks({ onBack, onNavigate }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchTasks();
-  }, []);
+    const unsubscribe = on('tasks:change', fetchTasks);
+    const userId = Number.parseInt(localStorage.getItem('userId') || '', 10);
+    registerSocket(localStorage.getItem('userRole') || 'Farmer', Number.isFinite(userId) ? userId : undefined);
+    return unsubscribe;
+  }, [fetchTasks]);
 
   const { showToast } = useToast();
   const [reviewingId, setReviewingId] = useState(null);
@@ -156,7 +165,11 @@ export default function Tasks({ onBack, onNavigate }) {
     setStatus('in-progress');
     setPriority('medium');
     setFieldSize('5 acres');
+    setLocation('');
     setDeadline(defaultDeadline());
+    setDeadlineTime('');
+    setDuration('');
+    setEquipmentText('');
     setAssignedWorker(workerRoster[0] ? String(workerRoster[0].id) : '');
     setShowAddEditModal(true);
   };
@@ -186,7 +199,11 @@ export default function Tasks({ onBack, onNavigate }) {
     setStatus(task.status || 'in-progress');
     setPriority(task.priority || 'medium');
     setFieldSize(task.fieldSize || '5 acres');
+    setLocation(task.location || task.field || '');
     setDeadline(task.deadline || '');
+    setDeadlineTime(task.deadlineTime || '');
+    setDuration(task.duration || '');
+    setEquipmentText(Array.isArray(task.equipment) ? task.equipment.join(', ') : '');
     const assignedValue = (Array.isArray(task.assignedWorkers) ? task.assignedWorkers[0] : null)
       ?? task.workerId
       ?? '';
@@ -223,7 +240,11 @@ export default function Tasks({ onBack, onNavigate }) {
       status,
       priority,
       fieldSize,
+      location: location.trim(),
       deadline,
+      deadlineTime,
+      duration: duration.trim(),
+      equipment: equipmentText.split(',').map((item) => item.trim()).filter(Boolean),
     };
     // The backend links assigned task ownership to registered worker IDs.
     if (assignedWorker && /^\d+$/.test(String(assignedWorker))) {
@@ -429,12 +450,14 @@ export default function Tasks({ onBack, onNavigate }) {
                   >
                     View Details
                   </button>
-                  <button
-                    className="action-btn edit"
-                    onClick={() => openEditModal(task)}
-                  >
-                    Edit
-                  </button>
+                  {task.status !== 'completed' && (
+                    <button
+                      className="action-btn edit"
+                      onClick={() => openEditModal(task)}
+                    >
+                      Edit
+                    </button>
+                  )}
                   <button
                     className="action-btn delete"
                     onClick={() => handleDeleteTask(task.id)}
@@ -507,12 +530,51 @@ export default function Tasks({ onBack, onNavigate }) {
                 </div>
 
                 <div className="form-group">
+                  <label>Location / Field</label>
+                  <input
+                    type="text"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="e.g. North field"
+                  />
+                </div>
+
+                <div className="form-group">
                   <label>Deadline Date</label>
                   <input
                     type="date"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
                     required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Deadline Time</label>
+                  <input
+                    type="time"
+                    value={deadlineTime}
+                    onChange={(e) => setDeadlineTime(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Expected Duration</label>
+                  <input
+                    type="text"
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
+                    placeholder="e.g. 3 hours"
+                  />
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Equipment Needed</label>
+                  <input
+                    type="text"
+                    value={equipmentText}
+                    onChange={(e) => setEquipmentText(e.target.value)}
+                    placeholder="Separate items with commas, e.g. Tractor, plow"
                   />
                 </div>
 
@@ -584,8 +646,14 @@ export default function Tasks({ onBack, onNavigate }) {
               {detailsTask.detailedDescription && (
                 <div><strong>Full Instructions:</strong> {detailsTask.detailedDescription}</div>
               )}
+                  {detailsTask.location && <div><strong>Location / Field:</strong> {detailsTask.location}</div>}
               <div><strong>Deadline:</strong> {detailsTask.deadline || 'Flexible'}</div>
+                  {detailsTask.deadlineTime && <div><strong>Deadline Time:</strong> {detailsTask.deadlineTime}</div>}
+                  {detailsTask.duration && <div><strong>Expected Duration:</strong> {detailsTask.duration}</div>}
               <div><strong>Plot / Field:</strong> {detailsTask.fieldSize || 'Standard'}</div>
+                  {Array.isArray(detailsTask.equipment) && detailsTask.equipment.length > 0 && (
+                    <div><strong>Equipment Needed:</strong> {detailsTask.equipment.join(', ')}</div>
+                  )}
               <div>
                 <strong>Assigned Workers:</strong>{' '}
                 {Array.isArray(detailsTask.assignedWorkers)

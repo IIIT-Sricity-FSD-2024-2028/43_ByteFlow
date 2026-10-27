@@ -93,8 +93,13 @@ export class SuggestionsController {
   @Put(":id")
   @ApiOperation({ summary: "Update a suggestion" })
   @Roles(UserRole.SUPERVISOR, UserRole.FARMER)
-  update(@Param("id") id: string, @Body() dto: UpdateSuggestionDto) {
-    return this.service.update(+id, dto);
+  update(
+    @Param("id") id: string,
+    @Body() dto: UpdateSuggestionDto,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.update(+id, dto, parseInt(userId, 10), role);
   }
 
   @Delete(":id")

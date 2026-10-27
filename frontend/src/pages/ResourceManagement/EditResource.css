@@ -4,45 +4,45 @@
   padding: 24px;
 }
 
-.page-header {
+.edit-resource-page .page-header {
   margin-bottom: 24px;
 }
 
-.page-header-content {
+.edit-resource-page .page-header-content {
   max-width: 800px;
   margin: 0 auto;
 }
 
-.header-left {
+.edit-resource-page .header-left {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.header-title-group {
+.edit-resource-page .header-title-group {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.page-title {
+.edit-resource-page .page-title {
   font-size: 24px;
   font-weight: 600;
   color: #111827;
 }
 
-.page-subtitle {
+.edit-resource-page .page-subtitle {
   font-size: 14px;
   color: #6B7280;
 }
 
-.content {
+.edit-resource-page .content {
   max-width: 800px;
   margin: 0 auto;
   padding: 0;
 }
 
-.resource-form-container {
+.edit-resource-page .resource-form-container {
   background: #FFFFFF;
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 14px;
@@ -50,27 +50,27 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
-.resource-form {
+.edit-resource-page .resource-form {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.form-group {
+.edit-resource-page .form-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.form-group label {
+.edit-resource-page .form-group label {
   font-size: 14px;
   font-weight: 500;
   color: #6B7280;
 }
 
-.form-group input,
-.form-group select,
-.form-group textarea {
+.edit-resource-page .form-group input,
+.edit-resource-page .form-group select,
+.edit-resource-page .form-group textarea {
   padding: 12px;
   border: 1px solid #E5E7EB;
   border-radius: 8px;
@@ -81,43 +81,43 @@
   box-sizing: border-box;
 }
 
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
+.edit-resource-page .form-group input:focus,
+.edit-resource-page .form-group select:focus,
+.edit-resource-page .form-group textarea:focus {
   outline: none;
   border-color: #266210;
   box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
 }
 
-.form-group input.error,
-.form-group select.error,
-.form-group textarea.error {
+.edit-resource-page .form-group input.error,
+.edit-resource-page .form-group select.error,
+.edit-resource-page .form-group textarea.error {
   border-color: #DC2626;
 }
 
-.form-group input.error:focus,
-.form-group select.error:focus,
-.form-group textarea.error:focus {
+.edit-resource-page .form-group input.error:focus,
+.edit-resource-page .form-group select.error:focus,
+.edit-resource-page .form-group textarea.error:focus {
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
 }
 
-.error-message {
+.edit-resource-page .error-message {
   font-size: 12px;
   color: #DC2626;
 }
 
-.form-group textarea {
+.edit-resource-page .form-group textarea {
   min-height: 100px;
   resize: vertical;
 }
 
-.form-actions {
+.edit-resource-page .form-actions {
   display: flex;
   gap: 12px;
   margin-top: 8px;
 }
 
-.btn {
+.edit-resource-page .btn {
   padding: 12px 24px;
   font-size: 14px;
   font-weight: 500;
@@ -127,27 +127,27 @@
   border: none;
 }
 
-.btn:disabled {
+.edit-resource-page .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.btn-primary {
+.edit-resource-page .btn-primary {
   background: #266210;
   color: #FFFFFF;
 }
 
-.btn-primary:hover:not(:disabled) {
+.edit-resource-page .btn-primary:hover:not(:disabled) {
   background: #063b00;
 }
 
-.btn-secondary {
+.edit-resource-page .btn-secondary {
   background: #FFFFFF;
   border: 1px solid #E5E7EB;
   color: #111827;
 }
 
-.btn-secondary:hover:not(:disabled) {
+.edit-resource-page .btn-secondary:hover:not(:disabled) {
   background: #F9FAFB;
   border-color: #D1D5DB;
 }
@@ -192,7 +192,7 @@
   }
 }
 
-.state-container {
+.edit-resource-page .state-container {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -202,18 +202,18 @@
   color: #64748b;
 }
 
-.state-container svg {
+.edit-resource-page .state-container svg {
   margin-bottom: 16px;
 }
 
-.state-title {
+.edit-resource-page .state-title {
   font-size: 18px;
   font-weight: 600;
   color: #1f2937;
   margin-bottom: 8px;
 }
 
-.spinner {
+.edit-resource-page .spinner {
   width: 40px;
   height: 40px;
   border: 3px solid #e2e8f0;
@@ -229,20 +229,177 @@
   }
 }
 
+/* Match the resource creation screen and keep these styles local to editing. */
+.edit-resource-page {
+  box-sizing: border-box;
+  padding: 24px;
+  background: #F9FAFB;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.edit-resource-page *,
+.edit-resource-page *::before,
+.edit-resource-page *::after {
+  box-sizing: border-box;
+}
+
+.edit-resource-page .page-header {
+  display: flex;
+  align-items: center;
+  max-width: 800px;
+  margin: 0 auto 24px;
+  padding: 16px 24px;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+
+.edit-resource-page .page-header-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.edit-resource-page .header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.edit-resource-page .btn-back {
+  position: static !important;
+  display: flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  margin: 0 !important;
+  padding: 0;
+  transform: none !important;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #4B5563;
+}
+
+.edit-resource-page .btn-back:hover {
+  background: #F3F4F6;
+  color: #111827;
+}
+
+.edit-resource-page .header-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.edit-resource-page .page-title {
+  margin: 0;
+  color: #111827;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.edit-resource-page .page-subtitle {
+  margin: 0;
+  color: #6B7280;
+  font-size: 14px;
+}
+
+.edit-resource-page .content {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.edit-resource-page .resource-form-container {
+  padding: 32px;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.edit-resource-page .resource-form {
+  gap: 20px;
+}
+
+.edit-resource-page .form-group {
+  gap: 8px;
+}
+
+.edit-resource-page .form-group label {
+  color: #374151;
+  font-weight: 500;
+}
+
+.edit-resource-page .form-group input,
+.edit-resource-page .form-group select,
+.edit-resource-page .form-group textarea {
+  min-height: 44px;
+  padding: 12px;
+  border-color: #E5E7EB;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #111827;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.edit-resource-page .form-group input::placeholder,
+.edit-resource-page .form-group textarea::placeholder {
+  color: #9CA3AF;
+}
+
+.edit-resource-page .form-group input:focus,
+.edit-resource-page .form-group select:focus,
+.edit-resource-page .form-group textarea:focus {
+  border-color: #266210;
+  box-shadow: 0 0 0 3px rgba(38, 98, 16, 0.1);
+}
+
+.edit-resource-page .form-group textarea {
+  min-height: 110px;
+}
+
+.edit-resource-page .form-actions {
+  gap: 12px;
+}
+
+.edit-resource-page .btn {
+  min-height: 44px;
+  padding: 12px 24px;
+  font-weight: 600;
+}
+
+.edit-resource-page .state-container {
+  color: #64748B;
+}
+
+.edit-resource-page .state-title {
+  margin: 0 0 8px;
+  color: #111827;
+}
+
 @media (max-width: 600px) {
   .edit-resource-page {
     padding: 16px;
   }
 
-  .resource-form-container {
+  .edit-resource-page .page-header {
+    padding: 16px;
+  }
+
+  .edit-resource-page .resource-form-container {
     padding: 20px;
   }
 
-  .form-actions {
+  .edit-resource-page .form-actions {
     flex-direction: column;
   }
 
-  .btn {
+  .edit-resource-page .btn {
     width: 100%;
   }
 }

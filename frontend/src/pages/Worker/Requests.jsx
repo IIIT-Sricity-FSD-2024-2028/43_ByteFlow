@@ -75,6 +75,11 @@ export default function Requests() {
               <div className="list-row-meta">
                 Invited {invitation.createdAt ? new Date(invitation.createdAt).toLocaleDateString() : 'recently'}
               </div>
+              {Number(invitation.dailyWageRate) > 0 && (
+                <div className="list-row-meta invitation-wage">
+                  Offered daily wage: ₹{Number(invitation.dailyWageRate).toLocaleString('en-IN')}/day
+                </div>
+              )}
             </div>
 
             <div className="badges">

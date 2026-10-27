@@ -43,6 +43,7 @@ export default function AddWorker({ onNavigate }) {
         firstName,
         lastName,
         phone: formData.phone.trim(),
+        dailyWageRate: Number(formData.wageRate),
         role: formData.role,
         status: formData.status,
         field: 'Field A',

@@ -37,165 +37,113 @@ export class WorkerPaymentsService {
     private readonly attendance: Repository<Attendance>,
   ) {}
 
-  async calculatePayment(
-    dto: CalculatePaymentDto,
-    farmerId: number,
-  ): Promise<{
-    worker: any;
-    wageRate: number;
-    eligibleDays: number;
-    totalHoursWorked: number;
-    attendanceRecords: any[];
-    attendanceDetails: any;
-    calculatedAmount: number;
-    periodStart: string;
-    periodEnd: string;
-  }> {
-    const worker = await this.users.findOne({
-      where: { id: dto.workerId, role: "Worker" as any },
-    });
+  private hoursBetween(checkIn?: string, checkOut?: string): number {
+    if (!checkIn || !checkOut) return 0;
+    const parse = (value: string) => {
+      const [hours, minutes, seconds = 0] = value.split(":").map(Number);
+      return hours * 3600 + minutes * 60 + seconds;
+    };
+    let seconds = parse(checkOut) - parse(checkIn);
+    if (seconds < 0) seconds += 24 * 60 * 60;
+    return Math.round((seconds / 3600) * 100) / 100;
+  }
 
-    if (!worker) {
-      throw new NotFoundException("Worker not found");
-    }
-
+  async calculatePayment(dto: CalculatePaymentDto, farmerId: number): Promise<any> {
+    const worker = await this.users.findOne({ where: { id: dto.workerId, role: "Worker" as any } });
+    if (!worker) throw new NotFoundException("Worker not found");
     if (Number(worker.assignedFarmerId) !== Number(farmerId)) {
       throw new ForbiddenException("This worker is not assigned to you");
     }
 
-    const wageRecord = await this.wages.findOne({
-      where: { userId: dto.workerId },
-      order: { createdAt: "DESC" },
-    });
+    const wageRecord = await this.wages.findOne({ where: { userId: dto.workerId }, order: { createdAt: "DESC" } });
+    const wageRate = Number(worker.dailyWageRate) || Number(wageRecord?.dailyRate)
+      || (Number(wageRecord?.basicWage) ? Number(wageRecord.basicWage) / 30 : 0) || 500;
+    const paidPayments = await this.repository.findByFarmerAndWorker(farmerId, dto.workerId);
+    const paidIds = new Set<string>();
+    const legacyPaidRanges: Array<{ start: string; end: string }> = [];
+    for (const payment of paidPayments) {
+      if (payment.status !== WorkerPaymentStatus.PAID) continue;
+      const ids = payment.attendanceDetails?.attendanceRecordIds;
+      if (Array.isArray(ids)) ids.forEach((id: number | string) => paidIds.add(String(id)));
+      else legacyPaidRanges.push({ start: String(payment.periodStart).slice(0, 10), end: String(payment.periodEnd).slice(0, 10) });
+    }
 
-    // Rate resolution: explicit per-worker rate → legacy wage row → ₹500/day.
-    const wageRate =
-      Number(worker.dailyWageRate) ||
-      Number(wageRecord?.dailyRate) ||
-      (Number(wageRecord?.basicWage) ? Number(wageRecord?.basicWage) / 30 : 0) ||
-      500;
-
-    // Only accepted attendance counts: "present" or "approved".
-    const attendanceRecords = await this.attendance
-      .createQueryBuilder("a")
+    const query = this.attendance.createQueryBuilder("a")
       .where("a.user_id = :workerId", { workerId: dto.workerId })
-      .andWhere("a.date >= :periodStart AND a.date <= :periodEnd", {
-        periodStart: dto.periodStart,
-        periodEnd: dto.periodEnd,
-      })
       .andWhere("(a.farmer_id IS NULL OR a.farmer_id = :farmerId)", { farmerId })
-      .andWhere("a.status IN ('present','approved')")
-      .orderBy("a.date", "ASC")
-      .getMany();
+      .andWhere("a.status = :status", { status: "approved" })
+      .orderBy("a.date", "ASC");
+    if (dto.periodStart) query.andWhere("a.date >= :periodStart", { periodStart: dto.periodStart });
+    if (dto.periodEnd) query.andWhere("a.date <= :periodEnd", { periodEnd: dto.periodEnd });
+    const allRecords = await query.getMany();
+    const attendanceRecords = allRecords.filter((record) => {
+      if (paidIds.has(String(record.id))) return false;
+      const date = String(record.date).slice(0, 10);
+      return !legacyPaidRanges.some((range) => date >= range.start && date <= range.end);
+    }).map((record) => {
+      const hours = Number(record.hoursWorked) > 0 ? Number(record.hoursWorked) : this.hoursBetween(record.checkIn, record.checkOut);
+      return { ...record, hoursWorked: Math.round(hours * 100) / 100 };
+    }).filter((record) => record.hoursWorked > 0);
 
-    const eligibleDays = attendanceRecords.length;
-
-    // Each accepted day = 8 hours (fixed per business requirement)
-    const HOURS_PER_DAY = 8;
-    const totalHoursWorked = eligibleDays * HOURS_PER_DAY;
-
-    // Payment = wage rate (per day) × eligible days
-    const calculatedAmount = wageRate * eligibleDays;
-
-    const attendanceDetails = {
-      totalRecords: attendanceRecords.length,
-      totalHoursWorked,
-      presentDays: eligibleDays,
-      wageRateUsed: wageRate,
-      hoursPerDay: HOURS_PER_DAY,
-      calculation: `${wageRate}/day × ${eligibleDays} days = ₹${calculatedAmount}`,
-    };
-
+    const eligibleDays = new Set(attendanceRecords.map((record) => String(record.date).slice(0, 10))).size;
+    const totalHoursWorked = attendanceRecords.reduce((sum, record) => sum + record.hoursWorked, 0);
+    const hourlyWageRate = wageRate / 8;
+    const calculatedAmount = Math.round(totalHoursWorked * hourlyWageRate * 100) / 100;
+    const dates = attendanceRecords.map((record) => String(record.date).slice(0, 10)).sort();
     return {
-      worker: {
-        id: worker.id,
-        name: worker.name,
-        phone: worker.phone,
-      },
+      worker: { id: worker.id, name: worker.name, phone: worker.phone },
       wageRate,
       eligibleDays,
       totalHoursWorked: Math.round(totalHoursWorked * 100) / 100,
       attendanceRecords,
-      attendanceDetails,
+      attendanceDetails: {
+        totalRecords: attendanceRecords.length,
+        totalHoursWorked: Math.round(totalHoursWorked * 100) / 100,
+        presentDays: eligibleDays,
+        wageRateUsed: wageRate,
+        hourlyWageRate,
+        attendanceRecordIds: attendanceRecords.map((record) => record.id),
+        calculation: `${hourlyWageRate.toFixed(2)}/hour x ${totalHoursWorked.toFixed(2)} hours`,
+      },
       calculatedAmount,
-      periodStart: dto.periodStart,
-      periodEnd: dto.periodEnd,
+      periodStart: dto.periodStart || dates[0] || null,
+      periodEnd: dto.periodEnd || dates[dates.length - 1] || null,
     };
   }
 
-  async createPayment(
-    dto: CreateWorkerPaymentDto,
-    farmerId: number,
-  ): Promise<WorkerPayment> {
-    const existingPayment = await this.repository.findByWorkerAndPeriod(
-      dto.workerId,
-      dto.periodStart,
-      dto.periodEnd,
-    );
-
-    if (existingPayment) {
-      if (existingPayment.status === WorkerPaymentStatus.PAID) {
-        throw new BadRequestException(
-          `Payment for this period (${dto.periodStart} to ${dto.periodEnd}) has already been processed. Please check the payment history.`,
-        );
-      }
-      if (existingPayment.status === WorkerPaymentStatus.PENDING) {
-        throw new BadRequestException(
-          `A pending payment already exists for this worker and period. Please complete or cancel it first.`,
-        );
-      }
+  async createPayment(dto: CreateWorkerPaymentDto, farmerId: number): Promise<WorkerPayment> {
+    const calculation = await this.calculatePayment({ workerId: dto.workerId, periodStart: dto.periodStart, periodEnd: dto.periodEnd }, farmerId);
+    if (!calculation.eligibleDays || !calculation.periodStart || !calculation.periodEnd) {
+      throw new BadRequestException("Worker has no unpaid, approved attendance hours. Cannot create a payment.");
     }
-
-    const calculation = await this.calculatePayment(
-      {
-        workerId: dto.workerId,
-        periodStart: dto.periodStart,
-        periodEnd: dto.periodEnd,
-      },
-      farmerId,
-    );
-
-    if (calculation.eligibleDays === 0) {
-      throw new BadRequestException(
-        "Worker has no eligible attendance days for the selected period. Cannot create a payment.",
-      );
+    const existingPayment = await this.repository.findByWorkerAndPeriod(dto.workerId, calculation.periodStart, calculation.periodEnd);
+    if (existingPayment) {
+      throw new BadRequestException(existingPayment.status === WorkerPaymentStatus.PAID
+        ? "Payment for these attendance dates has already been processed."
+        : "A pending payment already exists for these attendance dates.");
     }
 
     const wageRate = dto.overrideWageRate || calculation.wageRate;
-    const eligibleDays = dto.overrideEligibleDays || calculation.eligibleDays;
-    const calculatedAmount = wageRate * eligibleDays;
-
-    const attendanceDetails = {
-      ...calculation.attendanceDetails,
-      overrideWageRate: dto.overrideWageRate,
-      overrideEligibleDays: dto.overrideEligibleDays,
-    };
-
-    let payment: WorkerPayment;
+    const hourlyWageRate = wageRate / 8;
+    const calculatedAmount = Math.round(calculation.totalHoursWorked * hourlyWageRate * 100) / 100;
+    const attendanceDetails = { ...calculation.attendanceDetails, wageRateUsed: wageRate, hourlyWageRate };
     try {
-      payment = await this.repository.create(
-        dto,
+      const payment = await this.repository.create(
+        { ...dto, periodStart: calculation.periodStart, periodEnd: calculation.periodEnd },
         farmerId,
         calculatedAmount,
         attendanceDetails,
         wageRate,
-        eligibleDays,
+        calculation.eligibleDays,
       );
+      this.broadcastGateway.notifyRole("Farmer", "worker-payment:created", { action: "created", data: payment });
+      return payment;
     } catch (err: any) {
       if (err?.driverError?.code === "23505") {
-        throw new BadRequestException(
-          "A pending or paid payment already exists for this worker and period.",
-        );
+        throw new BadRequestException("A payment already exists for these attendance dates.");
       }
       throw err;
     }
-
-    this.broadcastGateway.notifyRole("Farmer", "worker-payment:created", {
-      action: "created",
-      data: payment,
-    });
-
-    return payment;
   }
 
   async confirmPayment(
@@ -223,7 +171,7 @@ export class WorkerPaymentsService {
       );
     }
 
-    const actualAmount = dto.actualAmount || payment.calculatedAmount;
+    const actualAmount = dto.actualAmount ?? payment.calculatedAmount;
 
     const updatedPayment = await this.repository.updatePaymentMade(
       paymentId,
@@ -233,10 +181,8 @@ export class WorkerPaymentsService {
       dto.notes,
     );
 
-    this.broadcastGateway.notifyRole("Farmer", "worker-payment:confirmed", {
-      action: "confirmed",
-      data: updatedPayment,
-    });
+    this.broadcastGateway.notifyRole("Farmer", "worker-payment:confirmed", { action: "confirmed", data: updatedPayment });
+    this.broadcastGateway.notifyRole("Worker", "worker-payment:confirmed", { action: "confirmed", data: updatedPayment });
 
     return updatedPayment;
   }

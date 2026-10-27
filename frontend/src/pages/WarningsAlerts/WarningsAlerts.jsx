@@ -1,30 +1,39 @@
-import { useState, useEffect, useMemo } from 'react';
-import BackButton from '../../components/BackButton/BackButton';
-import { buildFallbackWarnings } from './warningFallback';
-import { useDayKey } from './warningDates';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { api, apiClient } from '../../services/apiClient';
+import useSocketEvent from '../../hooks/useSocketEvent';
+import { buildFarmWarnings } from './warningData';
 import { addCompletedWarningId, loadCompletedWarningIds } from './completedWarnings';
 import './WarningsAlerts.css';
 
-const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
-
-function getInitials(name) {
-  if (!name) return 'WA';
-  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-}
-
 export default function WarningsAlerts({ onNavigate }) {
-  const dayKey = useDayKey();
-  const [warnings, setWarnings] = useState(() => buildFallbackWarnings());
+  const [warnings, setWarnings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [completedIds, setCompletedIds] = useState(() => loadCompletedWarningIds());
   const [activeFilter, setActiveFilter] = useState(null);
-  const [weatherStatus, setWeatherStatus] = useState('Live weather loaded from Open-Meteo');
   const [toast, setToast] = useState(null);
 
-  // Rebuild the fallback data when the calendar day changes so relative dates
-  // stay accurate even if the page is left open past midnight.
-  useEffect(() => {
-    setWarnings(buildFallbackWarnings());
-  }, [dayKey]);
+  const loadWarnings = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const results = await Promise.allSettled([api.getIssues(), api.getResources()]);
+      const [issuesResult, resourcesResult] = results;
+      const issues = issuesResult.status === 'fulfilled' ? issuesResult.value : [];
+      const resources = resourcesResult.status === 'fulfilled' ? resourcesResult.value : [];
+      setWarnings(buildFarmWarnings({ issues, resources }));
+      if (issuesResult.status === 'rejected' && resourcesResult.status === 'rejected') {
+        throw issuesResult.reason || resourcesResult.reason;
+      }
+    } catch (error) {
+      setLoadError(error?.message || 'Could not load farm warnings.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadWarnings(); }, [loadWarnings]);
+  useSocketEvent(['issues:change', 'resources:change'], loadWarnings);
 
   // Hide warnings whose stable id has been completed (persisted in localStorage).
   const activeWarnings = useMemo(
@@ -70,26 +79,19 @@ export default function WarningsAlerts({ onNavigate }) {
     }
   }
 
-  function handleDismiss(warningId) {
-    setCompletedIds(addCompletedWarningId(warningId));
-    showToast('Alert dismissed.', 'success');
-  }
-
-  function handleArchive() {
-    const clearedCount = warnings.filter(w => w.status === 'resolved').length;
-    if (clearedCount === 0) {
-      showToast('No cleared alerts to archive.', 'info');
+  async function handleDismiss(warning) {
+    if (warning.source === 'issue') {
+      try {
+        await apiClient.updateIssueStatus(warning.sourceId, 'resolved', 'Marked resolved from farmer alerts');
+        await loadWarnings();
+        showToast('Issue marked as resolved.', 'success');
+      } catch (error) {
+        showToast(error?.message || 'Could not resolve this issue.', 'error');
+      }
       return;
     }
-    setWarnings(prev => prev.filter(w => w.status !== 'resolved'));
-    showToast(`Archived ${clearedCount} resolved alert${clearedCount > 1 ? 's' : ''}.`, 'success');
-  }
-
-  function handleWeatherRefresh() {
-    setWeatherStatus('Refreshing weather data...');
-    setTimeout(() => {
-      setWeatherStatus('Live weather loaded from Open-Meteo • Updated just now');
-    }, 1000);
+    setCompletedIds(addCompletedWarningId(warning.id));
+    showToast('Alert dismissed.', 'success');
   }
 
   function getPriorityIcon(priority) {
@@ -158,7 +160,7 @@ export default function WarningsAlerts({ onNavigate }) {
               <button
                 className="btn-complete"
                 title="Mark as completed"
-                onClick={() => handleDismiss(warning.id)}
+                onClick={() => handleDismiss(warning)}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="20 6 9 17 4 12" />
@@ -234,8 +236,8 @@ export default function WarningsAlerts({ onNavigate }) {
         <div className="warnings-title-row">
           <h2>Active Warnings</h2>
           <div className="weather-status">
-            <span className="weather-status-text">{weatherStatus}</span>
-            <button className="weather-refresh" onClick={handleWeatherRefresh} title="Refresh weather data">
+            <span className="weather-status-text">Live farm alerts</span>
+            <button className="weather-refresh" onClick={loadWarnings} title="Refresh farm alerts" disabled={loading}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M23 4v6h-6" />
                 <path d="M1 20v-6h6" />
@@ -247,7 +249,11 @@ export default function WarningsAlerts({ onNavigate }) {
       </div>
 
       <div className="warnings-grid">
-        {filteredWarnings.length === 0 ? (
+        {loading ? (
+          <div className="no-warnings"><p>Loading farm alerts…</p></div>
+        ) : loadError && filteredWarnings.length === 0 ? (
+          <div className="no-warnings"><p>{loadError}</p><button className="btn-view-details" onClick={loadWarnings}>Retry</button></div>
+        ) : filteredWarnings.length === 0 ? (
           <div className="no-warnings">
             <p>No active warnings right now. All systems look good.</p>
           </div>
@@ -257,13 +263,6 @@ export default function WarningsAlerts({ onNavigate }) {
           ))
         )}
       </div>
-
-      <div className="bottom-action">
-  <button className="btn-archive" onClick={handleArchive}>
-    ...
-    Archive Cleared Alerts
-  </button>
-</div>
 
 <div className="bottom-back">
   <button className="back-button" onClick={handleBack}>

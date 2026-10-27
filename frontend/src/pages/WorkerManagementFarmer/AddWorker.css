@@ -276,3 +276,36 @@
   height: 1px;
   background: #d9eadd;
 }
+
+/* Keep the invitation controls inside the narrower Add Worker card. */
+.add-worker-page .invite-panel,
+.add-worker-page .invite-panel * {
+  box-sizing: border-box;
+}
+
+.add-worker-page .invite-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.add-worker-page .invite-panel-form {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 160px);
+}
+
+.add-worker-page .invite-panel-form > input,
+.add-worker-page .invite-panel-form .invite-wage-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.add-worker-page .invite-panel-send {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+@media (max-width: 520px) {
+  .add-worker-page .invite-panel-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

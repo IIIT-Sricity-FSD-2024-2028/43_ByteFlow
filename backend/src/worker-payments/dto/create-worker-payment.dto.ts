@@ -12,13 +12,15 @@ export class CreateWorkerPaymentDto {
   @IsNumber()
   workerId: number;
 
-  @ApiProperty({ description: "Payment period start date (YYYY-MM-DD)" })
+  @ApiPropertyOptional({ description: "Payment period start date (YYYY-MM-DD); defaults to unpaid attendance" })
+  @IsOptional()
   @IsDateString()
-  periodStart: string;
+  periodStart?: string;
 
-  @ApiProperty({ description: "Payment period end date (YYYY-MM-DD)" })
+  @ApiPropertyOptional({ description: "Payment period end date (YYYY-MM-DD); defaults to unpaid attendance" })
+  @IsOptional()
   @IsDateString()
-  periodEnd: string;
+  periodEnd?: string;
 
   @ApiPropertyOptional({
     description:
@@ -46,13 +48,15 @@ export class CalculatePaymentDto {
   @IsNumber()
   workerId: number;
 
-  @ApiProperty({ description: "Payment period start date (YYYY-MM-DD)" })
+  @ApiPropertyOptional({ description: "Optional payment period start date; defaults to unpaid attendance" })
+  @IsOptional()
   @IsDateString()
-  periodStart: string;
+  periodStart?: string;
 
-  @ApiProperty({ description: "Payment period end date (YYYY-MM-DD)" })
+  @ApiPropertyOptional({ description: "Optional payment period end date; defaults to unpaid attendance" })
+  @IsOptional()
   @IsDateString()
-  periodEnd: string;
+  periodEnd?: string;
 }
 
 export class ConfirmPaymentDto {

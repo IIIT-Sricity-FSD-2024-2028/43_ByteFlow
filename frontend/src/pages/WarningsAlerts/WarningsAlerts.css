@@ -334,34 +334,6 @@
   border-radius: 0 0 12px 12px;
 }
 
-/* Bottom Action */
-.bottom-action {
-  display: flex;
-  justify-content: center;
-  padding: 24px 0;
-  border-top: 1px solid #E2E8F0;
-  margin-top: 0;
-}
-
-.btn-archive {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 32px;
-  background: #F1F5F9;
-  border: none;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #0F172A;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-archive:hover {
-  background: #E2E8F0;
-}
-
 /* Toast Notification */
 .notification-toast {
   position: fixed;

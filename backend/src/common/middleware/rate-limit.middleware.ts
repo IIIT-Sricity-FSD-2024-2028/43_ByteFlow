@@ -1,6 +1,8 @@
 import { Injectable, NestMiddleware } from "@nestjs/common";
 import { Request, Response, NextFunction } from "express";
 import { FileLoggerService } from "../logging/file-logger.service";
+import * as jwt from "jsonwebtoken";
+import { jwtSecret } from "../../auth/jwt.config";
 
 @Injectable()
 export class RateLimitMiddleware implements NestMiddleware {
@@ -27,8 +29,22 @@ export class RateLimitMiddleware implements NestMiddleware {
     }
   }
 
+  private clientKey(req: Request): string {
+    const authorization = req.headers?.authorization || "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (token) {
+      try {
+        const payload = jwt.verify(token, jwtSecret()) as { sub?: number | string };
+        if (payload?.sub != null) return `user:${payload.sub}`;
+      } catch {
+        // Invalid tokens fall back to IP limiting and are rejected by auth guards.
+      }
+    }
+    return `ip:${req.ip}`;
+  }
+
   use(req: Request, res: Response, next: NextFunction) {
-    const ip = req.ip;
+    const ip = this.clientKey(req);
     const now = Date.now();
 
     this.pruneExpired(now);

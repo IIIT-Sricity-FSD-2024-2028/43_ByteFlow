@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
-import { buildFallbackWarnings } from './warningFallback';
-import { resolveTimestamp, useDayKey } from './warningDates';
+import { api } from '../../services/apiClient';
+import useSocketEvent from '../../hooks/useSocketEvent';
+import { buildFarmWarnings } from './warningData';
 import './WarningsAlerts.css';
 
 function formatDate(isoStr) {
@@ -61,33 +62,30 @@ function getPriorityIcon(priority) {
 }
 
 export default function WarningsViewDetails({ onNavigate, warningId }) {
-  const [toast, setToast] = useState(null);
-  const dayKey = useDayKey();
-
-  const warnings = useMemo(() => buildFallbackWarnings(), [dayKey]);
-  const warning = useMemo(
-    () => warnings.find(w => w.id === parseInt(warningId, 10)) || null,
-    [warnings, warningId]
-  );
-
-  function showToast(message, type = 'success') {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  }
+  const [warnings, setWarnings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const loadWarnings = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [issuesResult, resourcesResult] = await Promise.allSettled([api.getIssues(), api.getResources()]);
+      const issues = issuesResult.status === 'fulfilled' ? issuesResult.value : [];
+      const resources = resourcesResult.status === 'fulfilled' ? resourcesResult.value : [];
+      setWarnings(buildFarmWarnings({ issues, resources }));
+    } catch {
+      setWarnings([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => { loadWarnings(); }, [loadWarnings]);
+  useSocketEvent(['issues:change', 'resources:change'], loadWarnings);
+  const warning = warnings.find((item) => String(item.id) === String(warningId)) || null;
 
   function handleBack() {
     if (onNavigate) {
       onNavigate('warnings-alerts');
     } else {
       window.location.href = '../index.html';
-    }
-  }
-
-  function handleTakeAction() {
-    if (onNavigate) {
-      onNavigate('warnings-take-action', warning?.id);
-    } else {
-      window.location.href = `../take-action/index.html?id=${warning?.id}`;
     }
   }
 
@@ -101,7 +99,7 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
           </div>
         </header>
         <div className="details-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
-          <p style={{ color: '#6B7280' }}>Warning not found</p>
+          <p style={{ color: '#6B7280' }}>{loading ? 'Loading warning…' : 'Warning not found'}</p>
           <button className="btn-back-list" onClick={handleBack} style={{ marginTop: '16px' }}>
             Back to Alerts
           </button>
@@ -114,8 +112,8 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
 
   // Prefer the real timestamp supplied by the data/API; only fall back to a
   // date calculated relative to today when nothing is available.
-  const reportedOn = warning.createdAt || resolveTimestamp(-1, -2);
-  const lastUpdated = warning.updatedAt || warning.createdAt || resolveTimestamp(0, -1);
+  const reportedOn = warning.createdAt;
+  const lastUpdated = warning.updatedAt || warning.createdAt;
 
   return (
     <div className="warnings-page">
@@ -230,11 +228,6 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
         </div>
       </div>
 
-      {toast && (
-        <div className={`notification-toast notification-${toast.type}`}>
-          {toast.message}
-        </div>
-      )}
     </div>
   );
 }

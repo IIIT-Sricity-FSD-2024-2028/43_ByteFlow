@@ -66,10 +66,24 @@ export class SuggestionsService {
     return suggestion;
   }
 
-  async update(id: number, dto: UpdateSuggestionDto): Promise<Suggestion> {
+  async update(
+    id: number,
+    dto: UpdateSuggestionDto,
+    userId: number,
+    role: string,
+  ): Promise<Suggestion> {
     const existing = await this.repository.findById(id);
     if (!existing) {
       throw new NotFoundException(`Suggestion #${id} not found`);
+    }
+    if (role === "Supervisor" && Number(existing.supervisorId) !== Number(userId)) {
+      throw new ForbiddenException("You can only edit reports that you created.");
+    }
+    if (role === "Farmer" && Number(existing.farmerId) !== Number(userId)) {
+      throw new ForbiddenException("You can only respond to your own suggestions.");
+    }
+    if (role === "Farmer" && (dto.message !== undefined || dto.subject !== undefined)) {
+      throw new ForbiddenException("Farmers can respond to a report but cannot edit its content.");
     }
 
     const suggestion = await this.repository.update(id, dto);

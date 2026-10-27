@@ -130,10 +130,10 @@ export const requestFarmer = (farmerId) =>
     method: 'POST',
     body: { farmerId },
   });
-export const inviteWorker = (workerIdentifier) =>
+export const inviteWorker = (workerIdentifier, dailyWageRate) =>
   request('/worker-farmer-requests/farmer/invite-worker', {
     method: 'POST',
-    body: { workerIdentifier },
+    body: { workerIdentifier, dailyWageRate: Number(dailyWageRate) },
   });
 export const getWorkerRequests = () => request(`/worker-farmer-requests/worker/my-requests?t=${Date.now()}`);
 export const getWorkerInvitations = () =>

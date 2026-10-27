@@ -23,9 +23,13 @@ export default function RemindersList({ tasks = [], locked = false, lockedMessag
         <img src={calendarIcon} alt="" />
         <div className="reminder-content">
           <span className="reminder-title">{task.title || 'Task'}</span>
-          <span className="reminder-time">Due: {task.deadline || 'Not set'}</span>
+          <span className="reminder-time">
+            {task.reminderDetail || `Due: ${task.deadline || 'Not set'}`}
+          </span>
         </div>
-        <span className={`priority-badge ${priority}`}>{priority}</span>
+        <span className={`priority-badge ${priority}`}>
+          {task.type === 'resource' ? 'Low stock' : priority}
+        </span>
       </div>
     );
   });

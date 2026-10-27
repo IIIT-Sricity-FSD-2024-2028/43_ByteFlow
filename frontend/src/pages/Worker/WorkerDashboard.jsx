@@ -10,7 +10,7 @@ import { useAuth } from '../../features/auth/useAuth';
 import { useAttendance, useCheckInOut } from '../../features/attendance/hooks';
 import { useWorkerTasks } from '../../features/tasks/hooks';
 import { useWorkerRequests } from '../../features/people/hooks';
-import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
+import { useMyWorkerPayments } from '../../features/payments/hooks';
 import useAsyncData from '../../hooks/useAsyncData';
 import useSocketEvent from '../../hooks/useSocketEvent';
 import { api } from '../../services/apiClient';
@@ -135,10 +135,10 @@ export default function WorkerDashboard() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const [reviewTask, setReviewTask] = useState(null);
 
   const { tasks, loading: tasksLoading, error: tasksError, reload: reloadTasks } = useWorkerTasks(user?.id);
   const { records, reload: reloadAttendance } = useAttendance(user?.id);
+  const { payments, reload: reloadPayments } = useMyWorkerPayments();
   const { invitations } = useWorkerRequests();
   const { data: messages, reload: reloadMessages } = useAsyncData(
     useCallback(() => (user?.id ? api.getMessagesByUser(user.id) : Promise.resolve([])), [user?.id]),
@@ -218,6 +218,8 @@ export default function WorkerDashboard() {
     await reloadAll();
   });
 
+  useSocketEvent('worker-payment:confirmed', reloadPayments);
+
   // Latest session today: a worker can check in again after checking out.
   const today = records
     .filter((record) => record.date === todayISO())
@@ -233,14 +235,26 @@ export default function WorkerDashboard() {
     const startOfWeek = new Date();
     startOfWeek.setHours(0, 0, 0, 0);
     startOfWeek.setDate(startOfWeek.getDate() - ((startOfWeek.getDay() + 6) % 7));
+    const paidPayments = (payments || []).filter((payment) => String(payment.status).toLowerCase() === 'paid');
+    const paidRecordIds = new Set(paidPayments
+      .flatMap((payment) => payment.attendanceDetails?.attendanceRecordIds || [])
+      .map(String));
     const weekHours = records
-      .filter((record) => new Date(record.date) >= startOfWeek)
+      .filter((record) => {
+        if (new Date(record.date) < startOfWeek || paidRecordIds.has(String(record.id))) return false;
+        return !paidPayments.some((payment) =>
+          record.date >= String(payment.periodStart || '').slice(0, 10)
+          && record.date <= String(payment.periodEnd || '').slice(0, 10));
+      })
       .reduce((total, record) => total + hoursBetween(record.checkIn, record.checkOut), 0);
 
     return { completed, attendancePct, weekHours: Math.round(weekHours * 10) / 10 };
-  }, [tasks, records]);
+  }, [tasks, records, payments]);
 
   const activeTasks = tasks.filter((task) => task.status !== 'completed');
+  const latestPaidPayment = [...(payments || [])]
+    .filter((payment) => String(payment.status).toLowerCase() === 'paid')
+    .sort((a, b) => new Date(b.paymentDate || b.updatedAt || b.createdAt) - new Date(a.paymentDate || a.updatedAt || a.createdAt))[0];
   const sessionOpen = today?.status === 'pending_checkin' || today?.status === 'present';
   const canCheckIn = hasFarmer && !sessionOpen;
   const canCheckOut = today?.status === 'present';
@@ -269,17 +283,6 @@ export default function WorkerDashboard() {
     });
 
   // "Done" asks the farmer to inspect; they approve it or send it back.
-  function handleMarkComplete(taskId) {
-    setReviewTask(tasks.find((task) => task.id === taskId) || null);
-  }
-
-  async function handleSubmitted() {
-    setReviewTask(null);
-    showToast('Inspection requested — your farmer will check the work');
-    await reloadTasks();
-  }
-
-
   function handleLogout() {
     signOut();
     navigate('/select-role', { replace: true });
@@ -447,6 +450,9 @@ export default function WorkerDashboard() {
                       ? `${invitations[0].farmerName || `Farmer #${invitations[0].farmerId}`} invited you to join their farm.`
                       : 'Review and respond to your pending farmer invitations.'}
                   </p>
+                  {invitations.length === 1 && Number(invitations[0].dailyWageRate) > 0 && (
+                    <p>Offered daily wage: ₹{Number(invitations[0].dailyWageRate).toLocaleString('en-IN')}/day</p>
+                  )}
                 </div>
                 <button type="button" className="wd-btn wd-btn-primary" onClick={() => navigate('/worker/requests')}>
                   Review invitation{invitations.length === 1 ? '' : 's'}
@@ -474,12 +480,27 @@ export default function WorkerDashboard() {
                   key={task.id}
                   task={task}
                   onStartTask={(id) => navigate(`/worker/tasks/${id}`)}
-                  onMarkComplete={handleMarkComplete}
                   onViewDetails={(id) => navigate(`/worker/tasks/${id}`)}
                 />
               ))}
             </div>
           </section>
+
+          {latestPaidPayment && (
+            <section className="section fade-in worker-latest-payment">
+              <div className="section-header">
+                <h2>Latest wage payment</h2>
+                <button type="button" className="wd-btn wd-btn-soft" onClick={() => navigate('/worker/wages')}>
+                  Payment history
+                </button>
+              </div>
+              <p>
+                ₹{Number(latestPaidPayment.actualAmount ?? latestPaidPayment.calculatedAmount ?? 0).toLocaleString('en-IN')} paid
+                {latestPaidPayment.paymentDate ? ` on ${new Date(latestPaidPayment.paymentDate).toLocaleDateString('en-IN')}` : ''}
+                {Number(latestPaidPayment.totalHoursWorked) > 0 ? ` for ${latestPaidPayment.totalHoursWorked} hours` : ''}.
+              </p>
+            </section>
+          )}
 
           <WeeklyAttendance records={records} />
 
@@ -522,7 +543,6 @@ export default function WorkerDashboard() {
           </div>
         </div>
       </Modal>
-      <SubmitForReviewModal task={reviewTask} onClose={() => setReviewTask(null)} onSubmitted={handleSubmitted} />
     </div>
   );
 }

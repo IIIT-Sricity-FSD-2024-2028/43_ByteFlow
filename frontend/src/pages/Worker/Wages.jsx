@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
 import { useAuth } from '../../features/auth/useAuth';
@@ -7,17 +7,11 @@ import useAsyncData from '../../hooks/useAsyncData';
 import { api } from '../../services/apiClient';
 import { downloadWageSlip } from '../../services/endpoints';
 import { saveBlob } from '../../utils/download';
+import { on, registerSocket } from '../../services/socket';
 
 function amountOf(record) {
   return Number(
-    record?.actualAmount ??
-      record?.calculatedAmount ??
-      record?.netAmount ??
-      record?.amount ??
-      record?.totalAmount ??
-      record?.netWage ??
-      record?.netPay ??
-      0,
+    record?.actualAmount ?? record?.calculatedAmount ?? record?.netAmount ?? record?.amount ?? record?.totalAmount ?? record?.netWage ?? record?.netPay ?? 0,
   );
 }
 
@@ -30,22 +24,36 @@ export default function Wages() {
     [user?.id],
   );
 
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    registerSocket(user.role || 'Worker', user.id);
+    return on('worker-payment:confirmed', reloadPayments);
+  }, [user?.id, user?.role, reloadPayments]);
+
   const entries = useMemo(() => {
     const list = [...(payments || []), ...(wages || [])];
     return list.map((entry, index) => ({
       id: entry.id ?? index,
-      label: entry.periodStart
-        ? `${entry.periodStart} → ${entry.periodEnd}${entry.eligibleDays ? ` · ${entry.eligibleDays} days` : ''}`
-        : entry.month
-          ? `${entry.month} ${entry.year ?? ''}`
-          : entry.periodLabel || `Payment #${entry.id ?? index + 1}`,
+      label: entry.periodStart && entry.periodEnd
+        ? `Payment #${entry.id ?? index + 1}`
+        : entry.month ? `${entry.month} ${entry.year ?? ''}` : entry.periodLabel || `Payment #${entry.id ?? index + 1}`,
       amount: amountOf(entry),
       status: entry.status || entry.paymentStatus || 'pending',
-      createdAt: entry.createdAt,
+      createdAt: entry.paymentDate || entry.createdAt,
       isPayment: Boolean(entry.periodStart),
+      hours: entry.totalHoursWorked ?? entry.hoursWorked ?? null,
       raw: entry,
-    }));
+    })).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   }, [payments, wages]);
+
+  useEffect(() => {
+    const timer = window.setInterval(reloadPayments, 15000);
+    window.addEventListener('focus', reloadPayments);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', reloadPayments);
+    };
+  }, [reloadPayments]);
 
   const totals = useMemo(() => {
     const paid = entries.filter((entry) => ['paid', 'confirmed', 'completed'].includes(String(entry.status).toLowerCase()));
@@ -78,14 +86,6 @@ export default function Wages() {
       <div className="page-header">
         <BackButton onClick={() => navigate('/worker/dashboard')} />
         <h1>My Wages</h1>
-        <button
-          type="button"
-          className="btn-secondary btn-small"
-          onClick={() => reloadPayments?.()}
-          data-testid="wages-refresh"
-        >
-          Refresh
-        </button>
       </div>
 
       {error && <div className="error-banner">{error}</div>}
@@ -151,7 +151,8 @@ export default function Wages() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Period</th>
+                    <th>Payment</th>
+                    <th>Hours</th>
                     <th>Amount</th>
                     <th>Status</th>
                     <th>Recorded</th>
@@ -162,6 +163,7 @@ export default function Wages() {
                   {entries.map((entry) => (
                     <tr key={`${entry.id}-${entry.label}`}>
                       <td>{entry.label}</td>
+                      <td>{entry.hours == null ? '—' : entry.hours}</td>
                       <td>₹{entry.amount.toLocaleString('en-IN')}</td>
                       <td>
                         <span

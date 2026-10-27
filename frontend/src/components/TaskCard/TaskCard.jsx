@@ -1,19 +1,35 @@
+import { useEffect, useState } from 'react';
 import './TaskCard.css';
 
-function calculateTimeRemaining(deadline) {
+function calculateTimeRemaining(deadline, deadlineTime, now) {
   if (!deadline) return null;
-  const diff = new Date(deadline) - new Date();
+
+  const deadlineText = String(deadline);
+  const dateOnly = deadlineText.match(/^\d{4}-\d{2}-\d{2}$/)?.[0];
+  const dueAt = dateOnly
+    ? new Date(`${dateOnly}T${deadlineTime || '23:59:59'}`)
+    : new Date(deadlineText);
+  const diff = dueAt.getTime() - now;
+  if (!Number.isFinite(diff)) return 'Deadline unavailable';
   if (diff < 0) return 'Overdue';
   const hours = Math.floor(diff / (1000 * 60 * 60));
   const days = Math.floor(hours / 24);
   const remainingHours = hours % 24;
   if (days > 0) return `${days}d ${remainingHours}h remaining`;
   if (hours > 0) return `${hours}h remaining`;
-  return 'Due soon';
+  const minutes = Math.max(1, Math.ceil(diff / (1000 * 60)));
+  return `${minutes}m remaining`;
 }
 
-export default function TaskCard({ task, onStartTask, onMarkComplete, onViewDetails }) {
+export default function TaskCard({ task, onStartTask, onViewDetails }) {
   const priority = task.priority || 'medium';
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!task.deadline) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [task.deadline]);
 
   return (
     <div className={`task-card ${task.status === 'completed' ? 'completed' : ''}`}>
@@ -21,6 +37,12 @@ export default function TaskCard({ task, onStartTask, onMarkComplete, onViewDeta
         <div className="task-info">
           <div className="task-title-row">
             <h3>{task.title || task.taskName}</h3>
+            {task.status !== 'pending-review'
+              && !(task.status === 'completed' && task.completionReport?.decision === 'approved') && (
+              <span className={`task-status-badge ${String(task.status || 'pending').toLowerCase()}`}>
+                {String(task.status || 'pending').replace(/-/g, ' ')}
+              </span>
+            )}
             {task.status === 'pending-review' && <span className="review-badge">Waiting for farmer inspection</span>}
             {task.status === 'completed' && task.completionReport?.decision === 'approved' && (
               <span className="review-badge approved">Approved</span>
@@ -32,10 +54,26 @@ export default function TaskCard({ task, onStartTask, onMarkComplete, onViewDeta
             </p>
           )}
           <p className="task-desc">
-            {task.description || task.detailedDescription || task.shortDesc || 'No description available.'}
+            {task.description || task.shortDesc || 'No description available.'}
           </p>
+          {(task.detailedDescription || task.instructions) && (
+            <div className="task-instructions">
+              <strong>Instructions</strong>
+              <p>{task.detailedDescription || task.instructions}</p>
+            </div>
+          )}
         </div>
         <div className="task-meta">
+          <div className={`meta-item task-priority ${String(priority).toLowerCase()}`}>
+            <span className="meta-label">Priority:</span>
+            <span>{String(priority).charAt(0).toUpperCase() + String(priority).slice(1)}</span>
+          </div>
+          {task.fieldSize && (
+            <div className="meta-item">
+              <span className="meta-label">Field size:</span>
+              <span>{task.fieldSize}</span>
+            </div>
+          )}
           {task.deadlineTime && (
             <div className="meta-item">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -49,7 +87,7 @@ export default function TaskCard({ task, onStartTask, onMarkComplete, onViewDeta
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
               </svg>
-              <span>{calculateTimeRemaining(task.deadline)}</span>
+              <span>{calculateTimeRemaining(task.deadline, task.deadlineTime, now)}</span>
             </div>
           )}
           {task.location && (
@@ -78,11 +116,6 @@ export default function TaskCard({ task, onStartTask, onMarkComplete, onViewDeta
           {task.status === 'in-progress' && (
             <button className="btn-action btn-update-progress" onClick={() => onViewDetails?.(task.id)}>
               Update Progress
-            </button>
-          )}
-          {task.status !== 'completed' && task.status !== 'pending-review' && (
-            <button className="btn-action btn-mark-complete" onClick={() => onMarkComplete?.(task.id)}>
-              Request Inspection
             </button>
           )}
           <button className="btn-action btn-view-details" onClick={() => onViewDetails?.(task.id)}>

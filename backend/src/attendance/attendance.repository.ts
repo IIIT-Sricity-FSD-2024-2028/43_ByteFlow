@@ -135,6 +135,15 @@ export class AttendanceRepository {
     }
   }
 
+  private hoursBetween(start?: string, end?: string): number {
+    if (!start || !end) return 0;
+    const [sh, sm, ss = 0] = start.split(":").map(Number);
+    const [eh, em, es = 0] = end.split(":").map(Number);
+    let seconds = eh * 3600 + em * 60 + es - (sh * 3600 + sm * 60 + ss);
+    if (seconds < 0) seconds += 24 * 3600;
+    return Math.round((seconds / 3600) * 100) / 100;
+  }
+
   async checkOut(userId: number): Promise<Attendance> {
     const today = this.clock.today();
     const record = await this.repository
@@ -160,6 +169,7 @@ export class AttendanceRepository {
 
     record.checkOut = new Date().toTimeString().split(" ")[0];
     record.status = "pending_checkout";
+    record.hoursWorked = this.hoursBetween(record.checkIn, record.checkOut);
     return this.repository.save(record);
   }
 
@@ -185,7 +195,7 @@ export class AttendanceRepository {
 
     if (record.status === "pending_checkin") {
       record.status = "present";
-      record.hoursWorked = 8;
+      record.hoursWorked = 0;
     } else if (record.status === "pending_checkout") {
       record.status = "approved";
     }

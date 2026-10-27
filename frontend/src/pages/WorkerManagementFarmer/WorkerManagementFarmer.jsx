@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
 import StatCard from '../../components/StatCard/StatCard';
 import DashboardCard from '../../components/DashboardCard/DashboardCard';
+import Modal from '../../components/Modal/Modal';
+import '../../components/Modal/Modal.css';
 import './WorkerManagementFarmer.css';
 import WorkerCard from './components/WorkerCard';
 import PendingRequestCard from './components/PendingRequestCard';
@@ -18,7 +20,10 @@ export default function WorkerManagementFarmer({ onNavigate }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [showPayments, setShowPayments] = useState(false);
   const [paymentWorker, setPaymentWorker] = useState(null);
-  const [toast, setToast] = useState(null);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [pendingPayment, setPendingPayment] = useState(null);
+  const [paymentHistory, setPaymentHistory] = useState([]);
+  const [paymentRefreshKey, setPaymentRefreshKey] = useState(0);
 
   const filteredWorkers = useMemo(() => {
     if (!searchTerm) return workers;
@@ -63,10 +68,19 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     }
   }
 
+  async function loadPaymentHistory() {
+    try {
+      const data = await apiClient.getWorkerPayments();
+      setPaymentHistory((data || []).filter((payment) => payment.status === 'paid'));
+    } catch (err) {
+      console.error('Failed to load worker payment history:', err);
+    }
+  }
+
   async function refreshData() {
     setIsLoading(true);
     setError(null);
-    await Promise.all([loadWorkers(), loadPendingRequests()]);
+    await Promise.all([loadWorkers(), loadPendingRequests(), loadPaymentHistory()]);
     setIsLoading(false);
   }
 
@@ -124,14 +138,23 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     setPaymentWorker(worker);
   }
 
-  async function handleCreatePayment(paymentData) {
+  function handleCreatePayment(paymentData) {
+    setPendingPayment(paymentData);
+    setConfirmModalOpen(true);
+  }
+
+  async function handleConfirmPayment() {
+    if (!pendingPayment) return;
     try {
-      await apiClient.createWorkerPayment(paymentData);
-      showToast('Payment record created. Confirm it in Pending Payments.');
+      const created = await apiClient.createWorkerPayment({ workerId: pendingPayment.workerId });
+      await apiClient.confirmWorkerPayment(created.id, { paymentMethod: pendingPayment.paymentMethod || 'cash' });
+      showToast('Payment created successfully!');
+      setConfirmModalOpen(false);
+      setPendingPayment(null);
+      setPaymentRefreshKey((key) => key + 1);
       await refreshData();
     } catch (err) {
       showToast(err.message || 'Failed to create payment', 'error');
-      throw err;
     }
   }
 
@@ -151,11 +174,14 @@ export default function WorkerManagementFarmer({ onNavigate }) {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && showPayments) handleClosePayments();
+      if (e.key === 'Escape') {
+        if (confirmModalOpen) setConfirmModalOpen(false);
+        else if (showPayments) handleClosePayments();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showPayments]);
+  }, [confirmModalOpen, showPayments]);
 
   const getInitials = (name) => {
     if (!name) return 'UN';
@@ -209,6 +235,8 @@ export default function WorkerManagementFarmer({ onNavigate }) {
           onClose={handleClosePayments}
           onSelectWorker={handleSelectWorkerForPayment}
           onCreatePayment={handleCreatePayment}
+          payments={paymentHistory}
+          paymentRefreshKey={paymentRefreshKey}
         />
       )}
 
@@ -309,6 +337,78 @@ export default function WorkerManagementFarmer({ onNavigate }) {
       </main>
       </div>
 
+      <Modal
+        id="confirmModal"
+        active={confirmModalOpen}
+        onClose={() => setConfirmModalOpen(false)}
+      >
+        <div className="modal">
+          <div className="modal-header">
+            <h3>Confirm Payment</h3>
+            <button className="modal-close" onClick={() => setConfirmModalOpen(false)}>&times;</button>
+          </div>
+          {pendingPayment && (
+            <div className="modal-body">
+              <div className="payment-summary">
+                <h4>Payment Summary</h4>
+                <div className="summary-row">
+                  <span>Worker:</span>
+                  <span>{pendingPayment.workerName}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Days Worked:</span>
+                  <span>{pendingPayment.eligibleDays}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Hours Worked:</span>
+                  <span>{pendingPayment.hoursWorked}</span>
+                </div>
+                <div className="summary-row highlight">
+                  <span>Daily Wage Rate:</span>
+                  <span>₹{pendingPayment.wageRate}/day</span>
+                </div>
+                <div className="summary-row total">
+                  <span>Total Amount:</span>
+                  <span>₹{pendingPayment.totalAmount}</span>
+                </div>
+              </div>
+              <div className="form-group">
+                <label htmlFor="paymentMethod">Payment Method</label>
+                <select id="paymentMethod" defaultValue={pendingPayment.paymentMethod} onChange={(e) => setPendingPayment({ ...pendingPayment, paymentMethod: e.target.value })}>
+                  <option value="cash">Cash</option>
+                  <option value="upi">UPI Transfer</option>
+                  <option value="bank">Bank Transfer</option>
+                  <option value="cheque">Cheque</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label htmlFor="transactionRef">Transaction Reference (Optional)</label>
+                <input
+                  type="text"
+                  id="transactionRef"
+                  placeholder="Enter reference number"
+                  value={pendingPayment.transactionRef || ''}
+                  onChange={(e) => setPendingPayment({ ...pendingPayment, transactionRef: e.target.value })}
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="paymentNotes">Notes (Optional)</label>
+                <textarea
+                  id="paymentNotes"
+                  rows="2"
+                  placeholder="Add any notes..."
+                  value={pendingPayment.notes || ''}
+                  onChange={(e) => setPendingPayment({ ...pendingPayment, notes: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
+          <div className="modal-actions">
+            <button className="modal-btn modal-btn-cancel" onClick={() => setConfirmModalOpen(false)}>Cancel</button>
+            <button className="modal-btn modal-btn-confirm" onClick={handleConfirmPayment}>Confirm & Pay</button>
+          </div>
+        </div>
+      </Modal>
 
     </div>
   );

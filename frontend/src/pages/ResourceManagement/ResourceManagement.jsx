@@ -556,7 +556,7 @@ export default function ResourceManagement({ onNavigate }) {
                 id="agriSearchInput"
                 className="agri-search-input"
                 placeholder="Search agricultural resources..."
-                autocomplete="off"
+                autoComplete="off"
                 value={agriFilters.query}
                 onChange={(e) => handleAgriSearch(e.target.value)}
               />
@@ -624,7 +624,7 @@ export default function ResourceManagement({ onNavigate }) {
       </div>
 
       <Modal active={!!viewModal} onClose={() => setViewModal(null)}>
-        <div className="view-modal-content">
+        <div className="view-modal-content resource-detail-modal">
           <div className="modal-header">
             <h3>Resource Details</h3>
             <button className="close-btn" onClick={() => setViewModal(null)}>&times;</button>

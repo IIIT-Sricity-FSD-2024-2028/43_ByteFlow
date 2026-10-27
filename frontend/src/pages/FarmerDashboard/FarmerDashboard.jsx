@@ -9,7 +9,10 @@ import SupervisorCard from './components/SupervisorCard';
 import OnboardingProgress from './components/OnboardingProgress';
 
 import CropsList from './components/CropsList';
+import RemindersList from './components/RemindersList';
 import SuggestionsList from './components/SuggestionsList';
+import WarningsList from './components/WarningsList';
+import { buildFarmWarnings } from '../WarningsAlerts/warningData';
 import RequestInspectionModal from './components/RequestInspectionModal';
 import LogoutModal from './components/LogoutModal';
 
@@ -38,6 +41,7 @@ const routeMap = {
   crops: '../crop-planning/index.html',
   workers: 'worker-management-farmer',
   timeline: '../crop-timeline-view/index.html',
+  finance: 'finance',
   resources: 'resource-management',
   
   reports: 'report-analytics',
@@ -58,6 +62,7 @@ const initialDashboardData = {
   users: [],
   issues: [],
   suggestions: [],
+  resources: [],
 };
 
 async function apiRequest(endpoint, options = {}) {
@@ -95,17 +100,19 @@ export default function FarmerDashboard({ onNavigate }) {
   const userName = localStorage.getItem('userName') || 'Farmer';
   const userId = localStorage.getItem('userId');
   const fullAccess = supervisionStatus ? !supervisionStatus.locked : true;
+  const dashboardWarnings = useMemo(
+    () => buildFarmWarnings({ issues: dashboardData.issues, resources: dashboardData.resources }),
+    [dashboardData.issues, dashboardData.resources],
+  );
 
   const stats = useMemo(() => {
     const activeTasks = dashboardData.tasks.filter((task) =>
       ['pending', 'in-progress'].includes(task.status)
     ).length;
     const workers = dashboardData.users.filter((user) => user.role === 'Worker').length;
-    const highAlerts = dashboardData.issues.filter(
-      (issue) => ['high', 'medium'].includes(issue.priority) && issue.status !== 'resolved'
-    ).length;
+    const highAlerts = dashboardWarnings.filter((warning) => warning.priority === 'high').length;
     return { activeTasks, workers, highAlerts };
-  }, [dashboardData]);
+  }, [dashboardData, dashboardWarnings]);
 
   function showToast(message, type = 'success') {
     setToast({ message, type });
@@ -139,11 +146,12 @@ export default function FarmerDashboard({ onNavigate }) {
 
   async function loadDashboardData() {
     try {
-      const [crops, tasks, users, issues] = await Promise.all([
+      const [crops, tasks, users, issues, resources] = await Promise.all([
         apiRequest('/crops').catch(() => []),
         apiRequest('/tasks').catch(() => []),
         apiRequest('/users').catch(() => []),
         apiRequest('/issues').catch(() => []),
+        apiRequest('/resources').catch(() => []),
       ]);
       setDashboardData((current) => ({
         ...current,
@@ -151,6 +159,7 @@ export default function FarmerDashboard({ onNavigate }) {
         tasks: tasks || [],
         users: users || [],
         issues: issues || [],
+        resources: resources || [],
       }));
     } catch {
       // Graceful fallback for offline / mock mode
@@ -295,9 +304,25 @@ export default function FarmerDashboard({ onNavigate }) {
   const pendingTasks = fullAccess
     ? dashboardData.tasks.filter((task) => task.status === 'pending').slice(0, 4)
     : [];
-  const activeWarnings = fullAccess
-    ? dashboardData.issues.filter((issue) => issue.status !== 'resolved').slice(0, 4)
+  const lowStockReminders = fullAccess
+    ? dashboardData.resources
+        .filter((resource) => {
+          const quantity = Number(resource.quantity);
+          const threshold = Number(resource.threshold);
+          const status = String(resource.status || '').toLowerCase();
+          return ['low', 'out', 'poor'].includes(status)
+            || (Number.isFinite(quantity) && Number.isFinite(threshold) && quantity <= threshold);
+        })
+        .map((resource) => ({
+          id: `resource-${resource.id}`,
+          title: `${resource.name || 'Resource'} is low in stock`,
+          reminderDetail: `Stock: ${resource.quantity} ${resource.unit || ''} · Threshold: ${resource.threshold ?? 0} ${resource.unit || ''}`.trim(),
+          priority: 'high',
+          type: 'resource',
+        }))
     : [];
+  const reminders = [...lowStockReminders, ...pendingTasks];
+  const activeWarnings = fullAccess ? dashboardWarnings.slice(0, 4) : [];
   const currentCrops = fullAccess ? dashboardData.crops.slice(0, 4) : [];
   const suggestions = fullAccess ? dashboardData.suggestions : [];
 
@@ -335,6 +360,13 @@ export default function FarmerDashboard({ onNavigate }) {
   ];
 
   const actionCardsRow2 = [
+    {
+      icon: rupeeIcon,
+      title: 'Finance Management',
+      description: 'Track farm income and expenses',
+      buttonLabel: 'Manage Finances',
+      route: routeMap.finance,
+    },
     {
       icon: resourceIcon,
       title: 'Resource Management',
@@ -409,7 +441,7 @@ export default function FarmerDashboard({ onNavigate }) {
             <DashboardCard title="Reminders" className="reminders-card">
               <div className="reminders-list" id="reminders-list">
                 <RemindersList
-                  tasks={pendingTasks}
+                  tasks={reminders}
                   locked={!fullAccess}
                   lockedMessage={lockedMessage}
                 />

@@ -12,6 +12,35 @@
   padding: 20px 24px 60px;
 }
 
+.report-analytics-page .supervisor-report-request {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 24px;
+  padding: 20px 24px;
+  border: 1px solid #dbe7d5;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.report-analytics-page .supervisor-report-request h2 {
+  margin: 0 0 6px;
+  color: #1f3b18;
+  font-size: 17px;
+}
+
+.report-analytics-page .supervisor-report-request p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.report-analytics-page .supervisor-report-request button:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
 .report-analytics-page * {
   box-sizing: border-box;
 }
@@ -256,54 +285,6 @@
   gap: 16px;
 }
 
-/* Charts Section */
-.report-analytics-page .charts-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-}
-
-.report-analytics-page .chart-card {
-  background: #FFFFFF;
-  border: 1px solid #E5E7EB;
-  border-radius: 14px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-}
-
-.report-analytics-page .chart-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.report-analytics-page .chart-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #111827;
-}
-
-.report-analytics-page .chart-canvas-wrap {
-  position: relative;
-  height: 220px;
-  width: 100%;
-}
-
-.report-analytics-page .chart-wrapper {
-  width: 100%;
-  height: 100%;
-}
-
-/* Bottom Grid */
-.report-analytics-page .bottom-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-}
-
 /* Toast */
 .report-analytics-page .toast {
   position: fixed;
@@ -339,15 +320,6 @@
   .report-analytics-page .condition-grid {
     grid-template-columns: repeat(3, 1fr);
   }
-  .report-analytics-page .charts-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 900px) {
-  .report-analytics-page .bottom-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 640px) {
@@ -365,5 +337,63 @@
   }
   .report-analytics-page .page-title {
     font-size: 18px;
+  }
+  .report-analytics-page .supervisor-report-request {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+/* Supervisor's next-season recommendation */
+.report-analytics-page .next-season-plan-section {
+  border-color: #dce8d5;
+  background: linear-gradient(135deg, #ffffff 0%, #f7fbf4 100%);
+}
+
+.report-analytics-page .next-season-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.report-analytics-page .next-season-plan-value {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #e2eadc;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.report-analytics-page .next-season-plan-value span {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.report-analytics-page .next-season-plan-value strong {
+  color: #24540f;
+  font-size: 22px;
+}
+
+.report-analytics-page .next-season-plan-empty,
+.report-analytics-page .next-season-plan-notes {
+  margin: 0;
+  color: #475569;
+  line-height: 1.6;
+}
+
+.report-analytics-page .next-season-plan-notes {
+  grid-column: 1 / -1;
+  padding: 14px 16px;
+  border-left: 3px solid #78a65c;
+  border-radius: 4px 10px 10px 4px;
+  background: #fff;
+}
+
+@media (max-width: 640px) {
+  .report-analytics-page .next-season-plan-grid {
+    grid-template-columns: 1fr;
   }
 }

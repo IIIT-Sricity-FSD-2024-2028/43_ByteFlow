@@ -4,4 +4,5 @@ export interface CreateWorkerFarmerRequestDto {
 
 export interface CreateFarmerInvitationDto {
   workerIdentifier: string;
+  dailyWageRate: number;
 }

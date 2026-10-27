@@ -558,6 +558,76 @@
   justify-content: flex-end;
 }
 
+.resource-management-page .resource-detail-modal {
+  width: min(92vw, 600px);
+  max-width: 600px;
+  max-height: min(84vh, 760px);
+  border: 1px solid #E2E8F0;
+}
+
+.resource-management-page .resource-detail-modal .modal-header {
+  padding: 22px 28px;
+}
+
+.resource-management-page .resource-detail-modal .modal-body {
+  padding: 24px 28px 28px;
+}
+
+.resource-management-page .resource-detail-modal .details-list {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid #E8EDE5;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+
+.resource-management-page .resource-detail-modal .detail-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 18px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #EEF1EC;
+}
+
+.resource-management-page .resource-detail-modal .detail-row:last-child {
+  border-bottom: 0;
+}
+
+.resource-management-page .resource-detail-modal .detail-label {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.resource-management-page .resource-detail-modal .detail-value {
+  max-width: none;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .resource-management-page .resource-detail-modal {
+    width: calc(100vw - 28px);
+    max-height: 88vh;
+  }
+
+  .resource-management-page .resource-detail-modal .modal-header {
+    padding: 18px 20px;
+  }
+
+  .resource-management-page .resource-detail-modal .modal-body {
+    padding: 18px 20px 22px;
+  }
+
+  .resource-management-page .resource-detail-modal .detail-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 12px 14px;
+  }
+}
+
 .resource-management-page .btn-close {
   padding: 8px 24px;
   background: #F1F5F9;
@@ -938,6 +1008,167 @@
 
 .resource-management-page .retry-btn:hover {
   background: #1a4a0a;
+}
+
+/* Keep inventory cards easy to scan at both desktop and mobile widths. */
+.resource-management-page .resources-container-card {
+  padding: 28px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.045);
+}
+
+.resource-management-page .resources-container-card > .section-title {
+  margin-bottom: 20px;
+}
+
+.resource-management-page .resources-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+
+.resource-management-page .resource-card {
+  min-width: 0;
+  gap: 18px;
+  padding: 20px;
+  border-color: #E5E7EB;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.resource-management-page .resource-card:hover {
+  border-color: #C8D8C2;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+  transform: translateY(-2px);
+}
+
+.resource-management-page .resource-card .card-header {
+  align-items: center;
+  gap: 12px;
+}
+
+.resource-management-page .resource-name {
+  min-width: 0;
+  margin: 0;
+  color: #172016;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.resource-management-page .resource-card .status-badge {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.resource-management-page .resource-card .status-low {
+  background: #FEF2F2;
+  color: #B42318;
+  border: 1px solid #FECACA;
+}
+
+.resource-management-page .resource-card .status-good {
+  background: #EFF8EC;
+  color: #266210;
+  border: 1px solid #D7EACF;
+}
+
+.resource-management-page .resource-card .card-body {
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #F1F3F0;
+  border-bottom: 1px solid #F1F3F0;
+}
+
+.resource-management-page .resource-card .resource-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.resource-management-page .resource-card .resource-meta strong {
+  min-width: 88px;
+  color: #64748B;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.resource-management-page .resource-card .category-badge {
+  padding: 3px 9px;
+  border-color: #E2E8F0;
+  border-radius: 999px;
+  background: #F8FAFC;
+  color: #334155;
+}
+
+.resource-management-page .resource-card .stock-value {
+  color: #172016;
+  font-size: 15px;
+}
+
+.resource-management-page .resource-card .stock-threshold {
+  color: #94A3B8;
+}
+
+.resource-management-page .resource-card .card-actions {
+  gap: 10px;
+  margin-top: auto;
+}
+
+.resource-management-page .resource-card .card-actions button {
+  min-height: 38px;
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+
+.resource-management-page .resource-card .card-actions .view-btn {
+  border-color: #E2E8F0;
+  background: #FFFFFF;
+  color: #334155;
+}
+
+.resource-management-page .resource-card .card-actions .view-btn:hover {
+  background: #F8FAFC;
+}
+
+.resource-management-page .resource-card .card-actions .edit-btn:hover {
+  background: #1E500D;
+}
+
+.resource-management-page .resource-card .card-actions .delete-btn:hover {
+  background: #B42318;
+}
+
+.resource-management-page .no-resources {
+  border: 1px dashed #CBD5E1;
+  border-radius: 12px;
+  background: #FAFCF9;
+}
+
+@media (max-width: 520px) {
+  .resource-management-page .resources-container-card,
+  .resource-management-page .agri-marketplace-section {
+    padding: 18px;
+  }
+
+  .resource-management-page .resource-card {
+    padding: 16px;
+  }
+
+  .resource-management-page .resource-card .card-header {
+    align-items: flex-start;
+  }
+
+  .resource-management-page .resource-card .resource-meta strong {
+    min-width: 80px;
+  }
 }
 
 /* Toast */

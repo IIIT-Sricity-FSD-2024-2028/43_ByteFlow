@@ -7,8 +7,6 @@ export const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 const SIGNED_IN_AUTH_PATHS = ['/auth/change-password', '/auth/me'];
 
 function clockHeaders() {
-  // Dev/test-only simulated work date. The backend ignores it unless
-  // ALLOW_TEST_DATE=true, so it can never alter production timestamps.
   const testDate = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('testDate') : null;
   return testDate ? { 'x-test-date': testDate } : {};
 }
@@ -21,10 +19,12 @@ function buildHeaders(requestPath) {
   if (isAuthCall) {
     return { 'Content-Type': 'application/json', ...clockHeaders() };
   }
-  const { token } = getSession();
+  const { token, userId, role } = getSession();
   return {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(role ? { 'x-role': role } : {}),
+    ...(userId ? { 'x-user-id': String(userId) } : {}),
     ...clockHeaders(),
   };
 }
@@ -148,6 +148,9 @@ export const api = {
     }),
 
   getAttendance: (userId) => request(`/attendance/user/${userId}`),
+  getInspections: () => request('/inspections'),
+  getInspection: (id) => request(`/inspections/${id}`),
+  uploadFile: (file) => { const form = new FormData(); form.append('file', file); return upload('/upload', form); },
   checkIn: (userId, payload = {}) =>
     request('/attendance/check-in', { method: 'POST', body: { userId, ...payload } }),
   checkOut: () => request('/attendance/check-out', { method: 'PATCH' }),
@@ -201,6 +204,8 @@ export const api = {
   },
   saveFinance: (payload) => request('/finance', { method: 'POST', body: payload }),
   getAnalyticsReport: () => request('/analytics/report'),
+  requestLatestCropReport: (cropId) =>
+    request('/notifications/report-request', { method: 'POST', body: { cropId } }),
   discoverSupervisors: () => request('/supervisions/discover'),
   getMySupervisionStatus: () => request('/supervisions/my-status'),
   getMySupervisionRequests: () => request('/supervisions/my-requests'),
@@ -209,13 +214,6 @@ export const api = {
   getSuggestionsByFarmer: (farmerId) => request(`/suggestions/farmer/${farmerId}`),
   requestInspection: (payload) => request('/inspections/requests', { method: 'POST', body: payload }),
   getInspectionRequests: () => request('/inspections/requests/all'),
-  getInspections: () => request('/inspections'),
-  getInspection: (id) => request(`/inspections/${id}`),
-  uploadFile: (file) => {
-    const form = new FormData();
-    form.append('file', file);
-    return upload('/upload', form);
-  },
   getResources: () => request('/resources'),
   getLowStock: () => request('/resources/low-stock/all'),
   getPaymentStatus: () => request('/payments/status'),
@@ -257,9 +255,10 @@ export const apiClient = {
   createWorkerPayment: (payload) => request('/worker-payments', { method: 'POST', body: payload }),
   getPendingWorkerPayments: () => request('/worker-payments/pending'),
   getWorkerPaymentSummary: () => request('/worker-payments/summary'),
-  confirmWorkerPayment: (id, payload = {}) =>
-    request(`/worker-payments/${id}/confirm`, { method: 'POST', body: payload }),
+  confirmWorkerPayment: (id, payload = {}) => request(`/worker-payments/${id}/confirm`, { method: 'POST', body: payload }),
   cancelWorkerPayment: (id) => request(`/worker-payments/${id}`, { method: 'DELETE' }),
+  getWorkerPayments: () => request('/worker-payments'),
+  getWorkerPaymentsByWorker: (workerId) => request(`/worker-payments/worker/${workerId}`),
 
   // messages
   getConversation: (user1Id, user2Id) =>
@@ -290,12 +289,13 @@ export const apiClient = {
 
 /** Multipart upload — the browser sets the multipart boundary. */
 export async function upload(requestPath, formData) {
-  const { token } = getSession();
+  const { token, userId, role } = getSession();
   const response = await fetch(`${API_BASE}${requestPath}`, {
     method: "POST",
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...clockHeaders(),
+      ...(role ? { "x-role": role } : {}),
+      ...(userId ? { "x-user-id": String(userId) } : {}),
     },
     body: formData,
   });
@@ -304,11 +304,12 @@ export async function upload(requestPath, formData) {
 
 /** Authenticated binary fetch (private issue photos are not public URLs). */
 export async function fetchBlob(requestPath) {
-  const { token } = getSession();
+  const { token, userId, role } = getSession();
   const response = await fetch(`${API_BASE}${requestPath}`, {
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...clockHeaders(),
+      ...(role ? { "x-role": role } : {}),
+      ...(userId ? { "x-user-id": String(userId) } : {}),
     },
   });
   if (!response.ok) {

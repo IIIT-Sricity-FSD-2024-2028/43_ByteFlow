@@ -187,6 +187,35 @@
   font-size: 13.5px;
 }
 
+.worker-details-page .worker-payment-history-list {
+  display: grid;
+  gap: 10px;
+}
+
+.worker-details-page .worker-payment-history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.worker-details-page .worker-payment-history-row > div {
+  display: grid;
+  gap: 4px;
+}
+
+.worker-details-page .worker-payment-history-row span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.worker-details-page .worker-payment-history-amount {
+  text-align: right;
+}
+
 .worker-details-page .task-list {
   display: grid;
   gap: 10px;
