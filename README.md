@@ -61,23 +61,32 @@ read by the application.
 
 ### 1. Database
 
+ByteFlow uses a user-owned PostgreSQL 17 cluster on port **55432**. The same
+commands work on Linux, macOS, and Windows:
+
 ```bash
-# One-time local cluster (port 55432) + byteflow / byteflow_test databases.
-# Writes DATABASE_URL and TEST_DATABASE_URL into backend/.env.
-bash backend/scripts/pg-local.sh init
-
-# After a machine reboot, restart the cluster (init is a one-time step):
-bash backend/scripts/pg-local.sh start
-
 cd backend
-cp .env.example .env        # if .env does not exist yet
-# generate a strong JWT secret and paste it into .env
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-
-npm run db:migrate          # apply versioned migrations
+npm run db:setup      # one-time: cluster + byteflow/byteflow_test + backend/.env
+npm run db:start      # after a reboot (init already starts it)
+npm run db:migrate    # apply versioned migrations
 npm run db:import -- --file data/byteflow-data.json --confirm   # once, if migrating legacy data
-npm run db:seed             # additive demo accounts; safe to rerun
+npm run db:seed       # additive demo accounts; safe to rerun
 ```
+
+`db:setup` generates `backend/.pgpassword` and fills `DATABASE_URL`,
+`TEST_DATABASE_URL`, and `JWT_SECRET` in `backend/.env` when they are missing.
+
+**Windows without an installer:** unpack the official PostgreSQL 17 binaries
+once into `backend/.pgbin`; the script detects them automatically:
+
+```powershell
+New-Item -ItemType Directory -Force backend\.pgbin | Out-Null
+curl.exe -L -o "$env:TEMP\pg17.zip" https://get.enterprisedb.com/postgresql/postgresql-17.11-1-windows-x64-binaries.zip
+tar.exe -xf "$env:TEMP\pg17.zip" -C backend\.pgbin pgsql/bin pgsql/lib pgsql/share
+```
+
+On Linux, install `postgresql-17` (for example `sudo apt install postgresql-17`)
+or set `PGBIN` to the directory containing `initdb`, `pg_ctl`, and `psql`.
 
 For a team-shared database, see `docs/DATABASE_TEAM_SETUP.md`. Full database
 documentation, schema, import, backup, and rollback instructions are in

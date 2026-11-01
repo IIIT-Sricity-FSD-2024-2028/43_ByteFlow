@@ -14,22 +14,28 @@ application; it is kept only as a migration backup.
 
 ## 1. Local setup (one machine)
 
-The repository includes a user-owned PostgreSQL cluster so no sudo or system
-service changes are required.
+The repository includes a user-owned PostgreSQL cluster manager so no sudo or
+system service changes are required. It runs on Linux, macOS, and Windows.
 
 ```bash
-cd /path/to/43_ByteFlow
-bash backend/scripts/pg-local.sh init      # init cluster + byteflow + byteflow_test + backend/.env
-bash backend/scripts/pg-local.sh status
+cd /path/to/43_ByteFlow/backend
+npm run db:setup      # init cluster + byteflow + byteflow_test + backend/.env
+npm run db:status
 ```
 
 The script:
 
-1. runs `initdb` into `backend/.pgdata` (port **55432**, socket `backend/.pgsocket`);
-2. generates a random password in `backend/.pgpassword` (mode 600, gitignored);
-3. creates `byteflow` and `byteflow_test` owned by the `byteflow` role;
-4. writes `DATABASE_URL` and `TEST_DATABASE_URL` into `backend/.env` if they
-   are not already present.
+1. finds PostgreSQL 17 binaries in `PGBIN`, `backend/.pgbin/pgsql/bin`
+   (portable Windows ZIP), the standard install location, or `PATH`;
+2. runs `initdb` into `backend/.pgdata` (port **55432**, UTF-8);
+3. generates a random password in `backend/.pgpassword` (mode 600, gitignored);
+4. creates `byteflow` and `byteflow_test` owned by the `byteflow` role;
+5. writes `DATABASE_URL`, `TEST_DATABASE_URL`, and a generated `JWT_SECRET`
+   into `backend/.env` when they are missing.
+
+On Windows, unpack the official binaries once into `backend/.pgbin`
+(`pgsql/bin`, `pgsql/lib`, `pgsql/share`); `README.md` has the PowerShell
+commands. On Linux/macOS install `postgresql-17` or set `PGBIN`.
 
 Manual alternatives are supported: point `DATABASE_URL` at any PostgreSQL 13+
 instance. Example:
@@ -216,8 +222,8 @@ reason, so neither source data nor anomalies are lost.
 
 | Symptom | Check |
 |---|---|
-| `DATABASE_URL is not set` | `bash backend/scripts/pg-local.sh init` or set it in `backend/.env` |
-| `ECONNREFUSED 127.0.0.1:55432` | `bash backend/scripts/pg-local.sh status` / `start` |
-| permission denied for schema public | the role must own the database; re-run `pg-local.sh dbs` |
+| `DATABASE_URL is not set` | `cd backend && npm run db:setup` or set it in `backend/.env` |
+| `ECONNREFUSED 127.0.0.1:55432` | `npm run db:status` / `npm run db:start` |
+| permission denied for schema public | the role must own the database; re-run `npm run db:setup` |
 | tests refuse to run | `TEST_DATABASE_URL` must point at a database ending in `_test` |
 | health endpoint shows database unavailable | `/api/technical-admin/health`; check backend logs |

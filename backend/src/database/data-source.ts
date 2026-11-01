@@ -9,7 +9,7 @@ export function buildDataSourceOptions(
 ): DataSourceOptions {
   if (!url) {
     throw new Error(
-      "DATABASE_URL is not set. Run `bash backend/scripts/pg-local.sh init` or set it in backend/.env.",
+      "DATABASE_URL is not set. Run `npm run db:setup` from backend/ or set it in backend/.env.",
     );
   }
   return {

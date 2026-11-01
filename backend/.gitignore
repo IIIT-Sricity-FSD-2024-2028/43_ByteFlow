@@ -27,6 +27,7 @@ data/payment-proofs/
 # Local PostgreSQL cluster + backups (never commit data or credentials)
 .pgdata/
 .pgsocket/
+.pgbin/
 .pgpassword
 data/backups/
 data/migration-report.json

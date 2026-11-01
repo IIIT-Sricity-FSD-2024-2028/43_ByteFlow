@@ -8,7 +8,7 @@ Two supported modes:
 
 | Mode | Who it is for | Database host |
 |---|---|---|
-| Local development | one developer, one machine | `127.0.0.1:55432` (user-owned cluster from `pg-local.sh`) |
+| Local development | one developer, one machine | `127.0.0.1:55432` (user-owned cluster from `npm run db:setup`) |
 | Shared development | the team | one team-hosted PostgreSQL instance reachable over the LAN/VPN |
 
 Both modes use the same schema, migrations, importer, seed, and application.
@@ -18,8 +18,9 @@ Both modes use the same schema, migrations, importer, seed, and application.
 ## 1. Option A — local database (fastest for one person)
 
 ```bash
-bash backend/scripts/pg-local.sh init
-cd backend && npm run db:migrate
+cd backend
+npm run db:setup
+npm run db:migrate
 ./start.sh
 ```
 

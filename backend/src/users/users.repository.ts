@@ -220,7 +220,6 @@ export class UsersRepository {
       skills: dto.skills || [],
       password: hashedPassword,
       assignedFarmerId: isWorker && createdBy ? createdBy : null,
-      dailyWageRate: (dto as any).dailyWageRate ?? null,
     } as any);
     const saved = await this.repository.save(user);
 

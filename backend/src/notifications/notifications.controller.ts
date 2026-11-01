@@ -10,8 +10,12 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import { NotificationsService } from "./notifications.service";
-import { inMemoryStore } from "../common/data-store";
+import { User } from "../users/entities/user.entity";
+import { Crop } from "../crops/entities/crop.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
 
 function requireUserId(raw: string | undefined): number {
   const id = parseInt(String(raw || ""), 10);
@@ -22,7 +26,15 @@ function requireUserId(raw: string | undefined): number {
 @ApiTags("Notifications")
 @Controller("notifications")
 export class NotificationsController {
-  constructor(private readonly service: NotificationsService) {}
+  constructor(
+    private readonly service: NotificationsService,
+    @InjectRepository(Supervision)
+    private readonly supervisions: Repository<Supervision>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    @InjectRepository(Crop)
+    private readonly crops: Repository<Crop>,
+  ) {}
 
   @Post("report-request")
   @ApiOperation({ summary: "Ask the assigned supervisor for an updated crop report" })
@@ -35,22 +47,23 @@ export class NotificationsController {
     if (String(role).toLowerCase() !== "farmer") {
       throw new BadRequestException("Only farmers can request a crop report");
     }
-    const supervision = (inMemoryStore.supervisions || []).find(
-      (item: any) => Number(item.farmerId) === farmerId && item.status === "accepted",
-    );
+    const supervision = await this.supervisions.findOne({
+      where: { farmerId, status: "accepted" },
+    });
     const supervisorId = Number(supervision?.supervisorId);
     if (!supervisorId) {
       throw new BadRequestException("You need an assigned supervisor to request a report");
     }
-    const farmer = (inMemoryStore.users || []).find((user: any) => Number(user.id) === farmerId);
-    const farmerCrops = (inMemoryStore.crops || []).filter(
-      (item: any) => Number(item.createdBy) === farmerId,
-    );
+    const farmer = await this.users.findOne({ where: { id: farmerId } });
     const crop = body?.cropId
-      ? farmerCrops.find((item: any) => Number(item.id) === Number(body.cropId))
-      : [...farmerCrops].sort((a: any, b: any) =>
-          new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime(),
-        )[0];
+      ? await this.crops.findOne({
+          where: { id: Number(body.cropId), createdBy: farmerId },
+        })
+      : (await this.crops.find({
+          where: { createdBy: farmerId },
+          order: { updatedAt: "DESC" },
+          take: 1,
+        }))[0];
     const farmerName = farmer?.name
       || `${farmer?.firstName || ""} ${farmer?.lastName || ""}`.trim()
       || `Farmer #${farmerId}`;
@@ -59,13 +72,13 @@ export class NotificationsController {
       type: "report_request",
       title: crop ? "Crop report requested" : "Farm report requested",
       body: crop
-        ? `${farmerName} requested an updated report for ${crop.name || crop.cropName || "this crop"}.`
+        ? `${farmerName} requested an updated report for ${crop.name || "this crop"}.`
         : `${farmerName} requested the latest farm report.`,
       link: "/supervisor/dashboard",
       farmerId,
       farmerName,
       cropId: crop ? Number(crop.id) : undefined,
-      cropName: crop?.name || crop?.cropName,
+      cropName: crop?.name,
       cropSeason: crop?.season,
       cropField: crop?.field,
     });

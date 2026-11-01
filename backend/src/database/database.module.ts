@@ -13,7 +13,7 @@ import { ALL_ENTITIES } from "./entities";
         const url = config.get<string>("DATABASE_URL");
         if (!url) {
           throw new Error(
-            "DATABASE_URL is not set. Run `bash backend/scripts/pg-local.sh init` or configure backend/.env.",
+            "DATABASE_URL is not set. Run `npm run db:setup` from backend/ or configure backend/.env.",
           );
         }
         return {

@@ -12,7 +12,7 @@ export function createTestDataSource(): DataSource {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) {
     throw new Error(
-      "TEST_DATABASE_URL is not set. Run `bash backend/scripts/pg-local.sh init` first.",
+      "TEST_DATABASE_URL is not set. Run `npm run db:setup` from backend/ first.",
     );
   }
   const dbName = url.split("/").pop()?.split("?")[0] || "";

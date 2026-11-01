@@ -100,8 +100,7 @@ The legacy JSON file is never read by the running application.
 
 ```bash
 # 1. Database (port 55432) + schema + imported data
-bash backend/scripts/pg-local.sh init
-cd backend && npm run db:migrate && npm run db:import -- --file data/byteflow-data.json --confirm
+cd backend && npm run db:setup && npm run db:migrate && npm run db:import -- --file data/byteflow-data.json --confirm
 
 # 2. Build the test-date UI (only this build exposes the simulated-date bar)
 cd ../frontend && VITE_ALLOW_TEST_DATE=true npm run build
