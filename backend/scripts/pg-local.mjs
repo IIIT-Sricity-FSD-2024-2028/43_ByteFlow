@@ -61,6 +61,28 @@ function newestFirst(a, b) {
   return parseFloat(b) - parseFloat(a) || b.localeCompare(a);
 }
 
+function clusterMajorVersion() {
+  try {
+    return readFileSync(join(PGDATA, "PG_VERSION"), "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+
+function binMajorVersion(pbin) {
+  try {
+    const probe = spawnSync(join(pbin, exe("pg_ctl")), ["--version"], {
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    const text = `${probe.stdout || ""} ${probe.stderr || ""}`;
+    const match = text.match(/PostgreSQL\)\s+(\d+)/) || text.match(/(\d+)\.\d+/);
+    return match ? match[1] : "";
+  } catch {
+    return "";
+  }
+}
+
 function findPgBin() {
   if (process.env.PGBIN) {
     if (existsSync(join(process.env.PGBIN, exe("initdb")))) return process.env.PGBIN;
@@ -69,18 +91,28 @@ function findPgBin() {
 
   const candidates = [join(BACKEND_DIR, ".pgbin", "pgsql", "bin")];
 
+  // An existing cluster must be driven by the major version that created it —
+  // otherwise pg_ctl/psql refuse with "database files are incompatible with
+  // server" on machines that also have a newer PostgreSQL installed.
+  const existingVersion = clusterMajorVersion();
+
   if (IS_WINDOWS) {
     const roots = new Set(
       [process.env.ProgramFiles, "C:\\Program Files"].filter(Boolean),
     );
     for (const root of roots) {
       const base = join(root, "PostgreSQL");
+      if (existingVersion) candidates.push(join(base, existingVersion, "bin"));
       if (!existsSync(base)) continue;
       for (const version of readdirSync(base).sort(newestFirst)) {
         candidates.push(join(base, version, "bin"));
       }
     }
   } else {
+    if (existingVersion) {
+      candidates.push(join("/usr/lib/postgresql", existingVersion, "bin"));
+      candidates.push(`/usr/pgsql-${existingVersion}/bin`);
+    }
     const base = "/usr/lib/postgresql";
     if (existsSync(base)) {
       for (const version of readdirSync(base).sort(newestFirst)) {
@@ -360,6 +392,27 @@ function usage() {
 
 function main() {
   PGBIN = findPgBin();
+
+  // Fail early and actionably when the installed binaries cannot open the
+  // existing data directory (PostgreSQL majors are not interchangeable).
+  const clusterMajor = clusterMajorVersion();
+  const binMajor = binMajorVersion(PGBIN);
+  if (clusterMajor && binMajor && clusterMajor !== binMajor) {
+    die(
+      [
+        `The cluster in ${PGDATA} was created by PostgreSQL ${clusterMajor}, but these binaries are PostgreSQL ${binMajor}.`,
+        `  PGBIN=${PGBIN}`,
+        "",
+        "PostgreSQL data directories cannot be opened by another major version.",
+        "Pick one:",
+        `  • install PostgreSQL ${clusterMajor} and re-run (Linux: sudo apt install postgresql-${clusterMajor})`,
+        `  • point PGBIN at PostgreSQL ${clusterMajor}: PGBIN=/usr/lib/postgresql/${clusterMajor}/bin npm run db:start`,
+        "  • or reset the local cluster (deletes local demo data):",
+        "      rm -rf backend/.pgdata backend/.pgsocket && npm run db:setup",
+      ].join("\n"),
+    );
+  }
+
   const command = process.argv[2];
 
   switch (command) {

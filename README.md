@@ -88,6 +88,13 @@ tar.exe -xf "$env:TEMP\pg17.zip" -C backend\.pgbin pgsql/bin pgsql/lib pgsql/sha
 On Linux, install `postgresql-17` (for example `sudo apt install postgresql-17`)
 or set `PGBIN` to the directory containing `initdb`, `pg_ctl`, and `psql`.
 
+An existing cluster is always driven by the PostgreSQL major that created it
+(`backend/.pgdata/PG_VERSION`), even when a newer release is also installed —
+data directories are not readable across majors. If that major is missing, the
+script stops with instructions instead of failing inside `pg_ctl`; either
+install it or reset the local cluster with
+`rm -rf backend/.pgdata backend/.pgsocket && npm run db:setup` (deletes local data).
+
 For a team-shared database, see `docs/DATABASE_TEAM_SETUP.md`. Full database
 documentation, schema, import, backup, and rollback instructions are in
 `docs/DATABASE.md`.
@@ -103,6 +110,11 @@ Further reading:
 ```bash
 ./start.sh
 ```
+
+First run on a fresh clone? `./start.sh setup` does the whole §1 in one shot — creates the local
+PostgreSQL cluster, writes `DATABASE_URL`/`TEST_DATABASE_URL` into `backend/.env`, applies migrations
+and seeds the demo accounts. Then `./start.sh` starts the app (it also restarts the cluster if it is
+down and refuses to boot on a placeholder or unreachable database).
 
 - UI + API: `http://localhost:<port>/`
 - Swagger: `http://localhost:<port>/api/docs`
