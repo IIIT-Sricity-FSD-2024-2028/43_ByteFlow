@@ -34,26 +34,26 @@ import './FarmerDashboard.css';
 const API_BASE = window.BYTEFLOW_API_BASE || window.__API_BASE__ || '/api';
 
 const routeMap = {
-  addCrop: '../plan-new-crop/index.html',
+  addCrop: 'crop-planning',
   alerts: 'warnings-alerts',
-  chat: '../chat-with-supervisor/index.html',
+  chat: 'chat-with-supervisor',
   profile: 'profile-setting-farmer',
-  crops: '../crop-planning/index.html',
+  crops: 'crop-planning',
   workers: 'worker-management-farmer',
-  timeline: '../crop-timeline-view/index.html',
+  timeline: 'crop-timeline',
   finance: 'finance',
   resources: 'resource-management',
   
   reports: 'report-analytics',
-  tasks: '../tasks-allotment/index.html',
-  attendance: '../attendance-management/index.html',
-  wages: '../farmer-wages-management/index.html',
-  issues: '../farmer-issue-dashboard/index.html',
-  inspection: '../inspect-supervisor/index.html',
-  findSupervisors: '../find-supervisors/index.html',
-  payment: '../farmer-payment/index.html',
-  completeProfile: '../complete-farmer-profile/index.html',
-  login: '../global/index.html',
+  tasks: 'tasks',
+  attendance: 'attendance',
+  wages: 'worker-management-farmer',
+  issues: 'issues',
+  inspection: 'inspections',
+  findSupervisors: 'find-supervisor',
+  payment: 'payment',
+  completeProfile: 'complete-profile',
+  login: 'login',
 };
 
 const initialDashboardData = {
@@ -86,6 +86,19 @@ async function apiRequest(endpoint, options = {}) {
 }
 
 function redirectTo(path) {
+  if (!path) return;
+  if (path.includes('find-supervisor')) {
+    window.location.href = '/farmer/supervisors';
+    return;
+  }
+  if (path.includes('farmer-payment') || path.includes('payment')) {
+    window.location.href = '/farmer/payment';
+    return;
+  }
+  if (path.includes('complete-farmer-profile') || path.includes('complete-profile')) {
+    window.location.href = '/farmer/complete-profile';
+    return;
+  }
   window.location.href = path;
 }
 
@@ -127,15 +140,33 @@ export default function FarmerDashboard({ onNavigate }) {
     const state = supervisionStatus?.state;
     if (state === 'no_supervisor') {
       showToast('Please choose a supervisor first to access this feature.', 'error');
-      window.setTimeout(() => redirectTo(routeMap.findSupervisors), 1200);
+      window.setTimeout(() => {
+        if (onNavigate) {
+          onNavigate('find-supervisor');
+        } else {
+          redirectTo(routeMap.findSupervisors);
+        }
+      }, 1200);
     } else if (state === 'request_pending') {
       showToast('Your supervisor request is pending approval.', 'error');
     } else if (state === 'payment_pending') {
       showToast('Please complete your payment to access this feature.', 'error');
-      window.setTimeout(() => redirectTo(routeMap.payment), 1200);
+      window.setTimeout(() => {
+        if (onNavigate) {
+          onNavigate('payment');
+        } else {
+          redirectTo(routeMap.payment);
+        }
+      }, 1200);
     } else if (state === 'profile_incomplete') {
       showToast('Please complete your farmer profile first.', 'error');
-      window.setTimeout(() => redirectTo(routeMap.completeProfile), 1200);
+      window.setTimeout(() => {
+        if (onNavigate) {
+          onNavigate('complete-profile');
+        } else {
+          redirectTo(routeMap.completeProfile);
+        }
+      }, 1200);
     } else {
       showToast(
         supervisionStatus?.message || `${featureName} is locked until onboarding is complete.`,
@@ -405,15 +436,16 @@ export default function FarmerDashboard({ onNavigate }) {
           <SupervisorCard
             status={supervisionStatus}
             error={supervisionError}
-            onFindSupervisor={() => redirectTo(routeMap.findSupervisors)}
-            onPayment={() => redirectTo(routeMap.payment)}
+            onFindSupervisor={() => (onNavigate ? onNavigate('find-supervisor') : redirectTo(routeMap.findSupervisors))}
+            onPayment={() => (onNavigate ? onNavigate('payment') : redirectTo(routeMap.payment))}
             onChat={handleOpenChat}
             onRetry={loadSupervisionStatus}
           />
 
           <OnboardingProgress
             status={supervisionStatus}
-            onPayment={() => redirectTo(routeMap.payment)}
+            onPayment={() => (onNavigate ? onNavigate('payment') : redirectTo(routeMap.payment))}
+            onFindSupervisor={() => (onNavigate ? onNavigate('find-supervisor') : redirectTo(routeMap.findSupervisors))}
           />
 
           <div className="stats-row">

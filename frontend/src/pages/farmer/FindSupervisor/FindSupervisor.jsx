@@ -107,7 +107,7 @@ export default function FindSupervisor({ onBack, onNavigate }) {
     if (onNavigate) {
       onNavigate('subscribe-plan', { supervisorId: selectedSupervisor.id });
     } else {
-      window.location.href = `../select-subscription/index.html?supervisorId=${selectedSupervisor.id}`;
+      window.location.href = `/farmer/subscribe?supervisorId=${selectedSupervisor.id}`;
     }
   };
 

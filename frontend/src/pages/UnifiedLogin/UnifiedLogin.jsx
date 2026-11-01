@@ -3,6 +3,7 @@ import { login as apiLogin } from '../../services/apiClient';
 import { validateLoginForm } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
 import ToastHost from '../../components/feedback/Toast';
+import { roleHome } from '../../routes/roles';
 import styles from './UnifiedLogin.module.css';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
@@ -47,26 +48,12 @@ export default function UnifiedLogin({ onNavigate }) {
         targetPath = '/worker/dashboard';
       } else if (userRole === 'Supervisor') {
         targetPath = user.status === 'VERIFIED' || user.status === 'active' ? '/supervisor/dashboard' : '/supervisor/verification';
-      } else if (userRole === 'Admin') {
-        targetPath = '/admin/dashboard';
-      } else if (
-        [
-          'Superuser',
-          'TechnicalAdmin',
-          'SupervisorVerificationAdmin',
-          'OperationsAdmin',
-          'Admin1',
-          'Admin2',
-          'Admin3',
-        ].includes(userRole)
-      ) {
-        targetPath = '/admin/dashboard';
       } else if (userRole === 'Farmer') {
         const isProfileCompleted = Boolean(user.farmerProfileCompleted);
         localStorage.setItem('farmerProfileCompleted', String(isProfileCompleted));
         targetPath = isProfileCompleted ? '/farmer/dashboard' : '/farmer/complete-profile';
       } else {
-        targetPath = null;
+        targetPath = roleHome(userRole, user) || '/admin/dashboard';
       }
 
       toast('Login successful! Redirecting...', 'success');

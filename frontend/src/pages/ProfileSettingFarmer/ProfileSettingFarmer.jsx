@@ -231,7 +231,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
     if (onNavigate) {
       onNavigate('find-supervisor');
     } else {
-      window.location.href = '../find-supervisors/index.html';
+      window.location.href = '/farmer/supervisors';
     }
   }
 

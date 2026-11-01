@@ -1,4 +1,4 @@
-export default function OnboardingProgress({ status, onPayment }) {
+export default function OnboardingProgress({ status, onPayment, onFindSupervisor }) {
   if (!status) return null;
 
   const fullyOnboarded = status.state === 'unlocked' && status.paymentStatus === 'paid' && !status.locked;
@@ -35,12 +35,25 @@ export default function OnboardingProgress({ status, onPayment }) {
         </span>
       </div>
       <div className="onboarding-steps" id="onboardingSteps">
-        {steps.map((step) => (
-          <div className={`onboarding-step ${step.completed ? 'done' : ''}`} key={step.label}>
-            <span className="onboarding-step-icon">{step.completed ? '✓' : '○'}</span>
-            <span className="onboarding-step-label">{step.label}</span>
-          </div>
-        ))}
+        {steps.map((step) => {
+          const isChooseSupervisor = step.key === 'chooseSupervisor' && !step.completed && Boolean(onFindSupervisor);
+          const isPaymentStep = step.key === 'payment' && !step.completed && Boolean(onPayment);
+          const isClickable = isChooseSupervisor || isPaymentStep;
+          const handleClick = isChooseSupervisor ? onFindSupervisor : isPaymentStep ? onPayment : undefined;
+
+          return (
+            <div
+              className={`onboarding-step ${step.completed ? 'done' : ''}`}
+              key={step.label}
+              onClick={handleClick}
+              style={isClickable ? { cursor: 'pointer' } : undefined}
+              title={isClickable ? `Click to ${step.label}` : undefined}
+            >
+              <span className="onboarding-step-icon">{step.completed ? '✓' : '○'}</span>
+              <span className="onboarding-step-label">{step.label}</span>
+            </div>
+          );
+        })}
       </div>
       {needsPayment ? (
         <div id="onboardingPaymentCta" style={{ marginTop: '14px' }}>

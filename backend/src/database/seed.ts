@@ -108,85 +108,114 @@ const ACCOUNTS: SeedAccount[] = [
   },
 ];
 
-async function main() {
-  const ds = AppDataSource;
-  await ds.initialize();
+export async function ensureSeedAccounts(ds: any) {
   const users = ds.getRepository(User);
   const finance = ds.getRepository(Finance);
 
   let created = 0;
-  let skipped = 0;
-  try {
-    for (const account of ACCOUNTS) {
-      const existing = await users
-        .createQueryBuilder("u")
-        .where(
-          account.email
-            ? "lower(u.email) = lower(:email) OR u.phone = :phone"
-            : "u.phone = :phone",
-          { email: account.email, phone: account.phone },
-        )
-        .getOne();
-      if (existing) {
-        skipped++;
-        console.log(`[seed] skip  ${account.email || account.phone} (exists as #${existing.id})`);
-        continue;
-      }
+  let updated = 0;
+  for (const account of ACCOUNTS) {
+    const existing = await users
+      .createQueryBuilder("u")
+      .where(
+        account.email
+          ? "lower(u.email) = lower(:email) OR u.phone = :phone"
+          : "u.phone = :phone",
+        { email: account.email, phone: account.phone },
+      )
+      .getOne();
 
-      const user = users.create({
-        name: account.name,
-        firstName: account.firstName,
-        lastName: account.lastName || null,
-        email: account.email || null,
-        phone: account.phone || null,
-        password: await bcrypt.hash(account.password, 10),
-        role: account.role as any,
-        status: account.status || "active",
-        farmerProfileCompleted: false,
-        tokenVersion: 0,
-        attendance: 0,
-        tasks: 0,
-        skills: [],
-      } as any) as unknown as User;
-      await users.save(user);
-      created++;
-      console.log(`[seed] create ${account.email || account.phone} (${account.role})`);
-    }
-
-    const financeCount = await finance.count();
-    if (financeCount === 0) {
-      await finance.save(
-        finance.create({
-          revenue: 0,
-          expenses: {
-            labour: 0,
-            fertilizer: 0,
-            equipment: 0,
-            seeds: 0,
-            water: 0,
-            others: 0,
-          },
-          expenseCategories: [
-            "labour",
-            "fertilizer",
-            "equipment",
-            "seeds",
-            "water",
-            "others",
-          ],
-          createdBy: 1,
-        } as any),
+    if (existing) {
+      const passwordMatches = await bcrypt.compare(
+        account.password,
+        existing.password || "",
       );
-      console.log("[seed] created an empty finance sheet");
+      let needsSave = false;
+      if (!passwordMatches) {
+        existing.password = await bcrypt.hash(account.password, 10);
+        needsSave = true;
+      }
+      if (account.status && existing.status !== account.status) {
+        existing.status = account.status;
+        needsSave = true;
+      }
+      if (existing.role !== account.role) {
+        existing.role = account.role as any;
+        needsSave = true;
+      }
+      if (needsSave) {
+        await users.save(existing);
+        updated++;
+        console.log(`[seed] updated ${account.email || account.phone} (${account.role})`);
+      }
+      continue;
     }
 
-    console.log(`[seed] done: ${created} created, ${skipped} skipped (existing rows untouched)`);
+    const user = users.create({
+      name: account.name,
+      firstName: account.firstName,
+      lastName: account.lastName || null,
+      email: account.email || null,
+      phone: account.phone || null,
+      password: await bcrypt.hash(account.password, 10),
+      role: account.role as any,
+      status: account.status || "active",
+      farmerProfileCompleted: false,
+      tokenVersion: 0,
+      attendance: 0,
+      tasks: 0,
+      skills: [],
+    } as any) as unknown as User;
+    await users.save(user);
+    created++;
+    console.log(`[seed] create ${account.email || account.phone} (${account.role})`);
+  }
+
+  const financeCount = await finance.count();
+  if (financeCount === 0) {
+    await finance.save(
+      finance.create({
+        revenue: 0,
+        expenses: {
+          labour: 0,
+          fertilizer: 0,
+          equipment: 0,
+          seeds: 0,
+          water: 0,
+          others: 0,
+        },
+        expenseCategories: [
+          "labour",
+          "fertilizer",
+          "equipment",
+          "seeds",
+          "water",
+          "others",
+        ],
+        createdBy: 1,
+      } as any),
+    );
+    console.log("[seed] created an empty finance sheet");
+  }
+
+  return { created, updated };
+}
+
+async function main() {
+  const ds = AppDataSource;
+  await ds.initialize();
+  try {
+    const { created, updated } = await ensureSeedAccounts(ds);
+    console.log(`[seed] done: ${created} created, ${updated} updated`);
   } finally {
     await ds.destroy();
   }
 }
 
-main().catch((err) => {
-  console.error("[seed] FAILED:", err);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("[seed] FAILED:", err);
+    process.exit(1);
+  });
+}
+

@@ -2,9 +2,11 @@ import { NestFactory } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { ValidationPipe } from "@nestjs/common";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
+import { DataSource } from "typeorm";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
 import { FileLoggerService } from "./common/logging/file-logger.service";
+import { ensureSeedAccounts } from "./database/seed";
 import * as path from "path";
 
 import { json, urlencoded, Request, Response, NextFunction } from "express";
@@ -158,6 +160,13 @@ async function bootstrap() {
 
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup("api/docs", app, document);
+
+  try {
+    const dataSource = app.get(DataSource);
+    await ensureSeedAccounts(dataSource);
+  } catch (seedErr: any) {
+    logger.warn(`Auto-seed check: ${seedErr?.message || seedErr}`);
+  }
 
   await app.listen(port);
   console.log(`ByteFlow API running on: http://localhost:${port}/api`);

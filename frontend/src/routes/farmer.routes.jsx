@@ -43,6 +43,9 @@ const VIEW_PATHS = {
   finance: '/farmer/finance',
   'report-analytics': '/farmer/report-analytics',
   'find-supervisor': '/farmer/supervisors',
+  'find-supervisors': '/farmer/supervisors',
+  'choose-supervisor': '/farmer/supervisors',
+  supervisors: '/farmer/supervisors',
   issues: '/farmer/issues',
   tasks: '/farmer/tasks',
   login: '/login',
@@ -58,11 +61,16 @@ const VIEW_PATHS = {
   'my-supervision-plans': '/farmer/my-plans',
   'my-plans': '/farmer/my-plans',
   'subscribe-plan': '/farmer/subscribe',
+  'select-subscription': '/farmer/subscribe',
+  subscribe: '/farmer/subscribe',
   payment: '/farmer/payment',
+  'farmer-payment': '/farmer/payment',
   'complete-profile': '/farmer/complete-profile',
+  'complete-farmer-profile': '/farmer/complete-profile',
   inspections: '/farmer/inspections',
   'farmer-login': '/farmer-login',
   settings: '/farmer/settings',
+  'profile-setting-farmer': '/farmer/settings',
 };
 
 function makeNavigator(navigate) {
@@ -71,7 +79,7 @@ function makeNavigator(navigate) {
       navigate(`/farmer/resources/${payload.resourceId}/edit`);
       return;
     }
-    if (view === 'subscribe-plan' && payload?.supervisorId) {
+    if ((view === 'subscribe-plan' || view === 'select-subscription') && payload?.supervisorId) {
       navigate(`/farmer/subscribe?supervisorId=${payload.supervisorId}`);
       return;
     }
@@ -137,6 +145,12 @@ export default [
   { path: '/farmer/crop-timeline', element: guard(<FarmCropTimeline />) },
   { path: '/farmer/finance', element: guard(<FarmFinance />) },
   { path: '/farmer/supervisors', element: guard(<FarmSupervisors />) },
+  { path: '/farmer/find-supervisors', element: guard(<FarmSupervisors />) },
+  { path: '/farmer/find-supervisor', element: guard(<FarmSupervisors />) },
+  { path: '/farmer/choose-supervisor', element: guard(<FarmSupervisors />) },
+  { path: '/farmer/find-supervisors/index.html', element: guard(<FarmSupervisors />) },
+  { path: '/find-supervisors', element: guard(<FarmSupervisors />) },
+  { path: '/find-supervisors/index.html', element: guard(<FarmSupervisors />) },
   { path: '/farmer/issues', element: guard(<FarmIssues />) },
   { path: '/farmer/tasks', element: guard(<FarmTasks />) },
   { path: '/farmer/resources', element: guard(<FarmResources />) },
@@ -148,7 +162,7 @@ export default [
   { path: '/farmer/report-analytics', element: guard(<FarmAnalytics />) },
   { path: '/farmer/warnings', element: guard(<FarmWarnings />) },
   { path: '/farmer/warnings/view-details/:warningId', element: guard(<FarmWarningsViewDetails />) },
- 
+
   { path: '/farmer/workers', element: guard(<FarmWorkers />) },
   { path: '/farmer/workers/add', element: guard(<FarmAddWorker />) },
   { path: '/farmer/workers/:workerId', element: guard(<FarmWorkerDetails />) },
@@ -158,7 +172,15 @@ export default [
   // supervisor role where its farmer-only endpoints return 403).
   { path: '/farmer/my-plans', element: guard(<FarmMyPlans />) },
   { path: '/farmer/subscribe', element: guard(<FarmSubscribe />) },
+  { path: '/farmer/select-subscription', element: guard(<FarmSubscribe />) },
+  { path: '/farmer/select-subscription/index.html', element: guard(<FarmSubscribe />) },
+  { path: '/select-subscription', element: guard(<FarmSubscribe />) },
+  { path: '/select-subscription/index.html', element: guard(<FarmSubscribe />) },
   { path: '/farmer/payment', element: guard(<FarmPayment />) },
+  { path: '/farmer-payment', element: guard(<FarmPayment />) },
+  { path: '/farmer-payment/index.html', element: guard(<FarmPayment />) },
   { path: '/farmer/complete-profile', element: guard(<FarmCompleteProfile />) },
+  { path: '/complete-farmer-profile', element: guard(<FarmCompleteProfile />) },
+  { path: '/complete-farmer-profile/index.html', element: guard(<FarmCompleteProfile />) },
   { path: '/farmer/inspections', element: guard(<FarmInspections />) },
 ];
