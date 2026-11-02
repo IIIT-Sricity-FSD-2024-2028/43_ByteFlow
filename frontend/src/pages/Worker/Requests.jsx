@@ -1,13 +1,33 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { useFarmerLinking, useWorkerRequests } from '../../features/people/hooks';
+import './Requests.css';
 
 const STATUS_BADGE = {
   pending: 'badge-warning',
   accepted: 'badge-success',
   rejected: 'badge-danger',
 };
+
+function farmerLabel(entry) {
+  return entry.farmerName || entry.farmer?.name || `Farmer #${entry.farmerId}`;
+}
+
+function initials(name) {
+  return String(name)
+    .replace(/^Farmer #/, '')
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+function shortDate(value) {
+  return value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'recently';
+}
 
 export default function Requests() {
   const navigate = useNavigate();
@@ -44,9 +64,13 @@ export default function Requests() {
   }
 
   return (
-    <div className="page">
+    <div className="page worker-requests-page">
       <div className="page-header">
-        <h1>Requests &amp; Invitations</h1>
+        <BackButton onClick={() => navigate('/worker/dashboard')} />
+        <div>
+          <h1>Requests &amp; Invitations</h1>
+          <p className="muted">Review farmer invitations and follow the requests you sent.</p>
+        </div>
         <div className="header-spacer" />
         <button type="button" className="btn-secondary" onClick={() => navigate('/worker/find-farmer')}>
           Find a Farmer
@@ -58,97 +82,112 @@ export default function Requests() {
 
       <section className="section">
         <div className="section-header">
-          <h2>Farmer invitations</h2>
-          <span className="section-badge">{invitations.length}</span>
+          <div className="section-title-group">
+            <h2>Farmer invitations</h2>
+            <span className="section-badge">{invitations.length}</span>
+          </div>
+          {invitations.length > 0 && <span className="requests-hint">Accepting links you to that farmer</span>}
         </div>
 
         {!loading && invitations.length === 0 && (
           <div className="empty-state">No invitations right now.</div>
         )}
 
-        {invitations.map((invitation) => (
-          <div key={invitation.id} className="list-row">
-            <div>
-              <div className="list-row-title">
-                {invitation.farmerName || invitation.farmer?.name || `Farmer #${invitation.farmerId}`}
-              </div>
-              <div className="list-row-meta">
-                Invited {invitation.createdAt ? new Date(invitation.createdAt).toLocaleDateString() : 'recently'}
-              </div>
-              {Number(invitation.dailyWageRate) > 0 && (
-                <div className="list-row-meta invitation-wage">
-                  Offered daily wage: ₹{Number(invitation.dailyWageRate).toLocaleString('en-IN')}/day
+        <div className="requests-list">
+          {invitations.map((invitation) => {
+            const pending = String(invitation.status || 'pending') === 'pending';
+            return (
+              <div key={invitation.id} className={`request-card${pending ? '' : ' settled'}`}>
+                <div className="request-avatar">{initials(farmerLabel(invitation))}</div>
+                <div className="request-body">
+                  <div className="request-title-row">
+                    <div className="request-name">{farmerLabel(invitation)}</div>
+                    {!pending && (
+                      <span className={`badge ${STATUS_BADGE[invitation.status] || 'badge-neutral'}`}>
+                        {invitation.status}
+                      </span>
+                    )}
+                  </div>
+                  <div className="request-meta">
+                    <span>Invited {shortDate(invitation.createdAt)}</span>
+                    {Number(invitation.dailyWageRate) > 0 && (
+                      <span className="wage-pill">
+                        ₹{Number(invitation.dailyWageRate).toLocaleString('en-IN')}/day
+                      </span>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
 
-            <div className="badges">
-              {String(invitation.status || 'pending') === 'pending' ? (
-                <>
-                  <button
-                    type="button"
-                    className="btn-primary btn-small"
-                    disabled={submitting}
-                    onClick={() => handleAccept(invitation)}
-                  >
-                    Accept
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary btn-small"
-                    disabled={submitting}
-                    onClick={() => setRejectingId(rejectingId === invitation.id ? null : invitation.id)}
-                  >
-                    Reject
-                  </button>
-                </>
-              ) : (
-                <span className={`badge ${STATUS_BADGE[invitation.status] || 'badge-neutral'}`}>
-                  {invitation.status}
-                </span>
-              )}
-            </div>
+                {pending && (
+                  <div className="request-actions">
+                    <button
+                      type="button"
+                      className="btn-primary btn-small"
+                      disabled={submitting}
+                      onClick={() => handleAccept(invitation)}
+                    >
+                      Accept
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-small"
+                      disabled={submitting}
+                      onClick={() => setRejectingId(rejectingId === invitation.id ? null : invitation.id)}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
 
-            {rejectingId === invitation.id && (
-              <div className="reject-box">
-                <input
-                  className="input"
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  placeholder="Reason (optional)"
-                />
-                <button type="button" className="btn-danger btn-small" onClick={() => handleReject(invitation)}>
-                  Confirm reject
-                </button>
+                {rejectingId === invitation.id && (
+                  <div className="reject-box">
+                    <input
+                      className="input"
+                      value={reason}
+                      onChange={(event) => setReason(event.target.value)}
+                      placeholder="Reason (optional)"
+                    />
+                    <button type="button" className="btn-danger btn-small" onClick={() => handleReject(invitation)}>
+                      Confirm reject
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        ))}
+            );
+          })}
+        </div>
       </section>
 
-      <section className="section" style={{ marginTop: 24 }}>
+      <section className="section requests-section">
         <div className="section-header">
-          <h2>My requests</h2>
-          <span className="section-badge">{requests.length}</span>
+          <div className="section-title-group">
+            <h2>My requests</h2>
+            <span className="section-badge">{requests.length}</span>
+          </div>
         </div>
 
         {!loading && requests.length === 0 && (
           <div className="empty-state">You have not requested any farmer yet.</div>
         )}
 
-        {requests.map((request) => (
-          <div key={request.id} className="list-row">
-            <div>
-              <div className="list-row-title">
-                {request.farmerName || request.farmer?.name || `Farmer #${request.farmerId}`}
-              </div>
-              <div className="list-row-meta">
-                Sent {request.createdAt ? new Date(request.createdAt).toLocaleDateString() : 'recently'}
+        <div className="requests-list">
+          {requests.map((request) => (
+            <div key={request.id} className="request-card settled">
+              <div className="request-avatar">{initials(farmerLabel(request))}</div>
+              <div className="request-body">
+                <div className="request-title-row">
+                  <div className="request-name">{farmerLabel(request)}</div>
+                  <span className={`badge ${STATUS_BADGE[request.status] || 'badge-neutral'}`}>
+                    {request.status}
+                  </span>
+                </div>
+                <div className="request-meta">
+                  <span>Sent {shortDate(request.createdAt)}</span>
+                </div>
               </div>
             </div>
-            <span className={`badge ${STATUS_BADGE[request.status] || 'badge-neutral'}`}>{request.status}</span>
-          </div>
-        ))}
+          ))}
+        </div>
       </section>
     </div>
   );
