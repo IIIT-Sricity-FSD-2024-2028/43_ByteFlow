@@ -192,6 +192,7 @@ export class WorkerPaymentsService {
 
     this.broadcastGateway.notifyRole("Farmer", "worker-payment:confirmed", { action: "confirmed", data: updatedPayment });
     this.broadcastGateway.notifyRole("Worker", "worker-payment:confirmed", { action: "confirmed", data: updatedPayment });
+
     await this.notifications.createForUsers([Number(updatedPayment.workerId)], {
       type: "wage_payment_paid",
       title: "Wage payment completed",
@@ -199,6 +200,9 @@ export class WorkerPaymentsService {
       link: "/worker/wages",
       dedupeKey: `worker-payment:${updatedPayment.id}:paid`,
     });
+
+    this.broadcastGateway.notifyUser(updatedPayment.workerId, "worker-payment:confirmed", { action: "confirmed", data: updatedPayment });
+
 
     return updatedPayment;
   }
