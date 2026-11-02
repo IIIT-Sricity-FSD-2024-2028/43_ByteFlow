@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import BackButton from '../../../components/BackButton/BackButton';
+import InspectionRequestList from '../../../components/InspectionRequestList/InspectionRequestList';
 import { api } from '../../../services/apiClient';
 
 export default function Inspections({ onBack, onNavigate }) {
@@ -7,6 +8,11 @@ export default function Inspections({ onBack, onNavigate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
+  // Request history (pending/accepted/rejected/completed) lives here too so it
+  // survives logout/refresh even before a report exists.
+  const [requests, setRequests] = useState([]);
+  const [requestsState, setRequestsState] = useState('loading');
+  const [requestsError, setRequestsError] = useState(null);
 
   async function load() {
     setLoading(true);
@@ -21,11 +27,31 @@ export default function Inspections({ onBack, onNavigate }) {
     }
   }
 
+  async function loadRequests() {
+    setRequestsState('loading');
+    setRequestsError(null);
+    try {
+      const data = await api.getInspectionRequests();
+      setRequests(Array.isArray(data) ? data : []);
+      setRequestsState('ready');
+    } catch (err) {
+      setRequestsError(err.message || 'Failed to load your inspection requests');
+      setRequestsState('error');
+    }
+  }
+
+  function reload() {
+    load();
+    loadRequests();
+  }
+
   useEffect(() => {
+    loadRequests();
     load();
   }, []);
 
   const back = onBack || (() => (onNavigate ? onNavigate('dashboard') : window.history.back()));
+  const showRequests = requestsState === 'loading' || requestsState === 'error' || requests.length > 0;
 
   return (
     <div className="main-content" data-testid="farmer-inspections-page">
@@ -37,9 +63,39 @@ export default function Inspections({ onBack, onNavigate }) {
           </div>
         </div>
         <div className="header-actions">
-          <button className="action-btn secondary-btn" onClick={load}>Refresh</button>
+          <button className="action-btn secondary-btn" onClick={reload}>Refresh</button>
         </div>
       </header>
+
+      {showRequests ? (
+        <section
+          data-testid="farmer-request-history"
+          style={{
+            border: '1px solid #e2e8f0',
+            borderRadius: 10,
+            padding: 16,
+            margin: '0 24px 20px',
+            background: '#fff',
+          }}
+        >
+          <h2 style={{ margin: '0 0 12px', fontSize: 16 }}>Your requests</h2>
+          {requestsState === 'loading' && requests.length === 0 ? (
+            <p style={{ margin: 0, color: '#64748b' }}>Loading your inspection requests…</p>
+          ) : null}
+          {requestsState === 'error' ? (
+            <div role="alert" style={{ color: '#b91c1c', marginBottom: 8 }}>
+              {requestsError}{' '}
+              <button type="button" className="action-btn secondary-btn" onClick={loadRequests}>
+                Try again
+              </button>
+            </div>
+          ) : null}
+          {requestsState === 'ready' && requests.length === 0 ? (
+            <p style={{ margin: 0, color: '#64748b' }}>No inspection requests yet.</p>
+          ) : null}
+          <InspectionRequestList requests={requests} compact />
+        </section>
+      ) : null}
 
       {loading && <p style={{ padding: 24 }}>Loading inspection reports...</p>}
       {error && (

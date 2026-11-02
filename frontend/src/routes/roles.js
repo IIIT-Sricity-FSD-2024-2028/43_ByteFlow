@@ -10,6 +10,7 @@ export const ROLES = {
   OPERATIONS_ADMIN: 'OperationsAdmin',
   TECHNICAL_ADMIN: 'TechnicalAdmin',
   VERIFICATION_ADMIN: 'SupervisorVerificationAdmin',
+  CUSTOMER_CARE_AGENT: 'CustomerCareAgent',
 };
 
 const HOME_BY_ROLE = {
@@ -19,6 +20,7 @@ const HOME_BY_ROLE = {
   [ROLES.OPERATIONS_ADMIN]: '/ops/dashboard',
   [ROLES.TECHNICAL_ADMIN]: '/tech/dashboard',
   [ROLES.VERIFICATION_ADMIN]: '/verification/dashboard',
+  [ROLES.CUSTOMER_CARE_AGENT]: '/care/dashboard',
   [ROLES.SUPERUSER]: '/admin/dashboard',
   [ROLES.ADMIN]: '/admin/dashboard',
   [ROLES.ADMIN_1]: '/admin/dashboard',

@@ -25,6 +25,10 @@ export interface InspectionAttachment {
 
 @Entity("inspections")
 @Index(["farmerId", "inspectionDate"])
+@Index("UQ_inspections_inspection_request", ["inspectionRequestId"], {
+  unique: true,
+  where: '"inspection_request_id" IS NOT NULL',
+})
 export class Inspection {
   @PrimaryGeneratedColumn()
   id: number;
@@ -87,6 +91,15 @@ export class Inspection {
   @Index()
   @Column({ name: "created_by", type: "int", nullable: true })
   createdBy?: number;
+
+  /**
+   * The inspection request this report closes. Nullable: ad-hoc inspections
+   * recorded without a prior request keep working. ON DELETE SET NULL so the
+   * report survives the request being deleted (the migration owns the FK).
+   * Uniqueness is enforced by UQ_inspections_inspection_request above.
+   */
+  @Column({ name: "inspection_request_id", type: "int", nullable: true })
+  inspectionRequestId?: number;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

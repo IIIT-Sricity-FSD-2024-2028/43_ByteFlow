@@ -8,6 +8,34 @@ import {
   MessageBody,
 } from "@nestjs/websockets";
 import { Server, Socket } from "socket.io";
+import * as jwt from "jsonwebtoken";
+
+/**
+ * Resolve the socket's identity from the signed JWT it connects with.
+ * The handshake query/`register` payload is client-controlled and must never
+ * decide which user room a socket joins — otherwise any client could join
+ * `user:<id>` and receive another account's messages/notifications.
+ */
+function identityFromSocket(client: Socket): {
+  userId?: number;
+  role?: string;
+} {
+  const token =
+    (client.handshake.auth as any)?.token ||
+    (client.handshake.query?.token as string) ||
+    undefined;
+  if (!token || typeof token !== "string") return {};
+  try {
+    const payload: any = jwt.verify(token, process.env.JWT_SECRET as string);
+    const userId = Number(payload?.sub);
+    return {
+      userId: Number.isFinite(userId) ? userId : undefined,
+      role: payload?.role ? String(payload.role) : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
 
 @WebSocketGateway({
   cors: {
@@ -26,10 +54,11 @@ export class BroadcastGateway
   >();
 
   handleConnection(client: Socket) {
-    const role = client.handshake.query.role as string;
-    const userId = client.handshake.query.userId
-      ? parseInt(client.handshake.query.userId as string)
-      : undefined;
+    // Only the signed token decides identity; the query string is ignored.
+    const identity = identityFromSocket(client);
+    const role = identity.role || "";
+    const userId = identity.userId;
+    (client.data as any).auth = identity;
     this.connectedClients.set(client.id, { role, userId });
     if (userId !== undefined) {
       this.server.emit("presence:online", { role, userId });
@@ -54,16 +83,19 @@ export class BroadcastGateway
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { role: string; userId?: number },
   ) {
-    this.connectedClients.set(client.id, data);
-    client.join(`role:${data.role}`);
-    if (data.userId) {
-      client.join(`user:${data.userId}`);
-      this.server.emit("presence:online", {
-        role: data.role,
-        userId: data.userId,
-      });
+    const auth = (client.data as any).auth || identityFromSocket(client);
+    const userId = auth.userId;
+    const role = auth.role || "";
+    if (!userId || !role) {
+      // Unauthenticated socket: join nothing, so no user/role room leaks data.
+      this.connectedClients.set(client.id, { role: "", userId: undefined });
+      return { event: "registered", data: { role: "", authenticated: false } };
     }
-    return { event: "registered", data: { role: data.role } };
+    this.connectedClients.set(client.id, { role, userId });
+    client.join(`role:${role}`);
+    client.join(`user:${userId}`);
+    this.server.emit("presence:online", { role, userId });
+    return { event: "registered", data: { role, authenticated: true } };
   }
 
   getOnlineUsers(): { role: string; userId: number }[] {

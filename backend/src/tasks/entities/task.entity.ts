@@ -12,6 +12,10 @@ import { TaskStatus, TaskPriority } from "../../common/enums/task-status.enum";
 export { TaskStatus, TaskPriority };
 
 @Entity("tasks")
+@Index("UQ_tasks_inspection_request", ["inspectionRequestId"], {
+  unique: true,
+  where: '"inspection_request_id" IS NOT NULL',
+})
 export class Task {
   @PrimaryGeneratedColumn()
   id: number;

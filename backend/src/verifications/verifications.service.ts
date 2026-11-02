@@ -14,6 +14,7 @@ import {
   getSupervisorApprovalState,
 } from "../common/supervisors/supervisor-approval";
 import { SupervisorVerification } from "./entities/supervisor-verification.entity";
+import { NotificationsService } from "../notifications/notifications.service";
 import { User } from "../users/entities/user.entity";
 
 function buildUserName(user: any): string {
@@ -83,6 +84,7 @@ export class VerificationsService {
     @InjectRepository(User)
     private readonly users: Repository<User>,
     private readonly dataSource: DataSource,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async submitVerification(
@@ -153,6 +155,13 @@ export class VerificationsService {
       status: SUPERVISOR_STATUS.PENDING,
     });
 
+    await this.notifications.createForRole("SupervisorVerificationAdmin", {
+      type: "verification_submitted",
+      title: "Supervisor verification submitted",
+      body: `${user.name || "A supervisor"} submitted verification documents.`,
+      link: "/verification/dashboard",
+      dedupeKey: `verification:${saved.id}:submitted`,
+    });
     return saved as any;
   }
 
@@ -336,6 +345,13 @@ export class VerificationsService {
       id: Number(userId),
       status: SUPERVISOR_STATUS.APPROVED,
     });
+    await this.notifications.createForUsers([Number(userId)], {
+      type: "verification_approved",
+      title: "Verification approved",
+      body: "Your supervisor account is verified. You can now accept farmer requests.",
+      link: "/supervisor/verification",
+      dedupeKey: `verification:${record.id}:approved`,
+    });
     return this.toAdminSupervisorView(user, record);
   }
 
@@ -381,6 +397,13 @@ export class VerificationsService {
     this.broadcastGateway.broadcastUserChange("updated", {
       id: Number(userId),
       status: SUPERVISOR_STATUS.REJECTED,
+    });
+    await this.notifications.createForUsers([Number(userId)], {
+      type: "verification_rejected",
+      title: "Verification needs attention",
+      body: reason,
+      link: "/supervisor/verification",
+      dedupeKey: `verification:${record.id}:rejected`,
     });
     return this.toAdminSupervisorView(user, record);
   }

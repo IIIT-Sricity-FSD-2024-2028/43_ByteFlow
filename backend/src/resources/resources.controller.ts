@@ -38,6 +38,7 @@ export class ResourcesController {
   constructor(private readonly service: ResourcesService) {}
 
   @Get()
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get all resources" })
   @ApiResponse({ status: 200, description: "Returns list of resources" })
   findAll(
@@ -51,46 +52,77 @@ export class ResourcesController {
   }
 
   @Get("pesticides")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get all pesticides" })
   @ApiResponse({
     status: 200,
     description: "Pesticides retrieved successfully",
   })
-  findPesticides() {
-    return this.service.getPesticides();
+  findPesticides(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.getPesticides(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get("fertilizers")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get all fertilizers" })
   @ApiResponse({
     status: 200,
     description: "Fertilizers retrieved successfully",
   })
-  findFertilizers() {
-    return this.service.getFertilizers();
+  findFertilizers(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.getFertilizers(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get("low-stock/all")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get resources with low stock" })
   @ApiResponse({
     status: 200,
     description: "Returns list of low stock resources",
   })
-  findLowStock() {
-    return this.service.getLowStock();
+  findLowStock(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.getLowStock(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get("type/:type")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get resources by type" })
   @ApiResponse({
     status: 200,
     description: "Returns filtered list of resources",
   })
-  findByType(@Param("type") type: ResourceType) {
-    return this.service.getByType(type);
+  findByType(
+    @Param("type") type: ResourceType,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.service.getByType(
+      type,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get(":id")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Get resource by ID" })
   @ApiResponse({ status: 200, description: "Returns resource details" })
   @ApiResponse({ status: 404, description: "Resource not found" })

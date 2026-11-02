@@ -85,10 +85,17 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
     if (onNavigate) {
       onNavigate('warnings-alerts');
     } else {
-      window.location.href = '../index.html';
+      window.location.href = '/farmer/warnings';
     }
   }
 
+  function handleTakeAction() {
+    if (onNavigate) {
+      onNavigate('warnings-take-action', warning?.id);
+    } else {
+      window.location.href = `/farmer/warnings/take-action/${warning?.id}`;
+    }
+  }
   if (!warning) {
     return (
       <div className="warnings-page">

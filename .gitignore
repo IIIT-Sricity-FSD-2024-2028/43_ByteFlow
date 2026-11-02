@@ -15,6 +15,7 @@ lab-1/
 start.sh
 start.bat
 test.sh
+docs/
 
 # Local data files (contain user/account data)
 # backend/data/byteflow-data.json
@@ -35,5 +36,6 @@ dashboard-attendance-components.pdf
 # PDF generation helper scripts
 generate-admin-components-pdf.js
 md-to-pdf*.js
+
 # Generated guides
 *Guide.docx

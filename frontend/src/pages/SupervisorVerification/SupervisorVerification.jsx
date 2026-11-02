@@ -152,7 +152,7 @@ export default function SupervisorVerification({ onNavigate }) {
   function handleGoToDashboard() {
     localStorage.setItem('userStatus', 'VERIFIED');
     if (typeof onNavigate === 'function') onNavigate('supervisor-dashboard');
-    else window.location.href = '../supervisor-dashboard/index.html';
+    else window.location.href = '/supervisor/dashboard';
   }
 
   function docTypeLabel(value) {

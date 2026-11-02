@@ -6,11 +6,13 @@ import { PlansModule } from "../plans/plans.module";
 import { Supervision } from "./entities/supervision.entity";
 import { User } from "../users/entities/user.entity";
 import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
+import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Supervision, User, SupervisorVerification]),
     PlansModule,
+    NotificationsModule,
   ],
   controllers: [SupervisionsController],
   providers: [SupervisionsService],

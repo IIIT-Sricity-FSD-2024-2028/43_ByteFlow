@@ -63,7 +63,7 @@ export default function WarningsAlerts({ onNavigate }) {
     if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '../farmer-dashboard/index.html';
+      window.location.href = '/farmer/dashboard';
     }
   }
 
@@ -75,7 +75,7 @@ export default function WarningsAlerts({ onNavigate }) {
     if (onNavigate) {
       onNavigate('warnings-view-details', warning.id);
     } else {
-      window.location.href = `./view-details/index.html?id=${warning.id}`;
+      window.location.href = `/farmer/warnings/view-details/${warning.id}`;
     }
   }
 

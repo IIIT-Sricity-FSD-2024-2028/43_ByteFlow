@@ -8,6 +8,7 @@ import { Supervision } from "../supervisions/entities/supervision.entity";
 import { Farmer } from "../farmers/entities/farmer.entity";
 import { WorkerFarmerRequest } from "../worker-farmer-requests/entities/worker-farmer-request.entity";
 import { AdminAuditLog } from "../admin/entities/admin-audit-log.entity";
+import { NotificationsModule } from "../notifications/notifications.module";
 import { CropsModule } from "../crops/crops.module";
 import { TasksModule } from "../tasks/tasks.module";
 import { IssuesModule } from "../issues/issues.module";
@@ -25,6 +26,7 @@ import { OnboardingModule } from "../onboarding/onboarding.module";
       AdminAuditLog,
     ]),
     forwardRef(() => CommonModule),
+    NotificationsModule,
     OnboardingModule,
     forwardRef(() => CropsModule),
     forwardRef(() => TasksModule),

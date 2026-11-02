@@ -8,6 +8,8 @@ import * as api from '../../services/endpoints';
 import { invalidateCacheFor } from '../../services/apiClient';
 import { LANDING_URL } from '../../services/storage';
 import { registerSocket, on, off } from '../../services/socket';
+import NotificationBell from '../../components/layout/NotificationBell';
+import ChatUnreadBadge from '../../components/layout/ChatUnreadBadge';
 import { usePolling } from '../../hooks/usePolling';
 import styles from './SupervisorDashboard.module.css';
 
@@ -86,6 +88,9 @@ export default function SupervisorDashboard({ onNavigate }) {
   const [addForm, setAddForm] = useState({ title: '', type: '', priority: 'medium', date: '', time: '' });
   const [inspectForm, setInspectForm] = useState({ farmerId: '', subject: '', message: '' });
   const [respondForm, setRespondForm] = useState({ id: null, action: 'accepted', reason: '' });
+  // Decline flow for inspection requests: in-app modal, never window.prompt.
+  const [declineRequest, setDeclineRequest] = useState({ id: null, reason: '' });
+  const [respondingRequestId, setRespondingRequestId] = useState(null);
 
   const headerDropdownRef = useRef(null);
   const dashChatWrapperRef = useRef(null);
@@ -235,6 +240,7 @@ export default function SupervisorDashboard({ onNavigate }) {
         setShowAddModal(false);
         setInspectTaskId(null);
         setRespondForm((f) => ({ ...f, id: null }));
+        setDeclineRequest({ id: null, reason: '' });
         setShowLogoutModal(false);
         setHeaderChatOpen(false);
         setDashChatOpen(false);
@@ -371,16 +377,70 @@ export default function SupervisorDashboard({ onNavigate }) {
     }
   }
 
-  async function handleInspectionRequest(requestId, status) {
+  async function handleInspectionRequest(requestId, status, responseNote) {
+    if (respondingRequestId !== null) return;
+    setRespondingRequestId(requestId);
     try {
-      await api.respondToInspectionRequest(requestId, { status });
-      toast(status === 'accepted' ? 'Inspection request accepted!' : 'Inspection request rejected.');
-      await loadInspectionRequests();
-      await loadTasks();
+      await api.respondToInspectionRequest(requestId, {
+        status,
+        ...(status === 'rejected' && responseNote ? { responseNote } : {}),
+      });
+      toast(status === 'accepted' ? 'Inspection request accepted!' : 'Inspection request declined.');
+      closeDeclineModal();
+      // Reload both feeds so the new To-Do (accept) shows without a refresh.
+      await Promise.all([loadInspectionRequests(), loadTasks()]);
     } catch (error) {
       console.error('Failed to respond to inspection request:', error);
-      toast('Failed to respond: ' + (error.message || 'Unknown error'), 'error');
+      // 403/409/404 mean the request moved on server-side: close the modal and
+      // show the backend message instead of retrying a stale decision.
+      const stale = [403, 404, 409].includes(Number(error?.status));
+      toast(error?.message || 'Failed to respond to the inspection request', 'error');
+      if (stale) closeDeclineModal();
+      await Promise.all([loadInspectionRequests(), loadTasks()]);
+    } finally {
+      setRespondingRequestId(null);
     }
+  }
+
+  function openDeclineModal(requestId) {
+    setDeclineRequest({ id: requestId, reason: '' });
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeDeclineModal() {
+    setDeclineRequest({ id: null, reason: '' });
+    document.body.style.overflow = '';
+  }
+
+  async function submitDecline(e) {
+    e.preventDefault();
+    const reason = (declineRequest.reason || '').trim();
+    if (!reason || declineRequest.id === null) return;
+    await handleInspectionRequest(declineRequest.id, 'rejected', reason);
+  }
+
+  /** farmerId for an inspection task: linked request first, then the task text. */
+  function resolveFarmerIdForTask(task) {
+    const requestId = Number(task.inspectionRequestId);
+    const match = (inspectionRequests || []).find((req) => Number(req.id) === requestId);
+    if (match?.farmerId) return match.farmerId;
+    const { farmer } = parseInspectionTask(task);
+    const name = String(farmer || '').trim().toLowerCase();
+    if (!name) return null;
+    const farm = farmers.find(
+      (item) => String(item.ownerName || '').trim().toLowerCase() === name
+        || String(item.name || '').trim().toLowerCase() === name,
+    );
+    return farm?.id || null;
+  }
+
+  function conductInspection(task) {
+    if (typeof onNavigate !== 'function') return;
+    onNavigate('inspect-supervisor', {
+      farm: resolveFarmerIdForTask(task) || undefined,
+      request: task.inspectionRequestId,
+      task: task.id,
+    });
   }
 
   async function openSeasonReportEditor(notification) {
@@ -448,7 +508,7 @@ export default function SupervisorDashboard({ onNavigate }) {
     localStorage.setItem('chatWithUserName', farmerName);
     if (planTitle) localStorage.setItem('chatWithPlanTitle', planTitle);
     if (typeof onNavigate === 'function') onNavigate('chat-with-supervisor');
-    else window.location.href = '../chat-with-farmer/index.html';
+    else window.location.href = '/supervisor/chat';
   }
 
   function performLogout() {
@@ -524,6 +584,8 @@ export default function SupervisorDashboard({ onNavigate }) {
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
           </button>
+          <ChatUnreadBadge />
+          <NotificationBell />
           <button className={styles['icon-btn']} title="Logout" onClick={() => { setShowLogoutModal(true); document.body.style.overflow = 'hidden'; }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -658,7 +720,17 @@ export default function SupervisorDashboard({ onNavigate }) {
                           <div className={styles['inspection-detail']}><strong>Status:</strong> <span className={styles['todo-tag']}>Upcoming</span></div>
                           <div className={styles['inspection-detail']}><strong>Action:</strong> Go to the farm and conduct the inspection</div>
                         </div>
-                        <div className={styles['todo-actions']} style={{ display: 'flex', gap: 8 }}>
+                        <div className={styles['todo-actions']} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          {task.inspectionRequestId ? (
+                            <button
+                              type="button"
+                              className={styles['conduct-inspection-btn']}
+                              data-testid={`conduct-inspection-${task.id}`}
+                              onClick={() => conductInspection(task)}
+                            >
+                              Conduct Inspection
+                            </button>
+                          ) : null}
                           <button className={styles['complete-btn']} title="Mark as Complete" onClick={() => completeTask(task.id)}>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                               <polyline points="20 6 9 17 4 12" />
@@ -1070,18 +1142,41 @@ export default function SupervisorDashboard({ onNavigate }) {
               {inspectionReqState === 'ready' && pendingInspectionReqs.length === 0 && <div className={styles['no-data']}>No pending inspection requests from farmers.</div>}
               {inspectionReqState === 'ready' && pendingInspectionReqs.map((req) => {
                 const date = req.createdAt ? new Date(req.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+                const preferred = req.preferredDate ? String(req.preferredDate).slice(0, 10) : '';
+                const busy = respondingRequestId === req.id;
                 return (
-                  <div key={req.id} className={styles['inspection-request-item']}>
+                  <div
+                    key={req.id}
+                    className={styles['inspection-request-item']}
+                    data-testid={`supervisor-inspection-request-${req.id}`}
+                  >
                     <div className={styles['req-farmer']}>{req.farmerName || 'Farmer'}</div>
                     <div className={styles['req-type']}>{req.requestType || 'inspection'}{req.farmName ? ` • ${req.farmName}` : ''}</div>
+                    {preferred ? <div className={styles['req-date']}>Preferred date: {preferred}</div> : null}
                     {req.message && <div className={styles['req-message']}>{req.message}</div>}
                     <div className={styles['req-footer']}>
                       <span className={styles['req-date']}>{date}</span>
                       <span className={`${styles['req-status-badge']} ${styles.pending}`}>Pending</span>
                     </div>
                     <div className={styles['req-actions']}>
-                      <button className={styles['req-accept-btn']} onClick={() => handleInspectionRequest(req.id, 'accepted')}>Accept</button>
-                      <button className={styles['req-reject-btn']} onClick={() => handleInspectionRequest(req.id, 'rejected')}>Reject</button>
+                      <button
+                        type="button"
+                        className={styles['req-accept-btn']}
+                        data-testid={`accept-request-${req.id}`}
+                        disabled={busy}
+                        onClick={() => handleInspectionRequest(req.id, 'accepted')}
+                      >
+                        {busy ? 'Saving…' : 'Accept'}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles['req-reject-btn']}
+                        data-testid={`reject-request-${req.id}`}
+                        disabled={busy}
+                        onClick={() => openDeclineModal(req.id)}
+                      >
+                        Reject
+                      </button>
                     </div>
                   </div>
                 );
@@ -1091,6 +1186,17 @@ export default function SupervisorDashboard({ onNavigate }) {
         </div>
 
         <div className={styles['bottom-actions']}>
+          <button className={styles['bottom-action-btn']} onClick={() => onNavigate('report-issue')}>
+            <div className={styles.icon}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </div>
+            <span>Report Issue</span>
+          </button>
+
           <button className={styles['bottom-action-btn']} onClick={() => onNavigate('supervisor-analytics')}>
             <div className={styles.icon}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1204,6 +1310,57 @@ export default function SupervisorDashboard({ onNavigate }) {
               <div className={styles['modal-actions']}>
                 <button type="button" className={`${styles['modal-btn']} ${styles['modal-btn-cancel']}`} onClick={() => { setRespondForm({ id: null, action: 'accepted', reason: '' }); document.body.style.overflow = ''; }}>Cancel</button>
                 <button type="submit" className={`${styles['modal-btn']} ${styles['modal-btn-confirm']}`}>Submit Response</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {declineRequest.id !== null && (
+        <div
+          className={`${styles['modal-overlay']} ${styles.active}`}
+          onClick={(e) => { if (e.target === e.currentTarget) closeDeclineModal(); }}
+        >
+          <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="declineTitle">
+            <div className={styles['modal-header']}>
+              <h3 id="declineTitle">Decline Inspection Request</h3>
+              <button
+                type="button"
+                className={styles['modal-close']}
+                onClick={closeDeclineModal}
+                aria-label="Close decline dialog"
+              >
+                &times;
+              </button>
+            </div>
+            <form onSubmit={submitDecline}>
+              <p style={{ fontSize: 13, color: '#64748B', marginTop: 0 }}>
+                Explain why this inspection request cannot be taken. The reason is shown on the farmer&apos;s dashboard.
+              </p>
+              <div className={styles['form-group']}>
+                <label htmlFor="declineReason">Reason for declining <span className={styles.required}>*</span></label>
+                <textarea
+                  id="declineReason"
+                  data-testid="decline-reason"
+                  required
+                  rows="3"
+                  placeholder="e.g., The requested date is outside my visit schedule."
+                  value={declineRequest.reason}
+                  onChange={(e) => setDeclineRequest((form) => ({ ...form, reason: e.target.value }))}
+                />
+              </div>
+              <div className={styles['modal-actions']}>
+                <button type="button" className={`${styles['modal-btn']} ${styles['modal-btn-cancel']}`} onClick={closeDeclineModal}>
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className={`${styles['modal-btn']} ${styles['modal-btn-confirm']}`}
+                  data-testid="confirm-decline"
+                  disabled={!declineRequest.reason.trim() || respondingRequestId !== null}
+                >
+                  {respondingRequestId !== null ? 'Sending…' : 'Send decline'}
+                </button>
               </div>
             </form>
           </div>

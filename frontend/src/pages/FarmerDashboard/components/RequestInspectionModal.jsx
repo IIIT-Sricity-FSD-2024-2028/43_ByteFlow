@@ -1,6 +1,6 @@
 import Modal from '../../../components/Modal/Modal';
 
-export default function RequestInspectionModal({ active, onClose, onSubmit }) {
+export default function RequestInspectionModal({ active, onClose, onSubmit, submitting = false, error = null }) {
   return (
     <Modal id="requestModal" active={active} onClose={onClose}>
       <div className="request-modal-content">
@@ -47,12 +47,23 @@ export default function RequestInspectionModal({ active, onClose, onSubmit }) {
               <input type="text" id="farmName" name="farmName" placeholder="Your farm name" />
             </div>
           </div>
+          {error ? (
+            <p className="request-form-error" role="alert" data-testid="inspection-request-error">
+              {error}
+            </p>
+          ) : null}
           <div className="modal-actions">
-            <button type="button" className="modal-btn modal-btn-cancel" onClick={onClose}>
+            <button type="button" className="modal-btn modal-btn-cancel" onClick={onClose} disabled={submitting}>
               Cancel
             </button>
-            <button type="submit" className="modal-btn modal-btn-confirm">
-              Submit Request
+            <button
+              type="submit"
+              className="modal-btn modal-btn-confirm"
+              data-testid="submit-inspection-request"
+              disabled={submitting}
+              aria-busy={submitting ? 'true' : 'false'}
+            >
+              {submitting ? 'Submitting…' : 'Submit Request'}
             </button>
           </div>
         </form>

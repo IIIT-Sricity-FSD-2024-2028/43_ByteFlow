@@ -108,7 +108,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     if (onNavigate) {
       onNavigate('view-worker', workerId);
     } else {
-      window.location.href = `../worker-details-farmer/index.html?id=${workerId}`;
+      window.location.href = `/farmer/workers/${workerId}`;
     }
   }
 
@@ -121,7 +121,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     if (onNavigate) {
       onNavigate('add-worker');
     } else {
-      window.location.href = '../add-new-worker/index.html';
+      window.location.href = '/farmer/workers/add';
     }
   }
 
@@ -136,6 +136,18 @@ export default function WorkerManagementFarmer({ onNavigate }) {
 
   function handleSelectWorkerForPayment(worker) {
     setPaymentWorker(worker);
+  }
+
+  async function handleUnassign(worker) {
+    const label = worker?.name || `Worker #${worker?.id}`;
+    if (!window.confirm(`Unassign ${label}? Their completed tasks, attendance and wages stay in history.`)) return;
+    try {
+      await api.unassignWorker(worker.id);
+      window.alert(`${label} has been unassigned.`);
+      refreshData();
+    } catch (err) {
+      window.alert(err?.message || 'Could not unassign this worker.');
+    }
   }
 
   function handleCreatePayment(paymentData) {
@@ -162,7 +174,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '../farmer-dashboard/index.html';
+      window.location.href = '/farmer/dashboard';
     }
   }
 
@@ -330,6 +342,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
                 statusText={getStatusText(worker.status)}
                 onViewDetails={() => handleViewWorker(worker.id)}
                 onAssignTask={() => handleAssignTask(worker.id)}
+                onUnassign={() => handleUnassign(worker)}
               />
             ))
           )}

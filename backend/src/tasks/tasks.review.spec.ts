@@ -27,7 +27,7 @@ describe("TasksService — farmer inspection", () => {
         return tasks[index];
       }),
     };
-    service = new TasksService(repository, { broadcastTaskChange: jest.fn() } as any);
+    service = new TasksService(repository, { broadcastTaskChange: jest.fn() } as any, { create: jest.fn(async () => ({})), createForUsers: jest.fn(async () => []), createForRole: jest.fn(async () => []) } as any);
   });
 
   it("does not let a worker mark a task completed directly", async () => {
@@ -35,6 +35,17 @@ describe("TasksService — farmer inspection", () => {
       service.updateTaskStatus(1, TaskStatus.COMPLETED, WORKER, UserRole.WORKER),
     ).rejects.toThrow(/inspection/);
     expect(tasks[0].status).toBe(TaskStatus.IN_PROGRESS);
+  });
+
+  it("hides a task from workers who are not assigned to it", async () => {
+    await expect(
+      service.getTaskById(1, OTHER_WORKER, UserRole.WORKER),
+    ).rejects.toThrow(/only view/);
+    const assigned = await service.getTaskById(1, WORKER, UserRole.WORKER);
+    expect(assigned.id).toBe(1);
+    // Supervisors keep role-wide read access.
+    const supervisor = await service.getTaskById(1, 99, UserRole.SUPERVISOR);
+    expect(supervisor.id).toBe(1);
   });
 
   it("moves a task to pending-review with the worker's note", async () => {

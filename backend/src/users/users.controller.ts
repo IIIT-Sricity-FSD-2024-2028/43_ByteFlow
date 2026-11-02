@@ -98,7 +98,85 @@ export class UsersController {
     );
   }
 
-  @Get(":id")
+  @Get("paged")
+  @Roles(
+    UserRole.SUPERUSER,
+    UserRole.ADMIN,
+    UserRole.SUPERVISOR,
+    UserRole.FARMER,
+  )
+  @ApiOperation({ summary: "Paginated user list with server-side search" })
+  async findPaged(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+    @Query("q") q?: string,
+    @Query("roleFilter") roleFilter?: string,
+    @Query("status") status?: string,
+    @Query("excludeAdmin") excludeAdmin?: string,
+  ) {
+    return this.usersService.getUsersPaged(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+      {
+        page: page ? parseInt(page, 10) : 1,
+        limit: limit ? parseInt(limit, 10) : 20,
+        q,
+        role: roleFilter,
+        status,
+        excludeAdmin: excludeAdmin === "true",
+      },
+    );
+  }
+
+  @Get("me/profile")
+  @Roles(UserRole.FARMER, UserRole.WORKER)
+  @ApiOperation({ summary: "Get my profile" })
+  async getMyProfile(@Headers("x-user-id") userId: string) {
+    const id = parseInt(userId, 10);
+    if (!id) throw new BadRequestException("User ID is required in header x-user-id");
+    return this.usersService.getUserById(id);
+  }
+
+  @Patch("me/profile")
+  @Roles(UserRole.FARMER, UserRole.WORKER)
+  @ApiOperation({ summary: "Update my own profile (name and phone only)" })
+  async updateMyProfile(
+    @Headers("x-user-id") userId: string,
+    @Body() body: { name?: string; phone?: string },
+  ) {
+    const id = parseInt(userId, 10);
+    if (!id) throw new BadRequestException("User ID is required in header x-user-id");
+    const allowed = new Set(["name", "phone"]);
+    const unexpected = Object.keys(body || {}).filter((k) => !allowed.has(k));
+    if (unexpected.length) {
+      throw new BadRequestException(
+        `These fields cannot be edited here: ${unexpected.join(", ")}`,
+      );
+    }
+    const patch: { name?: string; phone?: string } = {};
+    if (body?.name !== undefined) {
+      const name = String(body.name).trim().replace(/\s+/g, " ");
+      if (name.length < 2 || name.length > 80) {
+        throw new BadRequestException("Name must be between 2 and 80 characters.");
+      }
+      patch.name = name;
+    }
+    if (body?.phone !== undefined) {
+      const phone = String(body.phone).trim();
+      if (!/^[0-9+\-\s()]{7,20}$/.test(phone)) {
+        throw new BadRequestException("Enter a valid phone number.");
+      }
+      patch.phone = phone;
+    }
+    if (!Object.keys(patch).length) {
+      throw new BadRequestException("Nothing to update.");
+    }
+    return this.usersService.updateUser(id, patch as any, id);
+  }
+
+  @Get(":id([0-9]+)")
   @Roles(...ALL_ROLES)
   @ApiOperation({ summary: "Get user by ID" })
   @ApiResponse({ status: 200, description: "User found" })
@@ -243,6 +321,18 @@ export class UsersController {
     const result = await this.usersService.deleteUser(+id, requester.id, role as any);
     this.audit(requester, "USER_DELETED", +id, { email: target.email, role: target.role });
     return result;
+  }
+
+  @Patch(":id/unassign-worker")
+  @Roles(UserRole.FARMER, UserRole.ADMIN)
+  @ApiOperation({ summary: "Unassign a worker from the farmer (history is preserved)" })
+  async unassignWorker(
+    @Headers("x-user-id") userId: string,
+    @Param("id") id: string,
+  ) {
+    const farmerId = parseInt(userId, 10);
+    if (!farmerId) throw new BadRequestException("User ID is required in header x-user-id");
+    return this.usersService.unassignWorker(parseInt(id, 10), farmerId);
   }
 
   @Get("pending-approvals")

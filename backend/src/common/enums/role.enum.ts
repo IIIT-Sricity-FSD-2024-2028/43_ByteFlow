@@ -10,4 +10,5 @@ export enum UserRole {
   ADMIN1 = "Admin1",
   ADMIN2 = "Admin2",
   ADMIN3 = "Admin3",
+  CUSTOMER_CARE_AGENT = "CustomerCareAgent",
 }

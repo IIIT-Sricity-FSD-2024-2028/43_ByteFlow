@@ -33,6 +33,8 @@ export interface CreateNotificationInput {
   cropName?: string;
   cropSeason?: string;
   cropField?: string;
+  /** Stable event key; retries with the same key do not create duplicates. */
+  dedupeKey?: string;
 }
 
 /**
@@ -50,8 +52,16 @@ export class NotificationsService {
   ) {}
 
   async create(input: CreateNotificationInput): Promise<AppNotification> {
+    const userId = Number(input.userId);
+    const dedupeKey = input.dedupeKey || null;
+    if (dedupeKey) {
+      const existing = await this.repository.findOne({
+        where: { userId, dedupeKey } as any,
+      });
+      if (existing) return existing as any;
+    }
     const notification = this.repository.create({
-      userId: Number(input.userId),
+      userId,
       type: input.type || "info",
       title: input.title,
       body: input.body,
@@ -62,9 +72,21 @@ export class NotificationsService {
       cropName: input.cropName,
       cropSeason: input.cropSeason,
       cropField: input.cropField,
+      dedupeKey,
       read: false,
     } as any);
-    return (await this.repository.save(notification)) as any;
+    try {
+      return (await this.repository.save(notification)) as any;
+    } catch (error) {
+      // Lost a race against a retry: return the row that won.
+      if (dedupeKey) {
+        const existing = await this.repository.findOne({
+          where: { userId, dedupeKey } as any,
+        });
+        if (existing) return existing as any;
+      }
+      throw error;
+    }
   }
 
   /** Fan out one notification to every active user with the given role. */
@@ -77,18 +99,11 @@ export class NotificationsService {
     });
     const active = recipients.filter((u) => !u.deletedAt);
     if (!active.length) return [];
-    const rows = active.map(
-      (user) =>
-        this.repository.create({
-          userId: Number(user.id),
-          type: input.type || "info",
-          title: input.title,
-          body: input.body,
-          link: input.link,
-          read: false,
-        } as any) as unknown as Notification,
-    );
-    return (await this.repository.save(rows)) as any;
+    return (await Promise.all(
+      active.map((user) =>
+        this.create({ ...input, userId: Number(user.id) }),
+      ),
+    )) as any;
   }
 
   /** Persist the same notification for a list of user ids (deduplicated). */
@@ -100,18 +115,9 @@ export class NotificationsService {
       new Set((userIds || []).map((id) => Number(id)).filter(Boolean)),
     );
     if (!unique.length) return [];
-    const rows = unique.map(
-      (userId) =>
-        this.repository.create({
-          userId,
-          type: input.type || "info",
-          title: input.title,
-          body: input.body,
-          link: input.link,
-          read: false,
-        } as any) as unknown as Notification,
-    );
-    return (await this.repository.save(rows)) as any;
+    return (await Promise.all(
+      unique.map((userId) => this.create({ ...input, userId })),
+    )) as any;
   }
 
   async list(userId: number, unreadOnly = false): Promise<AppNotification[]> {

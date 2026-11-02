@@ -94,16 +94,32 @@ export class InspectionsController {
   @ApiOperation({ summary: "Get inspection request by ID" })
   @ApiResponse({ status: 200, description: "Return the request" })
   @ApiResponse({ status: 404, description: "Request not found" })
-  getRequest(@Param("id") id: string) {
-    return this.requestService.getById(+id);
+  getRequest(
+    @Param("id") id: string,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.requestService.getById(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Delete("requests/:id")
   @Roles(UserRole.SUPERVISOR, UserRole.FARMER)
   @ApiOperation({ summary: "Delete inspection request" })
   @ApiResponse({ status: 200, description: "Request deleted successfully" })
-  deleteRequest(@Param("id") id: string, @Headers("x-user-id") userId: string) {
-    return this.requestService.delete(+id, parseInt(userId, 10));
+  deleteRequest(
+    @Param("id") id: string,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.requestService.delete(
+      +id,
+      parseInt(userId, 10),
+      role as any,
+    );
   }
 
   @Get()

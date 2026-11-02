@@ -21,6 +21,7 @@ import Pesticides from '../pages/ResourceManagement/Pesticides';
 import ReportAnalytics from '../pages/ReportAnalytics/ReportAnalytics';
 import WarningsAlerts from '../pages/WarningsAlerts/WarningsAlerts';
 import WarningsViewDetails from '../pages/WarningsAlerts/WarningsViewDetails';
+import WarningsTakeAction from '../pages/WarningsAlerts/WarningsTakeAction';
 import WorkerManagementFarmer from '../pages/WorkerManagementFarmer/WorkerManagementFarmer';
 import AddWorker from '../pages/WorkerManagementFarmer/AddWorker';
 import WorkerDetails from '../pages/WorkerManagementFarmer/WorkerDetails';
@@ -58,6 +59,7 @@ const VIEW_PATHS = {
   pesticides: '/farmer/pesticides',
   'warnings-alerts': '/farmer/warnings',
   'warnings-view-details': '/farmer/warnings/view-details',
+  'warnings-take-action': '/farmer/warnings/take-action',
   'worker-management-farmer': '/farmer/workers',
   'add-worker': '/farmer/workers/add',
   'chat-with-supervisor': '/farmer/chat',
@@ -94,6 +96,10 @@ function makeNavigator(navigate) {
       navigate(`/farmer/warnings/view-details/${payload}`);
       return;
     }
+    if (view === 'warnings-take-action' && payload != null) {
+      navigate(`/farmer/warnings/take-action/${payload}`);
+      return;
+    }
     navigate(VIEW_PATHS[view] || `/farmer/${view}`);
   };
 }
@@ -128,6 +134,7 @@ const FarmPesticides = withFarmerNav(Pesticides);
 const FarmAnalytics = withFarmerNav(ReportAnalytics);
 const FarmWarnings = withFarmerNav(WarningsAlerts);
 const FarmWarningsViewDetails = withFarmerNav(WarningsViewDetails, 'warningId');
+const FarmWarningsTakeAction = withFarmerNav(WarningsTakeAction, 'warningId');
 const FarmWorkers = withFarmerNav(WorkerManagementFarmer);
 const FarmAddWorker = withFarmerNav(AddWorker);
 const FarmWorkerDetails = withFarmerNav(WorkerDetails, 'workerId');
@@ -167,6 +174,7 @@ export default [
   { path: '/farmer/report-analytics', element: guard(<FarmAnalytics />) },
   { path: '/farmer/warnings', element: guard(<FarmWarnings />) },
   { path: '/farmer/warnings/view-details/:warningId', element: guard(<FarmWarningsViewDetails />) },
+  { path: '/farmer/warnings/take-action/:warningId', element: guard(<FarmWarningsTakeAction />) },
 
   { path: '/farmer/workers', element: guard(<FarmWorkers />) },
   { path: '/farmer/wages', element: guard(<FarmWorkers />) },

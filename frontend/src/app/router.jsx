@@ -8,6 +8,9 @@ import farmerRoutes from '../routes/farmer.routes';
 import supervisorRoutes from '../routes/supervisor.routes';
 import adminRoutes from '../routes/admin.routes';
 import publicRoutes from '../routes/public.routes';
+import careRoutes from '../routes/care.routes';
+import supportAdminRoutes from '../routes/support.admin.routes';
+import supportCustomerRoutes from '../routes/support.customer.routes';
 
 const notFound = { path: '*', element: <Placeholder /> };
 
@@ -21,6 +24,15 @@ export default createBrowserRouter([
         <AppLayout />
       </ProtectedRoute>
     ),
-    children: [...workerRoutes, ...farmerRoutes, ...supervisorRoutes, ...adminRoutes, notFound],
+    children: [
+      ...workerRoutes,
+      ...farmerRoutes,
+      ...supervisorRoutes,
+      ...adminRoutes,
+      ...careRoutes,
+      ...supportAdminRoutes,
+      ...supportCustomerRoutes,
+      notFound,
+    ],
   },
 ]);

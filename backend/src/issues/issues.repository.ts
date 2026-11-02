@@ -85,6 +85,7 @@ export class IssuesRepository {
     if (
       !role ||
       normalizedRole === "admin" ||
+      normalizedRole === "superuser" ||
       normalizedRole === "supervisor"
     ) {
       list = await this.repository.find({ order: { createdAt: "DESC" } });
@@ -104,6 +105,66 @@ export class IssuesRepository {
       list = await this.repository.find({ order: { createdAt: "DESC" } });
     }
     return this.enrich(list);
+  }
+
+  async findPaged(
+    userId: number | undefined,
+    role: UserRole | undefined,
+    opts: {
+      page: number;
+      limit: number;
+      q?: string;
+      status?: string;
+      category?: string;
+      from?: string;
+      to?: string;
+    },
+  ): Promise<{ items: Issue[]; total: number; stats: Record<string, number> }> {
+    const page = Math.max(1, Number(opts.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(opts.limit) || 20));
+    const qb = this.repository.createQueryBuilder("i");
+    const normalizedRole = (role || "").toLowerCase();
+    if (
+      role &&
+      normalizedRole !== "admin" &&
+      normalizedRole !== "superuser" &&
+      normalizedRole !== "supervisor"
+    ) {
+      if (!userId) return { items: [], total: 0, stats: {} };
+      if (normalizedRole === "farmer") {
+        const workerIds = await this.farmerWorkerIds(userId);
+        qb.where("i.reporter_id IN (:...reporters)", {
+          reporters: [userId, ...workerIds],
+        });
+      } else {
+        qb.where("i.reporter_id = :userId", { userId });
+      }
+    }
+    if (opts.status) qb.andWhere("i.status = :status", { status: opts.status });
+    if (opts.category) qb.andWhere("i.category = :category", { category: opts.category });
+    if (opts.from) qb.andWhere("i.created_at >= :from", { from: opts.from });
+    if (opts.to) qb.andWhere("i.created_at <= :to", { to: opts.to });
+    if (opts.q) {
+      qb.andWhere(
+        "(i.title ILIKE :q OR i.description ILIKE :q OR i.location ILIKE :q)",
+        { q: `%${opts.q}%` },
+      );
+    }
+    const statsRows = await qb
+      .clone()
+      .select("i.status", "status")
+      .addSelect("COUNT(*)", "count")
+      .groupBy("i.status")
+      .getRawMany();
+    const stats: Record<string, number> = {};
+    for (const row of statsRows) stats[row.status] = Number(row.count) || 0;
+    const total = await qb.clone().getCount();
+    const rows = await qb
+      .orderBy("i.created_at", "DESC")
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getMany();
+    return { items: await this.enrich(rows), total, stats };
   }
 
   async findById(id: number): Promise<Issue | null> {

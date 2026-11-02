@@ -1,0 +1,58 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.sm {
+  font-size: 11px;
+  padding: 3px 9px;
+}
+
+/* The global .badge class capitalises every word; support labels are written in
+   sentence case, so the text is re-declared on an inner span (inherited
+   text-transform is overridden by a specified value, regardless of specificity). */
+.label {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* A state dot keeps "Open" and "In progress" distinguishable beyond hue. */
+.open::before,
+.in_progress::before,
+.waiting_for_customer::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.in_progress::before {
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.waiting_for_customer::before {
+  background: transparent;
+  border: 1.5px solid currentColor;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .in_progress::before {
+    animation: none;
+  }
+}

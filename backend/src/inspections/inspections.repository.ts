@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { EntityManager, Repository } from "typeorm";
 import { Inspection, InspectionStatus } from "./entities/inspection.entity";
 import { CreateInspectionDto, UpdateInspectionDto } from "./dto/inspection.dto";
 import { UserRole } from "../common/enums/role.enum";
@@ -43,18 +43,35 @@ export class InspectionsRepository {
     return this.repository.find({ where: { createdBy: userId }, order: { createdAt: "DESC" } });
   }
 
+  /** Run `work` in one transaction (joins the caller's transaction manager). */
+  async withTransaction<T>(
+    work: (manager: EntityManager) => Promise<T>,
+  ): Promise<T> {
+    return this.repository.manager.transaction(work);
+  }
+
   async create(dto: CreateInspectionDto, userId?: number): Promise<Inspection> {
+    return this.createWithin(this.repository.manager, dto, userId);
+  }
+
+  /** Persist a report using the caller's transaction/manager. */
+  async createWithin(
+    manager: EntityManager,
+    dto: CreateInspectionDto,
+    userId?: number,
+  ): Promise<Inspection> {
+    const repo = manager.getRepository(Inspection);
     const numericFarmId =
       dto.farmId !== undefined && dto.farmId !== null && /^\d+$/.test(String(dto.farmId))
         ? Number(dto.farmId)
         : null;
-    const inspection = this.repository.create({
+    const inspection = repo.create({
       ...(dto as any),
       farmerId: (dto as any).farmerId ?? numericFarmId,
       status: (dto as any).status || InspectionStatus.DRAFT,
       createdBy: userId ?? null,
     } as any) as unknown as Inspection;
-    return this.repository.save(inspection);
+    return repo.save(inspection);
   }
 
   async update(id: number, dto: UpdateInspectionDto): Promise<Inspection> {

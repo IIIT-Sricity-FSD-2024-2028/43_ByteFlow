@@ -3,6 +3,8 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  OnModuleInit,
+  OnModuleDestroy,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, Repository } from "typeorm";
@@ -22,6 +24,7 @@ import {
 import { Supervision } from "./entities/supervision.entity";
 import { User } from "../users/entities/user.entity";
 import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
+import { NotificationsService } from "../notifications/notifications.service";
 
 export interface RequestSupervisionDto {
   planId?: number;
@@ -52,8 +55,13 @@ export interface DiscoverFilters {
   maxPrice?: number;
 }
 
+/** Product decision (2026-10-26): pending requests expire after 7 days. */
+export const SUPERVISION_REQUEST_TTL_DAYS = 7;
+
 @Injectable()
-export class SupervisionsService {
+export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
+  private expiryTimer?: NodeJS.Timeout;
+  private expiryRunning = false;
   constructor(
     @InjectRepository(Supervision)
     private readonly repository: Repository<Supervision>,
@@ -64,10 +72,42 @@ export class SupervisionsService {
     private readonly plansService: PlansService,
     private readonly broadcastGateway: BroadcastGateway,
     private readonly dataSource: DataSource,
+    private readonly notifications: NotificationsService,
   ) {}
 
   public async getSupervisorCapacity(supervisorId: number) {
     return this.plansService.getSupervisorCapacity(supervisorId);
+  }
+
+  // ------------------------------------------------------------------
+  // Scheduled expiry (G-20 M2)
+  // ------------------------------------------------------------------
+
+  onModuleInit(): void {
+    // Correctness lives in the conditional UPDATE below, not in this timer: a
+    // restart simply sweeps again, and several instances can run concurrently.
+    this.expiryTimer = setInterval(() => {
+      void this.runExpirySweep();
+    }, 60_000);
+    this.expiryTimer.unref?.();
+    void this.runExpirySweep();
+  }
+
+  onModuleDestroy(): void {
+    if (this.expiryTimer) clearInterval(this.expiryTimer);
+  }
+
+  /** Re-entrancy guard so a slow sweep cannot overlap itself in one process. */
+  async runExpirySweep(): Promise<{ expired: number; ids: number[] }> {
+    if (this.expiryRunning) return { expired: 0, ids: [] };
+    this.expiryRunning = true;
+    try {
+      return await this.expireDueRequests();
+    } catch {
+      return { expired: 0, ids: [] };
+    } finally {
+      this.expiryRunning = false;
+    }
   }
 
   private async verificationFor(userId: number) {
@@ -101,7 +141,9 @@ export class SupervisionsService {
       institution: verification?.education?.institution || null,
       experience:
         verification?.experience?.yearsOfExperience || user.experience || null,
-      expertise: verification?.experience?.skills || user.expertise || null,
+      expertise: Array.isArray(verification?.experience?.skills)
+        ? verification.experience.skills.join(", ")
+        : verification?.experience?.skills || user.expertise || null,
       previousEmployers: verification?.experience?.previousEmployers || null,
       certifications: verification?.certifications || user.certifications || [],
       serviceArea: user.serviceArea || user.field || null,
@@ -332,11 +374,42 @@ export class SupervisionsService {
         calculatedPrice: Number(dto.calculatedPrice) || plan.price,
         totalPrice: Number(dto.totalPrice) || plan.price,
         status: "pending",
+        expiresAt: new Date(Date.now() + SUPERVISION_REQUEST_TTL_DAYS * 86_400_000),
+        revision: 1,
+        history: [
+          {
+            at: new Date().toISOString(),
+            action: "request_created",
+            actorId: Number(farmer.id),
+            actorRole: "Farmer",
+            to: "pending",
+            notes: plan.title,
+          },
+        ],
       } as any) as unknown as Supervision;
       return repo.save(entity);
     });
 
     this.broadcastGateway.broadcastSupervisionChange("created", created);
+
+    const farmerLabel =
+      farmer.name ||
+      `${farmer.firstName || ""} ${farmer.lastName || ""}`.trim() ||
+      "A farmer";
+    await this.notifications.createForUsers([Number(plan.supervisorId)], {
+      type: "supervision_requested",
+      title: "New supervision request",
+      body: `${farmerLabel} requested ${plan.title}.`,
+      link: "/supervisor/dashboard",
+      dedupeKey: `supervision:${created.id}:requested`,
+    });
+    await this.notifications.createForUsers([Number(farmer.id)], {
+      type: "supervision_pending",
+      title: "Supervision request sent",
+      body: `${supervisor.name || "The supervisor"} has been asked to review your ${plan.title} request.`,
+      link: "/farmer/my-plans",
+      dedupeKey: `supervision:${created.id}:pending`,
+    });
     return created;
   }
 
@@ -473,6 +546,26 @@ export class SupervisionsService {
           );
         }
 
+        // Only a live pending request can be answered. Without this, an
+        // expired/changes-requested/accepted row could be re-responded to.
+        if (request.status !== "pending") {
+          throw new BadRequestException(
+            `This request is '${request.status}' and can no longer be answered.`,
+          );
+        }
+
+        const history = Array.isArray(request.history) ? [...request.history] : [];
+        history.push({
+          at: new Date().toISOString(),
+          action: dto.status === "accepted" ? "accepted" : "rejected",
+          actorId: Number(supervisorId),
+          actorRole: "Supervisor",
+          from: "pending",
+          to: dto.status,
+          notes: dto.rejectionReason || dto.responseNotes || null,
+        });
+        request.history = history;
+
         const farmer = await manager.getRepository(User).findOne({
           where: { id: request.farmerId },
         });
@@ -533,6 +626,21 @@ export class SupervisionsService {
 
     this.broadcastGateway.broadcastSupervisionChange("updated", request);
     if (farmer) this.broadcastGateway.broadcastUserChange("updated", farmer);
+
+    if (farmer) {
+      const accepted = request.status === "accepted";
+      await this.notifications.createForUsers([Number(farmer.id)], {
+        type: accepted ? "supervision_accepted" : "supervision_rejected",
+        title: accepted
+          ? "Supervision request accepted"
+          : "Supervision request declined",
+        body: accepted
+          ? `${request.supervisorName || "Your supervisor"} accepted your request. Complete the payment to unlock farm features.`
+          : request.rejectionReason || "Your supervision request was declined.",
+        link: accepted ? "/farmer/payment" : "/farmer/my-plans",
+        dedupeKey: `supervision:${request.id}:${request.status}`,
+      });
+    }
     return request;
   }
 
@@ -585,8 +693,23 @@ export class SupervisionsService {
           );
         }
 
+        const previousStatus = request.status;
         request.status = "cancelled";
         request.cancelledReason = reason || "Cancelled by user";
+        // Every other lifecycle transition appends to the shared timeline;
+        // cancellation used to change the status silently, so the event was
+        // invisible in the history the UI renders.
+        const history = Array.isArray(request.history) ? [...request.history] : [];
+        history.push({
+          at: new Date().toISOString(),
+          action: "cancelled",
+          actorRole: userRole,
+          actorId: Number(userId),
+          from: previousStatus,
+          to: "cancelled",
+          notes: request.cancelledReason,
+        });
+        request.history = history;
 
         const farmer = await manager.getRepository(User).findOne({
           where: { id: request.farmerId },
@@ -617,6 +740,291 @@ export class SupervisionsService {
 
     this.broadcastGateway.broadcastSupervisionChange("updated", request);
     if (farmer) this.broadcastGateway.broadcastUserChange("updated", farmer);
+
+    const cancelledByFarmer = Number(request.farmerId) === Number(userId);
+    if (cancelledByFarmer) {
+      await this.notifications.createForUsers([Number(request.supervisorId)], {
+        type: "supervision_cancelled",
+        title: "Supervision ended",
+        body: `${request.farmerName || "The farmer"} ended the supervision agreement.`,
+        link: "/supervisor/dashboard",
+        dedupeKey: `supervision:${request.id}:cancelled:farmer`,
+      });
+    } else if (farmer) {
+      await this.notifications.createForUsers([Number(request.farmerId)], {
+        type: "supervision_cancelled",
+        title: "Supervision ended",
+        body: `${request.supervisorName || "Your supervisor"} ended the supervision agreement.`,
+        link: "/farmer/my-plans",
+        dedupeKey: `supervision:${request.id}:cancelled:supervisor`,
+      });
+    }
     return request;
+  }
+
+  // ------------------------------------------------------------------
+  // G-20 lifecycle: request changes, resubmit, request again, expiry
+  // ------------------------------------------------------------------
+
+  /** Supervisor asks the farmer to change the request (distinct from rejection). */
+  async requestChanges(id: number, supervisorId: number, explanation: string) {
+    const text = String(explanation || "").trim();
+    if (text.length < 10) {
+      throw new BadRequestException(
+        "Explain what the farmer needs to change (at least 10 characters).",
+      );
+    }
+    if (text.length > 1000) {
+      throw new BadRequestException("Explanation must be 1000 characters or fewer.");
+    }
+
+    const request = await this.repository.findOne({ where: { id } });
+    if (!request) throw new NotFoundException(`Supervision request with ID ${id} not found.`);
+    if (Number(request.supervisorId) !== Number(supervisorId)) {
+      throw new ForbiddenException(
+        "You can only respond to supervision requests sent to you.",
+      );
+    }
+    if (request.status !== "pending") {
+      throw new BadRequestException(
+        `This request is '${request.status}' and cannot be sent back for changes.`,
+      );
+    }
+
+    request.status = "changes_requested";
+    request.changeRequest = text;
+    request.changeRequestedAt = new Date();
+    request.history = [
+      ...(Array.isArray(request.history) ? request.history : []),
+      {
+        at: new Date().toISOString(),
+        action: "changes_requested",
+        actorId: Number(supervisorId),
+        actorRole: "Supervisor",
+        from: "pending",
+        to: "changes_requested",
+        notes: text,
+      },
+    ];
+    const saved = await this.repository.save(request);
+
+    await this.notifications.createForUsers([Number(saved.farmerId)], {
+      type: "supervision_changes_requested",
+      title: "Your supervisor asked for changes",
+      body: text,
+      link: "/farmer/my-plans",
+      dedupeKey: `supervision:${saved.id}:changes:${saved.revision}`,
+    });
+    this.broadcastGateway.broadcastSupervisionChange("updated", saved);
+    return saved;
+  }
+
+  /**
+   * Farmer resubmits after a change request. Same request id (so the thread and
+   * decisions stay together), revision incremented, fresh 7-day window.
+   */
+  async resubmitRequest(
+    id: number,
+    farmerId: number,
+    dto: { notes?: string; requestedStartDate?: string; billingCycle?: string },
+  ) {
+    const request = await this.repository.findOne({ where: { id } });
+    if (!request) throw new NotFoundException(`Supervision request with ID ${id} not found.`);
+    if (Number(request.farmerId) !== Number(farmerId)) {
+      throw new ForbiddenException("You can only edit your own supervision requests.");
+    }
+    if (request.status !== "changes_requested") {
+      throw new BadRequestException(
+        `Only a request awaiting changes can be resubmitted (current: '${request.status}').`,
+      );
+    }
+
+    const previousChange = request.changeRequest;
+    request.status = "pending";
+    request.revision = Number(request.revision || 1) + 1;
+    request.expiresAt = new Date(
+      Date.now() + SUPERVISION_REQUEST_TTL_DAYS * 86_400_000,
+    );
+    if (dto.notes !== undefined) request.notes = String(dto.notes).slice(0, 2000);
+    if (dto.requestedStartDate) request.requestedStartDate = dto.requestedStartDate;
+    if (dto.billingCycle) request.billingCycle = dto.billingCycle;
+    request.respondedAt = null;
+    request.history = [
+      ...(Array.isArray(request.history) ? request.history : []),
+      {
+        at: new Date().toISOString(),
+        action: "resubmitted",
+        actorId: Number(farmerId),
+        actorRole: "Farmer",
+        from: "changes_requested",
+        to: "pending",
+        notes: previousChange ? `Addressed: ${previousChange}` : null,
+      },
+    ];
+    const saved = await this.repository.save(request);
+
+    await this.notifications.createForUsers([Number(saved.supervisorId)], {
+      type: "supervision_resubmitted",
+      title: "Supervision request updated",
+      body: `${saved.farmerName || "The farmer"} updated the request you asked to change.`,
+      link: "/supervisor/dashboard",
+      dedupeKey: `supervision:${saved.id}:resubmitted:${saved.revision}`,
+    });
+    this.broadcastGateway.broadcastSupervisionChange("updated", saved);
+    return saved;
+  }
+
+  /**
+   * Farmer re-raises an expired request. A NEW row is created and linked to the
+   * expired one (supersedes_id) so the old request and its history stay intact.
+   */
+  async requestAgain(id: number, farmerId: number) {
+    const previous = await this.repository.findOne({ where: { id } });
+    if (!previous) throw new NotFoundException(`Supervision request with ID ${id} not found.`);
+    if (Number(previous.farmerId) !== Number(farmerId)) {
+      throw new ForbiddenException("You can only re-request your own supervision requests.");
+    }
+    if (previous.status !== "expired") {
+      throw new BadRequestException(
+        `Only an expired request can be requested again (current: '${previous.status}').`,
+      );
+    }
+
+    // Idempotency: a retry must not create a second active request.
+    const existing = await this.repository.findOne({
+      where: {
+        farmerId,
+        supervisorId: previous.supervisorId,
+        status: "pending" as any,
+      },
+    });
+    if (existing) return existing;
+
+    const created = this.repository.create({
+      ...previous,
+      id: undefined,
+      status: "pending",
+      revision: 1,
+      supersedesId: previous.id,
+      expiresAt: new Date(Date.now() + SUPERVISION_REQUEST_TTL_DAYS * 86_400_000),
+      respondedAt: null,
+      rejectionReason: null,
+      changeRequest: null,
+      changeRequestedAt: null,
+      cancelledReason: null,
+      history: [
+        {
+          at: new Date().toISOString(),
+          action: "requested_again",
+          actorId: Number(farmerId),
+          actorRole: "Farmer",
+          from: previous.status,
+          to: "pending",
+          notes: `Supersedes request #${previous.id}`,
+        },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as any);
+    const saved = await this.repository.save(created as any);
+
+    await this.notifications.createForUsers([Number(saved.supervisorId)], {
+      type: "supervision_requested",
+      title: "Supervision request re-sent",
+      body: `${saved.farmerName || "A farmer"} re-sent a request that had expired.`,
+      link: "/supervisor/dashboard",
+      dedupeKey: `supervision:${saved.id}:requested`,
+    });
+    await this.notifications.createForUsers([Number(farmerId)], {
+      type: "supervision_pending",
+      title: "Request sent again",
+      body: "Your supervisor has 7 days to respond.",
+      link: "/farmer/my-plans",
+      dedupeKey: `supervision:${saved.id}:pending`,
+    });
+    this.broadcastGateway.broadcastSupervisionChange("created", saved);
+    return saved;
+  }
+
+  /**
+   * Expire every pending request whose deadline has passed.
+   *
+   * Idempotent and concurrency-safe: one conditional UPDATE with RETURNING does
+   * the state transition atomically, so overlapping sweeps (or several app
+   * instances) can never expire a row twice. Notifications use a per-request
+   * dedupe key as a second guard.
+   */
+  async expireDueRequests(now: Date = new Date()): Promise<{ expired: number; ids: number[] }> {
+    const raw: any = await this.repository.query(
+      `UPDATE supervisions
+            SET status = 'expired',
+                responded_at = now(),
+                history = coalesce(history, '[]'::jsonb) || jsonb_build_array(
+                  jsonb_build_object(
+                    'at', now(),
+                    'action', 'expired',
+                    'actorRole', 'System',
+                    'from', 'pending',
+                    'to', 'expired',
+                    'notes', 'No response within 7 days'
+                  )
+                )
+          WHERE status = 'pending'
+            AND expires_at IS NOT NULL
+            AND expires_at <= $1
+          RETURNING id, farmer_id, supervisor_id`,
+      [now],
+    );
+    // TypeORM's Postgres driver may hand back `[rows, affectedCount]` for a
+    // data-modifying statement with RETURNING; normalise both shapes.
+    const rows: Array<{ id: number; farmer_id: number; supervisor_id: number }> =
+      Array.isArray(raw?.[0]) ? raw[0] : Array.isArray(raw) ? raw : [];
+
+    for (const row of rows) {
+      await this.notifications
+        .createForUsers([Number(row.farmer_id)], {
+          type: "supervision_expired",
+          title: "No response — request expired",
+          body: "Your supervisor did not respond within 7 days. You can send the request again.",
+          link: "/farmer/my-plans",
+          dedupeKey: `supervision:${row.id}:expired:farmer`,
+        })
+        .catch(() => {});
+      await this.notifications
+        .createForUsers([Number(row.supervisor_id)], {
+          type: "supervision_expired",
+          title: "A supervision request expired",
+          body: "A pending request was not answered within 7 days.",
+          link: "/supervisor/dashboard",
+          dedupeKey: `supervision:${row.id}:expired:supervisor`,
+        })
+        .catch(() => {});
+    }
+    return { expired: rows.length, ids: rows.map((r) => Number(r.id)) };
+  }
+
+  /** Append-only lifecycle timeline for one request (participants/admin only). */
+  async getRequestHistory(id: number, userId: number, role: string) {
+    if (!Number.isFinite(Number(id))) {
+      throw new BadRequestException("Invalid supervision request id.");
+    }
+    const request = await this.repository.findOne({ where: { id } });
+    if (!request) throw new NotFoundException(`Supervision request with ID ${id} not found.`);
+    const isAdmin = role === "Admin" || role === "Superuser";
+    if (
+      !isAdmin &&
+      Number(request.farmerId) !== Number(userId) &&
+      Number(request.supervisorId) !== Number(userId)
+    ) {
+      throw new ForbiddenException("You can only view your own supervision history.");
+    }
+    return {
+      id: request.id,
+      status: request.status,
+      expiresAt: request.expiresAt || null,
+      revision: request.revision || 1,
+      supersedesId: request.supersedesId || null,
+      history: Array.isArray(request.history) ? request.history : [],
+    };
   }
 }

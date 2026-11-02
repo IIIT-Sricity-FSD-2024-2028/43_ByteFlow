@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsEnum, IsOptional, IsString, IsNumber } from "class-validator";
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsNumber,
+  Matches,
+  MaxLength,
+} from "class-validator";
 import {
   RequestType,
   RequestStatus,
@@ -13,11 +20,15 @@ export class CreateInspectionRequestDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(2000, { message: "message must be at most 2000 characters" })
   message?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ example: "2026-04-26" })
   @IsOptional()
   @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: "preferredDate must use the YYYY-MM-DD format",
+  })
   preferredDate?: string;
 
   @ApiPropertyOptional()

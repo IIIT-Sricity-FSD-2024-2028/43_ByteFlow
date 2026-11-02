@@ -63,7 +63,7 @@ export default function ResourceManagement({ onNavigate }) {
     if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '../farmer-dashboard/index.html';
+      window.location.href = '/farmer/dashboard';
     }
   }, [onNavigate]);
 

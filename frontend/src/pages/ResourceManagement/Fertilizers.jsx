@@ -30,7 +30,7 @@ export default function Fertilizers({ onNavigate }) {
     if (onNavigate) {
       onNavigate('resource-management');
     } else {
-      window.location.href = '../resource-management/index.html';
+      window.location.href = '/farmer/fertilizers';
     }
   }, [onNavigate]);
 

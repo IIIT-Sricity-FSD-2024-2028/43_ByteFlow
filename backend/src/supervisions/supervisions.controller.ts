@@ -9,6 +9,7 @@ import {
   Query,
   UseGuards,
   BadRequestException,
+  ForbiddenException,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -44,6 +45,12 @@ export class SupervisionsController {
   constructor(private readonly supervisionsService: SupervisionsService) {}
 
   @Get("discover")
+  @Roles(
+    UserRole.FARMER,
+    UserRole.SUPERVISOR,
+    UserRole.ADMIN,
+    UserRole.SUPERUSER,
+  )
   @ApiOperation({
     summary:
       "Farmer discovers admin-approved, active supervisors and their three predefined plans",
@@ -124,11 +131,26 @@ export class SupervisionsController {
   }
 
   @Get("farmer/:farmerId")
+  @Roles(
+    UserRole.FARMER,
+    UserRole.SUPERVISOR,
+    UserRole.ADMIN,
+    UserRole.SUPERUSER,
+  )
   @ApiOperation({ summary: "Get supervision requests for a specific farmer" })
-  async getFarmerSupervisions(@Param("farmerId") farmerIdStr: string) {
-    return this.supervisionsService.getFarmerSupervisions(
-      parseInt(farmerIdStr, 10),
-    );
+  async getFarmerSupervisions(
+    @Param("farmerId") farmerIdStr: string,
+    @Headers("x-user-id") callerIdStr: string,
+    @Headers("x-role") callerRole: string,
+  ) {
+    const farmerId = parseInt(farmerIdStr, 10);
+    const callerId = parseInt(callerIdStr, 10);
+    if (callerRole === UserRole.FARMER && callerId !== farmerId) {
+      throw new ForbiddenException(
+        "You can only read your own supervision requests.",
+      );
+    }
+    return this.supervisionsService.getFarmerSupervisions(farmerId);
   }
 
   @Get("incoming")
@@ -146,15 +168,28 @@ export class SupervisionsController {
   }
 
   @Get("supervisor/:supervisorId")
+  @Roles(
+    UserRole.SUPERVISOR,
+    UserRole.ADMIN,
+    UserRole.SUPERUSER,
+    UserRole.FARMER,
+  )
   @ApiOperation({
     summary: "Get supervision requests for a specific supervisor",
   })
   async getSupervisorSupervisions(
     @Param("supervisorId") supervisorIdStr: string,
+    @Headers("x-user-id") callerIdStr: string,
+    @Headers("x-role") callerRole: string,
   ) {
-    return this.supervisionsService.getSupervisorSupervisions(
-      parseInt(supervisorIdStr, 10),
-    );
+    const supervisorId = parseInt(supervisorIdStr, 10);
+    const callerId = parseInt(callerIdStr, 10);
+    if (callerRole === UserRole.SUPERVISOR && callerId !== supervisorId) {
+      throw new ForbiddenException(
+        "You can only read your own supervision requests.",
+      );
+    }
+    return this.supervisionsService.getSupervisorSupervisions(supervisorId);
   }
 
   @Patch(":id/respond")
@@ -193,5 +228,70 @@ export class SupervisionsController {
       userRole,
       body?.reason,
     );
+  }
+
+  @Patch(":id/request-changes")
+  @Roles(UserRole.SUPERVISOR, UserRole.ADMIN)
+  @ApiOperation({ summary: "Ask the farmer to change a pending request" })
+  async requestChanges(
+    @Param("id") idStr: string,
+    @Headers("x-user-id") userIdStr: string,
+    @Body() body: { explanation?: string },
+  ) {
+    return this.supervisionsService.requestChanges(
+      parseInt(idStr, 10),
+      parseInt(userIdStr, 10),
+      body?.explanation || "",
+    );
+  }
+
+  @Patch(":id/resubmit")
+  @Roles(UserRole.FARMER)
+  @ApiOperation({ summary: "Farmer resubmits a request after a change request" })
+  async resubmit(
+    @Param("id") idStr: string,
+    @Headers("x-user-id") userIdStr: string,
+    @Body()
+    body: { notes?: string; requestedStartDate?: string; billingCycle?: string },
+  ) {
+    return this.supervisionsService.resubmitRequest(
+      parseInt(idStr, 10),
+      parseInt(userIdStr, 10),
+      body || {},
+    );
+  }
+
+  @Post(":id/request-again")
+  @Roles(UserRole.FARMER)
+  @ApiOperation({ summary: "Farmer re-raises an expired request as a new request" })
+  async requestAgain(
+    @Param("id") idStr: string,
+    @Headers("x-user-id") userIdStr: string,
+  ) {
+    return this.supervisionsService.requestAgain(
+      parseInt(idStr, 10),
+      parseInt(userIdStr, 10),
+    );
+  }
+
+  @Get(":id/history")
+  @ApiOperation({ summary: "Lifecycle timeline for one supervision request" })
+  async requestHistory(
+    @Param("id") idStr: string,
+    @Headers("x-user-id") userIdStr: string,
+    @Headers("x-role") userRole: string,
+  ) {
+    return this.supervisionsService.getRequestHistory(
+      parseInt(idStr, 10),
+      parseInt(userIdStr, 10),
+      userRole,
+    );
+  }
+
+  @Post("admin/expire-sweep")
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN)
+  @ApiOperation({ summary: "Run the supervision expiry sweep now (operations)" })
+  async expireSweep() {
+    return this.supervisionsService.runExpirySweep();
   }
 }

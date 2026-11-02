@@ -35,6 +35,7 @@ describe("Payment Distribution & Transaction Tracking Flow (database)", () => {
       plans,
       broadcast,
       ds,
+      { create: jest.fn(async () => ({})), createForUsers: jest.fn(async () => []), createForRole: jest.fn(async () => []) } as any,
     );
     paymentsService = new PaymentsService(
       broadcast,

@@ -4,7 +4,8 @@ export default function WorkerCard({
   statusClass, 
   statusText, 
   onViewDetails, 
-  onAssignTask 
+  onAssignTask,
+  onUnassign,
 }) {
   const attendanceClass = (worker.attendance || 0) >= 90 ? 'attendance-green' : '';
   const bgColor = statusClass === 'on-leave' ? 'fff3e0' : 'e8f5e9';
@@ -39,6 +40,9 @@ export default function WorkerCard({
       </div>
       <div className="worker-actions">
         <button className="btn btn-outline" onClick={onAssignTask}>Assign Task</button>
+        {onUnassign && (
+          <button className="btn btn-outline" onClick={onUnassign}>Unassign</button>
+        )}
         <button className="btn btn-primary" onClick={onViewDetails}>View Details</button>
       </div>
     </div>

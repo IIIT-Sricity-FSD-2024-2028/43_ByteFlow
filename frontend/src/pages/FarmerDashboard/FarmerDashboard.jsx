@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import StatCard from '../../components/StatCard/StatCard';
 import DashboardCard from '../../components/DashboardCard/DashboardCard';
 import ActionCard from '../../components/ActionCard/ActionCard';
@@ -14,7 +14,9 @@ import SuggestionsList from './components/SuggestionsList';
 import WarningsList from './components/WarningsList';
 import { buildFarmWarnings } from '../WarningsAlerts/warningData';
 import RequestInspectionModal from './components/RequestInspectionModal';
+import InspectionRequestsCard from './components/InspectionRequestsCard';
 import LogoutModal from './components/LogoutModal';
+import { apiClient } from '../../services/apiClient';
 
 import attendanceIcon from '../../assets/farmer-dashboard/Attendance.png';
 import calendarIcon from '../../assets/farmer-dashboard/calendar.png';
@@ -117,6 +119,18 @@ export default function FarmerDashboard({ onNavigate }) {
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
+
+  // Inspection request history is server state: fetched on mount and after a
+  // successful submit so status changes survive a reload.
+  const [inspectionRequests, setInspectionRequests] = useState([]);
+  const [inspectionReqState, setInspectionReqState] = useState('loading');
+  const [inspectionReqError, setInspectionReqError] = useState(null);
+  const [requestSubmitting, setRequestSubmitting] = useState(false);
+  // Synchronous re-entry guard: two click events can fire before React commits
+  // the `requestSubmitting` state, so state alone does not stop a double POST.
+  const requestSubmittingRef = useRef(false);
+  const [requestError, setRequestError] = useState(null);
+  const [requestFormKey, setRequestFormKey] = useState(0);
 
   const userName = localStorage.getItem('userName') || 'Farmer';
   const userId = localStorage.getItem('userId');
@@ -242,6 +256,21 @@ export default function FarmerDashboard({ onNavigate }) {
     }
   }
 
+  const loadInspectionRequests = useCallback(async () => {
+    setInspectionReqError(null);
+    // Keep showing the current rows while refreshing; only surface the loading
+    // state on the first load or when retrying after an error.
+    setInspectionReqState((current) => (current === 'ready' ? 'ready' : 'loading'));
+    try {
+      const data = await apiClient.getInspectionRequests();
+      setInspectionRequests(Array.isArray(data) ? data : []);
+      setInspectionReqState('ready');
+    } catch (err) {
+      setInspectionReqState('error');
+      setInspectionReqError(err?.message || 'Could not load inspection requests.');
+    }
+  }, []);
+
   useEffect(() => {
     // Check URL parameters on mount
     const params = new URLSearchParams(window.location.search);
@@ -256,15 +285,18 @@ export default function FarmerDashboard({ onNavigate }) {
     loadDashboardData();
     loadSuggestions();
     loadSupervisionStatus();
+    loadInspectionRequests();
 
     const dashboardInterval = window.setInterval(() => {
       loadDashboardData();
+      // Keeps the requests card current while a supervisor decides.
+      loadInspectionRequests();
     }, 30000);
 
     return () => {
       window.clearInterval(dashboardInterval);
     };
-  }, [userId]);
+  }, [userId, loadInspectionRequests]);
 
   // Toast timer
   useEffect(() => {
@@ -307,30 +339,49 @@ export default function FarmerDashboard({ onNavigate }) {
     }
   }
 
+  function openRequestInspectionModal() {
+    setRequestError(null);
+    setRequestModalOpen(true);
+  }
+
+  function closeRequestInspectionModal() {
+    if (requestSubmitting) return;
+    setRequestModalOpen(false);
+    setRequestError(null);
+  }
+
   async function submitInspectionRequest(event) {
     event.preventDefault();
+    // Guard against a double click landing two POSTs before React re-renders.
+    if (requestSubmittingRef.current || requestSubmitting) return;
+    requestSubmittingRef.current = true;
+
     const formData = new FormData(event.currentTarget);
     const requestData = {
-      requestType: formData.get('requestType'),
-      message: formData.get('requestMessage'),
-      preferredDate: formData.get('preferredDate'),
-      farmName: formData.get('farmName'),
-      farmerId: userId,
-      farmerName: userName,
-      status: 'pending',
-      createdAt: new Date().toISOString(),
+      requestType: formData.get('requestType') || 'inspection',
+      farmName: (formData.get('farmName') || '').trim() || undefined,
+      preferredDate: formData.get('preferredDate') || undefined,
+      message: (formData.get('requestMessage') || '').trim() || undefined,
     };
 
+    setRequestSubmitting(true);
+    setRequestError(null);
     try {
-      await apiRequest('/inspections/requests', {
-        method: 'POST',
-        body: JSON.stringify(requestData),
-      });
+      await apiClient.requestInspection(requestData);
       showToast('Request submitted successfully!');
       setRequestModalOpen(false);
-      event.currentTarget.reset();
-    } catch {
-      showToast('Failed to submit request.', 'error');
+      // Remount the form so the next request starts blank.
+      setRequestFormKey((key) => key + 1);
+      await loadInspectionRequests();
+    } catch (err) {
+      // Surface the backend message (409 duplicate pending request / 400 no
+      // supervisor) instead of a generic failure, and keep the modal open.
+      const message = err?.message || 'Failed to submit request.';
+      setRequestError(message);
+      showToast(message, 'error');
+    } finally {
+      requestSubmittingRef.current = false;
+      setRequestSubmitting(false);
     }
   }
 
@@ -479,6 +530,15 @@ export default function FarmerDashboard({ onNavigate }) {
             />
           </div>
 
+          <div className="inspection-requests-row">
+            <InspectionRequestsCard
+              requests={inspectionRequests}
+              state={inspectionReqState}
+              error={inspectionReqError}
+              onRetry={loadInspectionRequests}
+            />
+          </div>
+
           <div className="cards-row">
             <DashboardCard title="Reminders" className="reminders-card">
               <div className="reminders-list" id="reminders-list">
@@ -511,7 +571,7 @@ export default function FarmerDashboard({ onNavigate }) {
                   lockedMessage={lockedMessage}
                   onCropClick={(crop) =>
                     handleRestrictedFeatureClick('Crop Details', () =>
-                      onNavigate ? onNavigate('crop-planning') : redirectTo('/farmer/crops')
+                      (onNavigate ? onNavigate(routeMap.crops) : redirectTo('/farmer/crops'))
                     )
                   }
                 />
@@ -537,7 +597,9 @@ export default function FarmerDashboard({ onNavigate }) {
                 {...card}
                 onClick={() =>
                   handleRestrictedFeatureClick(card.title, () => {
-                    if (card.route.startsWith('../') || card.route.startsWith('http')) {
+                    // Legacy view keys must go through the router (VIEW_PATHS);
+                    // a raw href turns them into unregistered URLs.
+                    if (card.route.startsWith('http') || card.route.startsWith('../')) {
                       redirectTo(card.route);
                     } else if (onNavigate) {
                       onNavigate(card.route);
@@ -573,14 +635,14 @@ export default function FarmerDashboard({ onNavigate }) {
               icon={tasksIcon}
               label="Tasks"
               onClick={() =>
-                handleRestrictedFeatureClick('Tasks', () => redirectTo(routeMap.tasks))
+                handleRestrictedFeatureClick('Tasks', () => onNavigate(routeMap.tasks))
               }
             />
             <QuickActionButton
               icon={attendanceIcon}
               label="Attendance"
               onClick={() =>
-                handleRestrictedFeatureClick('Attendance', () => redirectTo(routeMap.attendance))
+                handleRestrictedFeatureClick('Attendance', () => onNavigate(routeMap.attendance))
               }
             />
             <QuickActionButton
@@ -600,14 +662,14 @@ export default function FarmerDashboard({ onNavigate }) {
               icon={issuesIcon}
               label="Issues"
               onClick={() =>
-                handleRestrictedFeatureClick('Issues', () => redirectTo(routeMap.issues))
+                handleRestrictedFeatureClick('Issues', () => onNavigate(routeMap.issues))
               }
             />
             <QuickActionButton
               icon={calendarIcon}
               label="Request Inspection"
               onClick={() =>
-                handleRestrictedFeatureClick('Request Inspection', () => setRequestModalOpen(true))
+                handleRestrictedFeatureClick('Request Inspection', openRequestInspectionModal)
               }
             />
           </div>
@@ -615,9 +677,12 @@ export default function FarmerDashboard({ onNavigate }) {
       </div>
 
       <RequestInspectionModal
+        key={requestFormKey}
         active={requestModalOpen}
-        onClose={() => setRequestModalOpen(false)}
+        onClose={closeRequestInspectionModal}
         onSubmit={submitInspectionRequest}
+        submitting={requestSubmitting}
+        error={requestError}
       />
 
       <LogoutModal

@@ -645,6 +645,16 @@ export class PermissionsService implements OnModuleInit {
         ],
         [PermissionModule.RESOURCE_MANAGEMENT]: [PermissionAction.VIEW],
       },
+      // Customer care agents answer support tickets; they get read access to
+      // messages/analytics only (see docs/SUPPORT_CARE_CONTRACT.md §1).
+      [UserRole.CUSTOMER_CARE_AGENT]: {
+        [PermissionModule.MESSAGE_MANAGEMENT]: [
+          PermissionAction.VIEW,
+          PermissionAction.CREATE,
+        ],
+        [PermissionModule.REPORTS_ANALYTICS]: [PermissionAction.VIEW],
+        [PermissionModule.USER_MANAGEMENT]: [PermissionAction.VIEW],
+      },
       [UserRole.ADMIN]: {},
     };
 

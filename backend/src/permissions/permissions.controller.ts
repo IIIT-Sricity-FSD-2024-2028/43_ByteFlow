@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   Post,
@@ -86,6 +87,11 @@ export class PermissionsController {
     @Query("module") module: PermissionModule,
     @Query("action") action: PermissionAction,
   ) {
+    if (!userId || !module || !action) {
+      throw new BadRequestException(
+        "x-user-id, module and action are required",
+      );
+    }
     const hasPermission = await this.permissionsService.checkPermission(
       parseInt(userId, 10),
       module,

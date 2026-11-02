@@ -27,7 +27,7 @@ export default function Pesticides({ onNavigate }) {
     if (onNavigate) {
       onNavigate('resource-management');
     } else {
-      window.location.href = '../resource-management/index.html';
+      window.location.href = '/farmer/pesticides';
     }
   }, [onNavigate]);
 

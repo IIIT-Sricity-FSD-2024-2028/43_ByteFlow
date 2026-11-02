@@ -16,6 +16,10 @@ export default function Tasks({ onBack, onNavigate }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [taskStats, setTaskStats] = useState({});
   const [statusFilter, setStatusFilter] = useState('all');
 
   // Modals
@@ -44,14 +48,30 @@ export default function Tasks({ onBack, onNavigate }) {
   const fetchTasks = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api.getTasks();
-      setTasks(data || []);
+      const data = await api.getTasksPaged({
+        page,
+        limit: pageSize,
+        q: searchQuery.trim(),
+        status: statusFilter === 'all' ? '' : statusFilter,
+      });
+      setTasks(Array.isArray(data?.items) ? data.items : []);
+      setTotal(Number(data?.total || 0));
+      setTaskStats(data?.stats || {});
     } catch (err) {
       console.error('Failed to load tasks:', err);
     } finally {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(fetchTasks, 300);
+    return () => clearTimeout(timer);
+  }, [page, pageSize, searchQuery, statusFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter]);
 
   useEffect(() => {
     fetchTasks();
@@ -133,29 +153,15 @@ export default function Tasks({ onBack, onNavigate }) {
     };
   }, []);
 
-  const stats = useMemo(() => {
-    const total = tasks.length;
-    const inProgress = tasks.filter((t) => t.status === 'in-progress').length;
-    const completed = tasks.filter((t) => t.status === 'completed').length;
-    const awaitingReview = tasks.filter((t) => t.status === 'pending-review').length;
-    return { total, inProgress, completed, awaitingReview };
-  }, [tasks]);
+  const stats = useMemo(() => ({
+    total: Object.values(taskStats).reduce((sum, n) => sum + Number(n || 0), 0),
+    inProgress: Number(taskStats['in-progress'] || 0),
+    completed: Number(taskStats.completed || 0),
+    awaitingReview: Number(taskStats['pending-review'] || 0),
+  }), [taskStats]);
 
-  const filteredTasks = useMemo(() => {
-    let list = [...tasks];
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter(
-        (t) =>
-          (t.title || '').toLowerCase().includes(q) ||
-          (t.description || '').toLowerCase().includes(q)
-      );
-    }
-    if (statusFilter !== 'all') {
-      list = list.filter((t) => (t.status || '').toLowerCase() === statusFilter);
-    }
-    return list;
-  }, [tasks, searchQuery, statusFilter]);
+  // The server applies q/status and returns only this page.
+  const filteredTasks = tasks;
 
   const openCreateModal = () => {
     setEditingTask(null);
@@ -267,14 +273,15 @@ export default function Tasks({ onBack, onNavigate }) {
     }
   };
 
-  const handleDeleteTask = async (taskId) => {
-    if (!window.confirm('Are you sure you want to delete this task?')) return;
+  const handleCancelTask = async (task) => {
+    if (!window.confirm(`Cancel "${task.title}"? The task and its history are kept.`)) return;
+    const reason = window.prompt('Reason for cancelling this task (optional):') || '';
     try {
-      await api.deleteTask(taskId);
-      alert('Task deleted successfully.');
+      await api.cancelTask(task.id, reason);
+      alert('Task cancelled.');
       fetchTasks();
-    } catch {
-      alert('Failed to delete task.');
+    } catch (err) {
+      alert(err?.message || 'Failed to cancel task.');
     }
   };
 
@@ -331,8 +338,29 @@ export default function Tasks({ onBack, onNavigate }) {
             className="search-input"
             placeholder="Search tasks by title or details..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
           />
+          <div className="pagination-controls" style={{ display: 'flex', gap: 8, alignItems: 'center', marginLeft: 'auto' }}>
+            <button
+              type="button"
+              className="filter-btn"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Prev
+            </button>
+            <span style={{ fontSize: 13, color: '#64748B' }}>
+              Page {page} of {Math.max(1, Math.ceil(total / pageSize))} · {total} task{total === 1 ? '' : 's'}
+            </span>
+            <button
+              type="button"
+              className="filter-btn"
+              disabled={page >= Math.max(1, Math.ceil(total / pageSize))}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </button>
+          </div>
           <div className="filter-buttons">
             <button
               className={`filter-btn ${statusFilter === 'all' ? 'active' : ''}`}
@@ -363,6 +391,12 @@ export default function Tasks({ onBack, onNavigate }) {
               onClick={() => setStatusFilter('completed')}
             >
               Completed
+            </button>
+            <button
+              className={`filter-btn ${statusFilter === 'cancelled' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('cancelled')}
+            >
+              Cancelled
             </button>
           </div>
         </div>
@@ -450,20 +484,20 @@ export default function Tasks({ onBack, onNavigate }) {
                   >
                     View Details
                   </button>
-                  {task.status !== 'completed' && (
+                  <button
+                    className="action-btn edit"
+                    onClick={() => openEditModal(task)}
+                  >
+                    Edit
+                  </button>
+                  {task.status !== 'completed' && task.status !== 'cancelled' && (
                     <button
-                      className="action-btn edit"
-                      onClick={() => openEditModal(task)}
+                      className="action-btn delete"
+                      onClick={() => handleCancelTask(task)}
                     >
-                      Edit
+                      Cancel Task
                     </button>
                   )}
-                  <button
-                    className="action-btn delete"
-                    onClick={() => handleDeleteTask(task.id)}
-                  >
-                    Delete
-                  </button>
                 </div>
               </div>
             ))}

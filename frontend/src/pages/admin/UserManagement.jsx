@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './UserManagement.css';
 
@@ -92,6 +92,7 @@ export default function UserManagement() {
 
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilters, setActiveFilters] = useState({ role: '', status: '' });
@@ -112,38 +113,46 @@ export default function UserManagement() {
   const [toast, setToast] = useState(null);
   const searchDebounce = useRef(null);
 
-  // ---- legacy loadUsers() ----
+  // ---- server-side page load (G-05) ----
   async function loadUsers() {
     setLoading(true);
     try {
-      const json = await fetchJson('/api/users');
-      let list = unwrap(json) || [];
-      list = list.filter((user) => (user.role || '').toLowerCase() !== 'admin');
-      list = list.map((user) => ({
-        ...user,
-        initials: getInitials(user.name || user.firstName || ''),
-        lastLogin: user.createdAt ? 'Just now' : 'Never',
-      }));
-      setUsers(list);
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: String(PER_PAGE),
+        excludeAdmin: 'true',
+      });
+      if (searchTerm.trim()) params.set('q', searchTerm.trim());
+      if (activeFilters.role) params.set('roleFilter', activeFilters.role);
+      if (activeFilters.status) params.set('status', activeFilters.status);
+      const json = await fetchJson(`/api/users/paged?${params.toString()}`);
+      const payload = unwrap(json) || {};
+      const list = Array.isArray(payload.items) ? payload.items : [];
+      setUsers(
+        list.map((user) => ({
+          ...user,
+          initials: getInitials(user.name || user.firstName || ''),
+          lastLogin: user.createdAt ? 'Just now' : 'Never',
+        })),
+      );
+      setTotal(Number(payload.total || 0));
     } catch (error) {
       console.error('Failed to load users:', error);
+      setUsers([]);
+      setTotal(0);
       showToast('Failed to load users. Please refresh.', 'error');
     } finally {
       setLoading(false);
     }
   }
 
+  // Reload whenever the page, search term, or filters change, with a short
+  // debounce so typing does not fire a request per keystroke.
   useEffect(() => {
-    loadUsers();
-    // Legacy also registers a socket "users:change" listener here; sockets are
-    // intentionally not reproduced anywhere in the React conversion.
-    const interval = setInterval(() => {
-      console.log('Auto-refreshing users...');
-      loadUsers();
-    }, 30000);
-    return () => clearInterval(interval);
+    const timer = setTimeout(loadUsers, 300);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [currentPage, searchTerm, activeFilters.role, activeFilters.status]);
 
   // ---- legacy showToast() ----
   function showToast(message, type = 'success') {
@@ -172,23 +181,13 @@ export default function UserManagement() {
     };
   }, [anyModalOpen]);
 
-  // ---- legacy applyFilters() ----
-  const filteredUsers = useMemo(() => {
-    const term = searchTerm.toLowerCase();
-    return users.filter((user) => {
-      const name = (user.name || `${user.firstName} ${user.lastName}` || '').toLowerCase();
-      const email = (user.email || '').toLowerCase();
-      const matchesSearch = !term || name.includes(term) || email.includes(term);
-      const matchesRole = !activeFilters.role || user.role === activeFilters.role;
-      const matchesStatus = !activeFilters.status || user.status === activeFilters.status;
-      return matchesSearch && matchesRole && matchesStatus;
-    });
-  }, [users, searchTerm, activeFilters]);
+  // ---- server-side search/filter (G-05) ----
+  // The server already applied q/role/status and returned just this page.
+  const pageUsers = users;
 
-  const totalPages = Math.ceil(filteredUsers.length / PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
   const start = (currentPage - 1) * PER_PAGE;
-  const pageUsers = filteredUsers.slice(start, start + PER_PAGE);
-  const totalEntries = filteredUsers.length;
+  const totalEntries = total;
   const footerInfo =
     totalEntries === 0
       ? 'Showing 0 to 0 of 0 entries'

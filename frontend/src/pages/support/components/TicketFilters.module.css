@@ -1,0 +1,132 @@
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+  align-items: end;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.searchField {
+  grid-column: span 2;
+}
+
+.dateField {
+  grid-column: span 2;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-secondary);
+  padding: 0;
+}
+
+.control {
+  width: 100%;
+  min-width: 0;
+}
+
+.searchRow {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.searchRow input {
+  flex: 1;
+}
+
+.dateRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dateRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.dateSeparator {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rangeError {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 900px) {
+  .searchField,
+  .dateField {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 560px) {
+  .form {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+  .searchRow {
+    flex-wrap: wrap;
+  }
+  .searchRow input {
+    flex-basis: 100%;
+  }
+  .searchRow button {
+    width: 100%;
+  }
+  .actions {
+    justify-content: stretch;
+  }
+  .actions button {
+    width: 100%;
+  }
+  .dateRow {
+    flex-wrap: wrap;
+  }
+  .dateRow input {
+    flex-basis: 100%;
+  }
+  .dateSeparator {
+    display: none;
+  }
+}

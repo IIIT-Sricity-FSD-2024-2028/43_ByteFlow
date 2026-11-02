@@ -9,9 +9,10 @@ import { Wage } from "../wages/entities/wage.entity";
 import { Attendance } from "../attendance/entities/attendance.entity";
 import { OnboardingModule } from "../onboarding/onboarding.module";
 import { PdfModule } from "../common/pdf/pdf.module";
+import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([WorkerPayment, User, Wage, Attendance]), OnboardingModule, PdfModule],
+  imports: [TypeOrmModule.forFeature([WorkerPayment, User, Wage, Attendance]), OnboardingModule, PdfModule, NotificationsModule],
   controllers: [WorkerPaymentsController],
   providers: [WorkerPaymentsService, WorkerPaymentsRepository],
   exports: [WorkerPaymentsService, WorkerPaymentsRepository],

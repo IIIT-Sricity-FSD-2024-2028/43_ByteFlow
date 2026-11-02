@@ -41,6 +41,7 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow (database)", () => {
       plans,
       broadcast,
       ds,
+      { create: jest.fn(async () => ({})), createForUsers: jest.fn(async () => []), createForRole: jest.fn(async () => []) } as any,
     );
     paymentsService = new PaymentsService(
       broadcast,

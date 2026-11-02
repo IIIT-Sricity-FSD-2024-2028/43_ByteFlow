@@ -117,7 +117,36 @@ export class Supervision {
   totalPrice?: number;
 
   @Column({ type: "varchar", length: 20, default: "pending" })
-  status: "pending" | "accepted" | "rejected" | "cancelled";
+  status:
+    | "pending"
+    | "accepted"
+    | "rejected"
+    | "cancelled"
+    | "changes_requested"
+    | "expired";
+
+  /** Deadline for a pending request (7 days after submission/resubmission). */
+  @Column({ name: "expires_at", type: "timestamptz", nullable: true })
+  expiresAt?: Date;
+
+  /** Supervisor's explanation when they ask the farmer to change the request. */
+  @Column({ name: "change_request", type: "text", nullable: true })
+  changeRequest?: string;
+
+  @Column({ name: "change_requested_at", type: "timestamptz", nullable: true })
+  changeRequestedAt?: Date;
+
+  /** Previous request this one replaces (Request Again keeps full traceability). */
+  @Column({ name: "supersedes_id", type: "int", nullable: true })
+  supersedesId?: number;
+
+  /** 1 for the original submission; incremented on each farmer resubmit. */
+  @Column({ type: "int", default: 1 })
+  revision: number;
+
+  /** Append-only lifecycle log: {at, action, actorId, actorRole, from, to, notes}. */
+  @Column({ type: "jsonb", nullable: true })
+  history?: any[];
 
   @Column({ name: "rejection_reason", type: "text", nullable: true })
   rejectionReason?: string;

@@ -5,9 +5,12 @@ let socket = null;
 
 export function connectSocket() {
   if (socket) return socket;
-  const { role, userId } = getSession();
+  const { role, userId, token } = getSession();
   socket = io(import.meta.env.VITE_WS_URL || window.location.origin, {
-    query: { role, userId },
+    // The server derives identity from this signed token; role/userId are sent
+    // only for presence display and are ignored for room membership.
+    auth: { token: token || undefined },
+    query: { role, userId, token: token || undefined },
     transports: ['websocket', 'polling'],
   });
   socket.on('connect', () => socket.emit('register', { role, userId }));

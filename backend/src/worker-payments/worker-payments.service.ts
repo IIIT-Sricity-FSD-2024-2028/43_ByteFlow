@@ -22,6 +22,7 @@ import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { User } from "../users/entities/user.entity";
 import { Wage } from "../wages/entities/wage.entity";
 import { Attendance } from "../attendance/entities/attendance.entity";
+import { NotificationsService } from "../notifications/notifications.service";
 
 @Injectable()
 export class WorkerPaymentsService {
@@ -35,6 +36,7 @@ export class WorkerPaymentsService {
     private readonly wages: Repository<Wage>,
     @InjectRepository(Attendance)
     private readonly attendance: Repository<Attendance>,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private hoursBetween(checkIn?: string, checkOut?: string): number {
@@ -137,6 +139,13 @@ export class WorkerPaymentsService {
         calculation.eligibleDays,
       );
       this.broadcastGateway.notifyRole("Farmer", "worker-payment:created", { action: "created", data: payment });
+      await this.notifications.createForUsers([Number(payment.workerId)], {
+        type: "wage_payment_created",
+        title: "New wage payment pending",
+        body: `₹${Number(calculatedAmount || 0).toLocaleString("en-IN")} for ${dto.periodStart} to ${dto.periodEnd} is awaiting confirmation.`,
+        link: "/worker/wages",
+        dedupeKey: `worker-payment:${payment.id}:created`,
+      });
       return payment;
     } catch (err: any) {
       if (err?.driverError?.code === "23505") {
@@ -183,6 +192,13 @@ export class WorkerPaymentsService {
 
     this.broadcastGateway.notifyRole("Farmer", "worker-payment:confirmed", { action: "confirmed", data: updatedPayment });
     this.broadcastGateway.notifyRole("Worker", "worker-payment:confirmed", { action: "confirmed", data: updatedPayment });
+    await this.notifications.createForUsers([Number(updatedPayment.workerId)], {
+      type: "wage_payment_paid",
+      title: "Wage payment completed",
+      body: `₹${Number(actualAmount || 0).toLocaleString("en-IN")} was marked paid for ${updatedPayment.periodStart} to ${updatedPayment.periodEnd}.`,
+      link: "/worker/wages",
+      dedupeKey: `worker-payment:${updatedPayment.id}:paid`,
+    });
 
     return updatedPayment;
   }
@@ -215,6 +231,13 @@ export class WorkerPaymentsService {
     this.broadcastGateway.notifyRole("Farmer", "worker-payment:cancelled", {
       action: "cancelled",
       data: updatedPayment,
+    });
+    await this.notifications.createForUsers([Number(updatedPayment.workerId)], {
+      type: "wage_payment_cancelled",
+      title: "Wage payment cancelled",
+      body: `The payment for ${updatedPayment.periodStart} to ${updatedPayment.periodEnd} was cancelled.`,
+      link: "/worker/wages",
+      dedupeKey: `worker-payment:${updatedPayment.id}:cancelled`,
     });
 
     return updatedPayment;

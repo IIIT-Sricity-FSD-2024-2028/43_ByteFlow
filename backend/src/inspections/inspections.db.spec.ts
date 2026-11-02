@@ -23,6 +23,8 @@ describe("InspectionsService visibility & attachments (database)", () => {
     repository = new InspectionsRepository(ds.getRepository(Inspection));
     service = new InspectionsService(repository, {
       notifyRole: jest.fn(),
+    } as any, {
+      createForUsers: jest.fn(async () => []),
     } as any);
   });
 

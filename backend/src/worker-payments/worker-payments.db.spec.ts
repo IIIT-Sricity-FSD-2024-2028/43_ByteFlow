@@ -31,6 +31,7 @@ describe("WorkerPaymentsService (database)", () => {
       users,
       ds.getRepository(Wage),
       attendance,
+      { create: jest.fn(async () => ({})), createForUsers: jest.fn(async () => []), createForRole: jest.fn(async () => []) } as any,
     );
   });
 

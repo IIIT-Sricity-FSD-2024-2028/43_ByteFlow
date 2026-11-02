@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import { apiClient } from '../../services/apiClient';
+import { on } from '../../services/socket';
 import './ChatWithSupervisor.css';
 
 export default function ChatWithSupervisor({ onBack, onNavigate }) {
@@ -48,6 +49,8 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
         setMessages([]);
       }
       setError(null);
+      // Opening/refreshing the conversation is a read event for this recipient.
+      apiClient.markConversationAsRead?.(currentUserId, supervisorId).catch(() => {});
     } catch (err) {
       if (err.message && (err.message.includes('403') || err.message.includes('Chat is only permitted'))) {
         setShowNoSupervisor(true);
@@ -160,6 +163,14 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
 
     checkChatAccess();
   }, [loadMessages]);
+
+  useEffect(() => {
+    if (!supervisorId) return undefined;
+    const unsubscribe = on('messages:change', () => loadMessages());
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, [supervisorId, loadMessages]);
 
   useEffect(() => {
     scrollToBottom();

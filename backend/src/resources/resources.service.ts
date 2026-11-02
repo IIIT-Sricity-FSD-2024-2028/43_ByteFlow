@@ -40,20 +40,33 @@ export class ResourcesService {
     return resource;
   }
 
-  async getByType(type: ResourceType): Promise<Resource[]> {
-    return this.repository.findByType(type);
+  async getByType(
+    type: ResourceType,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource[]> {
+    return this.repository.findByType(type, userId, role);
   }
 
-  async getPesticides(): Promise<Resource[]> {
-    return this.repository.findPesticides();
+  async getPesticides(
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource[]> {
+    return this.repository.findPesticides(userId, role);
   }
 
-  async getFertilizers(): Promise<Resource[]> {
-    return this.repository.findFertilizers();
+  async getFertilizers(
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource[]> {
+    return this.repository.findFertilizers(userId, role);
   }
 
-  async getLowStock(): Promise<Resource[]> {
-    return this.repository.findLowStock();
+  async getLowStock(
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource[]> {
+    return this.repository.findLowStock(userId, role);
   }
 
   private canManage(

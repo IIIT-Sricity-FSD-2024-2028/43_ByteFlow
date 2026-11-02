@@ -66,7 +66,7 @@ export default function AddWorker({ onNavigate }) {
         if (onNavigate) {
           onNavigate('worker-management-farmer');
         } else {
-          window.location.href = '../worker-management-farmer/index.html';
+          window.location.href = '/farmer/workers';
         }
       }, 1500);
     } catch (err) {
@@ -82,7 +82,7 @@ export default function AddWorker({ onNavigate }) {
     if (onNavigate) {
       onNavigate('worker-management-farmer');
     } else {
-      window.location.href = '../worker-management-farmer/index.html';
+      window.location.href = '/farmer/workers';
     }
   };
 

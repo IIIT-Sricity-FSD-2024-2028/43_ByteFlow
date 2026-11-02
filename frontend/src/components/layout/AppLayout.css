@@ -130,6 +130,51 @@
 }
 
 /* Header over a full-page photo: frosted glass with a theme-green line */
+/* Narrow phones: the header carries brand + support entry + bells + identity +
+   logout. Dropping the wordmark and the identity block keeps every control on
+   screen instead of overflowing the viewport (measured 17 px at 375 px wide). */
+@media (max-width: 600px) {
+  .app-header {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .app-brand-name {
+    display: none;
+  }
+
+  .app-user-info {
+    display: none;
+  }
+
+  .app-user {
+    gap: 8px;
+  }
+
+  .app-header .btn-small {
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-header {
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .app-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .app-header .btn-small {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+}
 .app-header.app-header--over-photo {
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(10px);

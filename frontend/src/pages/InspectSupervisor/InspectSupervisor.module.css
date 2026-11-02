@@ -95,6 +95,32 @@
     flex: 1;
 }
 
+.linkedRequest {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #F5F3FF;
+    border: 1px solid #DDD6FE;
+    border-radius: 10px;
+    font-size: 13px;
+    color: #334155;
+}
+
+.linkedRequestGrid {
+    display: grid;
+    gap: 4px;
+}
+
+.linkedRequestMuted {
+    color: #64748B;
+    font-size: 12.5px;
+}
+
+.linkedRequestMessage {
+    margin-top: 2px;
+    font-style: italic;
+    color: #4C1D95;
+}
+
 .farmInfoRow {
     display: flex;
     align-items: center;

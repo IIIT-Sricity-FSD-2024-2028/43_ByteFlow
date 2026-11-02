@@ -159,7 +159,7 @@ export default function CropTimelines({ onNavigate }) {
     const supervisorId = supervisorIdRef.current;
     if (!supervisorId) {
       if (typeof onNavigate === 'function') onNavigate('supervisor-login');
-      else window.location.href = '../supervisor-login/index.html';
+      else window.location.href = '/supervisor-login';
       return;
     }
     let farmers = [];

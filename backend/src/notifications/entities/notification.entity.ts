@@ -27,6 +27,10 @@ export class Notification {
   @Column({ type: "text", nullable: true })
   link?: string;
 
+  /** Idempotency key: prevents duplicate notifications on retries. */
+  @Column({ name: "dedupe_key", type: "varchar", length: 200, nullable: true })
+  dedupeKey?: string | null;
+
   @Column({ type: "boolean", default: false })
   read: boolean;
 

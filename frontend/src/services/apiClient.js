@@ -3,6 +3,16 @@ import { connectSocket, emitSocket, offSocket, onSocket } from './socket';
 
 export const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 
+/** Build a query string, dropping empty values (server-side filters expect this). */
+function supportQuery(params = {}) {
+  const search = new URLSearchParams();
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') search.append(key, String(value));
+  });
+  const qs = search.toString();
+  return qs ? `?${qs}` : '';
+}
+
 // Auth endpoints used by signed-in users still need the session token.
 const SIGNED_IN_AUTH_PATHS = ['/auth/change-password', '/auth/me'];
 
@@ -132,6 +142,9 @@ export function logout() {
 export const api = {
   getUsersByRole: (role) => request(`/users/role/${role}`),
   getUser: (id) => request(`/users/${id}`),
+  getMyProfile: () => request('/users/me/profile'),
+  unassignWorker: (id) => request(`/users/${id}/unassign-worker`, { method: 'PATCH' }),
+  updateMyProfile: (payload) => request('/users/me/profile', { method: 'PATCH', body: payload }),
 
   getWorkerTasks: (workerId) => request(`/tasks/worker/${workerId}`),
   getTask: (id) => request(`/tasks/${id}`),
@@ -159,6 +172,11 @@ export const api = {
   applyLeave: (data) => request('/leaves', { method: 'POST', body: data }),
 
   getIssues: () => request('/issues'),
+  getIssuesPaged: (params = {}) => {
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') q.set(k, String(v)); });
+    return request(`/issues/paged?${q.toString()}`);
+  },
   createIssue: (data) => request('/issues', { method: 'POST', body: data }),
 
   getMyWorkerPayments: () => request('/worker-payments/my-payments'),
@@ -178,8 +196,14 @@ export const api = {
   // Farmer slice
   getUsers: (query = '') => request(`/users${query}`),
   getTasks: () => request('/tasks'),
+  getTasksPaged: (params = {}) => {
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') q.set(k, String(v)); });
+    return request(`/tasks/paged?${q.toString()}`);
+  },
   createTask: (payload) => request('/tasks', { method: 'POST', body: payload }),
   deleteTask: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
+  cancelTask: (id, reason) => request(`/tasks/${id}/cancel`, { method: 'PATCH', body: { reason } }),
   getCrops: () => request('/crops'),
   getCrop: (id) => request(`/crops/${id}`),
   createCrop: (payload) => request('/crops', { method: 'POST', body: payload }),
@@ -210,10 +234,16 @@ export const api = {
   getMySupervisionStatus: () => request('/supervisions/my-status'),
   getMySupervisionRequests: () => request('/supervisions/my-requests'),
   requestSupervision: (payload) => request('/supervisions/request', { method: 'POST', body: payload }),
+  requestSupervisionAgain: (id) => request(`/supervisions/${id}/request-again`, { method: 'POST' }),
+  resubmitSupervision: (id, payload) => request(`/supervisions/${id}/resubmit`, { method: 'PATCH', body: payload }),
+  getSupervisionHistory: (id) => request(`/supervisions/${id}/history`),
   getSystemPlans: () => request('/plans/system'),
   getSuggestionsByFarmer: (farmerId) => request(`/suggestions/farmer/${farmerId}`),
   requestInspection: (payload) => request('/inspections/requests', { method: 'POST', body: payload }),
   getInspectionRequests: () => request('/inspections/requests/all'),
+  getInspectionRequest: (id) => request(`/inspections/requests/${id}`),
+  respondToInspectionRequest: (id, data) =>
+    request(`/inspections/requests/${id}/respond`, { method: 'PUT', body: data }),
   getResources: () => request('/resources'),
   getLowStock: () => request('/resources/low-stock/all'),
   getPaymentStatus: () => request('/payments/status'),
@@ -263,6 +293,9 @@ export const apiClient = {
   // messages
   getConversation: (user1Id, user2Id) =>
     request(`/messages/conversation?user1Id=${user1Id}&user2Id=${user2Id}`),
+  getUnreadMessageCount: () => request('/messages/unread-count'),
+  markConversationAsRead: (user1Id, user2Id) =>
+    request(`/messages/conversation/read?user1Id=${user1Id}&user2Id=${user2Id}`, { method: 'PUT' }),
   getFarmerChatInfo: (farmerId) => request(`/messages/farmer/${farmerId}/supervisor-chat`),
   sendMessage: (payload) => request('/messages', { method: 'POST', body: payload }),
 
@@ -275,6 +308,74 @@ export const apiClient = {
     return request(`/agribazaar/products${params ? `?${params}` : ''}`);
   },
   getAgriProduct: (id) => request(`/agribazaar/products/${id}`),
+
+  // ---------------------------------------------------------------- support
+  // Customer (Farmer / Worker / Supervisor)
+  supportCategories: () => request('/support/categories'),
+  supportSummary: () => request('/support/summary'),
+  createSupportTicket: (payload) => request('/support/tickets', { method: 'POST', body: payload }),
+  getSupportTickets: (params = {}) => request(`/support/tickets${supportQuery(params)}`),
+  getSupportTicket: (id) => request(`/support/tickets/${id}`),
+  getSupportMessages: (id) => request(`/support/tickets/${id}/messages`),
+  sendSupportMessage: (id, body) => request(`/support/tickets/${id}/messages`, { method: 'POST', body: { body } }),
+  uploadSupportAttachment: (id, file) => {
+    const form = new FormData();
+    form.append('file', file);
+    return upload(`/support/tickets/${id}/attachments`, form);
+  },
+  downloadSupportAttachment: (id, attachmentId) => fetchBlob(`/support/tickets/${id}/attachments/${attachmentId}`),
+  confirmSupportResolution: (id) => request(`/support/tickets/${id}/confirm-resolution`, { method: 'POST' }),
+  reopenSupportTicket: (id, reason) => request(`/support/tickets/${id}/reopen`, { method: 'POST', body: { reason } }),
+  submitSupportFeedback: (id, payload) => request(`/support/tickets/${id}/feedback`, { method: 'POST', body: payload }),
+  getSupportKb: (params = {}) => request(`/support/kb${supportQuery(params)}`),
+  getSupportKbArticle: (slug) => request(`/support/kb/${slug}`),
+
+  // Customer care agent
+  getAgentDashboard: () => request('/support/agent/dashboard'),
+  getAgentTickets: (params = {}) => request(`/support/agent/tickets${supportQuery(params)}`),
+  getAgentUnassigned: (params = {}) => request(`/support/agent/tickets/unassigned${supportQuery(params)}`),
+  getAgentTicket: (id) => request(`/support/agent/tickets/${id}`),
+  assignAgentTicket: (id, agentId) => request(`/support/agent/tickets/${id}/assign`, { method: 'POST', body: agentId ? { agentId } : {} }),
+  transferAgentTicket: (id, agentId) => request(`/support/agent/tickets/${id}/transfer`, { method: 'POST', body: { agentId } }),
+  setAgentTicketStatus: (id, status, note) => request(`/support/agent/tickets/${id}/status`, { method: 'PATCH', body: { status, note } }),
+  setAgentTicketPriority: (id, priority, reason) => request(`/support/agent/tickets/${id}/priority`, { method: 'PATCH', body: { priority, reason } }),
+  replyAgentTicket: (id, body, attachmentIds) => request(`/support/agent/tickets/${id}/reply`, { method: 'POST', body: { body, attachmentIds } }),
+  addInternalNote: (id, body) => request(`/support/agent/tickets/${id}/internal-notes`, { method: 'POST', body: { body } }),
+  requestMoreInfo: (id, body) => request(`/support/agent/tickets/${id}/request-info`, { method: 'POST', body: { body } }),
+  resolveAgentTicket: (id, body, resolutionNote) => request(`/support/agent/tickets/${id}/resolve`, { method: 'POST', body: { body, resolutionNote } }),
+  reopenAgentTicket: (id, reason) => request(`/support/agent/tickets/${id}/reopen`, { method: 'POST', body: { reason } }),
+  getAgentAnalytics: (params = {}) => request(`/support/agent/analytics${supportQuery(params)}`),
+  getAssignableAgents: () => request('/support/agent/agents'),
+  getAgentProfile: () => request('/support/agent/profile'),
+  uploadAgentAttachment: (id, file, visibility = 'CUSTOMER') => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('visibility', visibility);
+    return upload(`/support/agent/tickets/${id}/attachments`, form);
+  },
+
+  // Superuser / Admin support management
+  getSupportAdminDashboard: () => request('/admin/support/dashboard'),
+  getSupportAdminTickets: (params = {}) => request(`/admin/support/tickets${supportQuery(params)}`),
+  getSupportAgents: () => request('/admin/support/agents'),
+  createSupportAgent: (payload) => request('/admin/support/agents', { method: 'POST', body: payload }),
+  updateSupportAgent: (id, payload) => request(`/admin/support/agents/${id}`, { method: 'PATCH', body: payload }),
+  setSupportAgentActive: (id, active) => request(`/admin/support/agents/${id}/${active ? 'activate' : 'deactivate'}`, { method: 'PATCH' }),
+  adminAssignTicket: (id, agentId) => request(`/admin/support/tickets/${id}/assign`, { method: 'POST', body: { agentId } }),
+  getSupportAdminAnalytics: (params = {}) => request(`/admin/support/analytics${supportQuery(params)}`),
+  getSupportCategoriesAdmin: () => request('/admin/support/categories'),
+  createSupportCategory: (payload) => request('/admin/support/categories', { method: 'POST', body: payload }),
+  updateSupportCategory: (id, payload) => request(`/admin/support/categories/${id}`, { method: 'PATCH', body: payload }),
+  getSupportSla: () => request('/admin/support/sla'),
+  updateSupportSlaPolicy: (priority, payload) => request(`/admin/support/sla/${priority}`, { method: 'PUT', body: payload }),
+  getSupportSettings: () => request('/admin/support/settings'),
+  updateSupportSettings: (payload) => request('/admin/support/settings', { method: 'PATCH', body: payload }),
+  getSupportKbArticles: (params = {}) => request(`/admin/support/kb/articles${supportQuery(params)}`),
+  createSupportKbArticle: (payload) => request('/admin/support/kb/articles', { method: 'POST', body: payload }),
+  updateSupportKbArticle: (id, payload) => request(`/admin/support/kb/articles/${id}`, { method: 'PATCH', body: payload }),
+  publishSupportKbArticle: (id) => request(`/admin/support/kb/articles/${id}/publish`, { method: 'POST' }),
+  unpublishSupportKbArticle: (id) => request(`/admin/support/kb/articles/${id}/unpublish`, { method: 'POST' }),
+  getSupportFeedback: (params = {}) => request(`/admin/support/feedback${supportQuery(params)}`),
 
   // sockets
   ensureSocketConnected: async () => {

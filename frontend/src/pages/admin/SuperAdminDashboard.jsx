@@ -315,7 +315,22 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
 
-        <div className="action-cards-grid">
+<div className="action-cards-grid">
+                  <Link to="/admin/support" className="action-card option-card">
+            <div className="action-header">
+              <div className="action-icon admin-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  <path d="M9 9h6M9 13h4" />
+                </svg>
+              </div>
+              <div className="action-title-group">
+                <h4 className="action-title">Support Management</h4>
+                <p className="action-desc">Customer care agents, tickets, SLA and knowledge base</p>
+              </div>
+            </div>
+            <button className="action-button primary-btn">Open Support Console</button>
+          </Link>
           <Link to="/admin/super/accounts" className="action-card option-card">
             <div className="action-header">
               <div className="action-icon admin-icon">

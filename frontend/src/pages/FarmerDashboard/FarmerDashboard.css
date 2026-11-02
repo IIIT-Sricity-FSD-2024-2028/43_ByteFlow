@@ -1032,3 +1032,71 @@
     padding: 24px 20px;
   }
 }
+
+/* Inspection requests card (farmer dashboard) */
+.farmer-dashboard .inspection-requests-row {
+  margin-bottom: 24px;
+}
+
+.farmer-dashboard .inspection-requests-card .card-header {
+  margin-bottom: 12px;
+}
+
+.farmer-dashboard .inspection-requests-refresh {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.farmer-dashboard .inspection-requests-refresh:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.farmer-dashboard .inspection-requests-status {
+  margin: 4px 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.farmer-dashboard .inspection-requests-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #b91c1c;
+}
+
+.farmer-dashboard .inspection-requests-error p {
+  margin: 0;
+}
+
+.farmer-dashboard .inspection-requests-error button {
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.farmer-dashboard .request-form-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 13px;
+}

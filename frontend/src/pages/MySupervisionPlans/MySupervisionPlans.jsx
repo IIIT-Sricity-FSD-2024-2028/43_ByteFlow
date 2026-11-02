@@ -36,6 +36,11 @@ export default function MySupervisionPlans({ onNavigate }) {
   const [supervisions, setSupervisions] = useState(null);
   const [paymentInfo, setPaymentInfo] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  // G-20: resubmit form + request-again feedback
+  const [resubmitFor, setResubmitFor] = useState(null);
+  const [resubmitNotes, setResubmitNotes] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
 
   const loadMySupervisionStatus = useCallback(async () => {
     try {
@@ -89,6 +94,38 @@ export default function MySupervisionPlans({ onNavigate }) {
     if (onNavigate) onNavigate('chat-with-supervisor');
   }
 
+  /** G-20: re-raise an expired request (creates a linked new request). */
+  async function requestAgain(item) {
+    setActionError('');
+    setActionBusy(true);
+    try {
+      await api.requestSupervisionAgain(item.id);
+      await loadMySupervisionStatus();
+    } catch (error) {
+      setActionError(error?.message || 'Could not send the request again.');
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  /** G-20: resubmit after the supervisor asked for changes (same request id). */
+  async function submitResubmit(event) {
+    event.preventDefault();
+    if (!resubmitFor) return;
+    setActionError('');
+    setActionBusy(true);
+    try {
+      await api.resubmitSupervision(resubmitFor.id, { notes: resubmitNotes });
+      setResubmitFor(null);
+      setResubmitNotes('');
+      await loadMySupervisionStatus();
+    } catch (error) {
+      setActionError(error?.message || 'Could not resubmit the request.');
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   async function cancelMySupervision(supervisionId) {
     const confirmed = await confirmDialog('Are you sure you want to cancel this supervision request / agreement?', {
       title: 'Cancel Supervision',
@@ -128,10 +165,17 @@ export default function MySupervisionPlans({ onNavigate }) {
 
     const activeList = supervisions.filter((s) => s.status === 'accepted');
     const pendingList = supervisions.filter((s) => s.status === 'pending');
-    const otherList = supervisions.filter((s) => s.status === 'rejected' || s.status === 'cancelled');
+    const otherList = supervisions.filter((s) =>
+      ['rejected', 'cancelled', 'expired', 'changes_requested'].includes(s.status),
+    );
 
     return (
       <div className={styles.supervisionList}>
+        {actionError ? (
+          <p className={styles.actionError} role="alert" data-testid="supervision-action-error">
+            {actionError}
+          </p>
+        ) : null}
         {activeList.length > 0 && paymentInfo && paymentInfo.paymentStatus !== 'paid' && (
           <div className={styles.paymentRequiredBox}>
             <div className={styles.supervisionBoxLeft}>
@@ -220,8 +264,76 @@ export default function MySupervisionPlans({ onNavigate }) {
         })}
 
         {otherList.map((item) => {
-          // Cancelled statuses filter into this list but render nothing —
-          // preserved per original.
+          if (item.status === 'changes_requested') {
+            const editing = resubmitFor && Number(resubmitFor.id) === Number(item.id);
+            return (
+              <div className={styles.pendingSupervisionBox} key={item.id} data-status="changes_requested">
+                <div className={styles.supervisionBoxLeft}>
+                  <div>
+                    <div className={styles.supervisionNameRow}>
+                      <span className={styles.supervisionName}>Supervisor: {item.supervisorName}</span>
+                      <span className={`${styles.badge} ${styles.badgePending}`}>✏️ Changes requested</span>
+                    </div>
+                    <div className={`${styles.supervisionSub} ${styles.amber}`}>
+                      Plan: {item.planSnapshot?.title || 'Supervision Plan'}
+                      {billingInfo(item)}
+                    </div>
+                    <div className={`${styles.supervisionSub} ${styles.amber}`} data-testid={`change-request-${item.id}`}>
+                      <strong>Supervisor says:</strong> {item.changeRequest || 'Please update your request.'}
+                    </div>
+                    {editing ? (
+                      <form onSubmit={submitResubmit} className={styles.resubmitForm} data-testid={`resubmit-form-${item.id}`}>
+                        <textarea
+                          value={resubmitNotes}
+                          onChange={(e) => setResubmitNotes(e.target.value)}
+                          placeholder="Describe the changes you made (optional)"
+                          rows={3}
+                        />
+                        <div className={styles.resubmitActions}>
+                          <button type="submit" className={styles.actionBtn} disabled={actionBusy}>
+                            {actionBusy ? 'Sending…' : 'Resubmit Request'}
+                          </button>
+                          <button type="button" className={styles.actionBtn} onClick={() => { setResubmitFor(null); setActionError(''); }}>
+                            Discard
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.actionBtn}
+                        onClick={() => { setResubmitFor(item); setResubmitNotes(item.notes || ''); setActionError(''); }}
+                      >
+                        Edit &amp; Resubmit
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          }
+          if (item.status === 'expired') {
+            return (
+              <div className={styles.rejectedSupervisionBox} key={item.id} data-status="expired">
+                <div>
+                  <div className={styles.supervisionName}>⌛ No response — request expired</div>
+                  <div className={styles.supervisionSub}>
+                    Supervisor: {item.supervisorName} • Plan: {item.planSnapshot?.title || 'Plan'}
+                    {billingInfo(item)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={styles.actionBtn}
+                  onClick={() => requestAgain(item)}
+                  disabled={actionBusy}
+                  data-testid={`request-again-${item.id}`}
+                >
+                  {actionBusy ? 'Sending…' : 'Request Again'}
+                </button>
+              </div>
+            );
+          }
           if (item.status !== 'rejected') return null;
           return (
             <div className={styles.rejectedSupervisionBox} key={item.id}>

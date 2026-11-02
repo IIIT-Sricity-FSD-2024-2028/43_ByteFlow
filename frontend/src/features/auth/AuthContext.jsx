@@ -16,11 +16,18 @@ export function AuthProvider({ children }) {
   });
 
   // Hydrate the authoritative profile (role/onboarding flags) from the API.
+  // A late response must never overwrite a *different* session: the response
+  // belongs to whichever user the token was issued for, and by the time it
+  // lands the tab may already hold a newer session (role switch / re-seed).
+  // Writing it back would clobber that session and send the next route guard
+  // to the previous role's home.
   const refreshUser = useCallback(async () => {
     if (!hasValidToken()) return null;
+    const currentUserId = Number(getSession().userId) || null;
     try {
       const fresh = await request('/auth/me');
       if (fresh && fresh.id) {
+        if (currentUserId && Number(fresh.id) !== currentUserId) return null;
         setUser(fresh);
         setSessionUser(fresh);
         return fresh;

@@ -95,6 +95,10 @@ export class MessagesService {
     return this.messagesRepository.update(id, updateMessageDto);
   }
 
+  async countUnread(userId: number): Promise<number> {
+    return this.messagesRepository.countUnread(userId);
+  }
+
   async markAsRead(id: number): Promise<Message | null> {
     return this.messagesRepository.markAsRead(id);
   }

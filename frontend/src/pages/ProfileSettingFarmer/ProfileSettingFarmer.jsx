@@ -170,7 +170,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
     if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '../farmer-dashboard/index.html';
+      window.location.href = '/farmer/dashboard';
     }
   }
 

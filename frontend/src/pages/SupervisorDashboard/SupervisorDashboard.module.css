@@ -888,6 +888,32 @@
     color: #FFFFFF;
 }
 
+/* To-Do → inspection execution: opens the inspection form pre-linked to the
+   request and its task. */
+.conduct-inspection-btn {
+    padding: 6px 12px;
+    background: #7C3AED;
+    color: #FFFFFF;
+    border: 1px solid #7C3AED;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+.conduct-inspection-btn:hover {
+    background: #6D28D9;
+    box-shadow: 0 3px 8px rgba(124, 58, 237, 0.28);
+}
+
+.conduct-inspection-btn:focus-visible {
+    outline: 2px solid #7C3AED;
+    outline-offset: 2px;
+}
+
 .crop-timeline-requests-section {
     border: 1px solid #E2E8F0;
 }

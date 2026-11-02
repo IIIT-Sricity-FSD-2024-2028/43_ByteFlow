@@ -9,6 +9,7 @@ import {
   Param,
   UseGuards,
   Headers,
+  Query,
   UseInterceptors,
   UploadedFile,
   Res,
@@ -53,6 +54,7 @@ export class IssuesController {
   constructor(private readonly service: IssuesService) {}
 
   @Get()
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Get all issues (filtered by role)" })
   @ApiResponse({ status: 200, description: "Returns list of issues" })
   findAll(
@@ -62,6 +64,35 @@ export class IssuesController {
     return this.service.getAll(
       userId ? parseInt(userId, 10) : undefined,
       role as any,
+    );
+  }
+
+  @Get("paged")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
+  @ApiOperation({ summary: "Get issues with server-side pagination, search and filters" })
+  findPaged(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+    @Query("q") q?: string,
+    @Query("status") status?: string,
+    @Query("category") category?: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    return this.service.getPaged(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+      {
+        page: Math.max(1, parseInt(page || "1", 10) || 1),
+        limit: Math.min(100, Math.max(1, parseInt(limit || "20", 10) || 20)),
+        q: (q || "").trim() || undefined,
+        status: (status || "").trim() || undefined,
+        category: (category || "").trim() || undefined,
+        from: (from || "").trim() || undefined,
+        to: (to || "").trim() || undefined,
+      },
     );
   }
 
@@ -141,6 +172,7 @@ export class IssuesController {
   }
 
   @Get(":id")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Get issue by ID" })
   @ApiResponse({ status: 200, description: "Returns issue details" })
   @ApiResponse({ status: 404, description: "Issue not found" })
@@ -157,6 +189,7 @@ export class IssuesController {
   }
 
   @Get("status/:status")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Get issues by status" })
   @ApiResponse({ status: 200, description: "Returns filtered list of issues" })
   findByStatus(
@@ -172,6 +205,7 @@ export class IssuesController {
   }
 
   @Get("category/:category")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Get issues by category" })
   @ApiResponse({ status: 200, description: "Returns filtered list of issues" })
   findByCategory(

@@ -1,10 +1,14 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, Repository } from "typeorm";
+import { EntityManager, In, Repository } from "typeorm";
 import { Task, TaskWorker, TaskStatus, TaskPriority } from "./entities/task.entity";
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
 import { UserRole } from "../common/enums/role.enum";
+import {
+  InspectionRequest,
+  RequestStatus,
+} from "../inspections/entities/inspection-request.entity";
 
 function workerIds(value: any): number[] {
   if (Array.isArray(value)) {
@@ -26,6 +30,8 @@ export class TasksRepository {
     private readonly repository: Repository<Task>,
     @InjectRepository(TaskWorker)
     private readonly taskWorkers: Repository<TaskWorker>,
+    @InjectRepository(InspectionRequest)
+    private readonly inspectionRequests: Repository<InspectionRequest>,
   ) {}
 
   private async hydrate(tasks: Task[]): Promise<Task[]> {
@@ -44,8 +50,22 @@ export class TasksRepository {
     return tasks;
   }
 
+  /** Admin-family roles read the whole task table (Superuser used to fall
+   *  through to the "own tasks" scope and silently saw nothing). */
+  private canSeeAllTasks(role?: UserRole): boolean {
+    return (
+      role === UserRole.ADMIN ||
+      role === UserRole.SUPERVISOR ||
+      role === UserRole.SUPERUSER ||
+      role === UserRole.ADMIN1 ||
+      role === UserRole.ADMIN2 ||
+      role === UserRole.ADMIN3 ||
+      role === UserRole.OPERATIONS_ADMIN
+    );
+  }
+
   async findAll(userId?: number, role?: UserRole): Promise<Task[]> {
-    if (role === UserRole.ADMIN || role === UserRole.SUPERVISOR) {
+    if (this.canSeeAllTasks(role)) {
       return this.hydrate(
         await this.repository.find({ order: { createdAt: "DESC" } }),
       );
@@ -61,6 +81,46 @@ export class TasksRepository {
       .orderBy("t.created_at", "DESC")
       .getMany();
     return this.hydrate(tasks);
+  }
+
+  async findPaged(
+    userId: number | undefined,
+    role: UserRole | undefined,
+    opts: { page: number; limit: number; q?: string; status?: string },
+  ): Promise<{ items: Task[]; total: number; stats: Record<string, number> }> {
+    const page = Math.max(1, Number(opts.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(opts.limit) || 20));
+    const base = this.repository.createQueryBuilder("t");
+    if (!this.canSeeAllTasks(role)) {
+      if (!userId) return { items: [], total: 0, stats: {} };
+      base.where(
+        "(t.created_by = :userId OR EXISTS (SELECT 1 FROM task_workers tw WHERE tw.task_id = t.id AND tw.worker_id = :userId))",
+        { userId },
+      );
+    }
+    const statsQb = base.clone();
+    const statsRows = await statsQb
+      .select("t.status", "status")
+      .addSelect("COUNT(*)", "count")
+      .groupBy("t.status")
+      .getRawMany();
+    const stats: Record<string, number> = {};
+    for (const row of statsRows) stats[row.status] = Number(row.count) || 0;
+
+    if (opts.status) base.andWhere("t.status = :status", { status: opts.status });
+    if (opts.q) {
+      base.andWhere(
+        "(t.title ILIKE :q OR t.description ILIKE :q OR t.detailed_description ILIKE :q)",
+        { q: `%${opts.q}%` },
+      );
+    }
+    const total = await base.clone().getCount();
+    const rows = await base
+      .orderBy("t.created_at", "DESC")
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getMany();
+    return { items: await this.hydrate(rows), total, stats };
   }
 
   async findById(id: number): Promise<Task | null> {
@@ -111,33 +171,92 @@ export class TasksRepository {
   }
 
   async create(dto: CreateTaskDto, creatorId?: number): Promise<Task> {
+    return this.repository.manager.transaction((manager) =>
+      this.createWithin(manager, dto, creatorId),
+    );
+  }
+
+  /**
+   * Create a task inside the caller's transaction (pure DB, no broadcasts or
+   * notifications). Used when accepting an inspection request must create the
+   * task atomically with the request status change.
+   */
+  async createWithin(
+    manager: EntityManager,
+    dto: CreateTaskDto,
+    creatorId?: number,
+  ): Promise<Task> {
     const data: any = { ...(dto as any) };
     const workers = workerIds(data.assignedWorkers ?? data.workerId ?? data.assignedTo);
     delete data.assignedWorkers;
     delete data.workerId;
     delete data.assignedTo;
 
-    return this.repository.manager.transaction(async (manager) => {
+    const repo = manager.getRepository(Task);
+    const task = repo.create({
+      ...data,
+      status: data.status || TaskStatus.PENDING,
+      currentWorkers: data.currentWorkers ?? workers.length,
+      totalWorkers: data.totalWorkers ?? Math.max(workers.length, 1),
+      createdBy: creatorId || 1,
+    } as any) as unknown as Task;
+    const saved = await repo.save(task);
+    if (workers.length) {
+      await manager
+        .getRepository(TaskWorker)
+        .createQueryBuilder()
+        .insert()
+        .values(workers.map((workerId) => ({ taskId: saved.id, workerId })))
+        .orIgnore()
+        .execute();
+    }
+    (saved as any).assignedWorkers = workers;
+    return saved;
+  }
+
+  /**
+   * Complete a task and, in the same transaction, close the linked inspection
+   * request when it is still `accepted`. Idempotent by construction: a repeat
+   * completion only re-saves the task and the guarded `accepted` -> `completed`
+   * update matches nothing, so the request never regresses and no duplicate
+   * record is produced.
+   */
+  async findInspectionRequestStatus(id: number): Promise<string | null> {
+    const request = await this.inspectionRequests.findOne({ where: { id } });
+    return request?.status ?? null;
+  }
+
+  async updateWithInspectionRequestCompletion(
+    id: number,
+    patch: UpdateTaskDto,
+  ): Promise<{ task: Task; completedRequest: InspectionRequest | null }> {
+    return this.inspectionRequests.manager.transaction(async (manager) => {
       const repo = manager.getRepository(Task);
-      const task = repo.create({
-        ...data,
-        status: data.status || TaskStatus.PENDING,
-        currentWorkers: data.currentWorkers ?? workers.length,
-        totalWorkers: data.totalWorkers ?? Math.max(workers.length, 1),
-        createdBy: creatorId || 1,
-      } as any) as unknown as Task;
+      const task = await repo.findOne({ where: { id } });
+      if (!task) throw new Error(`Task #${id} not found`);
+
+      // Lock order is request -> task everywhere (respond, inspection submit,
+      // delete) so concurrent completion cannot deadlock against them.
+      const completing =
+        patch.status === TaskStatus.COMPLETED && task.inspectionRequestId;
+      const requestRepo = manager.getRepository(InspectionRequest);
+      const request = completing
+        ? await requestRepo.findOne({
+            where: { id: Number(task.inspectionRequestId) },
+            lock: { mode: "pessimistic_write" },
+          })
+        : null;
+
+      Object.assign(task, patch);
       const saved = await repo.save(task);
-      if (workers.length) {
-        await manager
-          .getRepository(TaskWorker)
-          .createQueryBuilder()
-          .insert()
-          .values(workers.map((workerId) => ({ taskId: saved.id, workerId })))
-          .orIgnore()
-          .execute();
+
+      let completedRequest: InspectionRequest | null = null;
+      if (request && request.status === RequestStatus.ACCEPTED) {
+        request.status = RequestStatus.COMPLETED;
+        completedRequest = await requestRepo.save(request);
       }
-      (saved as any).assignedWorkers = workers;
-      return saved;
+
+      return { task: (await this.hydrate([saved]))[0], completedRequest };
     });
   }
 

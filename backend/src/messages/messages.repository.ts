@@ -38,6 +38,12 @@ export class MessagesRepository {
     });
   }
 
+  async countUnread(receiverId: number): Promise<number> {
+    return this.repository.count({
+      where: { receiverId, isRead: false } as any,
+    });
+  }
+
   async create(createMessageDto: CreateMessageDto): Promise<Message> {
     const timestamp = (createMessageDto as any).timestamp
       ? new Date((createMessageDto as any).timestamp)

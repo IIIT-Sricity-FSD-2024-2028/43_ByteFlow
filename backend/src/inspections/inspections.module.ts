@@ -11,6 +11,7 @@ import { CommonModule } from "../common/common.module";
 import { UsersModule } from "../users/users.module";
 import { OnboardingModule } from "../onboarding/onboarding.module";
 import { TasksModule } from "../tasks/tasks.module";
+import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { TasksModule } from "../tasks/tasks.module";
     forwardRef(() => UsersModule),
     forwardRef(() => TasksModule),
     OnboardingModule,
+    NotificationsModule,
   ],
   controllers: [InspectionsController],
   providers: [

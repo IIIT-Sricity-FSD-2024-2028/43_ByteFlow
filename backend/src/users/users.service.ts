@@ -24,6 +24,7 @@ import { Farmer } from "../farmers/entities/farmer.entity";
 import { Supervision } from "../supervisions/entities/supervision.entity";
 import { WorkerFarmerRequest } from "../worker-farmer-requests/entities/worker-farmer-request.entity";
 import { AdminAuditLog } from "../admin/entities/admin-audit-log.entity";
+import { NotificationsService } from "../notifications/notifications.service";
 
 import { buildDisplayName } from "./name.utils";
 
@@ -98,6 +99,7 @@ export class UsersService {
     @InjectRepository(AdminAuditLog)
     private readonly auditLogsRepository: Repository<AdminAuditLog>,
     private readonly dataSource: DataSource,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async createUser(dto: CreateUserDto, createdBy?: number): Promise<User> {
@@ -119,6 +121,35 @@ export class UsersService {
     const user = await this.usersRepository.findById(id);
     if (!user) throw new NotFoundException(`User #${id} not found`);
     return user;
+  }
+
+  /** Server-side paginated user list (page 1-based, limit capped at 100). */
+  async getUsersPaged(
+    userId: number | undefined,
+    role: UserRole | undefined,
+    opts: {
+      page?: number;
+      limit?: number;
+      q?: string;
+      role?: string;
+      status?: string;
+      excludeAdmin?: boolean;
+    },
+  ) {
+    const page = Math.max(1, Number(opts.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(opts.limit) || 20));
+    const result = await this.usersRepository.findPaged(userId, role, {
+      ...opts,
+      page,
+      limit,
+    });
+    return {
+      items: result.items,
+      total: result.total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(result.total / limit)),
+    };
   }
 
   async getUsersByRole(
@@ -161,6 +192,51 @@ export class UsersService {
     const user = await this.usersRepository.update(id, normalizedDto);
     this.broadcastGateway.broadcastUserChange("updated", user);
     return user;
+  }
+
+  async unassignWorker(workerId: number, farmerId: number): Promise<User> {
+    const worker = await this.usersRepository.findById(workerId);
+    if (!worker || worker.role !== UserRole.WORKER) {
+      throw new NotFoundException(`Worker #${workerId} not found`);
+    }
+    if (
+      Number(worker.assignedFarmerId) !== Number(farmerId) &&
+      Number(worker.createdBy) !== Number(farmerId)
+    ) {
+      throw new ForbiddenException("You can only unassign your own workers");
+    }
+    const active = await this.dataSource.query(
+      `SELECT COUNT(*)::int AS count
+         FROM tasks t
+         JOIN task_workers tw ON tw.task_id = t.id
+        WHERE tw.worker_id = $1
+          AND t.status IN ('pending','in-progress','pending-review')`,
+      [workerId],
+    );
+    const activeCount = Number(active?.[0]?.count || 0);
+    if (activeCount > 0) {
+      throw new BadRequestException(
+        `This worker still has ${activeCount} active task${activeCount === 1 ? "" : "s"}. Reassign or cancel them before unassigning.`,
+      );
+    }
+    const updated = await this.usersRepository.update(workerId, {
+      assignedFarmerId: null,
+    } as any);
+    await this.workerRequestsRepository
+      .update(
+        { workerId, farmerId, status: "accepted" as any },
+        { status: "ended" as any },
+      )
+      .catch(() => undefined);
+    this.broadcastGateway.broadcastUserChange("updated", updated);
+    await this.notifications.createForUsers([workerId], {
+      type: "worker_unassigned",
+      title: "You were unassigned",
+      body: "The farmer ended your work assignment. Your task and wage history is unchanged.",
+      link: "/worker/dashboard",
+      dedupeKey: `worker:${workerId}:unassigned:${farmerId}:${new Date().toISOString().slice(0, 10)}`,
+    });
+    return updated;
   }
 
   async deleteUser(

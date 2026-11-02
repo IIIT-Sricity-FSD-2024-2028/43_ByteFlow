@@ -2,6 +2,7 @@ import {
   IsString,
   IsOptional,
   IsNumber,
+  IsInt,
   IsArray,
   IsEnum,
 } from "class-validator";
@@ -89,6 +90,21 @@ export class CreateInspectionDto {
   @IsArray()
   @IsOptional()
   attachments?: any[];
+
+  /**
+   * Supervisor flow: completing a supervisor-accepted inspection request.
+   * When present the request, its linked task and the new report are closed
+   * in one transaction (see InspectionsService.create).
+   */
+  @ApiPropertyOptional({ example: 12 })
+  @IsInt()
+  @IsOptional()
+  inspectionRequestId?: number;
+
+  @ApiPropertyOptional({ example: 34 })
+  @IsInt()
+  @IsOptional()
+  taskId?: number;
 }
 
 export class UpdateInspectionDto {

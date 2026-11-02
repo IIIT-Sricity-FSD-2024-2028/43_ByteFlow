@@ -89,6 +89,9 @@ const RouteWorkerAttendance = withSupervisorNav(WorkerAttendance);
 const RouteWorkerWages = withSupervisorNav(WorkerWages);
 const RouteChat = withSupervisorNav(ChatWithSupervisor);
 const RouteIssues = withSupervisorNav(Issues);
+const RouteReportIssue = withSupervisorNav(function ReportIssuePage(props) {
+  return <Issues {...props} initialCreateOpen />;
+});
 
 
 const guard = (element) => <RoleRoute roles={[ROLES.SUPERVISOR]}>{element}</RoleRoute>;
@@ -111,5 +114,6 @@ export default [
   { path: '/supervisor/worker-attendance', element: guard(<RouteWorkerAttendance />) },
   { path: '/supervisor/worker-wages', element: guard(<RouteWorkerWages />) },
   { path: '/supervisor/issues', element: guard(<RouteIssues />) },
+  { path: '/supervisor/report-issue', element: guard(<RouteReportIssue />) },
   { path: '/supervisor/chat', element: guard(<RouteChat />) },
 ];

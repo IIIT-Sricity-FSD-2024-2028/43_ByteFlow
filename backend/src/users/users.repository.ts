@@ -71,6 +71,65 @@ export class UsersRepository {
     return this.repository.find();
   }
 
+  /**
+   * Server-side paginated list with search + filters.
+   *
+   * Scoping mirrors findAll(): admins see every account, a supervisor sees
+   * their own farmers plus the farmer directory, a farmer sees only the
+   * workers attached to them. Anything else gets an empty page rather than
+   * an unfiltered dump.
+   */
+  async findPaged(
+    userId: number | undefined,
+    role: UserRole | undefined,
+    opts: {
+      page: number;
+      limit: number;
+      q?: string;
+      role?: string;
+      status?: string;
+      excludeAdmin?: boolean;
+    },
+  ): Promise<{ items: User[]; total: number }> {
+    const page = Math.max(1, Number(opts.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(opts.limit) || 20));
+    const qb = this.repository.createQueryBuilder("u");
+
+    if (role === UserRole.SUPERVISOR && userId) {
+      qb.where(
+        "(u.assigned_supervisor_id = :userId OR u.role = :farmerRole)",
+        { userId, farmerRole: UserRole.FARMER },
+      );
+    } else if (role === UserRole.FARMER && userId) {
+      qb.where(
+        "u.role = :workerRole AND (u.assigned_farmer_id = :userId OR u.created_by = :userId)",
+        { workerRole: UserRole.WORKER, userId },
+      );
+    } else if (!role || FULL_ADMIN_ROLES.includes(role)) {
+      // unrestricted within the admin console
+    } else {
+      return { items: [], total: 0 };
+    }
+
+    if (opts.role) qb.andWhere("u.role = :filterRole", { filterRole: opts.role });
+    if (opts.status) qb.andWhere("u.status = :filterStatus", { filterStatus: opts.status });
+    if (opts.excludeAdmin) qb.andWhere("u.role <> :adminRole", { adminRole: UserRole.ADMIN });
+    if (opts.q) {
+      qb.andWhere(
+        "(u.name ILIKE :q OR u.email ILIKE :q OR u.phone ILIKE :q)",
+        { q: `%${opts.q}%` },
+      );
+    }
+
+    const total = await qb.getCount();
+    const rows = await qb
+      .orderBy("u.id", "ASC")
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getMany();
+    return { items: rows.map(sanitizeUser), total };
+  }
+
   async findById(id: number): Promise<User | null> {
     const user = await this.repository.findOne({ where: { id } });
     return user ? sanitizeUser(user) : null;

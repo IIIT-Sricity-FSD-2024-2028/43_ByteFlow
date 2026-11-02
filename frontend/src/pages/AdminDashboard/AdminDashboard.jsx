@@ -557,6 +557,20 @@ export default function AdminDashboard({ onNavigate }) {
             <div className="admin-section-divider" />
           </div>
           <div className="admin-management-grid">
+            <button className="admin-management-card" onClick={() => window.location.assign('/admin/support')}>
+              <div className="admin-management-card-header">
+                <div className="admin-management-card-icon" style={{ background: 'rgba(37, 99, 235, 0.15)', color: '#2563EB' }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    <path d="M9 9h6M9 13h4" />
+                  </svg>
+                </div>
+                <h3 className="admin-management-card-title">Support Management</h3>
+              </div>
+              <p className="admin-management-card-desc">
+                Customer care agents, support tickets, categories, SLA targets, knowledge base and customer satisfaction.
+              </p>
+            </button>
             <button className="admin-management-card" onClick={scrollToComplaints}>
               <div className="admin-management-card-header">
                 <div className="admin-management-card-icon" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#EF4444' }}>

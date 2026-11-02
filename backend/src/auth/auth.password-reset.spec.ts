@@ -52,6 +52,7 @@ describe("AuthService — password reset & change (Features 1 & 2, database)", (
       ds.getRepository(WorkerFarmerRequest),
       ds.getRepository(AdminAuditLog),
       ds,
+      { createForUsers: jest.fn(async () => []) } as any,
     );
     service = new AuthService(
       usersService,

@@ -39,6 +39,15 @@ import { SystemEventRecord } from "../common/logging/entities/system-event.entit
 import { ApiHealthRecord } from "../common/logging/entities/api-health-record.entity";
 import { MigrationArchive } from "./entities/migration-archive.entity";
 import { MigrationQuarantine } from "./entities/migration-quarantine.entity";
+import { SupportCategory } from "../support/entities/support-category.entity";
+import { SupportTicket } from "../support/entities/support-ticket.entity";
+import { SupportMessage } from "../support/entities/support-message.entity";
+import { SupportAttachment } from "../support/entities/support-attachment.entity";
+import { SupportTicketHistory } from "../support/entities/support-ticket-history.entity";
+import { SupportFeedback } from "../support/entities/support-feedback.entity";
+import { SupportSlaPolicy } from "../support/entities/support-sla-policy.entity";
+import { SupportSettings } from "../support/entities/support-settings.entity";
+import { SupportKbArticle } from "../support/entities/support-kb-article.entity";
 
 export const ALL_ENTITIES = [
   User,
@@ -77,4 +86,13 @@ export const ALL_ENTITIES = [
   ApiHealthRecord,
   MigrationArchive,
   MigrationQuarantine,
+  SupportCategory,
+  SupportTicket,
+  SupportMessage,
+  SupportAttachment,
+  SupportTicketHistory,
+  SupportFeedback,
+  SupportSlaPolicy,
+  SupportSettings,
+  SupportKbArticle,
 ];

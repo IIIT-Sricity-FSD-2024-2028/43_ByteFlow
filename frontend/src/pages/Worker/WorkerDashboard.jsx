@@ -4,6 +4,7 @@ import Modal from '../../components/Modal/Modal';
 import TaskCard from '../../components/TaskCard/TaskCard';
 import WeeklyAttendance from '../../components/WeeklyAttendance/WeeklyAttendance';
 import Notifications from '../../components/Notifications/Notifications';
+import NotificationBell from '../../components/layout/NotificationBell';
 import WeatherWidget from '../../components/WeatherWidget/WeatherWidget';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { useAuth } from '../../features/auth/useAuth';
@@ -342,6 +343,20 @@ export default function WorkerDashboard() {
           >
             {today?.checkOut ? 'Checked Out' : 'Check Out'}
           </button>
+          <button
+            type="button"
+            className="wd-icon-btn"
+            title="Help & Support"
+            aria-label="Help & Support"
+            onClick={() => navigate('/worker/support')}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="3.5" />
+              <path d="M5.6 5.6l3.8 3.8M14.6 14.6l3.8 3.8M18.4 5.6l-3.8 3.8M9.4 14.6l-3.8 3.8" />
+            </svg>
+          </button>
+          <NotificationBell />
           <button type="button" className="wd-icon-btn" title="Settings" aria-label="Settings" onClick={() => window.location.assign('/worker/settings')}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="3" />

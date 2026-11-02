@@ -84,6 +84,9 @@ export const updateFarmer = (id, data) =>
 
 export const getUsers = () => request('/users');
 export const getUser = (id) => request(`/users/${id}`);
+export const getMyProfile = () => request('/users/me/profile');
+export const unassignWorker = (id) => request(`/users/${id}/unassign-worker`, { method: 'PATCH' });
+export const updateMyProfile = (payload) => request('/users/me/profile', { method: 'PATCH', body: payload });
 export const getFarmersOverview = (supervisorId) =>
   request(`/users/farmers/overview?supervisorId=${supervisorId || ''}`);
 export const getFarmersBySupervisor = (supervisorId) => request(`/users/supervisor/${supervisorId}/farmers`);
@@ -161,6 +164,11 @@ export const getOnlineUsers = () => request('/presence/online');
 // ---------- TASKS ----------
 
 export const getTasks = () => request('/tasks');
+export const getTasksPaged = (params = {}) => {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') q.set(k, String(v)); });
+  return request(`/tasks/paged?${q.toString()}`);
+};
 export const getTask = (id) => request(`/tasks/${id}`);
 export const getWorkerTasks = (workerId) => request(`/tasks/worker/${workerId}`);
 export const createTask = (data) => request('/tasks', { method: 'POST', body: data });
@@ -169,6 +177,7 @@ export const updateTask = (id, data) =>
 export const updateTaskStatus = (id, status) =>
   request(`/tasks/${id}/status`, { method: 'PATCH', body: { status } });
 export const deleteTask = (id) => request(`/tasks/${id}`, { method: 'DELETE' });
+export const cancelTask = (id, reason) => request(`/tasks/${id}/cancel`, { method: 'PATCH', body: { reason } });
 
 // ---------- CROPS ----------
 
@@ -221,6 +230,11 @@ export const getAgriProduct = (id) => request(`/agribazaar/products/${id}`);
 // ---------- ISSUES / COMPLAINTS ----------
 
 export const getIssues = () => request('/issues');
+export const getIssuesPaged = (params = {}) => {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') q.set(k, String(v)); });
+  return request(`/issues/paged?${q.toString()}`);
+};
 export const getIssue = (id) => request(`/issues/${id}`);
 export const getIssuesByStatus = (status) => request(`/issues/status/${status}`);
 export const getIssuesByCategory = (category) => request(`/issues/category/${category}`);
@@ -260,6 +274,8 @@ export const deleteInspection = (id) => request(`/inspections/${id}`, { method: 
 // ---------- INSPECTION REQUESTS ----------
 
 export const getInspectionRequests = () => request('/inspections/requests/all');
+export const getInspectionRequest = (id) =>
+  request(`/inspections/requests/${id}`);
 export const createInspectionRequest = (data) => {
   const farmerId = localStorage.getItem('userId');
   const farmerName = localStorage.getItem('userName');
@@ -373,6 +389,7 @@ export const sendMessage = (data) => request('/messages', { method: 'POST', body
 export const updateMessage = (id, data) =>
   request(`/messages/${id}`, { method: 'PUT', body: data });
 export const markMessageAsRead = (id) => request(`/messages/${id}/read`, { method: 'PUT' });
+export const getUnreadMessageCount = () => request('/messages/unread-count');
 export const markConversationAsRead = (user1Id, user2Id) =>
   request(`/messages/conversation/read?user1Id=${user1Id}&user2Id=${user2Id}`, { method: 'PUT' });
 export const deleteMessage = (id) => request(`/messages/${id}`, { method: 'DELETE' });
@@ -415,6 +432,13 @@ export const getSupervisorProfile = (supervisorId) =>
   request(`/supervisions/supervisor/${supervisorId}/profile`);
 export const requestSupervision = (data) =>
   request('/supervisions/request', { method: 'POST', body: data });
+
+// G-20 lifecycle
+export const requestSupervisionAgain = (id) =>
+  request(`/supervisions/${id}/request-again`, { method: 'POST' });
+export const resubmitSupervision = (id, data) =>
+  request(`/supervisions/${id}/resubmit`, { method: 'PATCH', body: data });
+export const getSupervisionHistory = (id) => request(`/supervisions/${id}/history`);
 export const getMyFarmerSupervisions = () => request('/supervisions/my-requests');
 export const getMySupervisionStatus = () => request('/supervisions/my-status');
 export const getMySupervisorSupervisions = () => request('/supervisions/incoming');

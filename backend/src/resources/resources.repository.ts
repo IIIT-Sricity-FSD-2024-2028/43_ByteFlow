@@ -56,24 +56,47 @@ export class ResourcesRepository {
     return resource.createdBy === userId ? resource : null;
   }
 
-  async findByType(type: ResourceType): Promise<Resource[]> {
-    return this.repository.find({ where: { type }, order: { createdAt: "DESC" } });
+  async findByType(
+    type: ResourceType,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource[]> {
+    if (this.canSeeAll(role)) {
+      return this.repository.find({ where: { type }, order: { createdAt: "DESC" } });
+    }
+    if (!userId) return [];
+    return this.repository.find({
+      where: { type, createdBy: userId },
+      order: { createdAt: "DESC" },
+    });
   }
 
-  async findPesticides(): Promise<Resource[]> {
-    return this.findByType(ResourceType.PESTICIDE);
+  async findPesticides(
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource[]> {
+    return this.findByType(ResourceType.PESTICIDE, userId, role);
   }
 
-  async findFertilizers(): Promise<Resource[]> {
-    return this.findByType(ResourceType.FERTILIZER);
+  async findFertilizers(
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource[]> {
+    return this.findByType(ResourceType.FERTILIZER, userId, role);
   }
 
-  async findLowStock(): Promise<Resource[]> {
-    return this.repository
+  async findLowStock(
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Resource[]> {
+    const qb = this.repository
       .createQueryBuilder("r")
-      .where("r.quantity <= r.threshold")
-      .orderBy("r.created_at", "DESC")
-      .getMany();
+      .where("r.quantity <= r.threshold");
+    if (!this.canSeeAll(role)) {
+      if (!userId) return [];
+      qb.andWhere("r.created_by = :userId", { userId });
+    }
+    return qb.orderBy("r.created_at", "DESC").getMany();
   }
 
   async create(dto: CreateResourceDto, userId?: number): Promise<Resource> {

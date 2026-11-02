@@ -154,7 +154,7 @@ export default function FindSupervisors() {
       showToast('This supervisor has reached maximum capacity across all plans.', 'error');
       return;
     }
-    window.location.href = `../select-subscription/index.html?supervisorId=${selectedSupervisorId}`;
+    window.location.href = `/farmer/subscribe?supervisorId=${selectedSupervisorId}`;
   }
 
   const selectedSup = selectedSupervisorId == null
@@ -207,7 +207,7 @@ export default function FindSupervisors() {
     <div className={styles.page}>
       <div className={styles.findSupervisorsWrapper}>
         <a
-          href="../farmer-dashboard/index.html"
+          href="/farmer/dashboard"
           className={styles.backLink}
           style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#475569', textDecoration: 'none', fontWeight: 600, fontSize: '14px', marginBottom: '14px' }}
         >

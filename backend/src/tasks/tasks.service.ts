@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   ForbiddenException,
   BadRequestException,
@@ -16,8 +17,11 @@ import {
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import { NotificationsService } from "../notifications/notifications.service";
 import { normalizeDate } from "../common/utils/date.utils";
 import { UserRole } from "../common/enums/role.enum";
+import { EntityManager } from "typeorm";
+import { InspectionRequest } from "../inspections/entities/inspection-request.entity";
 
 function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
   const normalized: any = { ...task };
@@ -78,10 +82,13 @@ function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
 
 @Injectable()
 export class TasksService {
+  private readonly logger = new Logger(TasksService.name);
+
   constructor(
     private readonly tasksRepository: TasksRepository,
     @Inject(forwardRef(() => BroadcastGateway))
     private readonly broadcastGateway: BroadcastGateway,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private validateTaskPayload(dto: any, partial = false): void {
@@ -96,11 +103,44 @@ export class TasksService {
   }
 
   async createTask(dto: CreateTaskDto, creatorId?: number): Promise<Task> {
+    // The inspection link is created only by the accept path (createTaskWithin
+    // inside the respond transaction). Accepting it here would let a client
+    // pre-create or steal a request's single task slot.
+    if ((dto as any).inspectionRequestId !== undefined) {
+      throw new BadRequestException(
+        "inspectionRequestId is managed by the server and cannot be set when creating a task.",
+      );
+    }
     const normalizedDto = normalizeTaskInput(dto);
     this.validateTaskPayload({ ...normalizedDto, ...dto } as any);
     const task = await this.tasksRepository.create(normalizedDto, creatorId);
     this.broadcastGateway.broadcastTaskChange("created", task);
+    const assigned = (task.assignedWorkers || []).map(Number);
+    if (assigned.length) {
+      await this.notifications.createForUsers(assigned, {
+        type: "task_assigned",
+        title: "New task assigned",
+        body: `${task.title}${task.deadline ? ` · due ${task.deadline}` : ""}`,
+        link: "/worker/schedule",
+        dedupeKey: `task:${task.id}:assigned`,
+      });
+    }
     return task;
+  }
+
+  /**
+   * Pure-DB task creation that joins the caller's transaction. Used by
+   * InspectionRequestService.respond so the status change and the "Farm
+   * Inspection" task commit (or roll back) together.
+   */
+  async createTaskWithin(
+    manager: EntityManager,
+    dto: CreateTaskDto,
+    creatorId?: number,
+  ): Promise<Task> {
+    const normalizedDto = normalizeTaskInput(dto);
+    this.validateTaskPayload({ ...normalizedDto, ...dto } as any);
+    return this.tasksRepository.createWithin(manager, normalizedDto, creatorId);
   }
 
   async getAllTasks(userId?: number, role?: UserRole): Promise<Task[]> {
@@ -115,9 +155,14 @@ export class TasksService {
     const task = await this.tasksRepository.findById(id);
     if (!task) throw new NotFoundException(`Task #${id} not found`);
 
-    if (role === UserRole.FARMER && userId) {
+    // Admin-family roles and supervisors may read any task (they manage the
+    // work queue); every other role must own the task or be assigned to it.
+    // Without this branch a worker could read any task id.
+    if (!this.canSeeAllTasks(role)) {
+      const uid = Number(userId);
       const canView =
-        task.createdBy === userId || task.assignedWorkers?.includes(userId);
+        Number(task.createdBy) === uid ||
+        (task.assignedWorkers || []).map(Number).includes(uid);
       if (!canView) {
         throw new ForbiddenException("You can only view your own tasks");
       }
@@ -126,16 +171,68 @@ export class TasksService {
     return task;
   }
 
-  async getTasksByStatus(status: TaskStatus): Promise<Task[]> {
-    return this.tasksRepository.findByStatus(status);
+  /** Mirrors TasksRepository's role-wide read scope. */
+  private canSeeAllTasks(role?: UserRole): boolean {
+    return (
+      role === UserRole.ADMIN ||
+      role === UserRole.SUPERVISOR ||
+      role === UserRole.SUPERUSER ||
+      role === UserRole.ADMIN1 ||
+      role === UserRole.ADMIN2 ||
+      role === UserRole.ADMIN3 ||
+      role === UserRole.OPERATIONS_ADMIN
+    );
   }
 
-  async getTasksByPriority(priority: TaskPriority): Promise<Task[]> {
-    return this.tasksRepository.findByPriority(priority);
+  async getTasksPaged(
+    userId: number | undefined,
+    role: UserRole | undefined,
+    opts: { page: number; limit: number; q?: string; status?: string },
+  ) {
+    const result = await this.tasksRepository.findPaged(userId, role, opts);
+    const page = Math.max(1, Number(opts.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(opts.limit) || 20));
+    return {
+      items: result.items,
+      total: result.total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(result.total / limit)),
+      stats: result.stats,
+    };
   }
 
-  async getWorkerTasks(workerId: number): Promise<Task[]> {
-    return this.tasksRepository.findByAssignee(workerId);
+  async getTasksByStatus(
+    status: TaskStatus,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Task[]> {
+    // Scope through the same ownership rule as the list endpoint: an
+    // unfiltered repository read leaked every farm's tasks to any caller.
+    const tasks = await this.getAllTasks(userId, role);
+    return tasks.filter((task) => String(task.status) === String(status));
+  }
+
+  async getTasksByPriority(
+    priority: TaskPriority,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Task[]> {
+    const tasks = await this.getAllTasks(userId, role);
+    return tasks.filter((task) => String(task.priority) === String(priority));
+  }
+
+  async getWorkerTasks(
+    workerId: number,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<Task[]> {
+    const tasks = await this.getAllTasks(userId, role);
+    return tasks.filter((task) =>
+      (Array.isArray(task.assignedWorkers) ? task.assignedWorkers : []).some(
+        (assigned: any) => Number(assigned?.id ?? assigned) === Number(workerId),
+      ),
+    );
   }
 
   async getTaskByInspectionRequestId(
@@ -163,8 +260,63 @@ export class TasksService {
     }
 
     const normalizedDto = normalizeTaskInput(dto);
+
+    // `inspectionRequestId` is server-owned: it is the link the completion
+    // propagation and the one-task-per-request index depend on. A client write
+    // could detach a task from its request or steal another request's slot.
+    if ((dto as any).inspectionRequestId !== undefined) {
+      throw new BadRequestException(
+        "inspectionRequestId is managed by the server and cannot be changed.",
+      );
+    }
+    // A request-backed task's status is part of the inspection lifecycle: PUT
+    // used to accept `status` and could complete (or reopen) an inspection task
+    // while bypassing the request propagation. Status changes must go through
+    // PATCH /tasks/:id/status, which owns those transitions.
+    if (
+      (dto as any).status !== undefined &&
+      existingTask.inspectionRequestId &&
+      String((dto as any).status) !== String(existingTask.status)
+    ) {
+      throw new BadRequestException(
+        "Use the task status endpoint for inspection tasks; their status follows the inspection request.",
+      );
+    }
+    // Ordinary tasks keep the legacy behaviour of the farmer edit modal (it
+    // sends `status` with the other fields); only the server-owned link and a
+    // request-backed task's status are stripped.
+    if (existingTask.inspectionRequestId) {
+      delete normalizedDto.status;
+    }
+    delete normalizedDto.inspectionRequestId;
+
     const task = await this.tasksRepository.update(id, normalizedDto);
     this.broadcastGateway.broadcastTaskChange("updated", task);
+    const updateKey = `task:${task.id}:updated:${new Date(task.updatedAt || Date.now()).toISOString()}`;
+    const workers = Array.from(
+      new Set((task.assignedWorkers || []).map(Number).filter(Boolean)),
+    ).filter((id) => id !== Number(userId));
+    const owners = Array.from(
+      new Set([Number(task.createdBy)].filter(Boolean)),
+    ).filter((id) => id !== Number(userId));
+    if (workers.length) {
+      await this.notifications.createForUsers(workers, {
+        type: "task_updated",
+        title: "Task updated",
+        body: `${task.title} was updated.`,
+        link: "/worker/schedule",
+        dedupeKey: `${updateKey}:worker`,
+      });
+    }
+    if (owners.length) {
+      await this.notifications.createForUsers(owners, {
+        type: "task_updated",
+        title: "Task updated",
+        body: `${task.title} was updated.`,
+        link: "/farmer/tasks",
+        dedupeKey: `${updateKey}:farmer`,
+      });
+    }
     return task;
   }
 
@@ -177,6 +329,36 @@ export class TasksService {
   ): Promise<Task> {
     const existingTask = await this.tasksRepository.findById(id);
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
+
+    // A request-backed task's status is owned by the inspection lifecycle: a
+    // completed inspection task must never be reopened, and a task can never
+    // outlive the completed request it closed.
+    if (existingTask.inspectionRequestId) {
+      const requestStatus = await this.tasksRepository.findInspectionRequestStatus(
+        Number(existingTask.inspectionRequestId),
+      );
+      if (
+        existingTask.status === TaskStatus.COMPLETED &&
+        status !== TaskStatus.COMPLETED
+      ) {
+        throw new BadRequestException(
+          "Completed inspection tasks cannot be reopened.",
+        );
+      }
+      if (requestStatus === "completed" && status !== TaskStatus.COMPLETED) {
+        throw new BadRequestException(
+          "This inspection request is completed; its task cannot be reopened.",
+        );
+      }
+      // Cancelling through the status endpoint is a second cancel door that
+      // would strand the request in `accepted` (the request has no cancelled
+      // state). Request deletion is the only supported cancellation.
+      if (status === TaskStatus.CANCELLED) {
+        throw new BadRequestException(
+          "Cancel the inspection request instead; its task is cancelled with it.",
+        );
+      }
+    }
 
     if (
       role !== UserRole.ADMIN &&
@@ -209,8 +391,71 @@ export class TasksService {
       patch.progress = Math.max(0, Math.min(100, Number(progress)));
     }
 
-    const task = await this.tasksRepository.update(id, patch);
+    // Completing a task that came from an inspection request closes the
+    // request in the same transaction (only from `accepted`; re-completing is
+    // a no-op). Everything else takes the unchanged path.
+    let completedRequest: InspectionRequest | null = null;
+    let task: Task;
+    if (status === TaskStatus.COMPLETED && existingTask.inspectionRequestId) {
+      const outcome =
+        await this.tasksRepository.updateWithInspectionRequestCompletion(
+          id,
+          patch,
+        );
+      task = outcome.task;
+      completedRequest = outcome.completedRequest;
+    } else {
+      task = await this.tasksRepository.update(id, patch);
+    }
     this.broadcastGateway.broadcastTaskChange("updated", task);
+    const completed = status === TaskStatus.COMPLETED;
+    const cancelled = status === TaskStatus.CANCELLED;
+    const event = completed ? "task_completed" : cancelled ? "task_cancelled" : "task_status_changed";
+    const title = completed
+      ? "Task completed"
+      : cancelled
+        ? "Task cancelled"
+        : "Task status updated";
+    const body = `${task.title} is now ${String(status).replace(/_/g, " ")}.`;
+    const statusKey = `task:${task.id}:status:${status}`;
+    const workers = Array.from(
+      new Set((task.assignedWorkers || []).map(Number).filter(Boolean)),
+    ).filter((id) => id !== Number(userId));
+    const owners = Array.from(
+      new Set([Number(task.createdBy)].filter(Boolean)),
+    ).filter((id) => id !== Number(userId));
+    if (workers.length) {
+      await this.notifications.createForUsers(workers, {
+        type: event, title, body, link: "/worker/schedule",
+        dedupeKey: `${statusKey}:worker`,
+      });
+    }
+    if (owners.length) {
+      await this.notifications.createForUsers(owners, {
+        type: event, title, body, link: "/farmer/tasks",
+        dedupeKey: `${statusKey}:farmer`,
+      });
+    }
+    if (completedRequest) {
+      // A notification failure must never 500 an already-committed decision.
+      try {
+        await this.notifications.createForUsers([completedRequest.farmerId], {
+          type: "inspection_completed",
+          title: "Inspection completed",
+          body: `Your inspection request${
+            completedRequest.farmName ? ` for ${completedRequest.farmName}` : ""
+          } has been completed.`,
+          link: "/farmer/inspections",
+          dedupeKey: `inspection_request:${completedRequest.id}:completed:farmer`,
+        });
+      } catch (error) {
+        this.logger.warn(
+          `Failed to persist 'inspection_completed' notification: ${
+            (error as Error)?.message ?? error
+          }`,
+        );
+      }
+    }
     return task;
   }
 
@@ -247,6 +492,13 @@ export class TasksService {
       },
     } as any);
     this.broadcastGateway.broadcastTaskChange("updated", updated);
+    await this.notifications.createForUsers([Number(updated.createdBy)], {
+      type: "task_ready_for_review",
+      title: "Task ready for inspection",
+      body: `${updated.title} was submitted by the worker.`,
+      link: "/farmer/tasks",
+      dedupeKey: `task:${updated.id}:review:${(updated.completionReport as any)?.submittedAt}`,
+    });
     return updated;
   }
 
@@ -285,7 +537,7 @@ export class TasksService {
     }
 
     const approved = decision === "approve";
-    const updated = await this.tasksRepository.update(id, {
+    const patch: any = {
       status: approved ? TaskStatus.COMPLETED : TaskStatus.IN_PROGRESS,
       ...(approved ? {} : { progress: 50 }),
       completionReport: {
@@ -295,8 +547,123 @@ export class TasksService {
         decision: approved ? "approved" : "sent-back",
         reviewReason: reason || undefined,
       },
+    };
+    // Approving a request-backed task completes the request in the same
+    // transaction; the plain repository update used to leave the request
+    // `accepted` with a completed task (an undeletable, inconsistent pair).
+    let completedRequest: InspectionRequest | null = null;
+    let updated: Task;
+    if (approved && task.inspectionRequestId) {
+      const outcome =
+        await this.tasksRepository.updateWithInspectionRequestCompletion(
+          id,
+          patch,
+        );
+      updated = outcome.task;
+      completedRequest = outcome.completedRequest;
+    } else {
+      updated = await this.tasksRepository.update(id, patch);
+    }
+    this.broadcastGateway.broadcastTaskChange("updated", updated);
+    if (updated.assignedWorkers?.length) {
+      await this.notifications.createForUsers(
+        updated.assignedWorkers.map(Number),
+        {
+          type: approved ? "task_completed" : "task_changes_requested",
+          title: approved ? "Task approved" : "Task sent back",
+          body: approved
+            ? `${updated.title} was approved.`
+            : `${updated.title}: ${reason}`,
+          link: "/worker/schedule",
+          dedupeKey: `task:${updated.id}:reviewed:${(updated.completionReport as any)?.reviewedAt}`,
+        },
+      );
+    }
+    if (completedRequest) {
+      try {
+        await this.notifications.createForUsers([completedRequest.farmerId], {
+          type: "inspection_completed",
+          title: "Inspection completed",
+          body: `Your inspection request${
+            completedRequest.farmName ? ` for ${completedRequest.farmName}` : ""
+          } has been completed.`,
+          link: "/farmer/inspections",
+          dedupeKey: `inspection_request:${completedRequest.id}:completed:farmer`,
+        });
+      } catch (error) {
+        this.logger.warn(
+          `Failed to persist 'inspection_completed' notification: ${
+            (error as Error)?.message ?? error
+          }`,
+        );
+      }
+    }
+    return updated;
+  }
+
+  async cancelTask(
+    id: number,
+    userId?: number,
+    role?: UserRole,
+    reason?: string,
+  ): Promise<Task> {
+    const task = await this.tasksRepository.findById(id);
+    if (!task) throw new NotFoundException(`Task #${id} not found`);
+    if (
+      role !== UserRole.ADMIN &&
+      role !== UserRole.SUPERVISOR &&
+      Number(task.createdBy) !== Number(userId)
+    ) {
+      throw new ForbiddenException("You can only cancel your own tasks");
+    }
+    if (task.status === TaskStatus.CANCELLED) {
+      throw new BadRequestException("This task is already cancelled.");
+    }
+    if (task.inspectionRequestId) {
+      throw new BadRequestException(
+        "Cancel the inspection request instead; its task is cancelled with it.",
+      );
+    }
+    if (task.status === TaskStatus.COMPLETED) {
+      throw new BadRequestException(
+        "Completed tasks cannot be cancelled; they are part of the work history.",
+      );
+    }
+    const cleanReason = String(reason || "").trim().slice(0, 1000);
+    const updated = await this.tasksRepository.update(id, {
+      status: TaskStatus.CANCELLED,
+      completionReport: {
+        ...((task as any).completionReport || {}),
+        cancelledBy: Number(userId) || null,
+        cancelledAt: new Date().toISOString(),
+        cancelReason: cleanReason || undefined,
+      },
     } as any);
     this.broadcastGateway.broadcastTaskChange("updated", updated);
+    const workers = Array.from(
+      new Set((updated.assignedWorkers || []).map(Number).filter(Boolean)),
+    ).filter((id) => id !== Number(userId));
+    const owners = Array.from(
+      new Set([Number(updated.createdBy)].filter(Boolean)),
+    ).filter((id) => id !== Number(userId));
+    if (workers.length) {
+      await this.notifications.createForUsers(workers, {
+        type: "task_cancelled",
+        title: "Task cancelled",
+        body: cleanReason ? `${updated.title}: ${cleanReason}` : `${updated.title} was cancelled.`,
+        link: "/worker/schedule",
+        dedupeKey: `task:${updated.id}:cancelled:worker`,
+      });
+    }
+    if (owners.length) {
+      await this.notifications.createForUsers(owners, {
+        type: "task_cancelled",
+        title: "Task cancelled",
+        body: cleanReason ? `${updated.title}: ${cleanReason}` : `${updated.title} was cancelled.`,
+        link: "/farmer/tasks",
+        dedupeKey: `task:${updated.id}:cancelled:farmer`,
+      });
+    }
     return updated;
   }
 
@@ -310,6 +677,12 @@ export class TasksService {
 
     if (role !== UserRole.ADMIN && existingTask.createdBy !== userId) {
       throw new ForbiddenException("You can only delete your own tasks");
+    }
+
+    if (existingTask.inspectionRequestId) {
+      throw new BadRequestException(
+        "Delete the inspection request instead; its task is cancelled with it.",
+      );
     }
 
     const result = await this.tasksRepository.delete(id);

@@ -49,6 +49,29 @@ export class MessagesController {
     private readonly users: Repository<User>,
   ) {}
 
+  /**
+   * Object-level check for single-message routes: a role gate alone let any
+   * farmer/supervisor read, edit or delete a message between two other users.
+   */
+  private async assertMessageParticipant(
+    msgId: number,
+    callerId: string,
+    callerRole: string,
+  ): Promise<void> {
+    if (callerRole === UserRole.SUPERUSER) return;
+    const message = await this.messagesService.findById(msgId);
+    if (!message) return; // caller turns this into a 404
+    const caller = parseInt(callerId, 10);
+    if (
+      Number(message.senderId) !== caller &&
+      Number(message.receiverId) !== caller
+    ) {
+      throw new ForbiddenException(
+        "You can only access messages you participate in.",
+      );
+    }
+  }
+
   /** Role-scope guard for self-owned resources (farmers/workers read only their own). */
   private assertSelfOrAdmin(role: string, callerId: number, targetId: number) {
     const selfRoles = [UserRole.FARMER, UserRole.SUPERVISOR, UserRole.WORKER];
@@ -115,12 +138,28 @@ export class MessagesController {
   async getConversation(
     @Query("user1Id") user1Id: string,
     @Query("user2Id") user2Id: string,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
   ): Promise<{ success: boolean; data: Message[] }> {
     const u1Id = parseInt(user1Id);
     const u2Id = parseInt(user2Id);
 
     if (isNaN(u1Id) || isNaN(u2Id)) {
       throw new BadRequestException("Invalid user IDs");
+    }
+
+    // A conversation is readable only by its two participants (Superuser may
+    // audit). Without this, any authorised role could read someone else's chat
+    // just by guessing two ids.
+    const caller = parseInt(callerId, 10);
+    if (
+      callerRole !== UserRole.SUPERUSER &&
+      caller !== u1Id &&
+      caller !== u2Id
+    ) {
+      throw new ForbiddenException(
+        "You can only read conversations you participate in.",
+      );
     }
 
     return {
@@ -153,16 +192,33 @@ export class MessagesController {
     };
   }
 
+  @Get("unread-count")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.WORKER, UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Get my unread message count" })
+  async getUnreadCount(@Headers("x-user-id") userId: string) {
+    const id = parseInt(userId, 10);
+    if (!id) throw new BadRequestException("User ID is required in header x-user-id");
+    return {
+      success: true,
+      data: { count: await this.messagesService.countUnread(id) },
+    };
+  }
+
   @Get(":id")
   @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get message by ID" })
   @ApiResponse({ status: 200, description: "Returns message details" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  async findById(@Param("id") id: string): Promise<{ success: boolean; data: Message }> {
+  async findById(
+    @Param("id") id: string,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
+  ): Promise<{ success: boolean; data: Message }> {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
     }
+    await this.assertMessageParticipant(msgId, callerId, callerRole);
 
     const message = await this.messagesService.findById(msgId);
     if (!message) {
@@ -188,16 +244,22 @@ export class MessagesController {
     success: boolean;
     data: Message;
   }> {
+    // A message must be sent as the authenticated caller (Superuser excepted),
+    // otherwise anyone could spoof the sender of a chat message.
+    const caller = parseInt(callerId, 10);
+    if (
+      callerRole !== UserRole.SUPERUSER &&
+      Number(createMessageDto.senderId) !== caller
+    ) {
+      throw new ForbiddenException("You can only send messages as yourself.");
+    }
+
     // Messages to a worker: only their own assigned farmer may send them,
     // as themselves (so a worker's notifications can be trusted).
     const receiver = await this.users.findOne({
       where: { id: Number(createMessageDto.receiverId) },
     });
     if (receiver?.role === UserRole.WORKER && callerRole !== UserRole.SUPERUSER) {
-      const caller = parseInt(callerId, 10);
-      if (Number(createMessageDto.senderId) !== caller) {
-        throw new ForbiddenException("You can only send messages as yourself.");
-      }
       if (callerRole !== UserRole.FARMER || Number(receiver.assignedFarmerId) !== caller) {
         throw new ForbiddenException("You can only message workers assigned to your farm.");
       }
@@ -219,11 +281,14 @@ export class MessagesController {
   async update(
     @Param("id") id: string,
     @Body() updateMessageDto: UpdateMessageDto,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
   ): Promise<{ success: boolean; data: Message }> {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
     }
+    await this.assertMessageParticipant(msgId, callerId, callerRole);
 
     const message = await this.messagesService.update(msgId, updateMessageDto);
     if (!message) {
@@ -233,6 +298,41 @@ export class MessagesController {
     return {
       success: true,
       data: message,
+    };
+  }
+
+  @Put("conversation/read")
+  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Mark all messages in a conversation as read" })
+  @ApiResponse({ status: 200, description: "Messages marked as read" })
+  async markConversationAsRead(
+    @Query("user1Id") user1Id: string,
+    @Query("user2Id") user2Id: string,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
+  ): Promise<{ success: boolean; message: string }> {
+    const u1Id = parseInt(user1Id);
+    const u2Id = parseInt(user2Id);
+
+    if (isNaN(u1Id) || isNaN(u2Id)) {
+      throw new BadRequestException("Invalid user IDs");
+    }
+
+    const caller = parseInt(callerId, 10);
+    if (
+      callerRole !== UserRole.SUPERUSER &&
+      caller !== u1Id &&
+      caller !== u2Id
+    ) {
+      throw new ForbiddenException(
+        "You can only update conversations you participate in.",
+      );
+    }
+
+    await this.messagesService.markAllAsRead(u1Id, u2Id);
+    return {
+      success: true,
+      message: "All messages marked as read",
     };
   }
 
@@ -251,13 +351,7 @@ export class MessagesController {
       throw new BadRequestException("Invalid message ID");
     }
 
-    // Workers may only mark messages they received.
-    if (callerRole === UserRole.WORKER) {
-      const existing = await this.messagesService.findById(msgId);
-      if (existing && Number(existing.receiverId) !== parseInt(callerId, 10)) {
-        throw new ForbiddenException("You can only update your own messages.");
-      }
-    }
+    await this.assertMessageParticipant(msgId, callerId, callerRole);
 
     const message = await this.messagesService.markAsRead(msgId);
     if (!message) {
@@ -270,38 +364,21 @@ export class MessagesController {
     };
   }
 
-  @Put("conversation/read")
-  @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
-  @ApiOperation({ summary: "Mark all messages in a conversation as read" })
-  @ApiResponse({ status: 200, description: "Messages marked as read" })
-  async markConversationAsRead(
-    @Query("user1Id") user1Id: string,
-    @Query("user2Id") user2Id: string,
-  ): Promise<{ success: boolean; message: string }> {
-    const u1Id = parseInt(user1Id);
-    const u2Id = parseInt(user2Id);
-
-    if (isNaN(u1Id) || isNaN(u2Id)) {
-      throw new BadRequestException("Invalid user IDs");
-    }
-
-    await this.messagesService.markAllAsRead(u1Id, u2Id);
-    return {
-      success: true,
-      message: "All messages marked as read",
-    };
-  }
-
   @Delete(":id")
   @Roles(UserRole.FARMER, UserRole.SUPERVISOR, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Delete a message" })
   @ApiResponse({ status: 200, description: "Message deleted successfully" })
   @ApiResponse({ status: 404, description: "Message not found" })
-  async delete(@Param("id") id: string): Promise<{ success: boolean; message: string }> {
+  async delete(
+    @Param("id") id: string,
+    @Headers("x-user-id") callerId: string,
+    @Headers("x-role") callerRole: string,
+  ): Promise<{ success: boolean; message: string }> {
     const msgId = parseInt(id);
     if (isNaN(msgId)) {
       throw new BadRequestException("Invalid message ID");
     }
+    await this.assertMessageParticipant(msgId, callerId, callerRole);
 
     const deleted = await this.messagesService.delete(msgId);
     if (!deleted) {

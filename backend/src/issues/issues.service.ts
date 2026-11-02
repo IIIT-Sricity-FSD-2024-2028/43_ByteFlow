@@ -33,11 +33,62 @@ export class IssuesService {
   async create(dto: CreateIssueDto, reporterId: number): Promise<Issue> {
     const issue = await this.repository.create(dto, reporterId);
     this.broadcastGateway.broadcastIssueChange("created", issue);
+
+    // Tell the reporting farmer's supervisor that a complaint landed. Scoped
+    // to the supervisor who actually oversees the reporter (or the reporter's
+    // farmer for a worker report) — never a broadcast to every supervisor.
+    const reporter = await this.users.findOne({ where: { id: reporterId } });
+    let supervisorId = Number(reporter?.assignedSupervisorId) || 0;
+    let farmerId = reporter?.role === UserRole.WORKER ? Number(reporter.assignedFarmerId) : 0;
+    if (!supervisorId && Number(reporterId) && reporter?.role === UserRole.FARMER) {
+      farmerId = Number(reporterId);
+    }
+    if (!supervisorId && farmerId) {
+      const farmer = await this.users.findOne({ where: { id: farmerId } });
+      supervisorId = Number(farmer?.assignedSupervisorId) || 0;
+    }
+    if (supervisorId && supervisorId !== Number(reporterId)) {
+      await this.notifications.createForUsers([supervisorId], {
+        type: "issue_created",
+        title: `New complaint: ${issue.title}`,
+        body: issue.description
+          ? String(issue.description).slice(0, 160)
+          : "A farmer reported an issue.",
+        link: "/supervisor/issues",
+        dedupeKey: `issue:${issue.id}:created:supervisor`,
+      });
+    }
     return issue;
   }
 
   async getAll(userId?: number, role?: UserRole): Promise<Issue[]> {
     return this.repository.findAll(userId, role);
+  }
+
+  async getPaged(
+    userId: number | undefined,
+    role: UserRole | undefined,
+    opts: {
+      page: number;
+      limit: number;
+      q?: string;
+      status?: string;
+      category?: string;
+      from?: string;
+      to?: string;
+    },
+  ) {
+    const result = await this.repository.findPaged(userId, role, opts);
+    const page = Math.max(1, Number(opts.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(opts.limit) || 20));
+    return {
+      items: result.items,
+      total: result.total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(result.total / limit)),
+      stats: result.stats,
+    };
   }
 
   /**
@@ -131,6 +182,29 @@ export class IssuesService {
 
     const issue = await this.repository.updateStatus(id, status, user, notes);
     this.broadcastGateway.broadcastIssueChange("updated", issue);
+
+    // Keep the reporter in the loop when staff move the complaint forward.
+    const reporterId = Number(issue.reporterId);
+    if (reporterId && reporterId !== Number(userId)) {
+      const reporter = await this.users.findOne({ where: { id: reporterId } });
+      const reporterRole = String(reporter?.role || "").toLowerCase();
+      const link = reporterRole === "worker" ? "/worker/issues" : "/farmer/issues";
+      const historyLength = Array.isArray((issue as any).history)
+        ? (issue as any).history.length
+        : 0;
+      await this.notifications.createForUsers([reporterId], {
+        type: status === IssueStatus.CLOSED ? "issue_closed" : "issue_status_changed",
+        title:
+          status === IssueStatus.CLOSED
+            ? `Complaint closed: ${issue.title}`
+            : `Complaint updated: ${issue.title}`,
+        body: notes
+          ? String(notes).slice(0, 160)
+          : `Status is now ${status}.`,
+        link,
+        dedupeKey: `issue:${issue.id}:status:${status}:${historyLength}`,
+      });
+    }
     return issue;
   }
 

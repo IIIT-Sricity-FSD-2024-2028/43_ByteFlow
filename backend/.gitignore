@@ -24,6 +24,9 @@ uploads/
 data/issue-uploads/
 data/payment-proofs/
 
+# Support attachments are private: served only by the authorised API endpoint
+data/support-uploads/
+
 # Local PostgreSQL cluster + backups (never commit data or credentials)
 .pgdata/
 .pgsocket/

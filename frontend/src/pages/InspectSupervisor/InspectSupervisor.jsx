@@ -38,6 +38,22 @@ function resolveFarmParam(params) {
   return null;
 }
 
+/** Read a navigation payload that the router carries in the query string. */
+function resolveParam(params, key) {
+  if (params && params[key] !== undefined && params[key] !== null && String(params[key]) !== '') {
+    return String(params[key]);
+  }
+  if (typeof window !== 'undefined') {
+    return new URLSearchParams(window.location.search).get(key);
+  }
+  return null;
+}
+
+function toPositiveInt(value) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 function stripFarmPrefix(farmParam) {
   if (!farmParam) return '';
   return farmParam.startsWith('farm-') ? farmParam.replace('farm-', '') : farmParam;
@@ -46,6 +62,10 @@ function stripFarmPrefix(farmParam) {
 export default function InspectSupervisor({ onNavigate, params }) {
   const farmParam = useMemo(() => resolveFarmParam(params), [params]);
   const farmerId = useMemo(() => stripFarmPrefix(farmParam), [farmParam]);
+  const requestParam = useMemo(() => resolveParam(params, 'request'), [params]);
+  const taskParam = useMemo(() => resolveParam(params, 'task'), [params]);
+  const inspectionRequestId = useMemo(() => toPositiveInt(requestParam), [requestParam]);
+  const linkedTaskId = useMemo(() => toPositiveInt(taskParam), [taskParam]);
 
   const [farm, setFarm] = useState({
     name: 'Loading...',
@@ -69,6 +89,8 @@ export default function InspectSupervisor({ onNavigate, params }) {
   const [photos, setPhotos] = useState([]); // { file, preview }
   const [dragOver, setDragOver] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [linkedRequest, setLinkedRequest] = useState(null);
+  const [linkedRequestState, setLinkedRequestState] = useState('idle'); // idle | loading | ready | error
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('Your inspection report has been successfully submitted.');
   const [showSuggestion, setShowSuggestion] = useState(false);
@@ -124,6 +146,44 @@ export default function InspectSupervisor({ onNavigate, params }) {
     loadFarmData();
     return () => { cancelled = true; };
   }, [farmParam]);
+
+  // Request-linked inspections: the supervisor opened this form from an accepted
+  // inspection request, so show the farmer's original ask and carry the ids
+  // through to POST /inspections (which closes the request + task).
+  useEffect(() => {
+    let cancelled = false;
+    if (!inspectionRequestId) {
+      setLinkedRequest(null);
+      setLinkedRequestState('idle');
+      return () => { cancelled = true; };
+    }
+
+    async function loadLinkedRequest() {
+      setLinkedRequestState('loading');
+      try {
+        const data = await api.getInspectionRequest(inspectionRequestId);
+        if (cancelled) return;
+        setLinkedRequest(data || null);
+        setLinkedRequestState(data ? 'ready' : 'error');
+        if (!farmParam || farmParam === 'undefined') {
+          setFarm({
+            name: data?.farmName || (data?.farmerName ? `${data.farmerName}'s Farm` : 'Inspection request'),
+            status: 'Active',
+            owner: data?.farmerName ? `Farmer: ${data.farmerName}` : 'Farmer',
+            area: '—',
+            lastInsp: '—',
+          });
+          setInspectionDate(data?.preferredDate ? String(data.preferredDate).slice(0, 10) : new Date().toISOString().split('T')[0]);
+        }
+      } catch (error) {
+        console.error('Failed to load the linked inspection request:', error);
+        if (!cancelled) setLinkedRequestState('error');
+      }
+    }
+
+    loadLinkedRequest();
+    return () => { cancelled = true; };
+  }, [inspectionRequestId, farmParam]);
 
   function toggleCompliance(value) {
     setCompliance((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]));
@@ -205,6 +265,10 @@ export default function InspectSupervisor({ onNavigate, params }) {
       submittedAt: new Date().toISOString(),
       status: 'completed',
       attachments,
+      // Link the report back to the farmer's request and the supervisor's
+      // To-Do task so both are completed by POST /inspections.
+      ...(inspectionRequestId ? { inspectionRequestId } : {}),
+      ...(linkedTaskId ? { taskId: linkedTaskId } : {}),
     };
 
     try {
@@ -315,6 +379,34 @@ export default function InspectSupervisor({ onNavigate, params }) {
               <span className={styles.metaItem} id="farmArea">{farm.area}</span>
               <span className={styles.metaItem} id="farmLastInsp">{farm.lastInsp}</span>
             </div>
+            {inspectionRequestId ? (
+              <div className={styles.linkedRequest} data-testid="linked-request">
+                {linkedRequestState === 'loading' ? (
+                  <span className={styles.linkedRequestMuted}>Loading request details…</span>
+                ) : null}
+                {linkedRequestState === 'error' ? (
+                  <span className={styles.linkedRequestMuted}>
+                    Request #{inspectionRequestId} details could not be loaded.
+                  </span>
+                ) : null}
+                {linkedRequest ? (
+                  <div className={styles.linkedRequestGrid}>
+                    <div><strong>Farmer:</strong> {linkedRequest.farmerName || 'Not provided'}</div>
+                    <div><strong>Farm:</strong> {linkedRequest.farmName || farm.name}</div>
+                    <div>
+                      <strong>Requested date:</strong>{' '}
+                      {linkedRequest.preferredDate ? String(linkedRequest.preferredDate).slice(0, 10) : 'Not specified'}
+                    </div>
+                    <div><strong>Request type:</strong> {linkedRequest.requestType || 'inspection'}</div>
+                    {linkedRequest.message ? (
+                      <div className={styles.linkedRequestMessage}>
+                        <strong>Farmer message:</strong> {linkedRequest.message}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
 

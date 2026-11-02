@@ -45,6 +45,7 @@ describe("Bcrypt Cross-PC Password Verification (database)", () => {
       ds.getRepository(WorkerFarmerRequest),
       ds.getRepository(AdminAuditLog),
       ds,
+      { createForUsers: jest.fn(async () => []) } as any,
     );
     authService = new AuthService(
       usersService,

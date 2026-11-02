@@ -438,3 +438,43 @@
 .supervisionAvatar.blue { background: #2563EB; color: #fff; }
 .supervisionPlanLine.blue { color: #1D4ED8; }
 .supervisionSub.blue { color: #1E40AF; }
+
+/* G-20 lifecycle: change-request resubmission */
+.resubmitForm {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resubmitForm textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+
+.resubmitForm textarea:focus {
+  outline: none;
+  border-color: #00a955;
+  box-shadow: 0 0 0 3px rgba(0, 169, 85, 0.15);
+}
+
+.resubmitActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.actionError {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.9rem;
+}

@@ -9,6 +9,7 @@ import {
   Param,
   UseGuards,
   Headers,
+  Query,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -26,6 +27,7 @@ import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { TasksService } from "./tasks.service";
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
+import { UpdateTaskStatusDto } from "./dto/update-task-status.dto";
 
 @ApiTags("Tasks")
 @Controller("tasks")
@@ -57,7 +59,30 @@ export class TasksController {
     );
   }
 
+  @Get("paged")
+  @ApiOperation({ summary: "Get tasks with server-side pagination, search and status filters" })
+  findPaged(
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+    @Query("q") q?: string,
+    @Query("status") status?: string,
+  ) {
+    return this.tasksService.getTasksPaged(
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+      {
+        page: Math.max(1, parseInt(page || "1", 10) || 1),
+        limit: Math.min(100, Math.max(1, parseInt(limit || "20", 10) || 20)),
+        q: (q || "").trim() || undefined,
+        status: (status || "").trim() || undefined,
+      },
+    );
+  }
+
   @Get(":id")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Get task by ID" })
   @ApiResponse({ status: 200, description: "Task found" })
   @ApiResponse({ status: 404, description: "Task not found" })
@@ -74,27 +99,54 @@ export class TasksController {
   }
 
   @Get("status/:status")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Get tasks by status" })
   @ApiParam({ enum: TaskStatus, name: "status" })
   @ApiResponse({ status: 200, description: "Tasks by status" })
-  findByStatus(@Param("status") status: TaskStatus) {
-    return this.tasksService.getTasksByStatus(status);
+  findByStatus(
+    @Param("status") status: TaskStatus,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.tasksService.getTasksByStatus(
+      status,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get("priority/:priority")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Get tasks by priority" })
   @ApiParam({ enum: TaskPriority, name: "priority" })
   @ApiResponse({ status: 200, description: "Tasks by priority" })
-  findByPriority(@Param("priority") priority: TaskPriority) {
-    return this.tasksService.getTasksByPriority(priority);
+  findByPriority(
+    @Param("priority") priority: TaskPriority,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.tasksService.getTasksByPriority(
+      priority,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Get("worker/:workerId")
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Get worker's tasks" })
   @ApiParam({ name: "workerId", description: "Worker ID" })
   @ApiResponse({ status: 200, description: "Worker tasks" })
-  findByWorker(@Param("workerId") workerId: string) {
-    return this.tasksService.getWorkerTasks(+workerId);
+  findByWorker(
+    @Param("workerId") workerId: string,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.tasksService.getWorkerTasks(
+      +workerId,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+    );
   }
 
   @Post()
@@ -136,7 +188,7 @@ export class TasksController {
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   updateStatus(
     @Param("id") id: string,
-    @Body() body: { status: TaskStatus; progress?: number },
+    @Body() body: UpdateTaskStatusDto,
     @Headers("x-user-id") userId: string,
     @Headers("x-role") role: string,
   ) {
@@ -177,9 +229,27 @@ export class TasksController {
     );
   }
 
-  @Delete(":id")
+  @Patch(":id/cancel")
   @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
-  @ApiOperation({ summary: "Delete task" })
+  @ApiOperation({ summary: "Cancel a task without deleting it" })
+  @ApiResponse({ status: 200, description: "Task cancelled" })
+  cancelTask(
+    @Param("id") id: string,
+    @Body() body: { reason?: string },
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    return this.tasksService.cancelTask(
+      +id,
+      userId ? parseInt(userId, 10) : undefined,
+      role as any,
+      body?.reason,
+    );
+  }
+
+  @Delete(":id")
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: "Delete task (admin only; normal workflow uses cancel)" })
   @ApiResponse({ status: 200, description: "Task deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   remove(

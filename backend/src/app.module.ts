@@ -64,6 +64,7 @@ import { FileLoggerService } from "./common/logging/file-logger.service";
 import { SecurityEventsService } from "./security-events/security-events.service";
 import { ApiMetricsService } from "./technical-admin/api-metrics.service";
 import { AuthIdentityMiddleware } from "./common/middleware/auth-identity.middleware";
+import { SupportModule } from "./support/support.module";
 
 @Module({
   imports: [
@@ -110,6 +111,7 @@ import { AuthIdentityMiddleware } from "./common/middleware/auth-identity.middle
     VerificationAdminModule,
     SystemMonitorModule,
     TechnicalAdminModule,
+    SupportModule,
   ],
   providers: [
     RequestLoggingMiddleware,

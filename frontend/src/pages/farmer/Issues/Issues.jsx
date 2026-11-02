@@ -7,7 +7,7 @@ import IssueActionModal from '../../../components/Issues/IssueActionModal';
 import { ISSUE_CATEGORIES } from '../../../features/issues/api';
 import './Issues.css';
 
-export default function Issues({ onBack, onNavigate }) {
+export default function Issues({ onBack, onNavigate, initialCreateOpen = false }) {
   const { showToast } = useToast();
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -18,9 +18,13 @@ export default function Issues({ onBack, onNavigate }) {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [issueStats, setIssueStats] = useState({});
 
   // Modals
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(Boolean(initialCreateOpen));
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [createIssueError, setCreateIssueError] = useState('');
   const [actionModal, setActionModal] = useState(null);
@@ -63,8 +67,18 @@ export default function Issues({ onBack, onNavigate }) {
   const fetchIssues = async () => {
     setLoading(true);
     try {
-      const data = await api.getIssues();
-      setIssues(data || []);
+      const data = await api.getIssuesPaged({
+        page,
+        limit: pageSize,
+        q: searchQuery.trim(),
+        status: statusFilter === 'all' ? '' : statusFilter,
+        category: categoryFilter === 'all' ? '' : categoryFilter,
+        from: dateFrom,
+        to: dateTo,
+      });
+      setIssues(Array.isArray(data?.items) ? data.items : []);
+      setTotal(Number(data?.total || 0));
+      setIssueStats(data?.stats || {});
     } catch (err) {
       console.error('Failed to load issues:', err);
     } finally {
@@ -73,46 +87,22 @@ export default function Issues({ onBack, onNavigate }) {
   };
 
   useEffect(() => {
-    fetchIssues();
-  }, []);
+    const timer = setTimeout(fetchIssues, 300);
+    return () => clearTimeout(timer);
+  }, [page, pageSize, searchQuery, statusFilter, categoryFilter, dateFrom, dateTo]);
 
-  const stats = useMemo(() => {
-    const open = issues.filter((i) => i.status === 'open').length;
-    const inProgress = issues.filter((i) => i.status === 'in-progress').length;
-    const resolved = issues.filter((i) => i.status === 'resolved').length;
-    return { open, inProgress, resolved };
-  }, [issues]);
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, categoryFilter, dateFrom, dateTo]);
 
-  const filteredIssues = useMemo(() => {
-    let list = [...issues];
+  const stats = useMemo(() => ({
+    open: Number(issueStats.open || 0),
+    inProgress: Number(issueStats['in-progress'] || 0),
+    resolved: Number(issueStats.resolved || 0),
+  }), [issueStats]);
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter(
-        (i) =>
-          (i.title || '').toLowerCase().includes(q) ||
-          (i.description || '').toLowerCase().includes(q) ||
-          (i.location || '').toLowerCase().includes(q)
-      );
-    }
-
-    if (statusFilter !== 'all') {
-      list = list.filter((i) => (i.status || '').toLowerCase() === statusFilter);
-    }
-
-    if (categoryFilter !== 'all') {
-      list = list.filter((i) => (i.category || '').toLowerCase() === categoryFilter);
-    }
-
-    if (dateFrom) {
-      list = list.filter((i) => (i.date || i.createdAt || '') >= dateFrom);
-    }
-    if (dateTo) {
-      list = list.filter((i) => (i.date || i.createdAt || '') <= dateTo);
-    }
-
-    return list;
-  }, [issues, searchQuery, statusFilter, categoryFilter, dateFrom, dateTo]);
+  // The server applies q/status/category/date and returns only this page.
+  const filteredIssues = issues;
 
   const handleCreateIssue = async (e) => {
     e.preventDefault();
@@ -245,7 +235,7 @@ export default function Issues({ onBack, onNavigate }) {
               type="text"
               placeholder="Search issues..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             />
           </div>
 
@@ -273,6 +263,18 @@ export default function Issues({ onBack, onNavigate }) {
               onClick={() => setStatusFilter('resolved')}
             >
               Resolved
+            </button>
+          </div>
+
+          <div className="pagination-controls" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button type="button" className="filter-btn" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+              Prev
+            </button>
+            <span style={{ fontSize: 13, color: '#64748B' }}>
+              Page {page} of {Math.max(1, Math.ceil(total / pageSize))} · {total} issue{total === 1 ? '' : 's'}
+            </span>
+            <button type="button" className="filter-btn" disabled={page >= Math.max(1, Math.ceil(total / pageSize))} onClick={() => setPage((p) => p + 1)}>
+              Next
             </button>
           </div>
 

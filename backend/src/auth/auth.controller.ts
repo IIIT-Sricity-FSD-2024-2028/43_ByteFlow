@@ -330,6 +330,9 @@ export class AuthController {
   async me(@Request() req: any) {
     // Return the authoritative user record (sanitised) so the SPA can refresh
     // role/onboarding flags from the database instead of stale browser state.
+    if (!req.user || !req.user.id) {
+      throw new UnauthorizedException("User not authenticated");
+    }
     return this.usersService.getUserById(Number(req.user.id));
   }
 }

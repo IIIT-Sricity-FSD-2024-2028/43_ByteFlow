@@ -104,6 +104,16 @@ export class AttendanceService {
       });
     }
 
+    await this.notifications
+      .createForUsers([Number(record.userId)], {
+        type: "attendance_approved",
+        title: `Attendance approved for ${record.date}`,
+        body: "Your check-in was approved by the farmer.",
+        link: "/worker/attendance",
+        dedupeKey: `attendance:${record.id}:approved`,
+      })
+      .catch(() => {});
+
     return record;
   }
 
@@ -117,6 +127,16 @@ export class AttendanceService {
       date: record.date,
       status: record.status,
     });
+
+    await this.notifications
+      .createForUsers([Number(record.userId)], {
+        type: "attendance_rejected",
+        title: `Attendance rejected for ${record.date}`,
+        body: "Your attendance entry was rejected by the farmer.",
+        link: "/worker/attendance",
+        dedupeKey: `attendance:${record.id}:rejected`,
+      })
+      .catch(() => {});
 
     return record;
   }

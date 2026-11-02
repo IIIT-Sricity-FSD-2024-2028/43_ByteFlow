@@ -6,6 +6,7 @@ import {
   markNotificationRead,
 } from '../../services/endpoints';
 import styles from './NotificationBell.module.css';
+import { resolveNotificationLink } from '../../features/notifications/links';
 
 /**
  * In-app notification bell (Features 4 & 8).
@@ -67,7 +68,10 @@ export default function NotificationBell() {
     } catch {
       /* ignore */
     }
-    if (item.link) window.location.assign(item.link);
+    if (item.link) {
+      const role = localStorage.getItem('userRole');
+      window.location.assign(resolveNotificationLink(item.link, role));
+    }
   }
 
   async function handleMarkAll() {

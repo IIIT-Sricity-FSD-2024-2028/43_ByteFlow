@@ -21,6 +21,14 @@ export enum RequestStatus {
 
 @Entity("inspection_requests")
 @Index(["supervisorId", "status"])
+// NOTE: the pending-duplicate guard is a partial unique index over an
+// expression (farmer_id, COALESCE(farm_name,''), COALESCE(preferred_date,''))
+// WHERE status='pending'. It is created by
+// 1792910000000-AddInspectionRequestPendingDedupe and cannot be expressed in
+// entity metadata, so `npm run db:generate` does not model it. The repo's
+// schema diff is already unmanaged (it wants to drop every FK), so never apply
+// a generated migration blindly; `inspection-request.db.spec.ts` asserts the
+// index exists and is enforced.
 export class InspectionRequest {
   @PrimaryGeneratedColumn()
   id: number;

@@ -22,6 +22,7 @@ describe("VerificationsService.submitVerification", () => {
     repository as any,
     {} as any,
     {} as any,
+    { create: jest.fn(async () => ({})), createForUsers: jest.fn(async () => []), createForRole: jest.fn(async () => []) } as any,
   );
 
   beforeEach(() => {

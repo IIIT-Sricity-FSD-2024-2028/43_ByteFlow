@@ -1,5 +1,6 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import NotificationBell from './NotificationBell';
+import ChatUnreadBadge from './ChatUnreadBadge';
 import TestDateBar from '../dev/TestDateBar';
 import { useAuth } from '../../features/auth/useAuth';
 import './AppLayout.css';
@@ -7,6 +8,7 @@ import './AppLayout.css';
 // Pages that already show their own Logout in their header; showing the
 // top-bar one there as well gave two Logout buttons on the same screen.
 const PAGES_WITH_OWN_LOGOUT = new Set([
+  '/farmer/dashboard',
   '/admin/super',
   '/admin/dashboard',
   '/admin/super/accounts',
@@ -44,6 +46,13 @@ const PAGES_WITH_FULL_BLEED_MAIN = new Set(['/supervisor/crop-timelines']);
 // Full-photo pages: the photo runs up behind a see-through header.
 const PHOTO_PAGES = new Set(['/farmer/my-plans']);
 
+// Roles that use the customer-facing Help & Support surface.
+const CUSTOMER_SUPPORT_BASE = {
+  Farmer: 'farmer',
+  Worker: 'worker',
+  Supervisor: 'supervisor',
+};
+
 export default function AppLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -74,7 +83,26 @@ export default function AppLayout() {
             <span className="app-logo">BF</span>
             <span className="app-brand-name">FarmOps</span>
           </div>
+          {CUSTOMER_SUPPORT_BASE[user?.role] && (
+            <button
+              type="button"
+              className="btn-secondary btn-small"
+              onClick={() => navigate(`/${CUSTOMER_SUPPORT_BASE[user.role]}/support`)}
+            >
+              Help &amp; Support
+            </button>
+          )}
+          {user?.role === 'CustomerCareAgent' && (
+            <button
+              type="button"
+              className="btn-secondary btn-small"
+              onClick={() => navigate('/care/dashboard')}
+            >
+              Support Console
+            </button>
+          )}
           <div className="app-user">
+            <ChatUnreadBadge />
             <NotificationBell />
             <div className="app-avatar">{initials}</div>
             <div className="app-user-info">
