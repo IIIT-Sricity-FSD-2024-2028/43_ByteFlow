@@ -99,6 +99,14 @@ function redirectTo(path) {
     window.location.href = '/farmer/complete-profile';
     return;
   }
+  if (path.includes('crop-planning') || path === 'crops' || path.startsWith('/farmer/crops')) {
+    window.location.href = '/farmer/crops';
+    return;
+  }
+  if (path === 'wages' || path === 'worker-management-farmer') {
+    window.location.href = '/farmer/workers';
+    return;
+  }
   window.location.href = path;
 }
 
@@ -422,7 +430,9 @@ export default function FarmerDashboard({ onNavigate }) {
           userName={userName}
           highAlerts={fullAccess ? stats.highAlerts : 0}
           onAddCrop={() =>
-            handleRestrictedFeatureClick('Add Crop', () => redirectTo(routeMap.addCrop))
+            handleRestrictedFeatureClick('Add Crop', () =>
+              onNavigate ? onNavigate(routeMap.addCrop) : redirectTo(routeMap.addCrop)
+            )
           }
           onAlerts={() =>
             handleRestrictedFeatureClick('Alerts', () => onNavigate(routeMap.alerts))
@@ -501,7 +511,7 @@ export default function FarmerDashboard({ onNavigate }) {
                   lockedMessage={lockedMessage}
                   onCropClick={(crop) =>
                     handleRestrictedFeatureClick('Crop Details', () =>
-                      redirectTo(`${routeMap.crops}?id=${crop.id}`)
+                      onNavigate ? onNavigate('crop-planning') : redirectTo('/farmer/crops')
                     )
                   }
                 />
@@ -527,8 +537,10 @@ export default function FarmerDashboard({ onNavigate }) {
                 {...card}
                 onClick={() =>
                   handleRestrictedFeatureClick(card.title, () => {
-                    if (card.route === 'worker-management-farmer') {
-                      onNavigate('worker-management-farmer');
+                    if (card.route.startsWith('../') || card.route.startsWith('http')) {
+                      redirectTo(card.route);
+                    } else if (onNavigate) {
+                      onNavigate(card.route);
                     } else {
                       redirectTo(card.route);
                     }
@@ -575,7 +587,13 @@ export default function FarmerDashboard({ onNavigate }) {
               icon={rupeeIcon}
               label="Wages"
               onClick={() =>
-                handleRestrictedFeatureClick('Wages', () => redirectTo(routeMap.wages))
+                handleRestrictedFeatureClick('Wages', () => {
+                  if (onNavigate) {
+                    onNavigate(routeMap.wages);
+                  } else {
+                    redirectTo(routeMap.wages);
+                  }
+                })
               }
             />
             <QuickActionButton
