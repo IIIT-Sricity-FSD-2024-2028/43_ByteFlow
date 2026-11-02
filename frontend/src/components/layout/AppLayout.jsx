@@ -37,7 +37,7 @@ const PAGES_WITH_OWN_LOGOUT = new Set([
 
 // Dashboards that draw their own full-bleed header; the shell's top bar and
 // sidebar would otherwise sit above them and squeeze the page into a column.
-const PAGES_WITH_OWN_CHROME = new Set(['/worker/dashboard']);
+const PAGES_WITH_OWN_CHROME = new Set(['/worker/dashboard', '/supervisor/dashboard']);
 
 // Pages whose own full-bleed header bar must touch the viewport edges. The app
 // header/nav still render; only the main padding is dropped.
@@ -83,15 +83,6 @@ export default function AppLayout() {
             <span className="app-logo">BF</span>
             <span className="app-brand-name">FarmOps</span>
           </div>
-          {CUSTOMER_SUPPORT_BASE[user?.role] && (
-            <button
-              type="button"
-              className="btn-secondary btn-small"
-              onClick={() => navigate(`/${CUSTOMER_SUPPORT_BASE[user.role]}/support`)}
-            >
-              Help &amp; Support
-            </button>
-          )}
           {user?.role === 'CustomerCareAgent' && (
             <button
               type="button"
@@ -102,6 +93,15 @@ export default function AppLayout() {
             </button>
           )}
           <div className="app-user">
+            {CUSTOMER_SUPPORT_BASE[user?.role] && (
+              <button
+                type="button"
+                className="btn-secondary btn-small"
+                onClick={() => navigate(`/${CUSTOMER_SUPPORT_BASE[user.role]}/support`)}
+              >
+                Help &amp; Support
+              </button>
+            )}
             <ChatUnreadBadge />
             <NotificationBell />
             <div className="app-avatar">{initials}</div>
