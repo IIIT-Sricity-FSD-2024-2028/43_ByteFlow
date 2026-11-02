@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
+import { useToast } from '../../components/feedback/ToastProvider';
 import { useAuth } from '../../features/auth/useAuth';
 import { useMyIssues } from '../../features/issues/hooks';
+import api from '../../services/apiClient';
 import IssueAttachments from '../../components/Issues/IssueAttachments';
 import IssueActionModal from '../../components/Issues/IssueActionModal';
 
@@ -16,8 +18,19 @@ const STATUS_BADGE = {
 export default function MyIssues() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { issues, loading, error } = useMyIssues(user?.id);
+  const { showToast } = useToast();
+  const { issues, loading, error, reload } = useMyIssues(user?.id);
   const [actionModal, setActionModal] = useState(null);
+
+  async function handleResolve(issue) {
+    try {
+      await api.updateIssueStatus(issue.id, 'resolved', 'Marked resolved by the worker');
+      showToast('Issue marked as resolved');
+      await reload();
+    } catch (err) {
+      showToast(err?.message || 'Could not resolve the issue', 'error');
+    }
+  }
 
   return (
     <div className="page">
@@ -48,6 +61,17 @@ export default function MyIssues() {
                 {issue.createdAt ? new Date(issue.createdAt).toLocaleDateString() : '—'}
               </div>
               <IssueAttachments issueId={issue.id} attachments={issue.attachments} />
+              {!['resolved', 'closed', 'escalated'].includes(issue.status) && (
+                <div style={{ marginTop: '8px' }}>
+                  <button
+                    type="button"
+                    className="btn-primary btn-small"
+                    onClick={() => handleResolve(issue)}
+                  >
+                    Mark as resolved
+                  </button>
+                </div>
+              )}
               {['resolved', 'closed'].includes(issue.status) && (
                 <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
                   <button
@@ -81,7 +105,7 @@ export default function MyIssues() {
           mode={actionModal.mode}
           issue={actionModal.issue}
           onClose={() => setActionModal(null)}
-          onDone={() => window.location.reload()}
+          onDone={reload}
         />
       )}
 

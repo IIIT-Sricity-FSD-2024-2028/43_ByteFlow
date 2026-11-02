@@ -297,7 +297,7 @@ export class IssuesController {
   }
 
   @Patch(":id/status")
-  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.FARMER, UserRole.WORKER)
   @ApiOperation({ summary: "Update issue status" })
   @ApiResponse({ status: 200, description: "Issue status updated" })
   updateStatus(
