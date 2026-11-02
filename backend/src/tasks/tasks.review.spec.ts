@@ -124,4 +124,28 @@ describe("TasksService — farmer inspection", () => {
       service.reviewTask(1, FARMER, UserRole.FARMER, { decision: "approve" }),
     ).rejects.toThrow(/not waiting for inspection/);
   });
+
+  it("reopens a completed task when the farmer says it is not done", async () => {
+    tasks[0].status = TaskStatus.COMPLETED;
+    const task = await service.reviewTask(1, FARMER, UserRole.FARMER, {
+      decision: "send-back",
+      reason: "Rows 4-6 were never watered",
+    });
+    expect(task.status).toBe(TaskStatus.IN_PROGRESS);
+    expect(task.completionReport).toMatchObject({
+      decision: "sent-back",
+      reviewReason: "Rows 4-6 were never watered",
+    });
+  });
+
+  it("does not reopen a completed inspection task", async () => {
+    tasks[0].status = TaskStatus.COMPLETED;
+    tasks[0].inspectionRequestId = 5;
+    await expect(
+      service.reviewTask(1, FARMER, UserRole.FARMER, {
+        decision: "send-back",
+        reason: "Not done",
+      }),
+    ).rejects.toThrow(/inspection tasks cannot be reopened/);
+  });
 });

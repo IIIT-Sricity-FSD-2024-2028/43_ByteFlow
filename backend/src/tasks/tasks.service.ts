@@ -521,12 +521,25 @@ export class TasksService {
     ) {
       throw new ForbiddenException("Only the farmer who created this task can inspect it");
     }
-    if (task.status !== TaskStatus.PENDING_REVIEW) {
+    // Completed ordinary tasks can still be reopened by the farmer when the
+    // work turns out to be wrong; anything else must be awaiting inspection.
+    const alreadyCompleted = task.status === TaskStatus.COMPLETED;
+    if (!alreadyCompleted && task.status !== TaskStatus.PENDING_REVIEW) {
       throw new BadRequestException("This task is not waiting for inspection.");
     }
     const decision = body?.decision;
     if (decision !== "approve" && decision !== "send-back") {
       throw new BadRequestException('Decision must be "approve" or "send-back"');
+    }
+    if (alreadyCompleted) {
+      if (decision === "approve") {
+        throw new BadRequestException("This task is already completed.");
+      }
+      if (task.inspectionRequestId) {
+        throw new BadRequestException(
+          "Completed inspection tasks cannot be reopened.",
+        );
+      }
     }
     const reason = String(body?.reason ?? "").trim();
     if (decision === "send-back" && !reason) {

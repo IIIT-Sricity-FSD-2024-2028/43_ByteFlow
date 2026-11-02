@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
+import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
 import { setTaskStatus } from '../../features/tasks/api';
 import { useTask } from '../../features/tasks/hooks';
 import './TaskDetails.css';
@@ -12,6 +13,12 @@ export default function TaskDetails() {
   const { showToast } = useToast();
   const { task, loading, error, reload } = useTask(taskId);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [reviewOpen, setReviewOpen] = useState(false);
+
+  useEffect(() => {
+    setProgress(Number(task?.progress) || 0);
+  }, [task?.progress]);
 
   async function update(status, extra = {}) {
     setBusy(true);
@@ -27,6 +34,21 @@ export default function TaskDetails() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function reportIssue() {
+    const params = new URLSearchParams({
+      taskId: String(task.id),
+      taskTitle: task.title || task.taskName || '',
+      location: task.location || task.field || '',
+    });
+    navigate(`/worker/issues/new?${params.toString()}`);
+  }
+
+  async function handleSubmitted() {
+    setReviewOpen(false);
+    showToast('Inspection requested — your farmer will check the work');
+    await reload();
   }
 
   const report = task?.completionReport;
@@ -123,11 +145,45 @@ export default function TaskDetails() {
             </div>
           )}
 
+          {task.status === 'in-progress' && (
+            <div className="section-block">
+              <h3>Progress</h3>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value={progress}
+                onChange={(e) => setProgress(Number(e.target.value))}
+                aria-label="Task progress"
+              />
+              <p className="progress-text">{progress}% complete</p>
+            </div>
+          )}
+          {task.status !== 'in-progress' && task.progress > 0 && (
+            <p className="progress-text">Progress: {task.progress}%</p>
+          )}
+
           <div className="form-actions">
             {task.status === 'pending' && (
               <button type="button" className="btn-primary" onClick={() => update('in-progress')} disabled={busy}>
                 Start Task
               </button>
+            )}
+            {task.status === 'in-progress' && (
+              <>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => update('in-progress', { progress })}
+                  disabled={busy}
+                >
+                  Save progress
+                </button>
+                <button type="button" className="btn-primary" onClick={() => setReviewOpen(true)} disabled={busy}>
+                  Mark as done
+                </button>
+              </>
             )}
             {task.status === 'pending-review' && (
               <button type="button" className="btn-secondary" disabled>
@@ -139,10 +195,20 @@ export default function TaskDetails() {
                 Completed
               </button>
             )}
+            {task.status !== 'cancelled' && (
+              <button type="button" className="btn-secondary" onClick={reportIssue}>
+                Report an issue
+              </button>
+            )}
           </div>
         </div>
       )}
 
+      <SubmitForReviewModal
+        task={reviewOpen ? task : null}
+        onClose={() => setReviewOpen(false)}
+        onSubmitted={handleSubmitted}
+      />
     </div>
   );
 }

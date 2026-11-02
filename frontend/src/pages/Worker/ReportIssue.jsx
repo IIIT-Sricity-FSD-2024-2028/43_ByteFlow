@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { ISSUE_CATEGORIES, ISSUE_PRIORITIES } from '../../features/issues/api';
@@ -8,7 +8,11 @@ import { uploadIssueAttachment } from '../../services/endpoints';
 
 export default function ReportIssue() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { showToast } = useToast();
+  // A task's "Report an issue" link prefills the task reference here.
+  const taskId = searchParams.get('taskId');
+  const taskTitle = searchParams.get('taskTitle') || '';
   const { submit, submitting, error } = useReportIssue(async (issue) => {
     if (photo) {
       try {
@@ -26,11 +30,11 @@ export default function ReportIssue() {
     navigate('/worker/issues');
   });
   const [form, setForm] = useState({
-    title: '',
+    title: taskTitle ? `Issue with task: ${taskTitle}` : '',
     category: 'equipment',
     priority: 'Medium',
-    location: '',
-    description: '',
+    location: searchParams.get('location') || '',
+    description: taskId ? `Task #${taskId}${taskTitle ? ` (${taskTitle})` : ''}: ` : '',
   });
   const [validation, setValidation] = useState(null);
   const [photo, setPhoto] = useState(null);

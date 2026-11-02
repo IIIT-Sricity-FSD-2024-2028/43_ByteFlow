@@ -459,6 +459,9 @@ export default function Tasks({ onBack, onNavigate }) {
                 {task.status === 'completed' && task.completionReport?.decision === 'approved' && task.completionReport?.reviewReason && (
                   <p className="inspection-note">Inspection: “{task.completionReport.reviewReason}”</p>
                 )}
+                {task.status === 'completed' && task.completionReport?.note && (
+                  <p className="review-note">Worker's completion note: “{task.completionReport.note}”</p>
+                )}
 
                 {task.status === 'pending-review' && (
                   <div className="review-panel">
@@ -490,6 +493,15 @@ export default function Tasks({ onBack, onNavigate }) {
                   >
                     Edit
                   </button>
+                  {task.status === 'completed' && (
+                    <button
+                      className="action-btn delete"
+                      disabled={reviewingId === task.id}
+                      onClick={() => handleReview(task, 'send-back')}
+                    >
+                      Not completed — reassign
+                    </button>
+                  )}
                   {task.status !== 'completed' && task.status !== 'cancelled' && (
                     <button
                       className="action-btn delete"

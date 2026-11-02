@@ -39,7 +39,10 @@ export class IssuesService {
     // farmer for a worker report) — never a broadcast to every supervisor.
     const reporter = await this.users.findOne({ where: { id: reporterId } });
     let supervisorId = Number(reporter?.assignedSupervisorId) || 0;
-    let farmerId = reporter?.role === UserRole.WORKER ? Number(reporter.assignedFarmerId) : 0;
+    let farmerId =
+      reporter?.role === UserRole.WORKER
+        ? Number(reporter.assignedFarmerId || reporter.createdBy)
+        : 0;
     if (!supervisorId && Number(reporterId) && reporter?.role === UserRole.FARMER) {
       farmerId = Number(reporterId);
     }
@@ -56,6 +59,18 @@ export class IssuesService {
           : "A farmer reported an issue.",
         link: "/supervisor/issues",
         dedupeKey: `issue:${issue.id}:created:supervisor`,
+      });
+    }
+    // A worker's issue must reach the farmer whose worker reported it.
+    if (reporter?.role === UserRole.WORKER && farmerId && farmerId !== Number(reporterId)) {
+      await this.notifications.createForUsers([farmerId], {
+        type: "issue_created",
+        title: `Worker reported: ${issue.title}`,
+        body: issue.description
+          ? String(issue.description).slice(0, 160)
+          : "Your worker reported an issue.",
+        link: "/farmer/issues",
+        dedupeKey: `issue:${issue.id}:created:farmer`,
       });
     }
     return issue;
