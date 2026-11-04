@@ -7,9 +7,7 @@ import TicketDetails from '../pages/support/customer/TicketDetails';
 import KnowledgeBase from '../pages/support/customer/KnowledgeBase';
 import KnowledgeArticle from '../pages/support/customer/KnowledgeArticle';
 
-// "Help & Support" is the same product surface for farmers, workers and
-// supervisors; only the URL prefix and the guard differ. Building the route
-// table from one list keeps the three areas from drifting apart.
+// Customer Care support portal routes for end users (Farmer, Worker, Supervisor).
 const CUSTOMER_AREAS = [
   { base: '/farmer', roles: [ROLES.FARMER] },
   { base: '/worker', roles: [ROLES.WORKER] },

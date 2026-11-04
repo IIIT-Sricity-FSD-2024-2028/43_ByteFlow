@@ -60,6 +60,7 @@ export class SupportCustomerController {
     UserRole.CUSTOMER_CARE_AGENT,
     UserRole.SUPERUSER,
     UserRole.ADMIN,
+    UserRole.SUPERVISOR_VERIFICATION_ADMIN,
   )
   @ApiOperation({ summary: "Active support categories" })
   categories() {
@@ -80,6 +81,7 @@ export class SupportCustomerController {
     UserRole.CUSTOMER_CARE_AGENT,
     UserRole.SUPERUSER,
     UserRole.ADMIN,
+    UserRole.SUPERVISOR_VERIFICATION_ADMIN,
   )
   @ApiOperation({ summary: "Published knowledge base articles" })
   knowledgeBase(@Query() query: KbQueryDto) {
@@ -94,6 +96,7 @@ export class SupportCustomerController {
     UserRole.CUSTOMER_CARE_AGENT,
     UserRole.SUPERUSER,
     UserRole.ADMIN,
+    UserRole.SUPERVISOR_VERIFICATION_ADMIN,
   )
   @ApiOperation({ summary: "Published knowledge base article by slug" })
   knowledgeArticle(@Param("slug") slug: string) {
@@ -165,6 +168,7 @@ export class SupportCustomerController {
     UserRole.CUSTOMER_CARE_AGENT,
     UserRole.SUPERUSER,
     UserRole.ADMIN,
+    UserRole.SUPERVISOR_VERIFICATION_ADMIN,
   )
   @ApiOperation({ summary: "Download an authorised attachment" })
   async downloadAttachment(

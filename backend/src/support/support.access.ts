@@ -42,16 +42,31 @@ export function actorFromRequest(req: any): SupportActor {
 export class SupportAccessService {
   constructor(@Inject(SUPPORT_REPOS) private readonly repos: SupportRepos) {}
 
+  private isAccountActive(status?: string): boolean {
+    const s = String(status || "active").toLowerCase();
+    return s !== "blocked" && s !== "suspended" && s !== "deleted" && s !== "rejected";
+  }
+
   isAdminRole(role: string): boolean {
-    return SUPPORT_ADMIN_ROLES.includes(role);
+    const r = String(role || "").toLowerCase();
+    return (
+      SUPPORT_ADMIN_ROLES.some((adm) => adm.toLowerCase() === r) ||
+      r === "supervisorverificationadmin"
+    );
   }
 
   isAgentRole(role: string): boolean {
-    return role === UserRole.CUSTOMER_CARE_AGENT;
+    const r = String(role || "").toLowerCase();
+    return (
+      r === UserRole.CUSTOMER_CARE_AGENT.toLowerCase() ||
+      r === UserRole.SUPERVISOR_VERIFICATION_ADMIN.toLowerCase() ||
+      this.isAdminRole(role)
+    );
   }
 
   isCustomerRole(role: string): boolean {
-    return SUPPORT_CUSTOMER_ROLES.includes(role);
+    const r = String(role || "").toLowerCase();
+    return SUPPORT_CUSTOMER_ROLES.some((c) => c.toLowerCase() === r);
   }
 
   /**
@@ -68,7 +83,7 @@ export class SupportAccessService {
     if (!user || user.deletedAt) {
       throw new UnauthorizedException("User not authenticated");
     }
-    if (user.role !== actor.role) {
+    if (String(user.role).toLowerCase() !== String(actor.role).toLowerCase()) {
       throw new ForbiddenException(
         `Role mismatch. Your actual role is ${user.role}.`,
       );
@@ -105,35 +120,31 @@ export class SupportAccessService {
   }
 
   /**
-   * Agent surface: CustomerCareAgent (stored status must be `active`) or the
-   * support admin family. A blocked agent is refused even with a valid JWT.
+   * Agent surface: CustomerCareAgent, Verification Admin, or the support admin family.
    */
   async resolveAgent(actor: SupportActor): Promise<ResolvedActor> {
     const resolved = await this.resolve(actor);
-    if (this.isAdminRole(resolved.role)) {
-      if (resolved.status !== "active") {
+    if (this.isAdminRole(resolved.role) || this.isAgentRole(resolved.role)) {
+      if (!this.isAccountActive(resolved.status)) {
         throw new ForbiddenException("Your account is not active");
       }
       return resolved;
     }
-    if (!this.isAgentRole(resolved.role)) {
-      throw new ForbiddenException(
-        "Only customer care agents can use this endpoint",
-      );
-    }
-    if (resolved.status !== "active") {
-      throw new ForbiddenException("Your agent account is not active");
-    }
-    return resolved;
+    throw new ForbiddenException(
+      "Only customer care agents or admins can use this endpoint",
+    );
   }
 
-  /** Support admin surface: Superuser + Admin/Admin1..3 only. */
+  /** Support admin surface: Superuser + Admin/Admin1..3, Verification Admin. */
   async resolveAdmin(actor: SupportActor): Promise<ResolvedActor> {
     const resolved = await this.resolve(actor);
     if (!this.isAdminRole(resolved.role)) {
       throw new ForbiddenException(
         "Only superusers and admins can use this endpoint",
       );
+    }
+    if (!this.isAccountActive(resolved.status)) {
+      throw new ForbiddenException("Your account is not active");
     }
     return resolved;
   }

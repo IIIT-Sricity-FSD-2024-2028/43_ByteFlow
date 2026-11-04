@@ -780,3 +780,253 @@ background: #14532D;
     justify-content: space-between;
   }
 }
+
+/* ==========================================================================
+   Customer Care & Support Ticket Management Styles
+   ========================================================================== */
+
+/* Status Badges */
+.verification-admin-page .va-badge.open,
+.verification-admin-page .va-badge.OPEN {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+}
+.verification-admin-page .va-badge.in_progress,
+.verification-admin-page .va-badge.IN_PROGRESS {
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+}
+.verification-admin-page .va-badge.waiting_for_customer,
+.verification-admin-page .va-badge.WAITING_FOR_CUSTOMER {
+  background: #F3E8FF;
+  color: #7E22CE;
+  border: 1px solid #E9D5FF;
+}
+.verification-admin-page .va-badge.resolved,
+.verification-admin-page .va-badge.RESOLVED,
+.verification-admin-page .va-badge.closed,
+.verification-admin-page .va-badge.CLOSED {
+  background: #DCFCE7;
+  color: #15803D;
+  border: 1px solid #BBF7D0;
+}
+
+/* Priority Badges */
+.verification-admin-page .va-badge.URGENT,
+.verification-admin-page .va-badge.urgent {
+  background: #FEE2E2;
+  color: #DC2626;
+  border: 1px solid #FECACA;
+  font-weight: 700;
+}
+.verification-admin-page .va-badge.HIGH,
+.verification-admin-page .va-badge.high {
+  background: #FFEDD5;
+  color: #C2410C;
+  border: 1px solid #FED7AA;
+  font-weight: 600;
+}
+.verification-admin-page .va-badge.MEDIUM,
+.verification-admin-page .va-badge.medium {
+  background: #FEF9C3;
+  color: #854D0E;
+  border: 1px solid #FEF08A;
+}
+.verification-admin-page .va-badge.LOW,
+.verification-admin-page .va-badge.low {
+  background: #F3F4F6;
+  color: #4B5563;
+  border: 1px solid #E5E7EB;
+}
+
+/* Modal Close Button */
+.verification-admin-page .va-modal-close-btn {
+  background: none;
+  border: none;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  color: #6B7280;
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+.verification-admin-page .va-modal-close-btn:hover {
+  background: #F3F4F6;
+  color: #111827;
+}
+
+/* Ticket Modal Content */
+.verification-admin-page .va-ticket-modal-content {
+  max-width: 820px;
+  width: 95%;
+  max-height: 90vh;
+}
+
+/* Customer Description Box */
+.verification-admin-page .va-ticket-desc-box {
+  background: #FEF9C3;
+  border: 1px solid #FDE047;
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #713F12;
+  white-space: pre-wrap;
+}
+
+/* Conversation Thread */
+.verification-admin-page .va-ticket-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 10px;
+  padding: 16px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.verification-admin-page .va-ticket-bubble {
+  max-width: 85%;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.verification-admin-page .va-ticket-bubble.customer {
+  align-self: flex-start;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  color: #1F2937;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+.verification-admin-page .va-ticket-bubble.staff {
+  align-self: flex-end;
+  background: #ECFDF5;
+  border: 1px solid #A7F3D0;
+  color: #065F46;
+}
+.verification-admin-page .va-ticket-bubble.internal {
+  align-self: flex-end;
+  background: #FFFBEB;
+  border: 1px solid #FCD34D;
+  color: #78350F;
+}
+.verification-admin-page .va-ticket-bubble-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: #6B7280;
+}
+.verification-admin-page .va-ticket-bubble.staff .va-ticket-bubble-meta {
+  color: #047857;
+}
+.verification-admin-page .va-ticket-bubble.internal .va-ticket-bubble-meta {
+  color: #B45309;
+}
+.verification-admin-page .va-ticket-internal-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: #D97706;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+
+/* Response Section & Tabs */
+.verification-admin-page .va-ticket-action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.verification-admin-page .va-ticket-action-btn-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.verification-admin-page .va-ticket-action-tab {
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid #D1D5DB;
+  background: #F9FAFB;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.verification-admin-page .va-ticket-action-tab:hover {
+  background: #F3F4F6;
+}
+.verification-admin-page .va-ticket-action-tab.active-reply {
+  background: #15803D;
+  border-color: #15803D;
+  color: white;
+}
+.verification-admin-page .va-ticket-action-tab.active-resolve {
+  background: #047857;
+  border-color: #047857;
+  color: white;
+}
+.verification-admin-page .va-ticket-action-tab.active-reopen {
+  background: #7C3AED;
+  border-color: #7C3AED;
+  color: white;
+}
+.verification-admin-page .va-ticket-action-tab.active-request {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+  color: white;
+}
+.verification-admin-page .va-ticket-action-tab.active-note {
+  background: #D97706;
+  border-color: #D97706;
+  color: white;
+}
+.verification-admin-page .va-ticket-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #D1D5DB;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 90px;
+  color: #111827;
+}
+.verification-admin-page .va-ticket-textarea:focus {
+  outline: none;
+  border-color: #15803D;
+  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.15);
+}
+.verification-admin-page .va-ticket-att-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: #F3F4F6;
+  border: 1px solid #D1D5DB;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.verification-admin-page .va-ticket-att-btn:hover {
+  background: #E5E7EB;
+}

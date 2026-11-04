@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { apiClient as api } from '../../services/apiClient';
 import './VerificationAdminDashboard.css';
 
 export default function VerificationAdminDashboard() {
@@ -10,6 +11,7 @@ export default function VerificationAdminDashboard() {
 
   // Modals state
   const [selectedVerification, setSelectedVerification] = useState(null);
+  const [selectedSupportTicket, setSelectedSupportTicket] = useState(null);
   const [previewDoc, setPreviewDoc] = useState(null);
   const [approvalTarget, setApprovalTarget] = useState(null);
   const [rejectTarget, setRejectTarget] = useState(null);
@@ -33,6 +35,7 @@ export default function VerificationAdminDashboard() {
     { id: 'queue', label: 'All Requests' },
     { id: 'supervisors', label: 'Supervisors' },
     { id: 'history', label: 'History' },
+    { id: 'support', label: 'Customer Care' },
   ];
 
   function logout() {
@@ -233,6 +236,12 @@ export default function VerificationAdminDashboard() {
             refreshKey={refreshKey}
           />
         )}
+        {activeSection === 'support' && (
+          <CustomerCareSection
+            onReviewTicket={(t) => setSelectedSupportTicket(t)}
+            refreshKey={refreshKey}
+          />
+        )}
       </div>
 
       {/* Detail Review Modal */}
@@ -244,6 +253,15 @@ export default function VerificationAdminDashboard() {
           onReject={() => initiateReject(selectedVerification)}
           onRequestInfo={() => handleRequestInfo(selectedVerification.id)}
           onViewDoc={handleViewDoc}
+        />
+      )}
+
+      {/* Customer Care Ticket Review & Respond Modal */}
+      {selectedSupportTicket && (
+        <SupportTicketDetailModal
+          ticket={selectedSupportTicket}
+          onClose={() => setSelectedSupportTicket(null)}
+          onTicketUpdated={() => setRefreshKey((k) => k + 1)}
         />
       )}
 
@@ -335,12 +353,9 @@ function DashboardSection({ userName, onReview, refreshKey }) {
 
       <div className="va-stats-grid">
         <StatCard label="Total Requests" value={stats?.totalVerifications || 0} />
-        <StatCard label="Pending" value={stats?.pending || 0} warning />
         <StatCard label="Approved" value={stats?.totalApproved || 0} success />
+        <StatCard label="Pending" value={stats?.pending || 0} warning />
         <StatCard label="Rejected" value={stats?.totalRejected || 0} danger />
-        <StatCard label="Today's Requests" value={stats?.todayTotal || 0} />
-        <StatCard label="Approved Today" value={stats?.approvedToday || 0} success />
-        <StatCard label="Rejected Today" value={stats?.rejectedToday || 0} danger />
       </div>
 
       <div className="va-card">
@@ -1515,6 +1530,567 @@ function StatCard({ label, value, warning, danger, success }) {
     <div className={`va-stat-card${cls}`}>
       <div className="va-stat-value">{value}</div>
       <div className="va-stat-label">{label}</div>
+    </div>
+  );
+}
+
+// ===================== 5. Customer Care Section =====================
+
+function CustomerCareSection({ onReviewTicket, refreshKey }) {
+  const [tickets, setTickets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('');
+
+  const fetchTickets = useCallback(async (manual = false) => {
+    if (manual) setRefreshing(true);
+    try {
+      let items = [];
+      try {
+        const res = await api.getAgentTickets({ scope: 'all', limit: 100 });
+        items = res?.items || (Array.isArray(res) ? res : []);
+      } catch (e1) {
+        console.warn('api.getAgentTickets failed, trying admin tickets endpoint:', e1);
+        try {
+          const res = await api.getSupportAdminTickets({ limit: 100 });
+          items = res?.items || (Array.isArray(res) ? res : []);
+        } catch (e2) {
+          console.warn('api.getSupportAdminTickets failed, trying direct fetch:', e2);
+          const headers = getAuthHeaders();
+          const r = await fetch('/api/support/agent/tickets?scope=all&limit=100', { headers });
+          if (r.ok) {
+            const data = await r.json();
+            items = data?.items || (Array.isArray(data) ? data : []);
+          }
+        }
+      }
+      setTickets(items);
+      setLastUpdated(new Date());
+    } catch (err) {
+      console.error('Failed to load customer care tickets:', err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchTickets();
+    const interval = setInterval(() => {
+      fetchTickets();
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [fetchTickets, refreshKey]);
+
+  const filteredTickets = tickets.filter((t) => {
+    const search = searchTerm.toLowerCase().trim();
+    const num = (t.ticketNumber || String(t.id || '')).toLowerCase();
+    const subj = (t.subject || '').toLowerCase();
+    const cust = (t.customerName || t.customer?.name || '').toLowerCase();
+    const matchSearch = !search || num.includes(search) || subj.includes(search) || cust.includes(search);
+    const matchStatus = !statusFilter || String(t.status || '').toUpperCase() === statusFilter.toUpperCase();
+    const matchPriority = !priorityFilter || String(t.priority || '').toUpperCase() === priorityFilter.toUpperCase();
+    return matchSearch && matchStatus && matchPriority;
+  });
+
+  const stats = {
+    total: tickets.length,
+    open: tickets.filter((t) => ['OPEN', 'WAITING_FOR_CUSTOMER'].includes(String(t.status || '').toUpperCase())).length,
+    inProgress: tickets.filter((t) => String(t.status || '').toUpperCase() === 'IN_PROGRESS').length,
+    resolved: tickets.filter((t) => ['RESOLVED', 'CLOSED'].includes(String(t.status || '').toUpperCase())).length,
+  };
+
+  if (loading) return <div className="va-section active">{loadingText('Loading customer care requests...')}</div>;
+
+  return (
+    <div id="section-support" className="va-section active">
+      <div className="va-welcome-card">
+        <h2>Customer Care Management</h2>
+        <p>Review, track, and directly respond to support tickets from farmers, workers, and supervisors</p>
+      </div>
+
+      <div className="va-stats-grid">
+        <StatCard label="Total Tickets" value={stats.total} />
+        <StatCard label="Open & Pending" value={stats.open} warning />
+        <StatCard label="In Progress" value={stats.inProgress} success />
+        <StatCard label="Resolved / Closed" value={stats.resolved} />
+      </div>
+
+      <div className="va-card">
+        <div className="va-card-header">
+          <h2>Support Tickets</h2>
+          <div className="va-refresh-group">
+            <LastUpdated at={lastUpdated} />
+            <button
+              className={`va-btn-refresh ${refreshing ? 'spinning' : ''}`}
+              onClick={() => fetchTickets(true)}
+              title="Refresh tickets"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
+          </div>
+        </div>
+
+        <div className="va-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+          <input
+            type="text"
+            className="va-search-input"
+            placeholder="Search by Ticket #, subject, customer..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ minWidth: 260 }}
+          />
+
+          <select
+            className="va-filter-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="">All Statuses</option>
+            <option value="OPEN">Open</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="WAITING_FOR_CUSTOMER">Waiting for Customer</option>
+            <option value="RESOLVED">Resolved</option>
+            <option value="CLOSED">Closed</option>
+          </select>
+
+          <select
+            className="va-filter-select"
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+          >
+            <option value="">All Priorities</option>
+            <option value="URGENT">Urgent</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+
+          <span style={{ marginLeft: 'auto', fontSize: 13, color: '#6B7280' }}>
+            Showing <strong>{filteredTickets.length}</strong> of {tickets.length} tickets
+          </span>
+        </div>
+
+        <div className="va-table-container">
+          {filteredTickets.length === 0 ? (
+            <div className="va-empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ width: 56, height: 56, opacity: 0.5, marginBottom: 12, margin: '0 auto', display: 'block' }}>
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              <p>No customer care requests found</p>
+              <p style={{ fontSize: 13, marginTop: 4, color: '#9CA3AF' }}>Tickets submitted by farmers, workers, or supervisors will appear here.</p>
+            </div>
+          ) : (
+            <table className="va-table">
+              <thead>
+                <tr>
+                  <th>Ticket #</th>
+                  <th>Customer</th>
+                  <th>Subject</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredTickets.map((item) => {
+                  const pri = String(item.priority || 'MEDIUM').toUpperCase();
+                  const sta = String(item.status || 'OPEN').toUpperCase();
+                  return (
+                    <tr key={item.id}>
+                      <td><strong>{item.ticketNumber || `#${item.id}`}</strong></td>
+                      <td>
+                        <div><strong>{item.customerName || item.customer?.name || 'Customer'}</strong></div>
+                        <span className="va-badge" style={{ fontSize: 11, background: '#F3F4F6', color: '#4B5563' }}>
+                          {item.customerRole || 'User'}
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600, color: '#111827' }}>{item.subject || 'Untitled'}</div>
+                        {item.categoryName && <span style={{ fontSize: 12, color: '#6B7280' }}>{item.categoryName}</span>}
+                      </td>
+                      <td>
+                        <span className={`va-badge ${pri}`}>
+                          {pri}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`va-badge ${sta}`}>
+                          {sta.replace(/_/g, ' ')}
+                        </span>
+                      </td>
+                      <td style={{ fontSize: 13, color: '#6B7280' }}>{formatDateTime(item.createdAt)}</td>
+                      <td>
+                        <button className="va-btn va-btn-approve" onClick={() => onReviewTicket(item)}>
+                          💬 Reply / Message
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===================== 6. Customer Care Detail & Response Modal =====================
+
+function SupportTicketDetailModal({ ticket, onClose, onTicketUpdated }) {
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [replyBody, setReplyBody] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [statusAction, setStatusAction] = useState('REPLY'); // 'REPLY' | 'RESOLVE' | 'REQUEST_INFO' | 'NOTE'
+  const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const loadTicketDetail = useCallback(async () => {
+    try {
+      setLoading(true);
+      let res;
+      try {
+        res = await api.getAgentTicket(ticket.id);
+      } catch (e1) {
+        console.warn('api.getAgentTicket failed, trying direct fetch:', e1);
+        const headers = getAuthHeaders();
+        const r = await fetch(`/api/support/agent/tickets/${ticket.id}`, { headers });
+        if (r.ok) {
+          res = await r.json();
+        } else {
+          throw e1;
+        }
+      }
+      setDetail(res || {});
+    } catch (err) {
+      console.error('Failed to load ticket detail:', err);
+      setErrorMsg('Failed to load full ticket details.');
+    } finally {
+      setLoading(false);
+    }
+  }, [ticket.id]);
+
+  useEffect(() => {
+    loadTicketDetail();
+  }, [loadTicketDetail]);
+
+  async function handleSendReply(e) {
+    e?.preventDefault?.();
+    const text = replyBody.trim();
+    if (!text) {
+      setErrorMsg('Please write a message before sending.');
+      return;
+    }
+    setIsSubmitting(true);
+    setErrorMsg('');
+    setFeedbackMsg('');
+    try {
+      if (statusAction === 'RESOLVE') {
+        await api.resolveAgentTicket(ticket.id, text, 'Resolved by Verification Admin');
+        setFeedbackMsg('Ticket marked as resolved and response sent to the customer.');
+      } else if (statusAction === 'REQUEST_INFO') {
+        await api.requestMoreInfo(ticket.id, text);
+        setFeedbackMsg('Information requested from the customer.');
+      } else if (statusAction === 'NOTE') {
+        await api.addInternalNote(ticket.id, text);
+        setFeedbackMsg('Internal note recorded (visible only to staff).');
+      } else if (statusAction === 'REOPEN') {
+        await api.reopenAgentTicket(ticket.id, text);
+        setFeedbackMsg('Ticket reopened successfully.');
+      } else {
+        await api.replyAgentTicket(ticket.id, text);
+        setFeedbackMsg('Response sent to customer successfully.');
+      }
+      setReplyBody('');
+      await loadTicketDetail();
+      onTicketUpdated?.();
+    } catch (err) {
+      console.error('Error submitting response:', err);
+      setErrorMsg(err.message || 'Failed to submit response.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleDownloadAttachment(attachmentId, fileName) {
+    try {
+      const blob = await api.downloadSupportAttachment(ticket.id, attachmentId);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName || `attachment-${attachmentId}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Failed to download attachment:', err);
+      alert('Could not download attachment.');
+    }
+  }
+
+  const currentTicket = detail?.ticket || ticket;
+  const messages = detail?.messages || [];
+  const attachments = detail?.attachments || [];
+  const pri = String(currentTicket.priority || 'MEDIUM').toUpperCase();
+  const sta = String(currentTicket.status || 'OPEN').toUpperCase();
+
+  return (
+    <div className="va-detail-modal" onClick={onClose}>
+      <div className="va-detail-content va-ticket-modal-content" onClick={(e) => e.stopPropagation()}>
+        <div className="va-detail-header" style={{ borderBottom: '1px solid #E5E7EB', paddingBottom: 16 }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+              <span style={{ fontSize: 18, fontWeight: 700, color: '#111827' }}>
+                {currentTicket.ticketNumber || `#${currentTicket.id}`}
+              </span>
+              <span className={`va-badge ${sta}`}>
+                {sta.replace(/_/g, ' ')}
+              </span>
+              <span className={`va-badge ${pri}`}>
+                {pri}
+              </span>
+            </div>
+            <h3 style={{ margin: 0, fontSize: 16, color: '#374151', fontWeight: 600 }}>{currentTicket.subject}</h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="va-modal-close-btn"
+            title="Close"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div className="va-detail-body" style={{ overflowY: 'auto', padding: '16px 0', maxHeight: 'calc(90vh - 150px)' }}>
+          {loading ? (
+            <p className="va-loading">Loading ticket details...</p>
+          ) : (
+            <>
+              {/* Customer & Ticket Info Meta */}
+              <div className="va-modal-section" style={{ background: '#F9FAFB', padding: 14, borderRadius: 8, marginBottom: 16 }}>
+                <div className="va-detail-grid">
+                  <div className="va-detail-grid-item">
+                    <span className="va-detail-label">Customer</span>
+                    <span className="va-detail-value">
+                      <strong>{currentTicket.customerName || currentTicket.customer?.name || '—'}</strong>
+                      <span style={{ fontSize: 12, color: '#6B7280', display: 'block' }}>Role: {currentTicket.customerRole || 'User'}</span>
+                    </span>
+                  </div>
+                  <div className="va-detail-grid-item">
+                    <span className="va-detail-label">Category</span>
+                    <span className="va-detail-value">
+                      <strong>{currentTicket.categoryName || 'General'}</strong>
+                    </span>
+                  </div>
+                  <div className="va-detail-grid-item">
+                    <span className="va-detail-label">Submitted Date &amp; Time</span>
+                    <span className="va-detail-value">{formatDateTime(currentTicket.createdAt)}</span>
+                  </div>
+                  <div className="va-detail-grid-item">
+                    <span className="va-detail-label">Assigned To</span>
+                    <span className="va-detail-value">{currentTicket.assignedAgentName || currentTicket.assignedAgent?.name || 'Unassigned'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Initial Problem Description */}
+              <div className="va-modal-section">
+                <div className="va-modal-section-title">Problem Description</div>
+                <div className="va-ticket-desc-box">
+                  {currentTicket.description || 'No description provided.'}
+                </div>
+              </div>
+
+              {/* Attachments */}
+              {attachments.length > 0 && (
+                <div className="va-modal-section">
+                  <div className="va-modal-section-title">Attachments ({attachments.length})</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {attachments.map((att) => (
+                      <button
+                        key={att.id}
+                        type="button"
+                        onClick={() => handleDownloadAttachment(att.id, att.originalName || att.filename)}
+                        className="va-ticket-att-btn"
+                      >
+                        📎 {att.originalName || att.filename || `File #${att.id}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Conversation Messages */}
+              <div className="va-modal-section">
+                <div className="va-modal-section-title">Conversation Thread</div>
+                <div className="va-ticket-thread">
+                  {messages.length === 0 ? (
+                    <p style={{ color: '#94A3B8', fontSize: 13, margin: 0, textAlign: 'center', padding: '12px 0' }}>
+                      No replies in this thread yet.
+                    </p>
+                  ) : (
+                    messages.map((m) => {
+                      const isCustomer = m.senderRole === 'Farmer' || m.senderRole === 'Worker' || m.senderRole === 'Supervisor';
+                      const isInternal = m.visibility === 'INTERNAL';
+                      const bubbleClass = isInternal ? 'internal' : isCustomer ? 'customer' : 'staff';
+                      return (
+                        <div key={m.id} className={`va-ticket-bubble ${bubbleClass}`}>
+                          <div className="va-ticket-bubble-meta">
+                            <strong>{m.senderName || (isCustomer ? 'Customer' : 'Verification Admin')} ({m.senderRole || ''})</strong>
+                            <span>{formatDateTime(m.createdAt)}</span>
+                          </div>
+                          {isInternal && (
+                            <span className="va-ticket-internal-pill">
+                              Internal Note (Staff only)
+                            </span>
+                          )}
+                          <div style={{ whiteSpace: 'pre-wrap' }}>{m.body}</div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* Response / Reply Form */}
+              <div className="va-card" style={{ padding: 16, marginTop: 16, marginBottom: 0, border: '1px solid #E5E7EB' }}>
+                <div className="va-ticket-action-bar">
+                  <h4 style={{ margin: 0, fontSize: 14, color: '#111827', fontWeight: 600 }}>Verification Admin Response:</h4>
+                  <div className="va-ticket-action-btn-group">
+                    <button
+                      type="button"
+                      onClick={() => setStatusAction('REPLY')}
+                      className={`va-ticket-action-tab ${statusAction === 'REPLY' ? 'active-reply' : ''}`}
+                    >
+                      Reply / Message
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStatusAction('REQUEST_INFO')}
+                      className={`va-ticket-action-tab ${statusAction === 'REQUEST_INFO' ? 'active-request' : ''}`}
+                    >
+                      Request Info
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStatusAction('RESOLVE')}
+                      className={`va-ticket-action-tab ${statusAction === 'RESOLVE' ? 'active-resolve' : ''}`}
+                    >
+                      Resolve &amp; Reply
+                    </button>
+                    {['RESOLVED', 'CLOSED'].includes(sta) && (
+                      <button
+                        type="button"
+                        onClick={() => setStatusAction('REOPEN')}
+                        className={`va-ticket-action-tab ${statusAction === 'REOPEN' ? 'active-reopen' : ''}`}
+                      >
+                        Reopen Ticket
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setStatusAction('NOTE')}
+                      className={`va-ticket-action-tab ${statusAction === 'NOTE' ? 'active-note' : ''}`}
+                    >
+                      Internal Note
+                    </button>
+                  </div>
+                </div>
+
+                {errorMsg && (
+                  <div style={{ background: '#FEE2E2', color: '#991B1B', padding: '8px 12px', borderRadius: 6, fontSize: 13, marginBottom: 10 }}>
+                    {errorMsg}
+                  </div>
+                )}
+                {feedbackMsg && (
+                  <div style={{ background: '#DCFCE7', color: '#166534', padding: '8px 12px', borderRadius: 6, fontSize: 13, marginBottom: 10 }}>
+                    {feedbackMsg}
+                  </div>
+                )}
+
+                <textarea
+                  className="va-ticket-textarea"
+                  rows={3}
+                  placeholder={
+                    statusAction === 'RESOLVE'
+                      ? 'Type the resolution explanation for the customer...'
+                      : statusAction === 'REQUEST_INFO'
+                        ? 'Specify what additional information is needed from the customer...'
+                        : statusAction === 'NOTE'
+                          ? 'Add an internal staff note (will not be visible to the customer)...'
+                          : statusAction === 'REOPEN'
+                            ? 'Reason for reopening this ticket...'
+                            : 'Write your message or reply to the customer...'
+                  }
+                  value={replyBody}
+                  onChange={(e) => setReplyBody(e.target.value)}
+                />
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, flexWrap: 'wrap', gap: 8 }}>
+                  <span style={{ fontSize: 12, color: '#6B7280' }}>
+                    {statusAction === 'NOTE' ? '🔒 Internal note — only staff see this.' : '✉ Response will be sent directly to the customer.'}
+                  </span>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="va-btn va-btn-secondary"
+                      onClick={onClose}
+                    >
+                      Close
+                    </button>
+                    <button
+                      type="button"
+                      className="va-btn va-btn-approve"
+                      onClick={handleSendReply}
+                      disabled={isSubmitting}
+                      style={{
+                        background:
+                          statusAction === 'RESOLVE'
+                            ? '#047857'
+                            : statusAction === 'NOTE'
+                              ? '#D97706'
+                              : statusAction === 'REQUEST_INFO'
+                                ? '#1D4ED8'
+                                : statusAction === 'REOPEN'
+                                  ? '#7C3AED'
+                                  : '#15803D',
+                      }}
+                    >
+                      {isSubmitting
+                        ? 'Sending...'
+                        : statusAction === 'RESOLVE'
+                          ? 'Resolve & Send'
+                          : statusAction === 'NOTE'
+                            ? 'Save Note'
+                            : statusAction === 'REQUEST_INFO'
+                              ? 'Send Request'
+                              : statusAction === 'REOPEN'
+                                ? 'Reopen Ticket'
+                                : 'Send Message'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

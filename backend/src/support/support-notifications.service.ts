@@ -102,6 +102,7 @@ export class SupportNotificationsService {
         this.gateway.notifyUser(Number(ticket.assignedAgentId), event, payload);
       }
       this.gateway.notifyRole("CustomerCareAgent", event, payload);
+      this.gateway.notifyRole("SupervisorVerificationAdmin", event, payload);
     } catch (error: any) {
       this.logger.warn(`support socket emit failed: ${error?.message || error}`);
     }
@@ -117,6 +118,7 @@ export class SupportNotificationsService {
         this.gateway.notifyUser(Number(ticket.assignedAgentId), "support:message", payload);
       }
       this.gateway.notifyRole("CustomerCareAgent", "support:message", payload);
+      this.gateway.notifyRole("SupervisorVerificationAdmin", "support:message", payload);
     } catch (error: any) {
       this.logger.warn(`support socket emit failed: ${error?.message || error}`);
     }
@@ -138,6 +140,10 @@ export class SupportNotificationsService {
       await this.notifyRole("CustomerCareAgent", {
         ...base,
         dedupeKey: `support:created:${ticket.id}`,
+      });
+      await this.notifyRole("SupervisorVerificationAdmin", {
+        ...base,
+        dedupeKey: `support:created:verify:${ticket.id}`,
       });
     }
 

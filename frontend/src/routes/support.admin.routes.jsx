@@ -10,7 +10,7 @@ import SupportKnowledgeManagement from '../pages/support/admin/SupportKnowledgeM
 
 // Support management lives inside the existing superuser/admin console.
 const guard = (element) => (
-  <RoleRoute roles={[ROLES.SUPERUSER, ...ADMIN_ROLES]}>{element}</RoleRoute>
+  <RoleRoute roles={[ROLES.SUPERUSER, ...ADMIN_ROLES, ROLES.VERIFICATION_ADMIN]}>{element}</RoleRoute>
 );
 
 export default [

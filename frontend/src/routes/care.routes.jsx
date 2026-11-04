@@ -7,7 +7,7 @@ import AgentKnowledgeBase from '../pages/support/agent/AgentKnowledgeBase';
 import AgentProfile from '../pages/support/agent/AgentProfile';
 
 const guard = (element) => (
-  <RoleRoute roles={[ROLES.CUSTOMER_CARE_AGENT, ROLES.SUPERUSER]}>{element}</RoleRoute>
+  <RoleRoute roles={[ROLES.CUSTOMER_CARE_AGENT, ROLES.SUPERUSER, ROLES.VERIFICATION_ADMIN]}>{element}</RoleRoute>
 );
 
 // Customer Care Agent workstation. Superuser may open it read/manage (the

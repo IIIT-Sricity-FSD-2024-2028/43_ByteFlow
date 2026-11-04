@@ -52,6 +52,9 @@ import { ReopenTicketDto } from "./dto/ticket.dto";
   UserRole.ADMIN1,
   UserRole.ADMIN2,
   UserRole.ADMIN3,
+  UserRole.TECHNICAL_ADMIN,
+  UserRole.OPERATIONS_ADMIN,
+  UserRole.SUPERVISOR_VERIFICATION_ADMIN,
 )
 export class SupportAgentController {
   constructor(private readonly agents: SupportAgentService) {}

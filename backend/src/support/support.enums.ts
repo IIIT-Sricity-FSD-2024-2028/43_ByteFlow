@@ -110,6 +110,10 @@ export const SUPPORT_ADMIN_ROLES = [
   "Admin1",
   "Admin2",
   "Admin3",
+  "TechnicalAdmin",
+  "OperationsAdmin",
+  "MasterAdmin",
+  "SupervisorVerificationAdmin",
 ];
 
 /** Roles allowed to use the agent workspace. */

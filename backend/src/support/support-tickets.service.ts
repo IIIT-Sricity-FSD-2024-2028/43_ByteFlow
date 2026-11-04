@@ -13,6 +13,7 @@ import { SupportMessage } from "./entities/support-message.entity";
 import { SupportTicket } from "./entities/support-ticket.entity";
 import { SupportTicketHistory } from "./entities/support-ticket-history.entity";
 import { User } from "../users/entities/user.entity";
+import { UserRole } from "../common/enums/role.enum";
 import {
   CUSTOMER_VISIBLE_HISTORY_EVENTS,
   SUPPORT_OPEN_STATUSES,
@@ -538,6 +539,14 @@ export class SupportTicketsService {
       const sequenceValue = Number(sequenceRows?.[0]?.value || 0);
       const ticketNumber = `BF-SUP-${String(sequenceValue).padStart(6, "0")}`;
 
+      // Automatically route ticket to Verification Admin
+      const verificationAdmin = await manager.findOne(User, {
+        where: {
+          role: UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+        },
+        order: { id: "ASC" },
+      });
+
       const created = manager.create(SupportTicket, {
         ticketNumber,
         customerUserId: actor.userId,
@@ -547,7 +556,7 @@ export class SupportTicketsService {
         categoryId: dto.categoryId,
         priority,
         status: SupportStatus.OPEN,
-        assignedAgentId: null,
+        assignedAgentId: verificationAdmin?.id ? Number(verificationAdmin.id) : null,
         firstResponseDueAt: due.firstResponseDueAt,
         slaDueAt: due.slaDueAt,
         lastActivityAt: new Date(),
@@ -575,6 +584,19 @@ export class SupportTicketsService {
           description: "Ticket created",
         } as any),
       );
+
+      if (verificationAdmin?.id) {
+        await manager.save(
+          manager.create(SupportTicketHistory, {
+            ticketId: saved.id,
+            actorUserId: actor.userId,
+            actorRole: actor.role,
+            eventType: SupportHistoryEvent.ASSIGNED,
+            newValue: String(verificationAdmin.id),
+            description: "Ticket automatically routed to Verification Admin",
+          } as any),
+        );
+      }
 
       if (downgradeReason) {
         await manager.save(

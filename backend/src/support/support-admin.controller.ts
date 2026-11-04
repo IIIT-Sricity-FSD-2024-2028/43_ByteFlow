@@ -44,6 +44,7 @@ import { AnalyticsQueryDto } from "./dto/agent.dto";
   UserRole.ADMIN1,
   UserRole.ADMIN2,
   UserRole.ADMIN3,
+  UserRole.SUPERVISOR_VERIFICATION_ADMIN,
 )
 export class SupportAdminController {
   constructor(

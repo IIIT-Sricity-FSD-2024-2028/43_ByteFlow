@@ -49,7 +49,22 @@ export class SupportAgentService {
   ) {}
 
   private scopeToAgent(qb: any, actor: ResolvedActor, scope: string) {
-    if (scope === "all" && this.access.isAdminRole(actor.role)) return qb;
+    const isVerificationAdmin =
+      String(actor.role).toLowerCase() ===
+      UserRole.SUPERVISOR_VERIFICATION_ADMIN.toLowerCase();
+    const isAdmin = isVerificationAdmin || this.access.isAdminRole(actor.role);
+
+    if (isAdmin) {
+      if (scope === "unassigned") {
+        return qb.andWhere("t.assigned_agent_id IS NULL");
+      }
+      if (scope === "mine" && !isVerificationAdmin) {
+        return qb.andWhere("t.assigned_agent_id = :agentId", {
+          agentId: actor.userId,
+        });
+      }
+      return qb;
+    }
     if (scope === "unassigned") {
       return qb.andWhere("t.assigned_agent_id IS NULL");
     }
@@ -68,10 +83,14 @@ export class SupportAgentService {
 
   async listTickets(actorInput: any, query: AgentTicketQueryDto) {
     const actor = await this.access.resolveAgent(actorInput);
-    const scope = query.scope || "mine";
+    const isVerificationAdmin =
+      String(actor.role).toLowerCase() ===
+      UserRole.SUPERVISOR_VERIFICATION_ADMIN.toLowerCase();
+    const isAdmin = isVerificationAdmin || this.access.isAdminRole(actor.role);
+    const scope = query.scope || (isAdmin ? "all" : "mine");
     const qb = this.tickets.buildTicketQuery(query);
     this.scopeToAgent(qb, actor, scope);
-    if (!query.status) {
+    if (!query.status && scope !== "all" && !isVerificationAdmin) {
       // Work queues hide terminal tickets unless a status is requested.
       qb.andWhere("t.status NOT IN (:...terminal)", { terminal: TERMINAL });
     }
@@ -215,7 +234,10 @@ export class SupportAgentService {
   private async assertAssignableAgent(agentId: number): Promise<User> {
     const user = await this.repos.users.findOne({ where: { id: Number(agentId) } });
     if (!user) throw new BadRequestException("Agent not found");
-    if (user.role !== UserRole.CUSTOMER_CARE_AGENT) {
+    if (
+      user.role !== UserRole.CUSTOMER_CARE_AGENT &&
+      user.role !== UserRole.SUPERVISOR_VERIFICATION_ADMIN
+    ) {
       throw new BadRequestException("Target user is not a customer care agent");
     }
     if (String(user.status || "active") !== "active") {
@@ -421,9 +443,9 @@ export class SupportAgentService {
       throw new ConflictException("This ticket is closed");
     }
     if (ticket.status === SupportStatus.RESOLVED) {
-      throw new ConflictException(
-        "This ticket is resolved. Reopen it before replying.",
-      );
+      await this.tickets.applyTransition(ticket, SupportStatus.OPEN, actor, {
+        historyDescription: "Reopened by staff reply",
+      });
     }
 
     const message = await this.addAgentMessage(
@@ -567,9 +589,9 @@ export class SupportAgentService {
         "Only a superuser or admin can reopen a closed ticket",
       );
     }
-    if (ticket.status !== SupportStatus.CLOSED) {
+    if (ticket.status !== SupportStatus.CLOSED && ticket.status !== SupportStatus.RESOLVED) {
       throw new BadRequestException(
-        `Only a closed ticket can be reopened by staff (current status ${ticket.status})`,
+        `Only a closed or resolved ticket can be reopened by staff (current status ${ticket.status})`,
       );
     }
     await this.tickets.applyTransition(ticket, SupportStatus.OPEN, actor, {
@@ -807,7 +829,10 @@ export class SupportAgentService {
   async assignableAgents(actorInput: any) {
     await this.access.resolveAgent(actorInput);
     const agents = await this.repos.users.find({
-      where: { role: UserRole.CUSTOMER_CARE_AGENT },
+      where: [
+        { role: UserRole.CUSTOMER_CARE_AGENT },
+        { role: UserRole.SUPERVISOR_VERIFICATION_ADMIN },
+      ],
       order: { name: "ASC" },
     });
     const counts = await this.repos.tickets
