@@ -13,7 +13,6 @@
 | Frontend pages | `frontend/src/pages/<Page>/` |
 | Frontend routes (per role) | `frontend/src/routes/{public,farmer,supervisor,worker,admin}.routes.jsx` |
 | API client + endpoint functions | `frontend/src/services/{apiClient,endpoints}.js` |
-| Legacy reference app (vanilla JS, not shipped) | `frontend_V0/` |
 | Runner | `./start.sh` (auto-starts PostgreSQL, builds if stale, one port) |
 
 ---
