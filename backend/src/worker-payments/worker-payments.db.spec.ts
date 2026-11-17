@@ -26,7 +26,7 @@ describe("WorkerPaymentsService (database)", () => {
     paymentsRepo = new WorkerPaymentsRepository(ds.getRepository(WorkerPayment));
     service = new WorkerPaymentsService(
       paymentsRepo,
-      { notifyRole: jest.fn() } as any,
+      { notifyRole: jest.fn(), notifyUser: jest.fn() } as any,
       { wageSlip: jest.fn() } as any,
       users,
       ds.getRepository(Wage),
