@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { STATUS_OPTIONS, SORT_OPTIONS, PRIORITY_OPTIONS, normalizeList } from './formatters';
+import { historyLimits } from '../../../utils/dateLimits';
 import styles from './TicketFilters.module.css';
 
 const EMPTY = { q: '', status: '', categoryId: '', priority: '', from: '', to: '', sort: '' };
@@ -184,6 +185,7 @@ export default function TicketFilters({
               id="support-filter-from"
               type="date"
               className={`input ${styles.control}`}
+              {...historyLimits(value.from, value.to).from}
               value={value.from || ''}
               onChange={(event) => handleDateChange('from', event.target.value)}
               disabled={busy}
@@ -200,6 +202,7 @@ export default function TicketFilters({
               id="support-filter-to"
               type="date"
               className={`input ${styles.control}`}
+              {...historyLimits(value.from, value.to).to}
               value={value.to || ''}
               onChange={(event) => handleDateChange('to', event.target.value)}
               disabled={busy}

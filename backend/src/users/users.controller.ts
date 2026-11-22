@@ -11,6 +11,7 @@ import {
   UseGuards,
   Headers,
   BadRequestException,
+  ForbiddenException,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -376,7 +377,16 @@ export class UsersController {
     status: 200,
     description: "Farmer profile updated successfully",
   })
-  async updateFarmerProfile(@Param("id") id: string, @Body() profileData: any) {
+  async updateFarmerProfile(
+    @Param("id") id: string,
+    @Body() profileData: any,
+    @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
+  ) {
+    // RolesGuard lets every admin-family role through as Admin, so name both.
+    if (role !== UserRole.ADMIN && role !== UserRole.SUPERUSER && Number(userId) !== +id) {
+      throw new ForbiddenException("You can only update your own farmer profile.");
+    }
     return this.usersService.updateFarmerProfile(+id, profileData);
   }
 }

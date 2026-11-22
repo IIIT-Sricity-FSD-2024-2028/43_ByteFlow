@@ -2,25 +2,13 @@
  * SubscribePlan — React port of frontend_V0/select-subscription/.
  * Farmer picks one of the supervisor's three FarmOps plans (+ billing cycle,
  * farm-size multiplier, start date, notes) and submits the allocation request
- * through the real supervisions API.
+ * through the real supervisions API. The multiplier and cycles come from the
+ * server, which also sets the final price.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as api from '../../../services/endpoints';
+import { isInRange, planStartLimits, today } from '../../../utils/dateLimits';
 import styles from './SubscribePlan.module.css';
-
-const FARM_SIZE_CONFIG = {
-  '1-2': { label: '1-2 acres', multiplier: 1.0 },
-  '2-5': { label: '2-5 acres', multiplier: 1.2 },
-  '5-10': { label: '5-10 acres', multiplier: 1.5 },
-  '10-50': { label: '10-50 acres', multiplier: 2.0 },
-  '50+': { label: '50+ acres', multiplier: 2.5 },
-};
-
-const BILLING_CYCLES = {
-  monthly: { label: 'Monthly', months: 1, discount: 0 },
-  yearly: { label: 'Yearly', months: 12, discount: 0.1 },
-  '5-years': { label: '5 Years', months: 60, discount: 0.25 },
-};
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const formatCurrency = (n) => Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -32,37 +20,29 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
   const [loadError, setLoadError] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [cycle, setCycle] = useState('monthly');
-  const [startDate, setStartDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(today);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const [farmSize, setFarmSize] = useState('1-2');
+  const [pricing, setPricing] = useState(null);
+  const [pricingError, setPricingError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const userId = parseInt(localStorage.getItem('userId') || '', 10);
-        if (!userId) return;
-        const user = await api.getUser(userId);
-        const raw = user?.farmerProfile?.landSize || user?.farmerProfile?.farmArea;
-        const key = String(raw || '').replace(/\s*acres?$/i, '').trim();
-        if (!cancelled && FARM_SIZE_CONFIG[key]) setFarmSize(key);
-      } catch {
-        /* keep the default farm size */
-      }
-    })();
+    api.getSupervisionPricing()
+      .then((data) => !cancelled && setPricing(data))
+      .catch((err) => !cancelled && setPricingError(err?.message || 'Could not work out the price for your land.'));
     return () => { cancelled = true; };
   }, []);
-  const farmMultiplier = FARM_SIZE_CONFIG[farmSize].multiplier;
-
+  const farmMultiplier = pricing?.multiplier ?? 1;
   const pkgMonthly = useCallback((pkg) => round2((pkg?.price || 0) * farmMultiplier), [farmMultiplier]);
   const cycleTotal = useCallback(
     (pkg, cycleKey) => {
-      const c = BILLING_CYCLES[cycleKey] || BILLING_CYCLES.monthly;
+      const c = pricing?.cycles[cycleKey];
+      if (!c) return 0;
       return round2(pkgMonthly(pkg) * (1 - c.discount) * c.months);
     },
-    [pkgMonthly],
+    [pkgMonthly, pricing],
   );
 
   useEffect(() => {
@@ -117,7 +97,7 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
       return;
     }
     setSelectedPlan(plan);
-    setCycle(BILLING_CYCLES[cycleKey] ? cycleKey : 'monthly');
+    setCycle(pricing.cycles[cycleKey] ? cycleKey : 'monthly');
   }
 
   async function submitRequest() {
@@ -126,8 +106,12 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
       toast('Please select a requested start date.', 'error');
       return;
     }
-    const cycleCfg = BILLING_CYCLES[cycle];
-    const farmCfg = FARM_SIZE_CONFIG[farmSize] || { label: farmSize, multiplier: 1 };
+    // This button is not in a form, so the browser does not check min and max.
+    const limits = planStartLimits();
+    if (!isInRange(startDate, limits)) {
+      toast(`Choose a start date between ${limits.min} and ${limits.max}.`, 'error');
+      return;
+    }
     setSubmitting(true);
     try {
       await api.requestSupervision({
@@ -136,10 +120,6 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
         requestedStartDate: startDate,
         notes,
         billingCycle: cycle,
-        farmSize: farmCfg.label,
-        farmSizeMultiplier: farmMultiplier,
-        calculatedPrice: pkgMonthly(selectedPlan),
-        totalPrice: cycleTotal(selectedPlan, cycle),
       });
       toast('Supervision request sent successfully! Awaiting supervisor acceptance.', 'success');
       setTimeout(() => {
@@ -173,7 +153,7 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
           </p>
         </div>
 
-        {loading && <div className={styles.stateBox}>Loading supervisor plans and slot availability...</div>}
+        {(loading || (!pricing && !pricingError)) && <div className={styles.stateBox}>Loading supervisor plans and slot availability...</div>}
         {!loading && loadError && (
           <div className={styles.stateBoxError}>
             <p>{loadError}</p>
@@ -183,7 +163,16 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
           </div>
         )}
 
-        {!loading && !loadError && supervisor && (
+        {pricingError && (
+          <div className={styles.stateBoxError} role="alert">
+            <p>{pricingError}</p>
+            <button type="button" className={styles.primaryBtn} onClick={() => window.location.assign('/farmer/complete-profile')}>
+              Update land area
+            </button>
+          </div>
+        )}
+
+        {!loading && !loadError && pricing && supervisor && (
           <>
             <div className={styles.supervisorHeader}>
               <div className={styles.supervisorHeaderLeft}>
@@ -214,7 +203,7 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
             <div className={styles.farmSizeBanner}>
               <span className={styles.farmSizeIcon}>🌾</span>
               <div>
-                <strong>Your Farm Size: {FARM_SIZE_CONFIG[farmSize].label}</strong>
+                <strong>Your Farm Size: {pricing.label}</strong>
                 <span>Package costs are multiplied by ×{farmMultiplier} to match your farm area.</span>
               </div>
             </div>
@@ -269,7 +258,7 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
                       <>
                         <div className={styles.billingLabel}>Choose billing cycle</div>
                         <div className={styles.billingOptions}>
-                          {Object.entries(BILLING_CYCLES).map(([key, cfg]) => {
+                          {Object.entries(pricing.cycles).map(([key, cfg]) => {
                             const total = cycleTotal(plan, key);
                             const perMonth = round2(pkgMonthly(plan) * (1 - cfg.discount));
                             const priceLine = key === 'monthly' ? `₹${formatCurrency(total)}/mo` : key === 'yearly' ? `₹${formatCurrency(total)}/yr` : `₹${formatCurrency(total)}`;
@@ -308,7 +297,7 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
               <div className={styles.requestBox}>
                 <h3>Submit Your Allocation Request</h3>
                 <div className={styles.selectedPlanSummary}>
-                  Selected: <strong>{selectedPlan.title}</strong> — ₹{formatCurrency(cycleTotal(selectedPlan, cycle))} ({BILLING_CYCLES[cycle].label})
+                  Selected: <strong>{selectedPlan.title}</strong> — ₹{formatCurrency(cycleTotal(selectedPlan, cycle))} ({pricing.cycles[cycle].label})
                 </div>
                 <div className={styles.requestFields}>
                   <label className={styles.field}>
@@ -316,7 +305,7 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
                     <input
                       type="date"
                       value={startDate}
-                      min={new Date().toISOString().split('T')[0]}
+                      {...planStartLimits()}
                       onChange={(e) => setStartDate(e.target.value)}
                     />
                   </label>

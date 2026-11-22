@@ -11,6 +11,7 @@ import SupervisorSettings from '../pages/SupervisorSettings/SupervisorSettings';
 import SupervisorVerification from '../pages/SupervisorVerification/SupervisorVerification';
 import InspectSupervisor from '../pages/InspectSupervisor/InspectSupervisor';
 import FarmerDetails from '../pages/FarmerDetails/FarmerDetails';
+import SupervisorWeatherAlerts from '../pages/SupervisorWeatherAlerts/SupervisorWeatherAlerts';
 import CropTimelines from '../pages/CropTimelines/CropTimelines';
 import MySchedule from '../pages/MySchedule/MySchedule';
 import WorkerAttendance from '../pages/WorkerAttendance/WorkerAttendance';
@@ -31,6 +32,7 @@ const VIEW_PATHS = {
   'supervisor-verification': '/supervisor/verification',
   'inspect-supervisor': '/supervisor/inspections',
   'farmer-details': '/supervisor/farmer-details',
+  'weather-alerts': '/supervisor/weather-alerts',
   'crop-timelines': '/supervisor/crop-timelines',
   'chat-with-supervisor': '/supervisor/chat',
   'my-schedule': '/supervisor/my-schedule',
@@ -83,6 +85,7 @@ const RouteSettings = withSupervisorNav(SupervisorSettings);
 const RouteVerification = withSupervisorNav(SupervisorVerification);
 const RouteInspections = withSupervisorNav(InspectSupervisor);
 const RouteFarmerDetails = withSupervisorNav(FarmerDetails);
+const RouteWeatherAlerts = withSupervisorNav(SupervisorWeatherAlerts);
 const RouteCropTimelines = withSupervisorNav(CropTimelines);
 const RouteMySchedule = withSupervisorNav(MySchedule);
 const RouteWorkerAttendance = withSupervisorNav(WorkerAttendance);
@@ -109,6 +112,7 @@ export default [
   { path: '/supervisor/verification', element: guard(<RouteVerification />) },
   { path: '/supervisor/inspections', element: guard(<RouteInspections />) },
   { path: '/supervisor/farmer-details', element: guard(<RouteFarmerDetails />) },
+  { path: '/supervisor/weather-alerts', element: guard(<RouteWeatherAlerts />) },
   { path: '/supervisor/crop-timelines', element: guard(<RouteCropTimelines />) },
   { path: '/supervisor/my-schedule', element: guard(<RouteMySchedule />) },
   { path: '/supervisor/worker-attendance', element: guard(<RouteWorkerAttendance />) },

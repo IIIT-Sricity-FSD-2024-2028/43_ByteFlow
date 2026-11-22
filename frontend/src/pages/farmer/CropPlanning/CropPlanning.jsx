@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import { IRRIGATION_TYPES, SOIL_TYPES } from '../../../features/farmWeather/constants';
+import { addDays, allowSaved, harvestLimits, sowingLimits, today } from '../../../utils/dateLimits';
 import './CropPlanning.css';
 
 const cropEmojis = {
@@ -29,6 +31,8 @@ export default function CropPlanning({ onBack, onNavigate }) {
   const [harvestDate, setHarvestDate] = useState('');
   const [cropSeason, setCropSeason] = useState('Rabi');
   const [cropStatus, setCropStatus] = useState('growing');
+  const [cropSoil, setCropSoil] = useState('');
+  const [cropIrrigation, setCropIrrigation] = useState('');
   const [cropFormError, setCropFormError] = useState('');
 
   const fetchCrops = async () => {
@@ -65,9 +69,11 @@ export default function CropPlanning({ onBack, onNavigate }) {
     setEditingCrop(null);
     setCropName('Wheat');
     setCropArea('5.0');
-    setSowingDate(new Date().toISOString().split('T')[0]);
-    setHarvestDate('2027-03-20');
+    setSowingDate(today());
+    setHarvestDate(addDays(today(), 120));
     setCropStatus('growing');
+    setCropSoil('');
+    setCropIrrigation('');
     setShowAddEditModal(true);
   };
 
@@ -79,6 +85,8 @@ export default function CropPlanning({ onBack, onNavigate }) {
     setHarvestDate(crop.harvestDate || '');
     setCropSeason(crop.season || 'Rabi');
     setCropStatus(crop.status || 'growing');
+    setCropSoil(crop.soilType || '');
+    setCropIrrigation(crop.irrigationType || '');
     setShowAddEditModal(true);
   };
 
@@ -107,6 +115,8 @@ export default function CropPlanning({ onBack, onNavigate }) {
       sowingDate,
       harvestDate,
       status: cropStatus,
+      soilType: cropSoil,
+      irrigationType: cropIrrigation,
     };
 
     try {
@@ -285,6 +295,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
                 <label>Sowing Date</label>
                 <input
                   type="date"
+                  {...allowSaved(sowingLimits(), editingCrop?.sowingDate || editingCrop?.plantingDate)}
                   value={sowingDate}
                   onChange={(e) => setSowingDate(e.target.value)}
                   required
@@ -295,6 +306,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
                 <label>Harvest Date</label>
                 <input
                   type="date"
+                  {...harvestLimits(sowingDate, editingCrop?.harvestDate)}
                   value={harvestDate}
                   onChange={(e) => setHarvestDate(e.target.value)}
                   required
@@ -307,6 +319,26 @@ export default function CropPlanning({ onBack, onNavigate }) {
                   <option value="Kharif">Kharif</option>
                   <option value="Rabi">Rabi</option>
                   <option value="Zaid">Zaid</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Soil type</label>
+                <select value={cropSoil} onChange={(e) => setCropSoil(e.target.value)}>
+                  <option value="">Not sure</option>
+                  {/* Keep a saved value that is not in the list, e.g. "Alluvial Soil". */}
+                  {cropSoil && !SOIL_TYPES.includes(cropSoil) && <option value={cropSoil}>{cropSoil}</option>}
+                  {SOIL_TYPES.map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Irrigation type</label>
+                <select value={cropIrrigation} onChange={(e) => setCropIrrigation(e.target.value)}>
+                  <option value="">Not sure</option>
+                  {/* Keep a saved value that is not in the list, e.g. "Alluvial Soil". */}
+                  {cropIrrigation && !IRRIGATION_TYPES.includes(cropIrrigation) && <option value={cropIrrigation}>{cropIrrigation}</option>}
+                  {IRRIGATION_TYPES.map((option) => <option key={option} value={option}>{option}</option>)}
                 </select>
               </div>
 

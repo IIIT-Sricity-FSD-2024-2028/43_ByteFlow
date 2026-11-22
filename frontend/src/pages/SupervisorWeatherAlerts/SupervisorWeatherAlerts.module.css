@@ -1,0 +1,99 @@
+/* Supervisor Weather Alerts page. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  color: #0f172a;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: #fff;
+  border-radius: 14px;
+}
+
+.title {
+  flex: 1 1 220px;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.title p {
+  margin: 2px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.button {
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.filter strong {
+  font-size: 24px;
+}
+
+.filter[aria-pressed='true'] {
+  outline: 3px solid #7c3aed;
+  outline-offset: 1px;
+}
+
+.high { border-color: #f87171; background: #fef2f2; }
+.medium { border-color: #f59e0b; background: #fffbeb; }
+.low { border-color: #93c5fd; background: #eff6ff; }
+.all { background: #fff; }
+
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty,
+.notice,
+.error {
+  margin: 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13.5px;
+}
+
+.notice { background: #fffbeb; color: #92400e; }
+.error { background: #fef2f2; color: #991b1b; }

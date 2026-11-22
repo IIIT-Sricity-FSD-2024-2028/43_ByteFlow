@@ -27,6 +27,7 @@ export interface JwtPayload {
   /** Session version — bumped on password reset/change to revoke old tokens. */
   tv?: number;
 }
+import { RegisterFarmDto } from "../farm-weather/dto/farm-weather.dto";
 
 @Injectable()
 export class AuthService {
@@ -207,6 +208,7 @@ export class AuthService {
     role?: string;
     userType?: string;
     confirmPassword?: string;
+    farm?: RegisterFarmDto;
   }): Promise<{ user: any; accessToken: string; message: string }> {
     const existingUsers = await this.usersService.getAllUsers();
     const existing = existingUsers.find(
@@ -218,7 +220,11 @@ export class AuthService {
     }
 
     // Validate role: Prevent self-registration for privileged roles
-    const requestedRole = data.role as UserRole;
+    // `userType` is an alias of `role`, so it goes through the same checks.
+    const roleInput = String(data.role || data.userType || UserRole.WORKER).toLowerCase();
+    const requestedRole = Object.values(UserRole).find(
+      (role) => role.toLowerCase() === roleInput,
+    );
     // Privileged roles that cannot self-register
     const PRIVILEGED_ROLES = [
       UserRole.ADMIN,
@@ -234,6 +240,19 @@ export class AuthService {
       throw new BadRequestException(
         `Self-registration as ${requestedRole} is not allowed`,
       );
+    }
+    if (
+      ![UserRole.FARMER, UserRole.WORKER, UserRole.SUPERVISOR].includes(requestedRole)
+    ) {
+      throw new BadRequestException("Role must be Farmer, Worker or Supervisor");
+    }
+    if (data.farm) {
+      if (requestedRole !== UserRole.FARMER) {
+        throw new BadRequestException("Only farmers can register farm details");
+      }
+      if (!/^[0-9+\-\s()]{10,20}$/.test(data.phone || data.phoneNumber || "")) {
+        throw new BadRequestException("A valid phone number is required for farmers");
+      }
     }
 
     const initialStatus =
@@ -262,9 +281,12 @@ export class AuthService {
       email: data.email,
       password: data.password,
       phone: data.phone || data.phoneNumber || "",
-      role: (data.role as any) || (data.userType as any) || UserRole.WORKER,
+      role: requestedRole,
       status: initialStatus,
     } as any);
+    if (data.farm) {
+      await this.usersService.saveRegistrationFarm(user.id, data.farm);
+    }
 
     const token = jwt.sign(
       { sub: user.id, email: user.email, role: user.role },

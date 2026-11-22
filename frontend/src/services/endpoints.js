@@ -84,6 +84,7 @@ export const updateFarmer = (id, data) =>
 
 export const getUsers = () => request('/users');
 export const getUser = (id) => request(`/users/${id}`);
+export const getSupervisionPricing = () => request('/supervisions/pricing');
 export const getMyProfile = () => request('/users/me/profile');
 export const unassignWorker = (id) => request(`/users/${id}/unassign-worker`, { method: 'PATCH' });
 export const updateMyProfile = (payload) => request('/users/me/profile', { method: 'PATCH', body: payload });

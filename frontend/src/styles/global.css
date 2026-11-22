@@ -694,3 +694,9 @@ textarea.input {
 .reject-box .input {
   flex: 1;
 }
+
+/* A typed date outside the calendar's limits (the picker greys those out). */
+input:is([type='date'], [type='month']):out-of-range {
+  border-color: #dc2626;
+  color: #b91c1c;
+}

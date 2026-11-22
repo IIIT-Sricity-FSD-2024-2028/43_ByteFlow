@@ -1,4 +1,5 @@
 import Modal from '../../../components/Modal/Modal';
+import { visitRequestLimits } from '../../../utils/dateLimits';
 
 export default function RequestInspectionModal({ active, onClose, onSubmit, submitting = false, error = null }) {
   return (
@@ -40,7 +41,7 @@ export default function RequestInspectionModal({ active, onClose, onSubmit, subm
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="preferredDate">Preferred Date</label>
-              <input type="date" id="preferredDate" name="preferredDate" />
+              <input type="date" id="preferredDate" name="preferredDate" {...visitRequestLimits()} />
             </div>
             <div className="form-group">
               <label htmlFor="farmName">Farm Name</label>

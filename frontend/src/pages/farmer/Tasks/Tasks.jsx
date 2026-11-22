@@ -5,6 +5,7 @@ import { useToast } from '../../../components/feedback/ToastProvider';
 import { reviewTask } from '../../../features/tasks/api';
 import { cropsSlice } from '../../../features/farmerDashboard/farmerDashboardSlices';
 import { on, registerSocket } from '../../../services/socket';
+import { allowSaved, taskDeadlineLimits } from '../../../utils/dateLimits';
 import './Tasks.css';
 
 /** One week from today, as YYYY-MM-DD for the date input. */
@@ -714,7 +715,7 @@ export default function Tasks({ onBack, onNavigate }) {
                     type="date"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
-                    min={minimumDeadline}
+                    {...allowSaved(taskDeadlineLimits(minimumDeadline), editingTask.deadline)}
                     required
                   />
                 </div>

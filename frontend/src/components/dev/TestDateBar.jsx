@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { testDateLimits } from '../../utils/dateLimits';
 
 /**
  * Dev/test-only simulated work date bar.
@@ -40,6 +41,7 @@ export default function TestDateBar() {
       <span>Test work date:</span>
       <input
         type="date"
+        {...testDateLimits()}
         value={date}
         onChange={(e) => apply(e.target.value)}
         data-testid="test-date-input"

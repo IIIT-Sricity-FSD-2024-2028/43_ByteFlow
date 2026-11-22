@@ -24,6 +24,9 @@ import { Farmer } from "../farmers/entities/farmer.entity";
 import { Supervision } from "../supervisions/entities/supervision.entity";
 import { WorkerFarmerRequest } from "../worker-farmer-requests/entities/worker-farmer-request.entity";
 import { AdminAuditLog } from "../admin/entities/admin-audit-log.entity";
+import { FarmLocation } from "../farm-weather/entities/farm-location.entity";
+import { RegisterFarmDto } from "../farm-weather/dto/farm-weather.dto";
+import { normalisePlace } from "../farm-weather/geo.util";
 import { NotificationsService } from "../notifications/notifications.service";
 
 import { buildDisplayName } from "./name.utils";
@@ -399,6 +402,24 @@ export class UsersService {
     return result;
   }
 
+  /** Farm details from sign-up; the rest of the profile is completed afterwards. */
+  async saveRegistrationFarm(userId: number, farm: RegisterFarmDto): Promise<void> {
+    const { villageTown, district, state, pinCode, coordinates, ...land } = farm;
+    const location = { villageTown, district, state, pinCode };
+    await this.usersRepository.update(userId, {
+      farmerProfile: { location, ...land },
+    } as any);
+    if (coordinates) {
+      await this.dataSource.getRepository(FarmLocation).save({
+        farmerId: userId,
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+        precision: "gps",
+        addressKey: [villageTown, district, state].map(normalisePlace).join("|"),
+      });
+    }
+  }
+
   async updateFarmerProfile(userId: number, profileData: any): Promise<User> {
     const user = await this.usersRepository.findById(userId);
     if (!user) throw new NotFoundException(`User #${userId} not found`);
@@ -607,6 +628,7 @@ export class UsersService {
       user.password = hashedPassword;
       user.tokenVersion = Number(user.tokenVersion || 1) + 1;
       await users.save(user);
+      await manager.getRepository(FarmLocation).delete({ farmerId: userId });
 
       // Cancel pending relationships; keep completed/financial history.
       await manager.getRepository(Supervision).update(

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../../services/endpoints';
 import { on, off } from '../../services/socket';
+import { allowSaved, isInRange, timelineLimits, today } from '../../utils/dateLimits';
 import styles from './CropTimelines.module.css';
 
 function showToast(message, type) {
@@ -95,7 +96,11 @@ function renderCropCard(crop) {
       </div>`;
 }
 
-function renderEventRowsHtml(eventRows) {
+function eventLimits(crop, event) {
+  return allowSaved(timelineLimits(crop), event.savedDate);
+}
+
+function renderEventRowsHtml(eventRows, crop) {
   if (eventRows.length === 0) {
     return '<div class="events-empty">No events yet. Add an event or use "Suggest Standard Timeline".</div>';
   }
@@ -107,7 +112,7 @@ function renderEventRowsHtml(eventRows) {
                   ${eventTypes.map((t) => `<option value="${t.value}" ${event.type === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
               </select>
               <input class="event-title" type="text" placeholder="Event title" value="${escapeAttr(event.title)}" oninput="updateEventField(${index}, 'title', this.value)">
-              <input class="event-date" type="date" value="${escapeAttr(event.date || '')}" onchange="updateEventField(${index}, 'date', this.value)">
+              <input class="event-date" type="date" min="${eventLimits(crop, event).min}" max="${eventLimits(crop, event).max}" value="${escapeAttr(event.date || '')}" onchange="updateEventField(${index}, 'date', this.value)">
               <button class="event-remove" title="Remove event" onclick="removeEventRow(${index})">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -198,7 +203,7 @@ export default function CropTimelines({ onNavigate }) {
   }
 
   function buildSuggestedTimeline(crop) {
-    const base = crop.sowingDate || crop.plantingDate || new Date().toISOString().split('T')[0];
+    const base = crop.sowingDate || crop.plantingDate || today();
     const baseDate = new Date(base);
     const addDays = (n) => {
       const d = new Date(baseDate);
@@ -217,7 +222,8 @@ export default function CropTimelines({ onNavigate }) {
       { type: 'irrigation', title: 'Third Irrigation', date: addDays(75), description: 'Give final irrigation before maturity.' },
       { type: 'harvesting', title: 'Harvesting', date: harvest, description: 'Harvest the crop at maturity.' },
     ];
-    return templates.map((e) => ({
+    // A short crop is harvested before the later standard steps are due.
+    return templates.filter((e) => e.date <= harvest).map((e) => ({
       id: 'evt_' + (idCounterRef.current++) + '_' + Math.random().toString(36).slice(2, 7),
       ...e,
       status: 'pending',
@@ -249,6 +255,14 @@ export default function CropTimelines({ onNavigate }) {
     const events = collectEvents();
     if (events.length === 0) {
       showToast('Please add at least one event with a title and date.', 'error');
+      return;
+    }
+    // These inputs are not in a form, so the browser does not check min and max.
+    const crop = editingCropRef.current;
+    const invalid = eventRowsRef.current.find((row) => row.date && !isInRange(row.date, eventLimits(crop, row)));
+    if (invalid) {
+      const { min, max } = eventLimits(crop, invalid);
+      showToast(`"${invalid.title || 'Activity'}" must be dated between ${min} and ${max}.`, 'error');
       return;
     }
     setSaving(true);
@@ -317,7 +331,7 @@ export default function CropTimelines({ onNavigate }) {
 
       let existing = [];
       if (Array.isArray(editingCrop.timeline)) {
-        existing = editingCrop.timeline.map((e) => ({ ...e }));
+        existing = editingCrop.timeline.map((e) => ({ ...e, savedDate: e.date }));
       }
       eventRowsRef.current = existing.length ? existing : [];
       idCounterRef.current = eventRowsRef.current.length + 1;
@@ -520,7 +534,7 @@ export default function CropTimelines({ onNavigate }) {
               <button type="button" className={`${styles.btn} ${styles['btn-secondary']}`} id="suggestBtn" onClick={suggestStandard}>Suggest Standard Timeline</button>
               <button type="button" className={`${styles.btn} ${styles['btn-secondary']}`} id="addEventBtn" onClick={addEventRow}>+ Add Event</button>
             </div>
-            <div className={styles['events-list']} id="eventsList" dangerouslySetInnerHTML={{ __html: scopeInjected(renderEventRowsHtml(eventRowsRef.current)) }} />
+            <div className={styles['events-list']} id="eventsList" dangerouslySetInnerHTML={{ __html: scopeInjected(renderEventRowsHtml(eventRowsRef.current, editingCropRef.current)) }} />
           </div>
           <div className={styles['modal-actions']}>
             <button type="button" className={`${styles['modal-btn']} ${styles['modal-btn-cancel']}`} id="cancelBtn" onClick={closeEditor}>Cancel</button>

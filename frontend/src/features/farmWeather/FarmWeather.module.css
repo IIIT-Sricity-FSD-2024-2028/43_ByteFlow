@@ -1,0 +1,318 @@
+/* Farm weather and warnings, shared by the supervisor and farmer screens. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin-bottom: 24px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  color: #0f172a;
+}
+
+.panel h2,
+.panel h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.panel h3 {
+  font-size: 15px;
+}
+
+.panel p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.head > div {
+  flex: 1 1 220px;
+}
+
+.list,
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.farm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-left-width: 5px;
+  border-radius: 10px;
+  color: #0f172a;
+  font-size: 13.5px;
+}
+
+.grow {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.now {
+  display: flex;
+  flex-direction: column;
+  min-width: 100px;
+}
+
+.muted {
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.informed { color: #166534; }
+.notInformed { color: #991b1b; }
+
+.alertsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Declared after .alertsButton so it wins over the neutral colours. */
+.alertsButton.high {
+  border-color: #f87171;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #fff;
+  font-size: 11px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.panel summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rules {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.rules th,
+.rules td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.badge {
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.high { border-color: #f87171; background: #fef2f2; }
+.medium { border-color: #f59e0b; background: #fffbeb; }
+.low { border-color: #93c5fd; background: #eff6ff; }
+.clear { border-color: #86efac; background: #f0fdf4; }
+.unknown { border-color: #cbd5e1; background: #f8fafc; }
+
+.primary,
+.secondary,
+.danger {
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary { background: #7c3aed; color: #fff; }
+.secondary { background: #fff; border-color: #cbd5e1; color: #334155; }
+.danger { background: #b91c1c; color: #fff; }
+
+.primary:disabled,
+.secondary:disabled,
+.danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.metrics div {
+  padding: 10px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.metrics dt {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.metrics dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.history {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.history li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.notice,
+.success,
+.error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.notice { background: #fffbeb; color: #92400e; }
+.success { background: #f0fdf4; color: #14532d; }
+.error { background: #fef2f2; color: #991b1b; }
+
+.form {
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #fca5a5;
+  border-radius: 10px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.form input,
+.form select,
+.form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.row,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Only side by side: in the form's own column this would set the height. */
+.row label {
+  flex: 1 1 150px;
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.banners {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.message {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.gps {
+  color: #475569;
+  font-size: 12.5px;
+}
+
+.gps p {
+  margin: 6px 0 0;
+}

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import * as api from '../../../services/endpoints';
 import { showToast } from '../../../components/feedback/Toast';
+import FarmGpsButton from '../../../features/farmWeather/FarmGpsButton';
+import { saveFarmCoordinates } from '../../../features/farmWeather/api';
+import { IRRIGATION_TYPES, SOIL_TYPES } from '../../../features/farmWeather/constants';
 import './CompleteFarmerProfile.css';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
@@ -19,6 +22,8 @@ export default function CompleteFarmerProfile({ onNavigate }) {
   const [userId, setUserId] = useState(null);
   const [profileCompleted, setProfileCompleted] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [savedProfile, setSavedProfile] = useState(null);
+  const [coordinates, setCoordinates] = useState(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -37,6 +42,8 @@ export default function CompleteFarmerProfile({ onNavigate }) {
     farmingExperience: 5,
     workersRequired: 2,
     notes: '',
+    soilType: '',
+    irrigationSource: '',
   });
 
   useEffect(() => {
@@ -76,6 +83,7 @@ export default function CompleteFarmerProfile({ onNavigate }) {
       );
 
       const fp = currentUser?.farmerProfile;
+      setSavedProfile(fp || null);
       const isCompleted = Boolean(currentUser?.farmerProfileCompleted);
       setProfileCompleted(isCompleted);
 
@@ -95,6 +103,8 @@ export default function CompleteFarmerProfile({ onNavigate }) {
         farmingExperience: fp?.farmingExperience !== undefined ? fp.farmingExperience : 5,
         workersRequired: fp?.workersRequired !== undefined ? fp.workersRequired : 2,
         notes: fp?.notes || '',
+        soilType: fp?.soilType || '',
+        irrigationSource: fp?.irrigationSource || '',
       });
     }
 
@@ -133,6 +143,8 @@ export default function CompleteFarmerProfile({ onNavigate }) {
     setBusy(true);
 
     const profilePayload = {
+      // The endpoint replaces the whole profile, so start from what is saved.
+      ...savedProfile,
       fullName: cleanName(formData.fullName),
       phone: formData.phone.trim(),
       email: formData.email.trim(),
@@ -150,11 +162,14 @@ export default function CompleteFarmerProfile({ onNavigate }) {
       farmingExperience: parseInt(formData.farmingExperience || '0', 10),
       workersRequired: parseInt(formData.workersRequired || '0', 10),
       notes: formData.notes.trim(),
+      soilType: formData.soilType,
+      irrigationSource: formData.irrigationSource,
     };
 
     try {
       if (userId) {
         await api.updateFarmerProfile(userId, profilePayload);
+        if (coordinates) await saveFarmCoordinates(coordinates);
       }
       localStorage.setItem('userName', profilePayload.fullName);
       localStorage.setItem('farmerProfileCompleted', 'true');
@@ -510,6 +525,29 @@ export default function CompleteFarmerProfile({ onNavigate }) {
                     </div>
                   </div>
 
+                  {/* Soil, irrigation and position */}
+                  <div className="form-grid-2col">
+                    <div className="form-group-field">
+                      <label htmlFor="soilType" className="field-label">Soil Type</label>
+                      <div className="select-control-wrap">
+                        <select id="soilType" className="field-select" value={formData.soilType} onChange={handleChange}>
+                          <option value="">Not sure</option>
+                          {SOIL_TYPES.map((option) => <option key={option} value={option}>{option}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="form-group-field">
+                      <label htmlFor="irrigationSource" className="field-label">Irrigation</label>
+                      <div className="select-control-wrap">
+                        <select id="irrigationSource" className="field-select" value={formData.irrigationSource} onChange={handleChange}>
+                          <option value="">Not sure</option>
+                          {IRRIGATION_TYPES.map((option) => <option key={option} value={option}>{option}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <FarmGpsButton value={coordinates} onChange={setCoordinates} />
+
                   {/* Experience and Workers */}
                   <div className="form-grid-2col">
                     <div className="form-group-field">
@@ -592,7 +630,7 @@ export default function CompleteFarmerProfile({ onNavigate }) {
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
-            <span>Your farm data is securely encrypted and managed exclusively under your FarmOps account.</span>
+            <span>Your farm details and phone number are shared with the supervisor you request.</span>
           </div>
         </div>
       </main>

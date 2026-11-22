@@ -8,6 +8,9 @@ import * as api from '../../services/endpoints';
 import { invalidateCacheFor } from '../../services/apiClient';
 import { LANDING_URL } from '../../services/storage';
 import { registerSocket, on, off } from '../../services/socket';
+import WeatherAlertsButton from '../../features/farmWeather/WeatherAlertsButton';
+import { formatArea } from '../../features/farmWeather/constants';
+import { taskDeadlineLimits } from '../../utils/dateLimits';
 import NotificationBell from '../../components/layout/NotificationBell';
 import { usePolling } from '../../hooks/usePolling';
 import styles from './SupervisorDashboard.module.css';
@@ -592,6 +595,7 @@ export default function SupervisorDashboard({ onNavigate }) {
           </div>
         </div>
         <div className={styles['header-actions']}>
+          <WeatherAlertsButton onClick={() => onNavigate('weather-alerts')} />
           <div className={styles['header-chat-dropdown']} ref={headerDropdownRef}>
             <button className={styles['icon-btn']} title="Chat with Farmer" onClick={() => setHeaderChatOpen((v) => !v)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -801,7 +805,7 @@ export default function SupervisorDashboard({ onNavigate }) {
                         <div><strong>Email</strong><span>{profile.email || summary.ownerEmail || 'Not provided'}</span></div>
                         <div><strong>Phone</strong><span>{profile.phone || summary.ownerPhone || 'Not provided'}</span></div>
                         <div><strong>Farmer Type</strong><span>{farmerProfile.farmerType || land.ownershipType || 'Standard Farmer'}</span></div>
-                        <div><strong>Total Farm Area</strong><span>{land.totalAcreage ?? land.area ?? profile.totalAcreage ?? (totalCropArea ? `${totalCropArea} (crop area)` : 'Not provided')} acres</span></div>
+                        <div><strong>Total Farm Area</strong><span>{formatArea(farmerProfile.farmArea ?? land.totalAcreage ?? land.area ?? profile.totalAcreage ?? (totalCropArea || null), farmerProfile.farmAreaUnit)}</span></div>
                         <div><strong>Land / Soil Condition</strong><span>{land.soilType || farmerProfile.soilType || 'Not recorded'}</span></div>
                         <div><strong>Water / Irrigation</strong><span>{farmerProfile.irrigationSource || land.irrigationSource || land.irrigationType || 'Not recorded'}</span></div>
                         <div><strong>Total Crop Budget</strong><span>₹{totalCropBudget.toLocaleString('en-IN')}</span></div>
@@ -1005,7 +1009,7 @@ export default function SupervisorDashboard({ onNavigate }) {
                     </div>
                     <div className={styles['form-group']}>
                       <label htmlFor="taskDate">Due Date</label>
-                      <input type="date" id="taskDate" required value={addForm.date} onChange={(e) => setAddForm((f) => ({ ...f, date: e.target.value }))} />
+                      <input type="date" id="taskDate" required {...taskDeadlineLimits()} value={addForm.date} onChange={(e) => setAddForm((f) => ({ ...f, date: e.target.value }))} />
                     </div>
                     <div className={styles['form-group']}>
                       <label htmlFor="taskTime">Due Time (optional)</label>
@@ -1173,7 +1177,14 @@ export default function SupervisorDashboard({ onNavigate }) {
                       <div><strong>Included Services:</strong> {services.join(', ')}</div>
                       {targetCrops.length > 0 && <div><strong>Target Crops:</strong> {targetCrops.join(', ')}</div>}
                       {req.farmerLocation && <div><strong>Farm Location:</strong> {req.farmerLocation}</div>}
-                      {req.farmSize && <div><strong>Farm Size:</strong> {req.farmSize}</div>}
+                      {req.farmerPinCode && <div><strong>PIN Code:</strong> {req.farmerPinCode}</div>}
+                      {req.farmArea ? (
+                        <div><strong>Land Area:</strong> {formatArea(req.farmArea, req.farmAreaUnit)}</div>
+                      ) : (
+                        req.farmSize && <div><strong>Farm Size:</strong> {req.farmSize}</div>
+                      )}
+                      {req.soilType && <div><strong>Soil:</strong> {req.soilType}</div>}
+                      {req.irrigationSource && <div><strong>Irrigation:</strong> {req.irrigationSource}</div>}
                       {req.notes && <div style={{ fontStyle: 'italic', color: '#475569', marginTop: 2 }}>"Farmer Notes: {req.notes}"</div>}
                     </div>
                     <div className={styles['request-actions']} style={{ display: 'flex', gap: 10 }}>
@@ -1453,7 +1464,7 @@ export default function SupervisorDashboard({ onNavigate }) {
                   <div><strong>Email:</strong> {respondReq.farmerEmail || 'N/A'}</div>
                   <div><strong>Phone:</strong> {respondReq.farmerPhone || 'N/A'}</div>
                   <div><strong>Farm Location:</strong> {respondReq.farmerLocation || 'Not provided'}</div>
-                  <div><strong>Farm Size:</strong> {respondReq.farmSize || 'Not specified'}</div>
+                  <div><strong>Land Area:</strong> {respondReq.farmArea ? formatArea(respondReq.farmArea, respondReq.farmAreaUnit) : respondReq.farmSize || 'Not specified'}</div>
                   <div><strong>Billing Cycle:</strong> {respondReq.billingCycle || 'monthly'}</div>
                   <hr style={{ margin: '8px 0', borderColor: '#E2E8F0' }} />
                   <div><strong>Requested Plan:</strong> {respondReq.planSnapshot?.title || 'Supervision Plan'}</div>

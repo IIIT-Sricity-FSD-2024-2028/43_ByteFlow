@@ -123,6 +123,7 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow (database)", () => {
     farmer.farmerProfileCompleted = true;
     farmer.farmerProfile = {
       farmName: "Green Valley Farm",
+      farmArea: 2,
       location: { villageTown: "Kurnool", district: "Kurnool", state: "AP" },
     };
     await users.save(farmer);

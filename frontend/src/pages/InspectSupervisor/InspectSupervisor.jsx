@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../../services/endpoints';
 import { registerSocket, ensureSocketConnected, emit } from '../../services/socket';
+import { followUpLimits, inspectionDoneLimits, isInRange, today } from '../../utils/dateLimits';
 import styles from './InspectSupervisor.module.css';
 
 function showDialog(kind, message, options) {
@@ -135,7 +136,7 @@ export default function InspectSupervisor({ onNavigate, params }) {
         });
         const randomId = Math.floor(Math.random() * 9000) + 1000;
         setInspectionId(`INS-2024-${randomId}`);
-        setInspectionDate(new Date().toISOString().split('T')[0]);
+        setInspectionDate(today());
       } catch (error) {
         console.error('Failed to load farm data:', error);
         if (!cancelled) {
@@ -173,7 +174,9 @@ export default function InspectSupervisor({ onNavigate, params }) {
             area: '—',
             lastInsp: '—',
           });
-          setInspectionDate(data?.preferredDate ? String(data.preferredDate).slice(0, 10) : new Date().toISOString().split('T')[0]);
+          // The farmer's preferred date may still be ahead; a report cannot be.
+          const preferred = String(data?.preferredDate || '').slice(0, 10);
+          setInspectionDate(isInRange(preferred, inspectionDoneLimits()) ? preferred : today());
         }
       } catch (error) {
         console.error('Failed to load the linked inspection request:', error);
@@ -426,7 +429,7 @@ export default function InspectSupervisor({ onNavigate, params }) {
             <div className={styles.formGrid}>
               <div className={styles.formGroup}>
                 <label htmlFor="inspectionDate">Inspection Date</label>
-                <input type="date" id="inspectionDate" required value={inspectionDate} onChange={(e) => setInspectionDate(e.target.value)} />
+                <input type="date" id="inspectionDate" required {...inspectionDoneLimits()} value={inspectionDate} onChange={(e) => setInspectionDate(e.target.value)} />
               </div>
               <div className={styles.formGroup}>
                 <label htmlFor="inspectorName">Inspector Name</label>
@@ -542,7 +545,7 @@ export default function InspectSupervisor({ onNavigate, params }) {
               {followUpRequired === 'yes' && (
                 <div className={styles.formGroup} id="followUpDateGroup">
                   <label htmlFor="followUpDate">Follow-up Date</label>
-                  <input type="date" id="followUpDate" value={followUpDate} onChange={(e) => setFollowUpDate(e.target.value)} />
+                  <input type="date" id="followUpDate" {...followUpLimits()} value={followUpDate} onChange={(e) => setFollowUpDate(e.target.value)} />
                 </div>
               )}
               <div className={styles.formGroup}>

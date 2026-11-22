@@ -86,6 +86,7 @@ describe("Payment Distribution & Transaction Tracking Flow (database)", () => {
         role: "Farmer" as any,
         status: "active",
         farmerProfileCompleted: true,
+        farmerProfile: { farmArea: 2 },
         paymentStatus: "unpaid",
       } as any) as unknown as User,
     );

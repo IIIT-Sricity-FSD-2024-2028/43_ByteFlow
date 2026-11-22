@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getAttendance, applyLeave } from '../../services/endpoints';
 import { on, registerSocket } from '../../services/socket';
 import { showToast } from '../../components/feedback/Toast';
+import { leaveEndLimits, leaveStartLimits } from '../../utils/dateLimits';
 import './WorkerAttendance.css';
 
 const MONTH_NAMES = [
@@ -271,6 +272,7 @@ export default function WorkerAttendance({ onNavigate }) {
                 <input
                   type="date"
                   id="startDate"
+                  {...leaveStartLimits()}
                   className="form-input"
                   value={leaveForm.startDate}
                   onChange={(e) => setLeaveForm((f) => ({ ...f, startDate: e.target.value }))}
@@ -283,6 +285,7 @@ export default function WorkerAttendance({ onNavigate }) {
                 <input
                   type="date"
                   id="endDate"
+                  {...leaveEndLimits(leaveForm.startDate)}
                   className="form-input"
                   value={leaveForm.endDate}
                   onChange={(e) => setLeaveForm((f) => ({ ...f, endDate: e.target.value }))}

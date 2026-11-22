@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
 import { downloadFinanceExport } from '../../../services/endpoints';
 import { monthRange, saveBlob } from '../../../utils/download';
+import { historyMonthLimits } from '../../../utils/dateLimits';
 import './FinanceManagement.css';
 
 const expenseMeta = {
@@ -220,6 +221,7 @@ export default function FinanceManagement({ onBack, onNavigate }) {
               </select>
               <input
                 type="month"
+                {...historyMonthLimits()}
                 value={filterMonth}
                 onChange={(e) => setFilterMonth(e.target.value)}
               />

@@ -5,6 +5,7 @@ import { uploadIssueAttachment } from '../../../services/endpoints';
 import IssueAttachments from '../../../components/Issues/IssueAttachments';
 import IssueActionModal from '../../../components/Issues/IssueActionModal';
 import { ISSUE_CATEGORIES } from '../../../features/issues/api';
+import { historyLimits } from '../../../utils/dateLimits';
 import './Issues.css';
 
 export default function Issues({ onBack, onNavigate, initialCreateOpen = false }) {
@@ -293,12 +294,14 @@ export default function Issues({ onBack, onNavigate, initialCreateOpen = false }
           <div className="date-filter">
             <input
               type="date"
+              {...historyLimits(dateFrom, dateTo).from}
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
             />
             <span>to</span>
             <input
               type="date"
+              {...historyLimits(dateFrom, dateTo).to}
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
             />

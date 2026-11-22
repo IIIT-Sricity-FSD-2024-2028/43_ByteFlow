@@ -4,6 +4,7 @@ import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { useAuth } from '../../features/auth/useAuth';
 import { useApplyLeave } from '../../features/leaves/hooks';
+import { leaveEndLimits, leaveStartLimits } from '../../utils/dateLimits';
 
 const LEAVE_TYPES = ['Sick', 'Casual', 'Emergency', 'Unpaid'];
 
@@ -70,6 +71,7 @@ export default function ApplyLeave() {
             <input
               id="startDate"
               type="date"
+              {...leaveStartLimits()}
               value={form.startDate}
               onChange={(event) => update('startDate', event.target.value)}
               required
@@ -80,6 +82,7 @@ export default function ApplyLeave() {
             <input
               id="endDate"
               type="date"
+              {...leaveEndLimits(form.startDate)}
               value={form.endDate}
               onChange={(event) => update('endDate', event.target.value)}
               required

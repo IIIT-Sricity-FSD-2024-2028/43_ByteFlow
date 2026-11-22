@@ -37,6 +37,8 @@ import { VerificationAuditLog } from "../verification-admin/entities/verificatio
 import { SystemLogRecord } from "../common/logging/entities/system-log.entity";
 import { SystemEventRecord } from "../common/logging/entities/system-event.entity";
 import { ApiHealthRecord } from "../common/logging/entities/api-health-record.entity";
+import { FarmLocation } from "../farm-weather/entities/farm-location.entity";
+import { WeatherWarning } from "../farm-weather/entities/weather-warning.entity";
 import { MigrationArchive } from "./entities/migration-archive.entity";
 import { MigrationQuarantine } from "./entities/migration-quarantine.entity";
 import { SupportCategory } from "../support/entities/support-category.entity";
@@ -95,4 +97,6 @@ export const ALL_ENTITIES = [
   SupportSlaPolicy,
   SupportSettings,
   SupportKbArticle,
+  FarmLocation,
+  WeatherWarning,
 ];

@@ -10,6 +10,8 @@ import { request as apiRequest } from '../../services/apiClient';
 import { validateEmail, validatePhone, validatePassword, validateNonEmpty } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
+import FarmGpsButton from '../../features/farmWeather/FarmGpsButton';
+import { AREA_UNITS, INDIAN_STATES, IRRIGATION_TYPES, SOIL_TYPES } from '../../features/farmWeather/constants';
 import styles from './Register.module.css';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
@@ -27,6 +29,21 @@ const ROLE_MAP = {
   worker: 'Worker',
 };
 
+const EMPTY_FARM = {
+  villageTown: '', district: '', state: '', pinCode: '',
+  farmArea: '', farmAreaUnit: 'Acres', soilType: '', irrigationSource: '',
+};
+
+function validateFarm(farm) {
+  const errors = [];
+  if (!farm.villageTown.trim()) errors.push('Village / town is required');
+  if (!farm.district.trim()) errors.push('District is required');
+  if (!farm.state) errors.push('Please select your state');
+  if (!/^[1-9][0-9]{5}$/.test(farm.pinCode.trim())) errors.push('PIN code must be 6 digits');
+  if (!(Number(farm.farmArea) >= 0.01 && Number(farm.farmArea) <= 100000)) errors.push('Enter a valid land area');
+  return errors;
+}
+
 export default function Register({ onNavigate }) {
   const [searchParams] = useSearchParams();
   const queryRole = (searchParams.get('role') || '').toLowerCase();
@@ -39,6 +56,11 @@ export default function Register({ onNavigate }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(null);
+
+  const [farm, setFarm] = useState(EMPTY_FARM);
+  const [coordinates, setCoordinates] = useState(null);
+  const isFarmer = userType === 'farmer';
+  const setFarmField = (key) => (e) => setFarm((prev) => ({ ...prev, [key]: e.target.value }));
 
   const go = (target) => onNavigate && onNavigate(target);
 
@@ -68,6 +90,7 @@ export default function Register({ onNavigate }) {
     };
 
     const errors = validate(userData);
+    if (isFarmer) errors.push(...validateFarm(farm));
     if (errors.length > 0) {
       toast(errors.join('<br>'), 'error');
       return;
@@ -94,6 +117,20 @@ export default function Register({ onNavigate }) {
     // Keep the onboarding hand-off free of credentials.
     const { password: _omitPassword, ...registrationHandoff } = payload;
     sessionStorage.setItem('registrationUser', JSON.stringify(registrationHandoff));
+
+    if (isFarmer) {
+      payload.farm = {
+        villageTown: farm.villageTown.trim(),
+        district: farm.district.trim(),
+        state: farm.state,
+        pinCode: farm.pinCode.trim(),
+        farmArea: Number(farm.farmArea),
+        farmAreaUnit: farm.farmAreaUnit,
+        soilType: farm.soilType || undefined,
+        irrigationSource: farm.irrigationSource || undefined,
+        coordinates: coordinates || undefined,
+      };
+    }
 
     setBusy(true);
     try {
@@ -229,6 +266,59 @@ export default function Register({ onNavigate }) {
                   onBlur={() => setFocused(null)}
                 />
               </div>
+
+              {isFarmer && (
+                <fieldset className={styles['farm-fields']}>
+                  <legend>Your farm</legend>
+                  <p className={styles['farm-note']}>
+                    Shared, with your phone number, with the supervisor you request, so they can warn you about dangerous weather.
+                  </p>
+                  <div className={styles['form-group']}>
+                    <label htmlFor="farm-villageTown" className={styles['form-label']}>Village / Town</label>
+                    <input id="farm-villageTown" className={styles['form-input']} value={farm.villageTown} onChange={setFarmField('villageTown')} maxLength={100} placeholder="e.g. Sricity" />
+                  </div>
+                  <div className={styles['form-group']}>
+                    <label htmlFor="farm-district" className={styles['form-label']}>District</label>
+                    <input id="farm-district" className={styles['form-input']} value={farm.district} onChange={setFarmField('district')} maxLength={100} placeholder="e.g. Tirupati" />
+                  </div>
+                  <div className={styles['form-group']}>
+                    <label htmlFor="farm-state" className={styles['form-label']}>State</label>
+                    <select id="farm-state" className={styles['form-select']} value={farm.state} onChange={setFarmField('state')}>
+                      <option value="">Select state</option>
+                      {INDIAN_STATES.map((option) => <option key={option} value={option}>{option}</option>)}
+                    </select>
+                  </div>
+                  <div className={styles['form-group']}>
+                    <label htmlFor="farm-pinCode" className={styles['form-label']}>PIN Code</label>
+                    <input id="farm-pinCode" className={styles['form-input']} value={farm.pinCode} onChange={setFarmField('pinCode')} inputMode="numeric" maxLength={6} placeholder="6-digit PIN code" />
+                  </div>
+                  <div className={styles['form-group']}>
+                    <label htmlFor="farm-farmArea" className={styles['form-label']}>Land Area</label>
+                    <input id="farm-farmArea" className={styles['form-input']} value={farm.farmArea} onChange={setFarmField('farmArea')} type="number" min="0.01" step="any" placeholder="e.g. 5" />
+                  </div>
+                  <div className={styles['form-group']}>
+                    <label htmlFor="farm-farmAreaUnit" className={styles['form-label']}>Area Unit</label>
+                    <select id="farm-farmAreaUnit" className={styles['form-select']} value={farm.farmAreaUnit} onChange={setFarmField('farmAreaUnit')}>
+                      {AREA_UNITS.map((option) => <option key={option} value={option}>{option}</option>)}
+                    </select>
+                  </div>
+                  <div className={styles['form-group']}>
+                    <label htmlFor="farm-soilType" className={styles['form-label']}>Soil Type (optional)</label>
+                    <select id="farm-soilType" className={styles['form-select']} value={farm.soilType} onChange={setFarmField('soilType')}>
+                      <option value="">Not sure</option>
+                      {SOIL_TYPES.map((option) => <option key={option} value={option}>{option}</option>)}
+                    </select>
+                  </div>
+                  <div className={styles['form-group']}>
+                    <label htmlFor="farm-irrigationSource" className={styles['form-label']}>Irrigation (optional)</label>
+                    <select id="farm-irrigationSource" className={styles['form-select']} value={farm.irrigationSource} onChange={setFarmField('irrigationSource')}>
+                      <option value="">Not sure</option>
+                      {IRRIGATION_TYPES.map((option) => <option key={option} value={option}>{option}</option>)}
+                    </select>
+                  </div>
+                  <FarmGpsButton value={coordinates} onChange={setCoordinates} />
+                </fieldset>
+              )}
 
               <button type="submit" id="registerSubmitBtn" className={styles['register-button']} disabled={busy}>
                 {busy ? 'Creating account...' : 'Register'}

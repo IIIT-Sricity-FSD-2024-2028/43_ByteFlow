@@ -5,6 +5,7 @@ import ChangePasswordSection from '../../components/Security/ChangePasswordSecti
 import AttendanceLocationCard from '../../components/Settings/AttendanceLocationCard';
 import DeleteAccountCard from '../../components/Settings/DeleteAccountCard';
 import * as api from '../../services/endpoints';
+import { formatArea } from '../../features/farmWeather/constants';
 import './ProfileSettingFarmer.css';
 
 const FALLBACK_USER = {
@@ -106,14 +107,15 @@ export default function ProfileSettingFarmer({ onNavigate }) {
         const storedProfile = user.farmerProfile;
         loadedProfileRef.current = storedProfile && typeof storedProfile === 'object' ? storedProfile : null;
         if (storedProfile && typeof storedProfile === 'object') {
-          setFarmerProfile((prev) => ({
-            ...prev,
+          // Not merged over the placeholders: saving would send made-up soil,
+          // irrigation and location to the supervisor.
+          setFarmerProfile({
             ...storedProfile,
-            location: { ...prev.location, ...(storedProfile.location || {}) },
+            location: { ...(storedProfile.location || {}) },
             farmArea:
               storedProfile.farmArea ||
-              (storedProfile.landSize ? `${storedProfile.landSize} Acres` : prev.farmArea),
-          }));
+              (storedProfile.landSize ? `${storedProfile.landSize} Acres` : ''),
+          });
         }
         try {
           const sups = await api.getMyFarmerSupervisions();
@@ -238,9 +240,9 @@ export default function ProfileSettingFarmer({ onNavigate }) {
   function handleOpenFarmModal() {
     setFarmFormData({
       location: farmerProfile.location?.villageTown || '',
-      landSize: farmerProfile.farmArea?.replace(' Acres', '') || '2-5',
-      soilType: farmerProfile.soilType || 'Alluvial',
-      waterSupply: farmerProfile.irrigationSource || 'Canal',
+      landSize: String(farmerProfile.farmArea ?? '').replace(/\s*acres$/i, ''),
+      soilType: farmerProfile.soilType || '',
+      waterSupply: farmerProfile.irrigationSource || '',
       ownership: farmerProfile.ownership || 'Owned',
       pastCrop: farmerProfile.pastCropsGrown || '',
       financialCondition: farmerProfile.financialCondition || '',
@@ -267,8 +269,12 @@ export default function ProfileSettingFarmer({ onNavigate }) {
         ...farmerProfile.location,
         villageTown: farmFormData.location,
       },
-      landSize: farmFormData.landSize,
-      farmArea: /Acres$/.test(farmFormData.landSize) ? farmFormData.landSize : `${farmFormData.landSize} Acres`,
+      // An exact area stays a number; older profiles hold a range such as "2-5".
+      ...(Number(farmFormData.landSize) > 0
+        ? { farmArea: Number(farmFormData.landSize), landSize: undefined }
+        : farmFormData.landSize
+          ? { farmArea: `${farmFormData.landSize} Acres`, landSize: farmFormData.landSize }
+          : {}),
       soilType: farmFormData.soilType,
       irrigationSource: farmFormData.waterSupply,
       ownership: farmFormData.ownership,
@@ -411,7 +417,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
               </div>
               <div className="detail-row">
                 <span className="detail-label">Farm Area</span>
-                <span className="detail-value" id="farmAreaVal">{fp.farmArea}</span>
+                <span className="detail-value" id="farmAreaVal">{formatArea(fp.farmArea, fp.farmAreaUnit)}</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Land Ownership</span>
@@ -562,19 +568,16 @@ export default function ProfileSettingFarmer({ onNavigate }) {
               </div>
               <div className="form-group">
                 <label htmlFor="editLandSize">Land Size</label>
-                <select
+                <input
                   id="editLandSize"
                   name="landSize"
                   className="form-input"
+                  placeholder="e.g. 5"
+                  pattern="([0-9]*[.])?[0-9]+|[0-9]+-[0-9]+|50[+]"
+                  title="Enter the land area as a number"
                   value={farmFormData.landSize}
                   onChange={handleFarmInputChange}
-                >
-                  <option value="1-2">1-2 acres</option>
-                  <option value="2-5">2-5 acres</option>
-                  <option value="5-10">5-10 acres</option>
-                  <option value="10-50">10-50 acres</option>
-                  <option value="50+">50+ acres</option>
-                </select>
+                />
               </div>
             </div>
             <div className="form-row">
@@ -587,6 +590,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
                   value={farmFormData.soilType}
                   onChange={handleFarmInputChange}
                 >
+                  <option value="">Not sure</option>
                   <option value="Alluvial">Alluvial</option>
                   <option value="Black">Black</option>
                   <option value="Red">Red</option>
@@ -606,6 +610,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
                   value={farmFormData.waterSupply}
                   onChange={handleFarmInputChange}
                 >
+                  <option value="">Not sure</option>
                   <option value="Canal">Canal</option>
                   <option value="Borewell">Borewell</option>
                   <option value="Well">Well</option>

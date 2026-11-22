@@ -7,6 +7,7 @@ import EmptyState from '../components/EmptyState';
 import { PRIORITY_META, STATUS_META, formatDateTime, normalizeList } from '../components/formatters';
 import AdminTabs from './AdminTabs';
 import AdminBanner from './AdminBanner';
+import { reportLimits } from '../../../utils/dateLimits';
 import { daysAgoInput, endOfDayIso, formatMinutes, formatNumber, percent, startOfDayIso, toDateInput } from './adminHelpers';
 import styles from './adminSupport.module.css';
 
@@ -219,7 +220,7 @@ export default function SupportAnalytics() {
                 className={styles.input}
                 value={from}
                 onChange={(event) => setFrom(event.target.value)}
-                max={to || undefined}
+                {...reportLimits(from, to).from}
               />
             </div>
             <div className={styles.toolbarField}>
@@ -232,7 +233,7 @@ export default function SupportAnalytics() {
                 className={styles.input}
                 value={to}
                 onChange={(event) => setTo(event.target.value)}
-                min={from || undefined}
+                {...reportLimits(from, to).to}
               />
             </div>
             <div className={styles.toolbarField}>

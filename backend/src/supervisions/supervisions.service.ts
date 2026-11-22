@@ -7,7 +7,7 @@ import {
   OnModuleDestroy,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
+import { DataSource, In, Repository } from "typeorm";
 import {
   PlansService,
   MAX_FARMERS_PER_PLAN,
@@ -24,6 +24,7 @@ import {
 import { Supervision } from "./entities/supervision.entity";
 import { User } from "../users/entities/user.entity";
 import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
+import { BILLING_CYCLES, getFarmSize, pricePlan } from "../plans/plan-pricing";
 import { NotificationsService } from "../notifications/notifications.service";
 
 export interface RequestSupervisionDto {
@@ -33,10 +34,6 @@ export interface RequestSupervisionDto {
   notes?: string;
   requestedStartDate?: string;
   billingCycle?: string;
-  farmSize?: string;
-  farmSizeMultiplier?: number;
-  calculatedPrice?: number;
-  totalPrice?: number;
 }
 
 export interface RespondSupervisionDto {
@@ -277,6 +274,8 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
+    // Priced here from the saved profile; amounts sent by the browser are ignored.
+    const price = pricePlan(plan.price, farmer.farmerProfile, dto.billingCycle || undefined);
     const startDate =
       dto.requestedStartDate || new Date().toISOString().split("T")[0];
 
@@ -368,11 +367,7 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
         },
         notes: dto.notes || "",
         requestedStartDate: startDate,
-        billingCycle: dto.billingCycle || "monthly",
-        farmSize: dto.farmSize || null,
-        farmSizeMultiplier: Number(dto.farmSizeMultiplier) || 1,
-        calculatedPrice: Number(dto.calculatedPrice) || plan.price,
-        totalPrice: Number(dto.totalPrice) || plan.price,
+        ...price,
         status: "pending",
         expiresAt: new Date(Date.now() + SUPERVISION_REQUEST_TTL_DAYS * 86_400_000),
         revision: 1,
@@ -399,7 +394,15 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
     await this.notifications.createForUsers([Number(plan.supervisorId)], {
       type: "supervision_requested",
       title: "New supervision request",
-      body: `${farmerLabel} requested ${plan.title}.`,
+      body: [
+        `${farmerLabel} requested ${plan.title}.`,
+        created.farmerLocation && `Location: ${created.farmerLocation}.`,
+        farmer.farmerProfile?.farmArea &&
+          `Land: ${parseFloat(farmer.farmerProfile.farmArea)} ${farmer.farmerProfile.farmAreaUnit || "Acres"}.`,
+        created.farmerPhone && `Phone: ${created.farmerPhone}.`,
+      ]
+        .filter(Boolean)
+        .join(" "),
       link: "/supervisor/dashboard",
       dedupeKey: `supervision:${created.id}:requested`,
     });
@@ -411,6 +414,23 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
       dedupeKey: `supervision:${created.id}:pending`,
     });
     return created;
+  }
+
+  /** The multiplier and billing cycles the plan page shows to this farmer. */
+  async getPricing(farmerId: number) {
+    const farmer = await this.users.findOne({ where: { id: farmerId } });
+    if (!farmer) throw new NotFoundException("Farmer user not found.");
+    return { ...getFarmSize(farmer.farmerProfile), cycles: BILLING_CYCLES };
+  }
+
+  private async repriceRequest(request: Supervision, billingCycle?: string) {
+    const farmer = await this.users.findOne({ where: { id: request.farmerId } });
+    const plan = await this.plansService.resolvePlan({
+      planId: request.planId,
+      supervisorId: request.supervisorId,
+      planCode: request.planCode,
+    });
+    return pricePlan(plan.price, farmer?.farmerProfile, billingCycle || undefined);
   }
 
   async getFarmerSupervisions(farmerId: number) {
@@ -513,8 +533,27 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
       where: { supervisorId },
       order: { createdAt: "DESC" },
     });
+    const openIds = supervisions
+      .filter((s) => ["pending", "changes_requested", "accepted"].includes(s.status))
+      .map((s) => s.farmerId);
+    const farmers = openIds.length
+      ? await this.users.find({ where: { id: In(openIds) } })
+      : [];
     return {
-      supervisions,
+      // What the farmer entered about their land, while the request is open.
+      supervisions: supervisions.map((s) => {
+        const profile = openIds.includes(s.farmerId)
+          ? farmers.find((f) => f.id === s.farmerId)?.farmerProfile
+          : null;
+        return {
+          ...s,
+          farmArea: profile?.farmArea ?? null,
+          farmAreaUnit: profile?.farmAreaUnit ?? null,
+          farmerPinCode: profile?.location?.pinCode ?? null,
+          soilType: profile?.soilType ?? null,
+          irrigationSource: profile?.irrigationSource ?? null,
+        };
+      }),
       capacityStats: await this.plansService.getSupervisorCapacity(supervisorId),
     };
   }
@@ -651,7 +690,7 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
   ): string {
     const start = new Date(startDateStr);
     const cycle = (billingCycle || "").toLowerCase();
-    if (cycle.includes("5 year") || cycle.includes("five") || cycle.includes("60")) {
+    if (/5[ -]year/.test(cycle) || cycle.includes("five") || cycle.includes("60")) {
       start.setFullYear(start.getFullYear() + 5);
     } else if (cycle.includes("year")) {
       start.setFullYear(start.getFullYear() + 1);
@@ -839,6 +878,7 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
+    const price = await this.repriceRequest(request, dto.billingCycle || request.billingCycle);
     const previousChange = request.changeRequest;
     request.status = "pending";
     request.revision = Number(request.revision || 1) + 1;
@@ -847,7 +887,7 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
     );
     if (dto.notes !== undefined) request.notes = String(dto.notes).slice(0, 2000);
     if (dto.requestedStartDate) request.requestedStartDate = dto.requestedStartDate;
-    if (dto.billingCycle) request.billingCycle = dto.billingCycle;
+    Object.assign(request, price);
     request.respondedAt = null;
     request.history = [
       ...(Array.isArray(request.history) ? request.history : []),
@@ -900,8 +940,10 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
     });
     if (existing) return existing;
 
+    const price = await this.repriceRequest(previous, previous.billingCycle);
     const created = this.repository.create({
       ...previous,
+      ...price,
       id: undefined,
       status: "pending",
       revision: 1,

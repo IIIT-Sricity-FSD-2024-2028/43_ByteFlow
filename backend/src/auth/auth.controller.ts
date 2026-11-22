@@ -17,7 +17,10 @@ import {
   MinLength,
   MaxLength,
   IsIn,
+  ValidateNested,
 } from "class-validator";
+import { Type } from "class-transformer";
+import { RegisterFarmDto } from "../farm-weather/dto/farm-weather.dto";
 import {
   ApiTags,
   ApiOperation,
@@ -71,6 +74,12 @@ class AdminLoginDto {
 }
 
 class RegisterDto {
+  @ApiPropertyOptional({ type: RegisterFarmDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RegisterFarmDto)
+  farm?: RegisterFarmDto;
+
   @ApiPropertyOptional({ example: "Ramesh Patel" })
   @IsString()
   @IsOptional()

@@ -7,6 +7,7 @@ import {
   resourcesSlice,
   warningsPageSlice,
 } from '../../features/farmerDashboard/farmerDashboardSlices';
+import FarmerWarningBanner from '../../features/farmWeather/FarmerWarningBanner';
 import './WarningsAlerts.css';
 
 export default function WarningsAlerts({ onNavigate }) {
@@ -220,6 +221,8 @@ export default function WarningsAlerts({ onNavigate }) {
           <h1>Warnings & Alerts</h1>
         </div>
       </header>
+
+      <FarmerWarningBanner />
 
       <div className="summary-section">
         <SummaryCard

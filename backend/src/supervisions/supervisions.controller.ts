@@ -103,6 +103,13 @@ export class SupervisionsController {
     return this.supervisionsService.requestSupervision(farmerId, body);
   }
 
+  @Get("pricing")
+  @Roles(UserRole.FARMER)
+  @ApiOperation({ summary: "The logged-in farmer's land-size price band and billing cycles" })
+  async getPricing(@Headers("x-user-id") userIdStr: string) {
+    return this.supervisionsService.getPricing(parseInt(userIdStr, 10));
+  }
+
   @Get("my-requests")
   @Roles(UserRole.FARMER, UserRole.ADMIN)
   @ApiOperation({
