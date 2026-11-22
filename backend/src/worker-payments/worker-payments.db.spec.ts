@@ -14,6 +14,7 @@ describe("WorkerPaymentsService (database)", () => {
   let attendance: Repository<Attendance>;
   let paymentsRepo: WorkerPaymentsRepository;
   let service: WorkerPaymentsService;
+  let notifications: { createForUsers: jest.Mock };
   let farmer: User;
   let worker: User;
   let otherFarmer: User;
@@ -24,6 +25,7 @@ describe("WorkerPaymentsService (database)", () => {
     users = ds.getRepository(User);
     attendance = ds.getRepository(Attendance);
     paymentsRepo = new WorkerPaymentsRepository(ds.getRepository(WorkerPayment));
+    notifications = { createForUsers: jest.fn(async () => []) };
     service = new WorkerPaymentsService(
       paymentsRepo,
       { notifyRole: jest.fn(), notifyUser: jest.fn() } as any,
@@ -31,7 +33,7 @@ describe("WorkerPaymentsService (database)", () => {
       users,
       ds.getRepository(Wage),
       attendance,
-      { create: jest.fn(async () => ({})), createForUsers: jest.fn(async () => []), createForRole: jest.fn(async () => []) } as any,
+      { create: jest.fn(async () => ({})), createForUsers: notifications.createForUsers, createForRole: jest.fn(async () => []) } as any,
     );
   });
 
@@ -41,6 +43,7 @@ describe("WorkerPaymentsService (database)", () => {
 
   beforeEach(async () => {
     await resetTestDatabase(ds);
+    notifications.createForUsers.mockClear();
     farmer = await users.save(
       users.create({
         name: "Farmer One",
@@ -106,6 +109,13 @@ describe("WorkerPaymentsService (database)", () => {
     expect(created.wageRate).toBe(600);
     expect(created.eligibleDays).toBe(2);
     expect(created.calculatedAmount).toBe(1200);
+    expect(notifications.createForUsers).toHaveBeenCalledWith(
+      [worker.id],
+      expect.objectContaining({
+        type: "wage_payment_created",
+        body: expect.stringContaining("2026-10-20 to 2026-10-21"),
+      }),
+    );
 
     const stored = await paymentsRepo.findById(created.id);
     expect(Number(stored?.wageRate)).toBe(600);
@@ -118,6 +128,14 @@ describe("WorkerPaymentsService (database)", () => {
     );
     expect(paid.status).toBe(WorkerPaymentStatus.PAID);
     expect(paid.paymentDate).toBeTruthy();
+    expect(notifications.createForUsers).toHaveBeenCalledWith(
+      [worker.id],
+      expect.objectContaining({
+        type: "wage_payment_paid",
+        body: expect.stringContaining("₹1,200"),
+        link: "/worker/wages",
+      }),
+    );
 
     await expect(
       service.confirmPayment(created.id, {} as any, farmer.id),
@@ -144,6 +162,18 @@ describe("WorkerPaymentsService (database)", () => {
         otherFarmer.id,
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("rejects calculation when no positive wage rate is configured", async () => {
+    worker.dailyWageRate = null as any;
+    await users.save(worker);
+
+    await expect(
+      service.calculatePayment(
+        { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
+        farmer.id,
+      ),
+    ).rejects.toThrow("No valid wage rate is configured for this worker");
   });
 
   it("rejects payment confirmation by another farmer", async () => {

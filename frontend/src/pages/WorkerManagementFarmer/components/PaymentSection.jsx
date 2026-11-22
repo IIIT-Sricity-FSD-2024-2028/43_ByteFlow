@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import useSocketEvent from '../../../hooks/useSocketEvent';
-import { request } from '../../../services/apiClient';
+import {
+  calculateFarmerWorkerPayment,
+  farmerWorkersActions,
+} from '../../../features/farmerWorkers/farmerWorkersSlice';
 import '../../../components/Modal/Modal.css';
 
 export default function PaymentSection({
@@ -12,13 +16,20 @@ export default function PaymentSection({
   payments = [],
   paymentRefreshKey = 0,
 }) {
+  const dispatch = useDispatch();
+  const paymentState = useSelector((state) => state.farmerWorkers.payments);
   const [workerSearch, setWorkerSearch] = useState('');
-  const [calculation, setCalculation] = useState(null);
   const [showCalculation, setShowCalculation] = useState(false);
   const [showAttendance, setShowAttendance] = useState(false);
-  const [attendanceRecords, setAttendanceRecords] = useState([]);
-  const [isCalculating, setIsCalculating] = useState(false);
-  const [error, setError] = useState(null);
+  const calculation = paymentState.calculation
+    ? {
+      ...paymentState.calculation,
+      amount: paymentState.calculation.amount ?? paymentState.calculation.calculatedAmount ?? 0,
+    }
+    : null;
+  const attendanceRecords = calculation?.attendanceRecords || [];
+  const isCalculating = paymentState.calculationStatus === 'loading';
+  const error = paymentState.calculationError;
   const paidPayments = payments.filter((payment) => payment.status === 'paid');
   const totalPaid = paidPayments.reduce((sum, payment) => sum + Number(payment.actualAmount ?? payment.calculatedAmount ?? 0), 0);
   const thisMonth = new Date().toISOString().slice(0, 7);
@@ -34,35 +45,23 @@ export default function PaymentSection({
   const calculatePayment = useCallback(async () => {
     if (!selectedWorker) return;
 
-    setIsCalculating(true);
-    setError(null);
-    setCalculation(null);
     setShowCalculation(false);
-    setAttendanceRecords([]);
-
     try {
-      const result = await request('/worker-payments/calculate', {
-        method: 'POST',
-        body: { workerId: selectedWorker.id },
-      });
-
-      setCalculation({ ...result, amount: result.amount ?? result.calculatedAmount ?? 0 });
+      const result = await dispatch(calculateFarmerWorkerPayment(selectedWorker.id)).unwrap();
       setShowCalculation(true);
-
-      if (result.attendanceRecords) {
-        setAttendanceRecords(result.attendanceRecords);
-      }
-    } catch (err) {
-      console.error('Failed to calculate payment:', err);
-      setError(err?.message || 'Failed to calculate payment');
+      return result;
+    } catch {
       setShowCalculation(false);
-    } finally {
-      setIsCalculating(false);
     }
-  }, [selectedWorker]);
+  }, [dispatch, selectedWorker]);
 
   useEffect(() => {
-    if (selectedWorker) calculatePayment();
+    if (selectedWorker) {
+      dispatch(farmerWorkersActions.clearPaymentCalculation());
+      calculatePayment();
+    } else {
+      dispatch(farmerWorkersActions.clearPaymentCalculation());
+    }
   }, [selectedWorker, paymentRefreshKey, calculatePayment]);
 
   const refreshCalculation = useCallback(() => {
@@ -84,6 +83,8 @@ export default function PaymentSection({
       hoursWorked: calculation.totalHoursWorked ?? calculation.hoursWorked ?? 0,
       wageRate: calculation.wageRate,
       totalAmount: calculation.amount,
+      periodStart: calculation.periodStart,
+      periodEnd: calculation.periodEnd,
       paymentMethod: 'cash',
     });
   };
@@ -229,6 +230,12 @@ export default function PaymentSection({
               <div className="calculation-results" id="calculationResults">
                 <h3 className="calculation-title">Payment Calculation</h3>
                 <div className="calculation-details">
+                  {calculation.periodStart && calculation.periodEnd && (
+                    <div className="calc-row">
+                      <span className="calc-label">Attendance period</span>
+                      <span className="calc-value">{calculation.periodStart} – {calculation.periodEnd}</span>
+                    </div>
+                  )}
                   <div className="calc-row">
                     <span className="calc-label">Daily Wage</span>
                     <span className="calc-value" id="calcWageRate">₹{calculation.wageRate || 0}</span>

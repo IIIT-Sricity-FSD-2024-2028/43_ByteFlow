@@ -7,11 +7,10 @@ import {
   Body,
   Param,
   Query,
-  Headers,
   UseGuards,
-  ForbiddenException,
   ParseIntPipe,
   Res,
+  Request,
 } from "@nestjs/common";
 import type { Response } from "express";
 import {
@@ -34,13 +33,14 @@ import { UserRole } from "../common/enums/role.enum";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { Roles } from "../common/decorators/roles.decorator";
 import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 
 @ApiTags("Worker Payments")
 @ApiBearerAuth("x-role")
 @ApiHeader({ name: "x-role", description: "User role", required: true })
 @ApiHeader({ name: "x-user-id", description: "User ID", required: true })
 @Controller("worker-payments")
-@UseGuards(RolesGuard, FarmerOnboardingGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, FarmerOnboardingGuard)
 export class WorkerPaymentsController {
   constructor(private readonly workerPaymentsService: WorkerPaymentsService) {}
 
@@ -50,11 +50,11 @@ export class WorkerPaymentsController {
   @ApiResponse({ status: 200, description: "Returns worker payments" })
   @ApiResponse({ status: 403, description: "Forbidden" })
   async getPayments(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Query() filter: WorkerPaymentFilterDto,
   ) {
     return this.workerPaymentsService.getPaymentsByFarmer(
-      parseInt(userId, 10),
+      Number(req.user.id || req.user.sub),
       filter,
     );
   }
@@ -63,16 +63,20 @@ export class WorkerPaymentsController {
   @Roles(UserRole.FARMER)
   @ApiOperation({ summary: "Get payment summary for the farmer" })
   @ApiResponse({ status: 200, description: "Returns payment summary" })
-  async getSummary(@Headers("x-user-id") userId: string) {
-    return this.workerPaymentsService.getSummary(parseInt(userId, 10));
+  async getSummary(@Request() req: any) {
+    return this.workerPaymentsService.getSummary(
+      Number(req.user.id || req.user.sub),
+    );
   }
 
   @Get("pending")
   @Roles(UserRole.FARMER)
   @ApiOperation({ summary: "Get pending worker payments" })
   @ApiResponse({ status: 200, description: "Returns pending payments" })
-  async getPendingPayments(@Headers("x-user-id") userId: string) {
-    return this.workerPaymentsService.getPendingPayments(parseInt(userId, 10));
+  async getPendingPayments(@Request() req: any) {
+    return this.workerPaymentsService.getPendingPayments(
+      Number(req.user.id || req.user.sub),
+    );
   }
 
   @Get("worker/:workerId")
@@ -80,11 +84,11 @@ export class WorkerPaymentsController {
   @ApiOperation({ summary: "Get payments for a specific worker" })
   @ApiResponse({ status: 200, description: "Returns worker payments" })
   async getWorkerPayments(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Param("workerId", ParseIntPipe) workerId: number,
   ) {
     return this.workerPaymentsService.getPaymentsByWorker(
-      parseInt(userId, 10),
+      Number(req.user.id || req.user.sub),
       workerId,
     );
   }
@@ -93,9 +97,9 @@ export class WorkerPaymentsController {
   @Roles(UserRole.WORKER)
   @ApiOperation({ summary: "Get worker's own payment history" })
   @ApiResponse({ status: 200, description: "Returns worker's payments" })
-  async getMyPayments(@Headers("x-user-id") userId: string) {
+  async getMyPayments(@Request() req: any) {
     return this.workerPaymentsService.getWorkerOwnPayments(
-      parseInt(userId, 10),
+      Number(req.user.id || req.user.sub),
     );
   }
 
@@ -103,15 +107,14 @@ export class WorkerPaymentsController {
   @Roles(UserRole.WORKER, UserRole.FARMER, UserRole.ADMIN)
   @ApiOperation({ summary: "Download the wage slip for a payment (Feature 5)" })
   async wageSlip(
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
     @Param("id", ParseIntPipe) id: number,
     @Res() res: Response,
   ) {
     const { buffer, filename } = await this.workerPaymentsService.wageSlip(
       id,
-      parseInt(userId, 10),
-      role,
+      Number(req.user.id || req.user.sub),
+      req.user.role,
     );
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
@@ -127,10 +130,13 @@ export class WorkerPaymentsController {
   @ApiResponse({ status: 200, description: "Returns the payment" })
   @ApiResponse({ status: 403, description: "Forbidden" })
   async getPayment(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    return this.workerPaymentsService.getPayment(id, parseInt(userId, 10));
+    return this.workerPaymentsService.getPayment(
+      id,
+      Number(req.user.id || req.user.sub),
+    );
   }
 
   @Post("calculate")
@@ -144,12 +150,12 @@ export class WorkerPaymentsController {
     description: "Returns calculated payment details",
   })
   async calculatePayment(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Body() dto: CalculatePaymentDto,
   ) {
     return this.workerPaymentsService.calculatePayment(
       dto,
-      parseInt(userId, 10),
+      Number(req.user.id || req.user.sub),
     );
   }
 
@@ -160,10 +166,13 @@ export class WorkerPaymentsController {
   @ApiResponse({ status: 201, description: "Payment created" })
   @ApiResponse({ status: 400, description: "Bad request" })
   async createPayment(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Body() dto: CreateWorkerPaymentDto,
   ) {
-    return this.workerPaymentsService.createPayment(dto, parseInt(userId, 10));
+    return this.workerPaymentsService.createPayment(
+      dto,
+      Number(req.user.id || req.user.sub),
+    );
   }
 
   @Post(":id/confirm")
@@ -173,14 +182,14 @@ export class WorkerPaymentsController {
   @ApiResponse({ status: 200, description: "Payment confirmed" })
   @ApiResponse({ status: 400, description: "Bad request" })
   async confirmPayment(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: ConfirmPaymentDto,
   ) {
     return this.workerPaymentsService.confirmPayment(
       id,
       dto,
-      parseInt(userId, 10),
+      Number(req.user.id || req.user.sub),
     );
   }
 
@@ -190,9 +199,12 @@ export class WorkerPaymentsController {
   @ApiResponse({ status: 200, description: "Payment cancelled" })
   @ApiResponse({ status: 400, description: "Bad request" })
   async cancelPayment(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    return this.workerPaymentsService.cancelPayment(id, parseInt(userId, 10));
+    return this.workerPaymentsService.cancelPayment(
+      id,
+      Number(req.user.id || req.user.sub),
+    );
   }
 }

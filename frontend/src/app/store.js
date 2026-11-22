@@ -11,9 +11,11 @@ import {
   currentUserSlice,
   farmerOnboardingSlice,
   supervisionStatusSlice,
+  farmerAttendanceLocationSlice,
   warningsPageSlice,
 } from '../features/farmerDashboard/farmerDashboardSlices';
 import { agriCatalogReducer } from '../features/resources/agriCatalogSlice';
+import { farmerWorkersReducer } from '../features/farmerWorkers/farmerWorkersSlice';
 
 export const store = configureStore({
   reducer: {
@@ -27,6 +29,8 @@ export const store = configureStore({
     farmerInspectionRequests: inspectionRequestsSlice.reducer,
     farmerSupervision: supervisionStatusSlice.reducer,
     farmerCurrentUser: currentUserSlice.reducer,
+    farmerAttendanceLocation: farmerAttendanceLocationSlice.reducer,
+    farmerWorkers: farmerWorkersReducer,
     farmerOnboarding: farmerOnboardingSlice.reducer,
     farmerWarningsPage: warningsPageSlice.reducer,
     agriCatalog: agriCatalogReducer,

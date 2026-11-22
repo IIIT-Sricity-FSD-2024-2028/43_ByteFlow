@@ -9,9 +9,9 @@ import {
   Param,
   Query,
   UseGuards,
-  Headers,
   BadRequestException,
   ForbiddenException,
+  Request,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -26,6 +26,11 @@ import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { UsersService } from "./users.service";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import {
+  assertCanAccessOwnProfile,
+  assertCanUpdateFarmerProfile,
+} from "./farmer-profile.utils";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { ModuleRef } from "@nestjs/core";
@@ -41,7 +46,7 @@ const ALL_ROLES = Object.values(UserRole);
 
 @ApiTags("Users")
 @Controller("users")
-@UseGuards(RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
@@ -90,12 +95,13 @@ export class UsersController {
   @ApiOperation({ summary: "Get all users" })
   @ApiResponse({ status: 200, description: "Users retrieved successfully" })
   async findAll(
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
+    const role = req.user.role as UserRole;
     return this.usersService.getAllUsers(
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      userId || undefined,
+      role,
     );
   }
 
@@ -108,8 +114,7 @@ export class UsersController {
   )
   @ApiOperation({ summary: "Paginated user list with server-side search" })
   async findPaged(
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("q") q?: string,
@@ -117,9 +122,11 @@ export class UsersController {
     @Query("status") status?: string,
     @Query("excludeAdmin") excludeAdmin?: string,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
+    const role = req.user.role as UserRole;
     return this.usersService.getUsersPaged(
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      userId || undefined,
+      role,
       {
         page: page ? parseInt(page, 10) : 1,
         limit: limit ? parseInt(limit, 10) : 20,
@@ -133,22 +140,26 @@ export class UsersController {
 
   @Get("me/profile")
   @Roles(UserRole.FARMER, UserRole.WORKER)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Get my profile" })
-  async getMyProfile(@Headers("x-user-id") userId: string) {
-    const id = parseInt(userId, 10);
-    if (!id) throw new BadRequestException("User ID is required in header x-user-id");
+  async getMyProfile(@Request() req: any) {
+    assertCanAccessOwnProfile(req.user);
+    const id = Number(req.user.id || req.user.sub);
+    if (!id) throw new BadRequestException("User identity is missing.");
     return this.usersService.getUserById(id);
   }
 
   @Patch("me/profile")
   @Roles(UserRole.FARMER, UserRole.WORKER)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Update my own profile (name and phone only)" })
   async updateMyProfile(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Body() body: { name?: string; phone?: string },
   ) {
-    const id = parseInt(userId, 10);
-    if (!id) throw new BadRequestException("User ID is required in header x-user-id");
+    assertCanAccessOwnProfile(req.user);
+    const id = Number(req.user.id || req.user.sub);
+    if (!id) throw new BadRequestException("User identity is missing.");
     const allowed = new Set(["name", "phone"]);
     const unexpected = Object.keys(body || {}).filter((k) => !allowed.has(k));
     if (unexpected.length) {
@@ -182,8 +193,27 @@ export class UsersController {
   @ApiOperation({ summary: "Get user by ID" })
   @ApiResponse({ status: 200, description: "User found" })
   @ApiResponse({ status: 404, description: "User not found" })
-  async findOne(@Param("id") id: string) {
-    return this.usersService.getUserById(+id);
+  async findOne(@Param("id") id: string, @Request() req: any) {
+    const target = await this.usersService.getUserById(+id);
+    const requesterId = Number(req.user.id || req.user.sub);
+    const role = req.user.role as UserRole;
+    if (
+      role === UserRole.WORKER &&
+      Number(target.id) !== requesterId
+    ) {
+      throw new ForbiddenException("Workers can only view their own profile.");
+    }
+    if (
+      role === UserRole.FARMER &&
+      !(
+        target.role === UserRole.WORKER &&
+        (Number(target.assignedFarmerId) === requesterId ||
+          Number(target.createdBy) === requesterId)
+      )
+    ) {
+      throw new ForbiddenException("You can only view your own workers.");
+    }
+    return target;
   }
 
   @Get("role/:role")
@@ -197,13 +227,13 @@ export class UsersController {
   @ApiResponse({ status: 200, description: "Users retrieved by role" })
   async findByRole(
     @Param("role") role: UserRole,
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") roleHeader: string,
+    @Request() req: any,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
     return this.usersService.getUsersByRole(
       role,
-      userId ? parseInt(userId, 10) : undefined,
-      roleHeader as any,
+      userId || undefined,
+      req.user.role as UserRole,
     );
   }
 
@@ -247,11 +277,13 @@ export class UsersController {
   @ApiResponse({ status: 400, description: "Invalid input data" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   async create(
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
     @Body() createUserDto: CreateUserDto,
   ) {
-    const requester = this.requester(userId, role);
+    const requester = this.requester(
+      String(req.user.id || req.user.sub),
+      req.user.role,
+    );
     assertCanCreateUser(requester, createUserDto.role);
     const user = await this.usersService.createUser(createUserDto, requester.id);
     this.audit(requester, "USER_CREATED", user.id, { role: user.role });
@@ -270,12 +302,14 @@ export class UsersController {
   @ApiResponse({ status: 200, description: "User updated successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   async update(
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
     @Param("id") id: string,
     @Body() updateUserDto: UpdateUserDto,
   ) {
-    const requester = this.requester(userId, role);
+    const requester = this.requester(
+      String(req.user.id || req.user.sub),
+      req.user.role,
+    );
     const target = await this.usersService.getUserById(+id);
     assertCanUpdateUser(requester, target as any, updateUserDto as any);
     const updated = await this.usersService.updateUser(+id, updateUserDto, requester.id);
@@ -293,14 +327,16 @@ export class UsersController {
 
   @Delete("me")
   @Roles(UserRole.FARMER, UserRole.WORKER)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Delete my account and anonymise my data (Feature 9)" })
   async deleteMe(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Body() body: { password?: string; confirm?: string },
   ) {
-    const id = parseInt(userId, 10);
+    assertCanAccessOwnProfile(req.user);
+    const id = Number(req.user.id || req.user.sub);
     if (!id) {
-      throw new BadRequestException("User ID is required in header x-user-id");
+      throw new BadRequestException("Authenticated user identity is missing.");
     }
     return this.usersService.deleteOwnAccount(id, body || {});
   }
@@ -312,14 +348,20 @@ export class UsersController {
   @ApiResponse({ status: 200, description: "User deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   async remove(
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
     @Param("id") id: string,
   ) {
-    const requester = this.requester(userId, role);
+    const requester = this.requester(
+      String(req.user.id || req.user.sub),
+      req.user.role,
+    );
     const target = await this.usersService.getUserById(+id);
     assertCanDeleteUser(requester, target as any);
-    const result = await this.usersService.deleteUser(+id, requester.id, role as any);
+    const result = await this.usersService.deleteUser(
+      +id,
+      requester.id,
+      requester.role as any,
+    );
     this.audit(requester, "USER_DELETED", +id, { email: target.email, role: target.role });
     return result;
   }
@@ -328,11 +370,11 @@ export class UsersController {
   @Roles(UserRole.FARMER, UserRole.ADMIN)
   @ApiOperation({ summary: "Unassign a worker from the farmer (history is preserved)" })
   async unassignWorker(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Param("id") id: string,
   ) {
-    const farmerId = parseInt(userId, 10);
-    if (!farmerId) throw new BadRequestException("User ID is required in header x-user-id");
+    const farmerId = Number(req.user.id || req.user.sub);
+    if (!farmerId) throw new BadRequestException("Authenticated user identity is missing.");
     return this.usersService.unassignWorker(parseInt(id, 10), farmerId);
   }
 
@@ -377,16 +419,20 @@ export class UsersController {
     status: 200,
     description: "Farmer profile updated successfully",
   })
+  @UseGuards(JwtAuthGuard)
   async updateFarmerProfile(
     @Param("id") id: string,
+    @Request() req: any,
     @Body() profileData: any,
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
   ) {
-    // RolesGuard lets every admin-family role through as Admin, so name both.
-    if (role !== UserRole.ADMIN && role !== UserRole.SUPERUSER && Number(userId) !== +id) {
-      throw new ForbiddenException("You can only update your own farmer profile.");
+    const targetId = Number(id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      throw new BadRequestException("A valid farmer ID is required.");
     }
-    return this.usersService.updateFarmerProfile(+id, profileData);
+    assertCanUpdateFarmerProfile(
+      { id: Number(req.user.id || req.user.sub), role: req.user.role },
+      targetId,
+    );
+    return this.usersService.updateFarmerProfile(targetId, profileData);
   }
 }

@@ -53,13 +53,30 @@ export class WorkerPaymentsService {
   async calculatePayment(dto: CalculatePaymentDto, farmerId: number): Promise<any> {
     const worker = await this.users.findOne({ where: { id: dto.workerId, role: "Worker" as any } });
     if (!worker) throw new NotFoundException("Worker not found");
-    if (Number(worker.assignedFarmerId) !== Number(farmerId)) {
+    if (
+      Number(worker.assignedFarmerId) !== Number(farmerId) &&
+      !(
+        worker.assignedFarmerId == null &&
+        Number(worker.createdBy) === Number(farmerId)
+      )
+    ) {
       throw new ForbiddenException("This worker is not assigned to you");
     }
 
     const wageRecord = await this.wages.findOne({ where: { userId: dto.workerId }, order: { createdAt: "DESC" } });
-    const wageRate = Number(worker.dailyWageRate) || Number(wageRecord?.dailyRate)
-      || (Number(wageRecord?.basicWage) ? Number(wageRecord.basicWage) / 30 : 0) || 500;
+    const configuredRates = [
+      Number(worker.dailyWageRate),
+      Number(wageRecord?.dailyRate),
+      Number(wageRecord?.basicWage) / 30,
+    ];
+    const wageRate = configuredRates.find(
+      (rate) => Number.isFinite(rate) && rate > 0,
+    );
+    if (wageRate === undefined) {
+      throw new BadRequestException(
+        "No valid wage rate is configured for this worker. Set a daily wage before calculating payment.",
+      );
+    }
     const paidPayments = await this.repository.findByFarmerAndWorker(farmerId, dto.workerId);
     const paidIds = new Set<string>();
     const legacyPaidRanges: Array<{ start: string; end: string }> = [];
@@ -125,7 +142,14 @@ export class WorkerPaymentsService {
         : "A pending payment already exists for these attendance dates.");
     }
 
-    const wageRate = dto.overrideWageRate || calculation.wageRate;
+    if (
+      dto.overrideWageRate !== undefined &&
+      (!Number.isFinite(Number(dto.overrideWageRate)) ||
+        Number(dto.overrideWageRate) <= 0)
+    ) {
+      throw new BadRequestException("Override wage rate must be greater than zero.");
+    }
+    const wageRate = dto.overrideWageRate ?? calculation.wageRate;
     const hourlyWageRate = wageRate / 8;
     const calculatedAmount = Math.round(calculation.totalHoursWorked * hourlyWageRate * 100) / 100;
     const attendanceDetails = { ...calculation.attendanceDetails, wageRateUsed: wageRate, hourlyWageRate };
@@ -142,7 +166,7 @@ export class WorkerPaymentsService {
       await this.notifications.createForUsers([Number(payment.workerId)], {
         type: "wage_payment_created",
         title: "New wage payment pending",
-        body: `₹${Number(calculatedAmount || 0).toLocaleString("en-IN")} for ${dto.periodStart} to ${dto.periodEnd} is awaiting confirmation.`,
+        body: `₹${Number(calculatedAmount || 0).toLocaleString("en-IN")} for ${payment.periodStart} to ${payment.periodEnd} is awaiting confirmation.`,
         link: "/worker/wages",
         dedupeKey: `worker-payment:${payment.id}:created`,
       });

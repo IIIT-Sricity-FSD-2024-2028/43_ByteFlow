@@ -21,6 +21,68 @@
   padding: 20px 24px 60px;
 }
 
+.worker-management-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 6px;
+  overflow-x: auto;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+}
+
+.worker-management-tab {
+  flex: 1 0 auto;
+  min-width: 110px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.worker-management-tab:hover {
+  background: #F0FDF4;
+  color: #266210;
+}
+
+.worker-management-tab.active {
+  background: #266210;
+  color: #FFFFFF;
+}
+
+.worker-management-tab:focus-visible {
+  outline: 3px solid rgba(38, 98, 16, 0.3);
+  outline-offset: 2px;
+}
+
+.worker-management-tab-content .farmer-tasks-page,
+.worker-management-tab-content .farmer-attendance-page {
+  min-height: 0;
+  background: transparent;
+}
+
+.worker-management-tab-content .farmer-tasks-page .tasks-container,
+.worker-management-tab-content .farmer-attendance-page .container {
+  max-width: none;
+  padding: 0;
+}
+
+.worker-management-tab-content .farmer-tasks-page .page-header,
+.worker-management-tab-content .farmer-attendance-page .page-header {
+  margin-bottom: 20px;
+}
+
+.worker-management-tab-content #workerPaymentsSection {
+  padding: 0;
+}
+
 /* Back button (shared component) — forced into the header flex layout so a
    leaked global `.btn-back` (absolute) rule can't overlap the page title. */
 .worker-management-page .btn-back {
@@ -1178,6 +1240,15 @@
 @media (max-width: 768px) {
   .worker-management-container {
     padding: 16px 16px 48px;
+  }
+
+  .worker-management-tabs {
+    margin-bottom: 18px;
+  }
+
+  .worker-management-tab {
+    min-width: 88px;
+    padding: 10px 14px;
   }
 
   .worker-management-page .page-header {

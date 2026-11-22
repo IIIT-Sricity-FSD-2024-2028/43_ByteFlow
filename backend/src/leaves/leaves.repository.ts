@@ -1,7 +1,13 @@
-import { Injectable } from "@nestjs/common";
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { Leave } from "./entities/leave.entity";
+import { User } from "../users/entities/user.entity";
+import { UserRole } from "../common/enums/role.enum";
 
 export interface ApplyLeaveDto {
   userId: number;
@@ -16,6 +22,8 @@ export class LeavesRepository {
   constructor(
     @InjectRepository(Leave)
     private readonly repository: Repository<Leave>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
   ) {}
 
   async findByUser(userId: number): Promise<Leave[]> {
@@ -30,6 +38,38 @@ export class LeavesRepository {
       where: { status: "pending" },
       order: { createdAt: "DESC" },
     });
+  }
+
+  async findPendingForFarmer(farmerId: number): Promise<Leave[]> {
+    const workers = await this.users.find({
+      where: [
+        { role: UserRole.WORKER, assignedFarmerId: farmerId },
+        { role: UserRole.WORKER, createdBy: farmerId },
+      ],
+      select: { id: true },
+    });
+    const workerIds = workers.map((worker) => Number(worker.id));
+    if (!workerIds.length) return [];
+    return this.repository.find({
+      where: { status: "pending", userId: In(workerIds) },
+      order: { createdAt: "DESC" },
+    });
+  }
+
+  private async assertWorkerBelongsToFarmer(
+    workerId: number,
+    farmerId: number,
+  ): Promise<void> {
+    const worker = await this.users.findOne({
+      where: [
+        { id: workerId, role: UserRole.WORKER, assignedFarmerId: farmerId },
+        { id: workerId, role: UserRole.WORKER, createdBy: farmerId },
+      ],
+      select: { id: true },
+    });
+    if (!worker) {
+      throw new ForbiddenException("You can only manage leave for your own workers.");
+    }
   }
 
   async apply(dto: ApplyLeaveDto): Promise<Leave> {
@@ -50,18 +90,38 @@ export class LeavesRepository {
     return this.repository.save(leave);
   }
 
-  async approve(id: number, approverId: number): Promise<Leave> {
+  async approve(
+    id: number,
+    approverId: number,
+    farmerId?: number,
+  ): Promise<Leave> {
     const leave = await this.repository.findOne({ where: { id } });
-    if (!leave) throw new Error("Leave not found");
+    if (!leave) throw new NotFoundException("Leave not found");
+    if (farmerId !== undefined) {
+      await this.assertWorkerBelongsToFarmer(leave.userId, farmerId);
+    }
+    if (leave.status !== "pending") {
+      throw new ForbiddenException("Only pending leave requests can be approved.");
+    }
     leave.status = "approved";
     leave.approverId = approverId;
     leave.approvedAt = new Date();
     return this.repository.save(leave);
   }
 
-  async reject(id: number, approverId: number): Promise<Leave> {
+  async reject(
+    id: number,
+    approverId: number,
+    farmerId?: number,
+  ): Promise<Leave> {
     const leave = await this.repository.findOne({ where: { id } });
-    if (!leave) throw new Error("Leave not found");
+    if (!leave) throw new NotFoundException("Leave not found");
+    if (farmerId !== undefined) {
+      await this.assertWorkerBelongsToFarmer(leave.userId, farmerId);
+    }
+    if (leave.status !== "pending") {
+      throw new ForbiddenException("Only pending leave requests can be rejected.");
+    }
     leave.status = "rejected";
     leave.approverId = approverId;
     return this.repository.save(leave);

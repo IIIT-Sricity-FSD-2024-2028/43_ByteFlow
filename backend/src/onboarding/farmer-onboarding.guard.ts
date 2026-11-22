@@ -25,14 +25,15 @@ export class FarmerOnboardingGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<any>();
     const headers = request?.headers || {};
-    const role = (headers["x-role"] as string) || request?.user?.role || "";
+    const role = request?.user?.role || (headers["x-role"] as string) || "";
     if (role !== "Farmer") return true;
 
-    const userIdStr =
-      (headers["x-user-id"] as string) ||
-      (request?.user?.id != null ? String(request.user.id) : "");
-    const userId = parseInt(userIdStr, 10);
-    if (!userId) return true;
+    const userId = request?.user
+      ? Number(request.user.id ?? request.user.sub)
+      : parseInt((headers["x-user-id"] as string) || "", 10);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      throw new ForbiddenException("Authenticated farmer identity is missing.");
+    }
 
     if (await this.onboardingService.isFarmerLocked(userId)) {
       const lockInfo = await this.onboardingService.getFarmerLockInfo(userId);

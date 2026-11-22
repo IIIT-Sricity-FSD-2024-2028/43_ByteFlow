@@ -1,16 +1,14 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import RoleRoute from './RoleRoute';
 import { ROLES } from './roles';
 
 // P1 (farmer core)
 import FarmerDashboard from '../pages/FarmerDashboard/FarmerDashboard';
-import Attendance from '../pages/farmer/Attendance/Attendance';
 import CropPlanning from '../pages/farmer/CropPlanning/CropPlanning';
 import CropTimeline from '../pages/farmer/CropTimeline/CropTimeline';
 import FinanceManagement from '../pages/farmer/FinanceManagement/FinanceManagement';
 import FindSupervisor from '../pages/farmer/FindSupervisor/FindSupervisor';
 import Issues from '../pages/farmer/Issues/Issues';
-import Tasks from '../pages/farmer/Tasks/Tasks';
 
 // P4 (farmer ops: resources, analytics, workforce, chat)
 import ResourceManagement from '../pages/ResourceManagement/ResourceManagement';
@@ -38,12 +36,12 @@ import FarmerInspections from '../pages/farmer/Inspections/Inspections';
 const VIEW_PATHS = {
   dashboard: '/farmer/dashboard',
   'farmer-dashboard': '/farmer/dashboard',
-  attendance: '/farmer/attendance',
+  attendance: '/farmer/workers?section=attendance',
   crops: '/farmer/crops',
   'crop-planning': '/farmer/crops',
   'crop-timeline': '/farmer/crop-timeline',
   finance: '/farmer/finance',
-  wages: '/farmer/workers',
+  wages: '/farmer/workers?section=wages',
   'farmer-wages-management': '/farmer/workers',
   'report-analytics': '/farmer/report-analytics',
   'find-supervisor': '/farmer/supervisors',
@@ -51,7 +49,7 @@ const VIEW_PATHS = {
   'choose-supervisor': '/farmer/supervisors',
   supervisors: '/farmer/supervisors',
   issues: '/farmer/issues',
-  tasks: '/farmer/tasks',
+  tasks: '/farmer/workers?section=tasks',
   login: '/login',
   'resource-management': '/farmer/resources',
   'add-new-resource': '/farmer/resources/new',
@@ -123,13 +121,11 @@ function withFarmerNav(Page, paramProp) {
 }
 
 const FarmDashboard = withFarmerNav(FarmerDashboard);
-const FarmAttendance = withFarmerNav(Attendance);
 const FarmCrops = withFarmerNav(CropPlanning);
 const FarmCropTimeline = withFarmerNav(CropTimeline);
 const FarmFinance = withFarmerNav(FinanceManagement);
 const FarmSupervisors = withFarmerNav(FindSupervisor);
 const FarmIssues = withFarmerNav(Issues);
-const FarmTasks = withFarmerNav(Tasks);
 const FarmResources = withFarmerNav(ResourceManagement);
 const FarmAddResource = withFarmerNav(AddNewResource);
 const FarmEditResource = withFarmerNav(EditResource, 'resourceId');
@@ -154,7 +150,7 @@ const guard = (element) => <RoleRoute roles={[ROLES.FARMER]}>{element}</RoleRout
 
 export default [
   { path: '/farmer/dashboard', element: guard(<FarmDashboard />) },
-  { path: '/farmer/attendance', element: guard(<FarmAttendance />) },
+  { path: '/farmer/attendance', element: guard(<Navigate to="/farmer/workers?section=attendance" replace />) },
   { path: '/farmer/crops', element: guard(<FarmCrops />) },
   { path: '/farmer/crop-planning', element: guard(<FarmCrops />) },
   { path: '/crop-planning', element: guard(<FarmCrops />) },
@@ -168,7 +164,7 @@ export default [
   { path: '/find-supervisors', element: guard(<FarmSupervisors />) },
   { path: '/find-supervisors/index.html', element: guard(<FarmSupervisors />) },
   { path: '/farmer/issues', element: guard(<FarmIssues />) },
-  { path: '/farmer/tasks', element: guard(<FarmTasks />) },
+  { path: '/farmer/tasks', element: guard(<Navigate to="/farmer/workers?section=tasks" replace />) },
   { path: '/farmer/resources', element: guard(<FarmResources />) },
   { path: '/farmer/resources/new', element: guard(<FarmAddResource />) },
   { path: '/farmer/resources/:resourceId/edit', element: guard(<FarmEditResource />) },

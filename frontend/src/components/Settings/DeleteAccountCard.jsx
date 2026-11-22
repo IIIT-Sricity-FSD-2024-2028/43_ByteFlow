@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useDispatch } from 'react-redux';
 import { deleteAccount } from '../../services/endpoints';
 import { clearSession, getSession } from '../../services/storage';
+import { resetFarmerSession } from '../../features/farmerDashboard/farmerDashboardSlices';
 import styles from './DeleteAccountCard.module.css';
 
 const LOGIN_BY_ROLE = {
@@ -13,7 +15,8 @@ const LOGIN_BY_ROLE = {
  * Requires the current password plus the literal word DELETE; explains what
  * is anonymised and what is retained before the user confirms.
  */
-export default function DeleteAccountCard() {
+export default function DeleteAccountCard({ role: sessionRole }) {
+  const dispatch = useDispatch();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmText, setConfirmText] = useState('');
@@ -42,7 +45,8 @@ export default function DeleteAccountCard() {
     try {
       await deleteAccount(password, confirmText);
       setDone(true);
-      const role = getSession().role;
+      dispatch(resetFarmerSession());
+      const role = sessionRole || getSession().role;
       setTimeout(() => {
         clearSession();
         window.location.assign(LOGIN_BY_ROLE[role] || '/select-role');

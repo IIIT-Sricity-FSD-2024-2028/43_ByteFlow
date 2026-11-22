@@ -14,6 +14,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { User } from "../users/entities/user.entity";
 import { NotificationsService } from "../notifications/notifications.service";
+import { validateFarmLocation } from "./farm-location.validation";
 
 @Injectable()
 export class AttendanceService {
@@ -149,6 +150,13 @@ export class AttendanceService {
     return this.repository.findByDate(date);
   }
 
+  async getByDateForFarmer(
+    date: string,
+    farmerId: number,
+  ): Promise<Attendance[]> {
+    return this.repository.findByDateForFarmer(date, farmerId);
+  }
+
   async getByFarmerAndWorker(
     farmerId: number,
     workerId: number,
@@ -175,19 +183,7 @@ export class AttendanceService {
     farmerId: number,
     input: { latitude?: number; longitude?: number; radiusMeters?: number },
   ) {
-    const latitude = Number(input?.latitude);
-    const longitude = Number(input?.longitude);
-    const radiusMeters = Number(input?.radiusMeters);
-
-    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
-      throw new BadRequestException("latitude must be between -90 and 90");
-    }
-    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      throw new BadRequestException("longitude must be between -180 and 180");
-    }
-    if (!Number.isFinite(radiusMeters) || radiusMeters < 25 || radiusMeters > 5000) {
-      throw new BadRequestException("radiusMeters must be between 25 and 5000");
-    }
+    const { latitude, longitude, radiusMeters } = validateFarmLocation(input || {});
 
     const farmer: any = await this.users.findOne({ where: { id: farmerId } });
     if (!farmer) throw new BadRequestException("Farmer not found");

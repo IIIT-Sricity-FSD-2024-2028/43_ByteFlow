@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useDispatch } from 'react-redux';
 import { changePassword } from '../../services/endpoints';
 import { clearSession, getSession } from '../../services/storage';
+import { resetFarmerSession } from '../../features/farmerDashboard/farmerDashboardSlices';
 import styles from './ChangePasswordSection.module.css';
 
 const LOGIN_BY_ROLE = {
@@ -16,6 +18,7 @@ const LOGIN_BY_ROLE = {
 };
 
 export default function ChangePasswordSection({ role }) {
+  const dispatch = useDispatch();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -50,6 +53,7 @@ export default function ChangePasswordSection({ role }) {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      dispatch(resetFarmerSession());
       // Changing the password revokes previously issued tokens; requiring a
       // fresh sign-in keeps the browser session consistent with the server.
       setTimeout(() => {

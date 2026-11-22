@@ -126,13 +126,21 @@ export class BroadcastGateway
     if (task?.createdBy) {
       this.notifyUser(task.createdBy, "tasks:change", { action, data: task });
     }
-    if (task?.assignedWorkers) {
-      task.assignedWorkers.forEach((workerId: number) => {
-        this.server
-          .to(`user:${workerId}`)
-          .emit("tasks:change", { action, data: task });
-      });
-    }
+    const workerIds = new Set<number>(
+      [
+        ...(Array.isArray(task?.assignedWorkers) ? task.assignedWorkers : []),
+        ...(Array.isArray(task?.previousAssignedWorkers)
+          ? task.previousAssignedWorkers
+          : []),
+      ]
+        .map(Number)
+        .filter((workerId) => Number.isFinite(workerId) && workerId > 0),
+    );
+    workerIds.forEach((workerId) => {
+      this.server
+        .to(`user:${workerId}`)
+        .emit("tasks:change", { action, data: task });
+    });
     this.server.to("role:Farmer").emit("tasks:change", { action, data: task });
     this.server
       .to("role:Supervisor")

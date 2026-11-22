@@ -318,7 +318,6 @@ export class AuthController {
   @ApiOperation({ summary: "Change the signed-in user's password" })
   @ApiResponse({ status: 200, description: "Password updated" })
   async changePassword(@Body() dto: ChangePasswordDto, @Request() req: any) {
-    // JwtAuthGuard lets token-less requests through, so require a user here.
     const userId = req.user?.id ?? req.user?.sub;
     if (!userId) {
       throw new UnauthorizedException("Please sign in again");

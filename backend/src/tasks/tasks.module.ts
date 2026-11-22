@@ -5,12 +5,13 @@ import { TasksService } from "./tasks.service";
 import { TasksRepository } from "./tasks.repository";
 import { Task, TaskWorker } from "./entities/task.entity";
 import { InspectionRequest } from "../inspections/entities/inspection-request.entity";
+import { User } from "../users/entities/user.entity";
 import { CommonModule } from "../common/common.module";
 import { OnboardingModule } from "../onboarding/onboarding.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Task, TaskWorker, InspectionRequest]), forwardRef(() => CommonModule), OnboardingModule, NotificationsModule],
+  imports: [TypeOrmModule.forFeature([Task, TaskWorker, InspectionRequest, User]), forwardRef(() => CommonModule), OnboardingModule, NotificationsModule],
   controllers: [TasksController],
   providers: [TasksService, TasksRepository],
   exports: [TasksService, TasksRepository],

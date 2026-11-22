@@ -63,7 +63,7 @@ const routeMap = {
   reports: 'report-analytics',
   tasks: 'tasks',
   attendance: 'attendance',
-  wages: 'worker-management-farmer',
+  wages: 'wages',
   issues: 'issues',
   inspection: 'inspections',
   findSupervisors: 'find-supervisor',
@@ -102,8 +102,16 @@ function redirectTo(path) {
     window.location.href = '/farmer/crops';
     return;
   }
-  if (path === 'wages' || path === 'worker-management-farmer') {
+  if (path === 'wages') {
+    window.location.href = '/farmer/workers?section=wages';
+    return;
+  }
+  if (path === 'worker-management-farmer') {
     window.location.href = '/farmer/workers';
+    return;
+  }
+  if (path === 'tasks' || path === 'attendance') {
+    window.location.href = `/farmer/workers?section=${path}`;
     return;
   }
   window.location.href = path;
@@ -557,33 +565,6 @@ export default function FarmerDashboard({ onNavigate }) {
           </div>
 
           <div className="quick-actions">
-            <QuickActionButton
-              icon={tasksIcon}
-              label="Tasks"
-              onClick={() =>
-                handleRestrictedFeatureClick('Tasks', () => onNavigate(routeMap.tasks))
-              }
-            />
-            <QuickActionButton
-              icon={attendanceIcon}
-              label="Attendance"
-              onClick={() =>
-                handleRestrictedFeatureClick('Attendance', () => onNavigate(routeMap.attendance))
-              }
-            />
-            <QuickActionButton
-              icon={rupeeIcon}
-              label="Wages"
-              onClick={() =>
-                handleRestrictedFeatureClick('Wages', () => {
-                  if (onNavigate) {
-                    onNavigate(routeMap.wages);
-                  } else {
-                    redirectTo(routeMap.wages);
-                  }
-                })
-              }
-            />
             <QuickActionButton
               icon={issuesIcon}
               label="Issues"

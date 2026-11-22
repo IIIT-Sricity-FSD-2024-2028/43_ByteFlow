@@ -5,7 +5,7 @@ import {
   ForbiddenException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { In, IsNull, Repository } from "typeorm";
 import { Attendance } from "./entities/attendance.entity";
 import { User } from "../users/entities/user.entity";
 import { ClockService } from "../common/clock/clock.service";
@@ -179,11 +179,7 @@ export class AttendanceRepository {
     });
     if (!record) throw new NotFoundException("Attendance not found");
 
-    if (record.farmerId && Number(record.farmerId) !== Number(farmerId)) {
-      throw new ForbiddenException(
-        "You can only approve attendance for your own workers.",
-      );
-    }
+    await this.assertFarmerOwnsRecord(record, farmerId);
     if (record.status === "present" || record.status === "approved") {
       throw new BadRequestException("Attendance already approved.");
     }
@@ -208,11 +204,7 @@ export class AttendanceRepository {
     });
     if (!record) throw new NotFoundException("Attendance not found");
 
-    if (record.farmerId && Number(record.farmerId) !== Number(farmerId)) {
-      throw new ForbiddenException(
-        "You can only reject attendance for your own workers.",
-      );
-    }
+    await this.assertFarmerOwnsRecord(record, farmerId);
     if (
       record.status !== "pending_checkin" &&
       record.status !== "pending_checkout"
@@ -258,5 +250,51 @@ export class AttendanceRepository {
       where: { date },
       order: { id: "ASC" },
     });
+  }
+
+  async findByDateForFarmer(
+    date: string,
+    farmerId: number,
+  ): Promise<Attendance[]> {
+    const workers = await this.users.find({
+      where: [
+        { role: "Worker" as any, assignedFarmerId: farmerId },
+        { role: "Worker" as any, createdBy: farmerId },
+      ],
+      select: { id: true },
+    });
+    const workerIds = workers.map((worker) => Number(worker.id));
+    const where: any[] = [{ date, farmerId }];
+    if (workerIds.length) {
+      where.push({ date, farmerId: IsNull(), userId: In(workerIds) });
+    }
+    return this.repository.find({ where, order: { id: "ASC" } });
+  }
+
+  private async assertFarmerOwnsRecord(
+    record: Attendance,
+    farmerId: number,
+  ): Promise<void> {
+    if (record.farmerId != null) {
+      if (Number(record.farmerId) !== Number(farmerId)) {
+        throw new ForbiddenException(
+          "You can only manage attendance for your own workers.",
+        );
+      }
+      return;
+    }
+
+    const worker = await this.users.findOne({
+      where: [
+        { id: record.userId, assignedFarmerId: farmerId },
+        { id: record.userId, createdBy: farmerId },
+      ],
+      select: { id: true },
+    });
+    if (!worker) {
+      throw new ForbiddenException(
+        "You can only manage attendance for your own workers.",
+      );
+    }
   }
 }

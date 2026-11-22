@@ -1,5 +1,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { request } from '../../services/apiClient';
+import { getSession } from '../../services/storage';
+import { farmerWorkersActions } from '../farmerWorkers/farmerWorkersSlice';
 
 const errorMessage = (error, fallback) => error?.message || fallback;
 
@@ -92,7 +94,11 @@ function makeRepositorySlice({ key, basePath, listPath = basePath, updatePath })
 
 export const cropsSlice = makeRepositorySlice({ key: 'farmerCrops', basePath: '/crops' });
 export const tasksSlice = makeRepositorySlice({ key: 'farmerTasks', basePath: '/tasks' });
-export const usersSlice = makeRepositorySlice({ key: 'farmerUsers', basePath: '/users' });
+export const usersSlice = makeRepositorySlice({
+  key: 'farmerUsers',
+  basePath: '/users',
+  listPath: '/users/role/Worker',
+});
 export const issuesSlice = makeRepositorySlice({ key: 'farmerIssues', basePath: '/issues' });
 export const resourcesSlice = makeRepositorySlice({ key: 'farmerResources', basePath: '/resources' });
 export const suggestionsSlice = makeRepositorySlice({
@@ -114,19 +120,81 @@ export const fetchSupervisionStatus = createAsyncThunk(
     try { return await request('/supervisions/my-status'); }
     catch (error) { return rejectWithValue(errorMessage(error, 'Failed to load supervision status.')); }
   },
+  {
+    condition: (_, { getState }) => getState().farmerSupervision?.requestStatus !== 'loading',
+  },
+);
+
+export const fetchMyFarmerSupervisions = createAsyncThunk(
+  'farmerSupervision/readMyRequests',
+  async (_, { rejectWithValue }) => {
+    try { return await request('/supervisions/my-requests'); }
+    catch (error) { return rejectWithValue(errorMessage(error, 'Failed to load supervision details.')); }
+  },
+  {
+    condition: (_, { getState }) => getState().farmerSupervision?.myRequestsStatus !== 'loading',
+  },
 );
 
 const supervisionSlice = createSlice({
   name: 'farmerSupervision',
-  initialState: { status: null, requestStatus: 'idle', error: null },
-  reducers: { reset(state) { state.status = null; state.requestStatus = 'idle'; state.error = null; } },
+  initialState: {
+    status: null,
+    requestStatus: 'idle',
+    error: null,
+    myRequests: [],
+    myRequestsStatus: 'idle',
+    myRequestsError: null,
+    myRequestsRequestId: null,
+    requestId: null,
+  },
+  reducers: {
+    reset(state) {
+      state.status = null;
+      state.requestStatus = 'idle';
+      state.error = null;
+      state.myRequests = [];
+      state.myRequestsStatus = 'idle';
+      state.myRequestsError = null;
+      state.myRequestsRequestId = null;
+      state.requestId = null;
+    },
+  },
   extraReducers: (builder) => builder
-    .addCase(fetchSupervisionStatus.pending, (state) => { state.requestStatus = 'loading'; state.error = null; })
-    .addCase(fetchSupervisionStatus.fulfilled, (state, action) => { state.status = action.payload; state.requestStatus = 'ready'; })
+    .addCase(fetchSupervisionStatus.pending, (state, action) => {
+      state.requestStatus = 'loading';
+      state.error = null;
+      state.requestId = action.meta.requestId;
+    })
+    .addCase(fetchSupervisionStatus.fulfilled, (state, action) => {
+      if (state.requestId !== action.meta.requestId) return;
+      state.status = action.payload;
+      state.requestStatus = 'ready';
+      state.requestId = null;
+    })
     .addCase(fetchSupervisionStatus.rejected, (state, action) => {
+      if (state.requestId !== action.meta.requestId) return;
       state.status = { state: 'no_supervisor', locked: false, message: 'Choose a verified supervisor and plan to activate FarmOps features.' };
       state.requestStatus = 'error';
       state.error = action.payload || action.error.message;
+      state.requestId = null;
+    })
+    .addCase(fetchMyFarmerSupervisions.pending, (state, action) => {
+      state.myRequestsStatus = 'loading';
+      state.myRequestsError = null;
+      state.myRequestsRequestId = action.meta.requestId;
+    })
+    .addCase(fetchMyFarmerSupervisions.fulfilled, (state, action) => {
+      if (state.myRequestsRequestId !== action.meta.requestId) return;
+      state.myRequests = Array.isArray(action.payload) ? action.payload : [];
+      state.myRequestsStatus = 'ready';
+      state.myRequestsRequestId = null;
+    })
+    .addCase(fetchMyFarmerSupervisions.rejected, (state, action) => {
+      if (state.myRequestsRequestId !== action.meta.requestId) return;
+      state.myRequestsStatus = 'error';
+      state.myRequestsError = action.payload || action.error.message;
+      state.myRequestsRequestId = null;
     }),
 });
 
@@ -138,10 +206,131 @@ export const supervisionStatusSlice = {
 export const fetchCurrentUser = createAsyncThunk(
   'farmerCurrentUser/read',
   async (_, { rejectWithValue }) => {
-    try { return await request('/auth/me'); }
+    const expectedUserId = getSession().userId;
+    try {
+      const user = await request('/auth/me');
+      const currentUserId = getSession().userId;
+      if (
+        (expectedUserId && Number(user?.id) !== Number(expectedUserId)) ||
+        (expectedUserId && Number(currentUserId) !== Number(expectedUserId))
+      ) {
+        return rejectWithValue('The signed-in account changed while loading its profile.');
+      }
+      return user;
+    }
     catch (error) { return rejectWithValue(errorMessage(error, 'Failed to load current user.')); }
   },
+  {
+    condition: (_, { getState }) => getState().farmerCurrentUser?.status !== 'loading',
+  },
 );
+
+export const updateCurrentUserFarmerProfile = createAsyncThunk(
+  'farmerCurrentUser/updateFarmerProfile',
+  async ({ id, profile }, { rejectWithValue }) => {
+    try {
+      return await request(`/users/${id}/farmer-profile`, { method: 'PUT', body: profile });
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Failed to update farmer profile.'));
+    }
+  },
+);
+
+export const fetchFarmerAttendanceLocation = createAsyncThunk(
+  'farmerAttendanceLocation/read',
+  async (_, { rejectWithValue }) => {
+    try { return await request('/attendance/farm-location'); }
+    catch (error) { return rejectWithValue(errorMessage(error, 'Failed to load attendance location.')); }
+  },
+  {
+    condition: (_, { getState }) =>
+      getState().farmerAttendanceLocation?.status !== 'loading',
+  },
+);
+
+export const updateFarmerAttendanceLocation = createAsyncThunk(
+  'farmerAttendanceLocation/update',
+  async (location, { rejectWithValue }) => {
+    try {
+      return await request('/attendance/farm-location', { method: 'PATCH', body: location });
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Failed to save attendance location.'));
+    }
+  },
+);
+
+const farmerAttendanceLocationInternal = createSlice({
+  name: 'farmerAttendanceLocation',
+  initialState: {
+    location: null,
+    status: 'idle',
+    error: null,
+    readRequestId: null,
+    mutationStatus: 'idle',
+    mutationError: null,
+    mutationRequestId: null,
+  },
+  reducers: {
+    reset() {
+      return {
+        location: null,
+        status: 'idle',
+        error: null,
+        readRequestId: null,
+        mutationStatus: 'idle',
+        mutationError: null,
+        mutationRequestId: null,
+      };
+    },
+    clearMutationState(state) {
+      if (state.mutationStatus !== 'saving') {
+        state.mutationStatus = 'idle';
+        state.mutationError = null;
+      }
+    },
+  },
+  extraReducers: (builder) => builder
+    .addCase(fetchFarmerAttendanceLocation.pending, (state, action) => {
+      state.status = 'loading';
+      state.error = null;
+      state.readRequestId = action.meta.requestId;
+    })
+    .addCase(fetchFarmerAttendanceLocation.fulfilled, (state, action) => {
+      if (state.readRequestId !== action.meta.requestId) return;
+      state.location = action.payload;
+      state.status = 'ready';
+      state.readRequestId = null;
+    })
+    .addCase(fetchFarmerAttendanceLocation.rejected, (state, action) => {
+      if (state.readRequestId !== action.meta.requestId) return;
+      state.status = 'error';
+      state.error = action.payload || action.error.message;
+      state.readRequestId = null;
+    })
+    .addCase(updateFarmerAttendanceLocation.pending, (state, action) => {
+      state.mutationStatus = 'saving';
+      state.mutationError = null;
+      state.mutationRequestId = action.meta.requestId;
+    })
+    .addCase(updateFarmerAttendanceLocation.fulfilled, (state, action) => {
+      if (state.mutationRequestId !== action.meta.requestId) return;
+      state.location = action.payload;
+      state.mutationStatus = 'idle';
+      state.mutationRequestId = null;
+    })
+    .addCase(updateFarmerAttendanceLocation.rejected, (state, action) => {
+      if (state.mutationRequestId !== action.meta.requestId) return;
+      state.mutationStatus = 'error';
+      state.mutationError = action.payload || action.error.message;
+      state.mutationRequestId = null;
+    }),
+});
+
+export const farmerAttendanceLocationSlice = {
+  reducer: farmerAttendanceLocationInternal.reducer,
+  reset: farmerAttendanceLocationInternal.actions.reset,
+  clearMutationState: farmerAttendanceLocationInternal.actions.clearMutationState,
+};
 
 export const fetchFarmerProfileStatus = createAsyncThunk(
   'farmerOnboarding/read',
@@ -186,21 +375,96 @@ export const farmerOnboardingSlice = {
 
 const currentUserSliceInternal = createSlice({
   name: 'farmerCurrentUser',
-  initialState: { user: null, status: 'idle', error: null },
+  initialState: {
+    user: null,
+    status: 'idle',
+    error: null,
+    requestId: null,
+    mutationStatus: 'idle',
+    mutationError: null,
+  },
   reducers: {
-    reset(state) { state.user = null; state.status = 'idle'; state.error = null; },
-    setUser(state, action) { state.user = action.payload; state.status = 'ready'; },
+    reset(state) {
+      state.user = null;
+      state.status = 'idle';
+      state.error = null;
+      state.requestId = null;
+      state.mutationStatus = 'idle';
+      state.mutationError = null;
+    },
+    clearMutationState(state) {
+      if (state.mutationStatus !== 'saving') {
+        state.mutationStatus = 'idle';
+        state.mutationError = null;
+      }
+    },
+    setUser(state, action) {
+      state.user = action.payload;
+      state.status = 'ready';
+      state.error = null;
+      state.requestId = null;
+    },
   },
   extraReducers: (builder) => builder
-    .addCase(fetchCurrentUser.pending, (state) => { state.status = 'loading'; state.error = null; })
-    .addCase(fetchCurrentUser.fulfilled, (state, action) => { state.status = 'ready'; state.user = action.payload; })
-    .addCase(fetchCurrentUser.rejected, (state, action) => { state.status = 'error'; state.error = action.payload || action.error.message; }),
+    .addCase(fetchCurrentUser.pending, (state, action) => {
+      state.status = 'loading';
+      state.error = null;
+      state.requestId = action.meta.requestId;
+    })
+    .addCase(fetchCurrentUser.fulfilled, (state, action) => {
+      if (state.requestId !== action.meta.requestId) return;
+      state.status = 'ready';
+      state.user = action.payload;
+      state.requestId = null;
+    })
+    .addCase(fetchCurrentUser.rejected, (state, action) => {
+      if (state.requestId !== action.meta.requestId) return;
+      state.status = 'error';
+      state.error = action.payload || action.error.message;
+      state.requestId = null;
+    })
+    .addCase(updateCurrentUserFarmerProfile.pending, (state) => {
+      state.mutationStatus = 'saving';
+      state.mutationError = null;
+    })
+    .addCase(updateCurrentUserFarmerProfile.fulfilled, (state, action) => {
+      if (Number(state.user?.id) !== Number(action.meta.arg.id)) return;
+      state.user = action.payload;
+      state.status = 'ready';
+      state.mutationStatus = 'idle';
+    })
+    .addCase(updateCurrentUserFarmerProfile.rejected, (state, action) => {
+      if (Number(state.user?.id) !== Number(action.meta.arg.id)) return;
+      state.mutationStatus = 'error';
+      state.mutationError = action.payload || action.error.message;
+    }),
 });
 
 export const currentUserSlice = {
   reducer: currentUserSliceInternal.reducer,
   reset: currentUserSliceInternal.actions.reset,
+  clearMutationState: currentUserSliceInternal.actions.clearMutationState,
+  setUser: currentUserSliceInternal.actions.setUser,
   fetchCurrentUser,
+  updateFarmerProfile: updateCurrentUserFarmerProfile,
+};
+
+export const resetFarmerSession = () => (dispatch) => {
+  [
+    cropsSlice,
+    tasksSlice,
+    usersSlice,
+    issuesSlice,
+    resourcesSlice,
+    suggestionsSlice,
+    inspectionRequestsSlice,
+  ].forEach((slice) => dispatch(slice.reset()));
+  dispatch(currentUserSlice.reset());
+  dispatch(supervisionStatusSlice.reset());
+  dispatch(farmerOnboardingSlice.reset());
+  dispatch(farmerAttendanceLocationSlice.reset());
+  dispatch(farmerWorkersActions.reset());
+  dispatch(warningsPageSlice.reset());
 };
 
 export const warningsPageSliceInternal = createSlice({
@@ -244,9 +508,8 @@ export const resetFarmerWarnings = () => (dispatch) => {
 };
 
 export const resetFarmerDashboard = () => (dispatch) => {
-  [cropsSlice, tasksSlice, usersSlice, issuesSlice, resourcesSlice, suggestionsSlice, inspectionRequestsSlice, currentUserSlice]
+  [cropsSlice, tasksSlice, usersSlice, issuesSlice, resourcesSlice, suggestionsSlice, inspectionRequestsSlice]
     .forEach((slice) => dispatch(slice.reset()));
-  dispatch(supervisionStatusSlice.reset());
-  dispatch(farmerOnboardingSlice.reset());
+  dispatch(farmerWorkersActions.reset());
   dispatch(warningsPageSlice.reset());
 };

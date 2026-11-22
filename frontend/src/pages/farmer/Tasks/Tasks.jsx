@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import api from '../../../services/apiClient';
 import { useToast } from '../../../components/feedback/ToastProvider';
-import { reviewTask } from '../../../features/tasks/api';
-import { cropsSlice } from '../../../features/farmerDashboard/farmerDashboardSlices';
-import { on, registerSocket } from '../../../services/socket';
 import { allowSaved, taskDeadlineLimits } from '../../../utils/dateLimits';
+import useSocketEvent from '../../../hooks/useSocketEvent';
+import { cropsSlice, tasksSlice, usersSlice } from '../../../features/farmerDashboard/farmerDashboardSlices';
+import { cancelFarmerTask, reviewFarmerTask } from '../../../features/farmerWorkers/farmerWorkersSlice';
 import './Tasks.css';
 
 /** One week from today, as YYYY-MM-DD for the date input. */
@@ -25,16 +24,24 @@ function dateInputValue(value) {
   return String(value || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || '';
 }
 
-export default function Tasks({ onBack, onNavigate }) {
+export default function Tasks({ onBack, onNavigate, embedded = false }) {
   const dispatch = useDispatch();
   const cropsState = useSelector((state) => state.farmerCrops);
-  const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const tasksState = useSelector((state) => state.farmerTasks);
+  const usersState = useSelector((state) => state.farmerUsers);
+  const tasks = tasksState.items;
+  const workerRoster = useMemo(() => usersState.items
+    .filter((user) => user && user.role === 'Worker' && user.id != null)
+    .map((user) => ({
+      id: user.id,
+      name: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.phone || `Worker ${user.id}`,
+    })), [usersState.items]);
+  const workerRosterLoading = usersState.status === 'idle' || usersState.status === 'loading';
+  const workerRosterError = usersState.error;
+  const loading = tasksState.status === 'loading' || tasksState.status === 'idle';
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize] = useState(10);
-  const [total, setTotal] = useState(0);
-  const [taskStats, setTaskStats] = useState({});
   const [statusFilter, setStatusFilter] = useState('all');
 
   // Modals
@@ -57,45 +64,21 @@ export default function Tasks({ onBack, onNavigate }) {
   const [duration, setDuration] = useState('');
   const [equipmentText, setEquipmentText] = useState('');
   const [assignedWorker, setAssignedWorker] = useState('');
-  const [workerRoster, setWorkerRoster] = useState([]);
-  const [workerRosterLoading, setWorkerRosterLoading] = useState(true);
-  const [workerRosterError, setWorkerRosterError] = useState('');
 
   const fetchTasks = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await api.getTasksPaged({
-        page,
-        limit: pageSize,
-        q: searchQuery.trim(),
-        status: statusFilter === 'all' ? '' : statusFilter,
-      });
-      setTasks(Array.isArray(data?.items) ? data.items : []);
-      setTotal(Number(data?.total || 0));
-      setTaskStats(data?.stats || {});
-    } catch (err) {
-      console.error('Failed to load tasks:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    await dispatch(tasksSlice.fetchItems());
+  }, [dispatch]);
 
   useEffect(() => {
     const timer = setTimeout(fetchTasks, 300);
     return () => clearTimeout(timer);
-  }, [page, pageSize, searchQuery, statusFilter]);
+  }, [fetchTasks, page, pageSize, searchQuery, statusFilter]);
 
   useEffect(() => {
     setPage(1);
-  }, [statusFilter]);
+  }, [searchQuery, statusFilter]);
 
-  useEffect(() => {
-    fetchTasks();
-    const unsubscribe = on('tasks:change', fetchTasks);
-    const userId = Number.parseInt(localStorage.getItem('userId') || '', 10);
-    registerSocket(localStorage.getItem('userRole') || 'Farmer', Number.isFinite(userId) ? userId : undefined);
-    return unsubscribe;
-  }, [fetchTasks]);
+  useSocketEvent('tasks:change', fetchTasks);
 
   const { showToast } = useToast();
   const [reviewingId, setReviewingId] = useState(null);
@@ -152,7 +135,7 @@ export default function Tasks({ onBack, onNavigate }) {
     }
     setReviewingId(task.id);
     try {
-      await reviewTask(task.id, decision, reason);
+      await dispatch(reviewFarmerTask({ taskId: task.id, decision, reason })).unwrap();
       showToast(decision === 'approve' ? 'Inspected and approved — task completed' : 'Task sent back to the worker');
       await fetchTasks();
     } catch (err) {
@@ -162,37 +145,25 @@ export default function Tasks({ onBack, onNavigate }) {
     }
   }
 
-  // Load only workers assigned to or created by the current farmer.
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const users = await api.getUsersByRole('Worker');
-        const list = (Array.isArray(users) ? users : users?.data || [])
-          .filter((u) => u && u.role === 'Worker');
-        const roster = list
-          .map((u) => ({
-            id: u.id,
-            name: u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.phone || `Worker ${u.id}`,
-          }))
-          .filter((w) => w.id != null);
-        if (!cancelled) {
-          setWorkerRoster(roster);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          console.error('Failed to load workers for task assignment:', err);
-          setWorkerRosterError('Could not load workers. Refresh the page to try again.');
-        }
-      } finally {
-        if (!cancelled) setWorkerRosterLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (usersState.status === 'idle') dispatch(usersSlice.fetchItems());
+  }, [dispatch, usersState.status]);
 
+  const matchingTasks = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return tasks.filter((task) => {
+      const matchesQuery = !query
+        || [task.title, task.description, task.detailedDescription]
+          .some((value) => String(value || '').toLowerCase().includes(query));
+      return matchesQuery && (statusFilter === 'all' || task.status === statusFilter);
+    });
+  }, [tasks, searchQuery, statusFilter]);
+  const total = matchingTasks.length;
+  const taskStats = useMemo(() => tasks.reduce((result, task) => {
+    const key = task.status || 'unknown';
+    result[key] = (result[key] || 0) + 1;
+    return result;
+  }, {}), [tasks]);
   const stats = useMemo(() => ({
     total: Object.values(taskStats).reduce((sum, n) => sum + Number(n || 0), 0),
     inProgress: Number(taskStats['in-progress'] || 0),
@@ -200,8 +171,7 @@ export default function Tasks({ onBack, onNavigate }) {
     awaitingReview: Number(taskStats['pending-review'] || 0),
   }), [taskStats]);
 
-  // The server applies q/status and returns only this page.
-  const filteredTasks = tasks;
+  const filteredTasks = matchingTasks.slice((page - 1) * pageSize, page * pageSize);
 
   const openCreateModal = () => {
     setEditingTask(null);
@@ -287,6 +257,13 @@ export default function Tasks({ onBack, onNavigate }) {
         setTaskFormError('Field size must start with a number between 0 and 100000 (e.g. "5 acres").');
         return;
       }
+      if (
+        ['declined', 'expired'].includes(editingTask.acceptanceStatus)
+        && (!assignedWorker || !/^\d+$/.test(String(assignedWorker)))
+      ) {
+        setTaskFormError('Select another worker to reassign this task.');
+        return;
+      }
       payload = {
         title: taskTitle,
         description: taskDesc,
@@ -328,16 +305,15 @@ export default function Tasks({ onBack, onNavigate }) {
 
     try {
       if (editingTask) {
-        await api.updateTask(editingTask.id, payload);
-        alert('Task updated successfully!');
-      } else {
-        await api.createTask(payload);
-        alert('Task created successfully!');
-      }
-      setShowAddEditModal(false);
-      fetchTasks();
+          await dispatch(tasksSlice.updateItem({ id: editingTask.id, changes: payload })).unwrap();
+          alert('Task updated successfully!');
+        } else {
+          await dispatch(tasksSlice.createItem(payload)).unwrap();
+          alert('Task created successfully!');
+        }
+        setShowAddEditModal(false);
     } catch (err) {
-      setTaskFormError(err?.message || 'Failed to save task.');
+        setTaskFormError(err?.message || (typeof err === 'string' ? err : 'Failed to save task.'));
     }
   };
 
@@ -345,11 +321,11 @@ export default function Tasks({ onBack, onNavigate }) {
     if (!window.confirm(`Cancel "${task.title}"? The task and its history are kept.`)) return;
     const reason = window.prompt('Reason for cancelling this task (optional):') || '';
     try {
-      await api.cancelTask(task.id, reason);
+      await dispatch(cancelFarmerTask({ taskId: task.id, reason })).unwrap();
       alert('Task cancelled.');
-      fetchTasks();
+      await fetchTasks();
     } catch (err) {
-      alert(err?.message || 'Failed to cancel task.');
+      alert(err?.message || (typeof err === 'string' ? err : 'Failed to cancel task.'));
     }
   };
 
@@ -359,15 +335,17 @@ export default function Tasks({ onBack, onNavigate }) {
         {/* Header */}
         <header className="page-header">
           <div className="header-left">
-            <button
-              className="back-btn"
-              onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : window.history.back())}
-              title="Back to Dashboard"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M19 12H5M12 19l-7-7 7-7" />
-              </svg>
-            </button>
+            {!embedded && (
+              <button
+                className="back-btn"
+                onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : window.history.back())}
+                title="Back to Dashboard"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </button>
+            )}
             <h1>Tasks Allotment and Management</h1>
           </div>
           <button className="create-task-btn" onClick={openCreateModal}>
@@ -473,6 +451,11 @@ export default function Tasks({ onBack, onNavigate }) {
         {loading ? (
           <div style={{ textAlign: 'center', padding: '40px', color: '#64748B' }}>
             Loading tasks...
+          </div>
+        ) : tasksState.error ? (
+          <div role="alert" style={{ textAlign: 'center', padding: '40px', color: '#991B1B' }}>
+            <p>{tasksState.error}</p>
+            <button type="button" className="filter-btn" onClick={fetchTasks}>Retry</button>
           </div>
         ) : filteredTasks.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px', color: '#64748B' }}>
@@ -748,7 +731,10 @@ export default function Tasks({ onBack, onNavigate }) {
                     value={assignedWorker}
                     onChange={(e) => setAssignedWorker(e.target.value)}
                     disabled={workerRosterLoading || Boolean(workerRosterError)}
-                    required={!editingTask}
+                    required={
+                      !editingTask
+                      || ['declined', 'expired'].includes(editingTask.acceptanceStatus)
+                    }
                   >
                     <option value="">
                       {workerRosterLoading ? 'Loading workers...' : 'Select a worker'}
@@ -759,6 +745,9 @@ export default function Tasks({ onBack, onNavigate }) {
                       </option>
                     ))}
                   </select>
+                  {editingTask && ['declined', 'expired'].includes(editingTask.acceptanceStatus) && (
+                    <p className="muted">Choose a worker to assign this task again.</p>
+                  )}
                   {workerRosterError && <p className="worker-roster-error">{workerRosterError}</p>}
                   {!workerRosterLoading && !workerRosterError && workerRoster.length === 0 && (
                     <p className="worker-roster-empty">No workers have been added to your farm yet.</p>

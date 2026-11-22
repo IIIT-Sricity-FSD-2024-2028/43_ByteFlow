@@ -1,28 +1,44 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
 import StatCard from '../../components/StatCard/StatCard';
-import DashboardCard from '../../components/DashboardCard/DashboardCard';
 import Modal from '../../components/Modal/Modal';
 import '../../components/Modal/Modal.css';
 import './WorkerManagementFarmer.css';
 import WorkerCard from './components/WorkerCard';
 import PendingRequestCard from './components/PendingRequestCard';
 import PaymentSection from './components/PaymentSection';
-import { apiClient } from '../../services/apiClient';
+import Tasks from '../farmer/Tasks/Tasks';
+import Attendance from '../farmer/Attendance/Attendance';
 import { useToast } from '../../components/feedback/ToastProvider';
+import { usersSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
+import {
+  cancelFarmerWorkerPayment,
+  confirmFarmerWorkerPayment,
+  createFarmerWorkerPayment,
+  fetchFarmerWorkerPayments,
+  fetchFarmerWorkerRequests,
+  respondToFarmerWorkerRequest,
+  unassignFarmerWorker,
+} from '../../features/farmerWorkers/farmerWorkersSlice';
+
+const MANAGEMENT_SECTIONS = ['workers', 'tasks', 'attendance', 'wages'];
 
 export default function WorkerManagementFarmer({ onNavigate }) {
-  const [workers, setWorkers] = useState([]);
-  const [pendingRequests, setPendingRequests] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const dispatch = useDispatch();
+  const workersState = useSelector((state) => state.farmerUsers);
+  const farmerWorkersState = useSelector((state) => state.farmerWorkers);
+  const workers = workersState.items;
+  const pendingRequests = farmerWorkersState.requests.items;
+  const paymentHistory = farmerWorkersState.payments.items.filter((payment) => payment.status === 'paid');
+  const isLoading = workersState.status === 'loading';
+  const error = workersState.error;
   const [searchTerm, setSearchTerm] = useState('');
-  const [showPayments, setShowPayments] = useState(false);
   const [paymentWorker, setPaymentWorker] = useState(null);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [pendingPayment, setPendingPayment] = useState(null);
-  const [paymentHistory, setPaymentHistory] = useState([]);
+  const [paymentSubmitting, setPaymentSubmitting] = useState(false);
   const [paymentRefreshKey, setPaymentRefreshKey] = useState(0);
 
   const filteredWorkers = useMemo(() => {
@@ -48,47 +64,23 @@ export default function WorkerManagementFarmer({ onNavigate }) {
   // App-wide toast: the page's own .toast clashed with the global .toast styles.
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedSection = searchParams.get('section');
+  const activeSection = MANAGEMENT_SECTIONS.includes(requestedSection)
+    ? requestedSection
+    : 'workers';
 
-  async function loadWorkers() {
-    try {
-      const data = await apiClient.getUsersByRole('Worker');
-      setWorkers(data || []);
-    } catch (err) {
-      console.error('Failed to load workers:', err);
-      setError('Failed to load workers');
-    }
-  }
-
-  async function loadPendingRequests() {
-    try {
-      const data = await apiClient.getFarmerPendingRequests();
-      setPendingRequests(data || []);
-    } catch (err) {
-      console.error('Failed to load pending requests:', err);
-    }
-  }
-
-  async function loadPaymentHistory() {
-    try {
-      const data = await apiClient.getWorkerPayments();
-      setPaymentHistory((data || []).filter((payment) => payment.status === 'paid'));
-    } catch (err) {
-      console.error('Failed to load worker payment history:', err);
-    }
-  }
-
-  async function refreshData() {
-    setIsLoading(true);
-    setError(null);
-    await Promise.all([loadWorkers(), loadPendingRequests(), loadPaymentHistory()]);
-    setIsLoading(false);
-  }
+  const refreshData = () => Promise.all([
+    dispatch(usersSlice.fetchItems()),
+    dispatch(fetchFarmerWorkerRequests()),
+    dispatch(fetchFarmerWorkerPayments()),
+  ]);
 
   async function handleAcceptRequest(requestId) {
     try {
-      await apiClient.respondToWorkerRequest(requestId, 'accepted');
+      await dispatch(respondToFarmerWorkerRequest({ requestId, status: 'accepted' })).unwrap();
       showToast('Worker accepted!');
-      await refreshData();
+      await Promise.all([dispatch(usersSlice.fetchItems()), dispatch(fetchFarmerWorkerRequests())]);
     } catch (err) {
       showToast(err.message || 'Failed to accept request', 'error');
     }
@@ -96,9 +88,9 @@ export default function WorkerManagementFarmer({ onNavigate }) {
 
   async function handleRejectRequest(requestId) {
     try {
-      await apiClient.respondToWorkerRequest(requestId, 'rejected');
+      await dispatch(respondToFarmerWorkerRequest({ requestId, status: 'rejected' })).unwrap();
       showToast('Worker rejected.');
-      await refreshData();
+      await dispatch(fetchFarmerWorkerRequests());
     } catch (err) {
       showToast(err.message || 'Failed to reject request', 'error');
     }
@@ -113,8 +105,8 @@ export default function WorkerManagementFarmer({ onNavigate }) {
   }
 
   function handleAssignTask(workerId) {
-    // Opens the Tasks page with the create form open for this worker.
-    navigate(`/farmer/tasks?assign=${workerId}`);
+    // Opens the Tasks tab with the create form ready for this worker.
+    navigate(`/farmer/workers?section=tasks&assign=${workerId}`);
   }
 
   function handleAddWorker() {
@@ -125,13 +117,15 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     }
   }
 
-  function handleOpenPayments() {
-    setShowPayments(true);
+  function handleClosePayments() {
+    setPaymentWorker(null);
   }
 
-  function handleClosePayments() {
-    setShowPayments(false);
-    setPaymentWorker(null);
+  function handleSelectSection(section) {
+    const params = new URLSearchParams(searchParams);
+    if (section === 'workers') params.delete('section');
+    else params.set('section', section);
+    setSearchParams(params);
   }
 
   function handleSelectWorkerForPayment(worker) {
@@ -142,11 +136,11 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     const label = worker?.name || `Worker #${worker?.id}`;
     if (!window.confirm(`Unassign ${label}? Their completed tasks, attendance and wages stay in history.`)) return;
     try {
-      await api.unassignWorker(worker.id);
+      await dispatch(unassignFarmerWorker(worker.id)).unwrap();
+      await dispatch(usersSlice.fetchItems());
       window.alert(`${label} has been unassigned.`);
-      refreshData();
     } catch (err) {
-      window.alert(err?.message || 'Could not unassign this worker.');
+      window.alert(err?.message || farmerWorkersState.unassign.error || 'Could not unassign this worker.');
     }
   }
 
@@ -156,18 +150,52 @@ export default function WorkerManagementFarmer({ onNavigate }) {
   }
 
   async function handleConfirmPayment() {
-    if (!pendingPayment) return;
+    if (!pendingPayment || paymentSubmitting) return;
+    setPaymentSubmitting(true);
     try {
-      const created = await apiClient.createWorkerPayment({ workerId: pendingPayment.workerId });
-      await apiClient.confirmWorkerPayment(created.id, { paymentMethod: pendingPayment.paymentMethod || 'cash' });
-      showToast('Payment created successfully!');
+      let paymentId = pendingPayment.paymentId;
+      let calculatedAmount = pendingPayment.totalAmount;
+      if (!paymentId) {
+        const created = await dispatch(createFarmerWorkerPayment({
+          workerId: pendingPayment.workerId,
+          periodStart: pendingPayment.periodStart,
+          periodEnd: pendingPayment.periodEnd,
+          overrideWageRate: pendingPayment.wageRate,
+        })).unwrap();
+        paymentId = created.id;
+        calculatedAmount = created.calculatedAmount;
+        setPendingPayment((current) => ({ ...current, paymentId }));
+      }
+      await dispatch(confirmFarmerWorkerPayment({ paymentId, payload: {
+        actualAmount: Number(calculatedAmount ?? pendingPayment.totalAmount),
+        paymentMethod: pendingPayment.paymentMethod || 'cash',
+        transactionRef: pendingPayment.transactionRef || undefined,
+        notes: pendingPayment.notes || undefined,
+      } })).unwrap();
+      showToast('Wage recorded as paid. The worker has been notified.');
       setConfirmModalOpen(false);
       setPendingPayment(null);
       setPaymentRefreshKey((key) => key + 1);
-      await refreshData();
+      await Promise.all([dispatch(fetchFarmerWorkerPayments()), dispatch(usersSlice.fetchItems())]);
     } catch (err) {
-      showToast(err.message || 'Failed to create payment', 'error');
+      showToast(err.message || 'Failed to record wage payment', 'error');
+    } finally {
+      setPaymentSubmitting(false);
     }
+  }
+
+  async function handleClosePaymentModal() {
+    if (paymentSubmitting) return;
+    if (pendingPayment?.paymentId) {
+      try {
+        await dispatch(cancelFarmerWorkerPayment(pendingPayment.paymentId)).unwrap();
+      } catch (err) {
+        showToast(err.message || 'Could not cancel the pending wage record', 'error');
+        return;
+      }
+    }
+    setConfirmModalOpen(false);
+    setPendingPayment(null);
   }
 
   function handleBack() {
@@ -179,21 +207,26 @@ export default function WorkerManagementFarmer({ onNavigate }) {
   }
 
   useEffect(() => {
-    refreshData();
-    const interval = setInterval(refreshData, 30000);
-    return () => clearInterval(interval);
-  }, []);
+    if (workersState.status === 'idle') dispatch(usersSlice.fetchItems());
+    if (farmerWorkersState.requests.status === 'idle') dispatch(fetchFarmerWorkerRequests());
+    if (farmerWorkersState.payments.status === 'idle') dispatch(fetchFarmerWorkerPayments());
+  }, [
+    dispatch,
+    workersState.status,
+    farmerWorkersState.requests.status,
+    farmerWorkersState.payments.status,
+  ]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        if (confirmModalOpen) setConfirmModalOpen(false);
-        else if (showPayments) handleClosePayments();
+        if (confirmModalOpen) return;
+        if (paymentWorker) handleClosePayments();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [confirmModalOpen, showPayments]);
+  }, [confirmModalOpen, paymentWorker]);
 
   const getInitials = (name) => {
     if (!name) return 'UN';
@@ -223,36 +256,34 @@ export default function WorkerManagementFarmer({ onNavigate }) {
           </div>
         </div>
         <div className="header-actions">
-          <button className="action-btn secondary-btn" onClick={handleOpenPayments}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="12" y1="1" x2="12" y2="23" />
-              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-            </svg>
-            Pay Workers
-          </button>
-          <button className="add-worker-btn" onClick={handleAddWorker}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            Add Worker
-          </button>
+          {activeSection === 'workers' && (
+            <button className="add-worker-btn" onClick={handleAddWorker}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Add Worker
+            </button>
+          )}
         </div>
       </header>
 
-      {showPayments && (
-        <PaymentSection
-          workers={workers}
-          selectedWorker={paymentWorker}
-          onClose={handleClosePayments}
-          onSelectWorker={handleSelectWorkerForPayment}
-          onCreatePayment={handleCreatePayment}
-          payments={paymentHistory}
-          paymentRefreshKey={paymentRefreshKey}
-        />
-      )}
+      <nav className="worker-management-tabs" aria-label="Worker management sections">
+        {MANAGEMENT_SECTIONS.map((section) => (
+          <button
+            key={section}
+            type="button"
+            className={`worker-management-tab${activeSection === section ? ' active' : ''}`}
+            aria-current={activeSection === section ? 'page' : undefined}
+            onClick={() => handleSelectSection(section)}
+          >
+            {section === 'workers' ? 'Workers' : section === 'tasks' ? 'Tasks' : section === 'attendance' ? 'Attendance' : 'Wages'}
+          </button>
+        ))}
+      </nav>
 
-      <main className="main-content" id="mainContent" style={{ display: showPayments ? 'none' : 'block' }}>
+      {activeSection === 'workers' && (
+      <main className="main-content" id="mainContent">
         <div className="stats-row">
           <StatCard
             className="gradient-green"
@@ -348,17 +379,42 @@ export default function WorkerManagementFarmer({ onNavigate }) {
           )}
         </div>
       </main>
+      )}
+
+      {activeSection === 'tasks' && (
+        <div className="worker-management-tab-content">
+          <Tasks onBack={handleBack} onNavigate={onNavigate} embedded />
+        </div>
+      )}
+      {activeSection === 'attendance' && (
+        <div className="worker-management-tab-content">
+          <Attendance onBack={handleBack} onNavigate={onNavigate} embedded />
+        </div>
+      )}
+      {activeSection === 'wages' && (
+        <div className="worker-management-tab-content">
+          <PaymentSection
+            workers={workers}
+            selectedWorker={paymentWorker}
+            onClose={handleClosePayments}
+            onSelectWorker={handleSelectWorkerForPayment}
+            onCreatePayment={handleCreatePayment}
+            payments={paymentHistory}
+            paymentRefreshKey={paymentRefreshKey}
+          />
+        </div>
+      )}
       </div>
 
       <Modal
         id="confirmModal"
         active={confirmModalOpen}
-        onClose={() => setConfirmModalOpen(false)}
+        onClose={handleClosePaymentModal}
       >
         <div className="modal">
           <div className="modal-header">
             <h3>Confirm Payment</h3>
-            <button className="modal-close" onClick={() => setConfirmModalOpen(false)}>&times;</button>
+            <button className="modal-close" onClick={handleClosePaymentModal} disabled={paymentSubmitting}>&times;</button>
           </div>
           {pendingPayment && (
             <div className="modal-body">
@@ -376,6 +432,12 @@ export default function WorkerManagementFarmer({ onNavigate }) {
                   <span>Hours Worked:</span>
                   <span>{pendingPayment.hoursWorked}</span>
                 </div>
+                {pendingPayment.periodStart && pendingPayment.periodEnd && (
+                  <div className="summary-row">
+                    <span>Attendance Period:</span>
+                    <span>{pendingPayment.periodStart} to {pendingPayment.periodEnd}</span>
+                  </div>
+                )}
                 <div className="summary-row highlight">
                   <span>Daily Wage Rate:</span>
                   <span>₹{pendingPayment.wageRate}/day</span>
@@ -417,8 +479,12 @@ export default function WorkerManagementFarmer({ onNavigate }) {
             </div>
           )}
           <div className="modal-actions">
-            <button className="modal-btn modal-btn-cancel" onClick={() => setConfirmModalOpen(false)}>Cancel</button>
-            <button className="modal-btn modal-btn-confirm" onClick={handleConfirmPayment}>Confirm & Pay</button>
+            <button className="modal-btn modal-btn-cancel" onClick={handleClosePaymentModal} disabled={paymentSubmitting}>
+              {pendingPayment?.paymentId ? 'Cancel payment record' : 'Cancel'}
+            </button>
+            <button className="modal-btn modal-btn-confirm" onClick={handleConfirmPayment} disabled={paymentSubmitting}>
+              {paymentSubmitting ? 'Recording payment…' : 'Confirm & Pay'}
+            </button>
           </div>
         </div>
       </Modal>

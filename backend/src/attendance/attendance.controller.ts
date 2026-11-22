@@ -7,9 +7,8 @@ import {
   Param,
   UseGuards,
   Patch,
-  Headers,
   ForbiddenException,
-  ParseIntPipe,
+  Request,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -21,6 +20,7 @@ import {
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { UserRole } from "../common/enums/role.enum";
 import { AttendanceService } from "./attendance.service";
 import { MarkAttendanceDto } from "./dto/mark-attendance.dto";
@@ -30,7 +30,7 @@ import { User } from "../users/entities/user.entity";
 
 @ApiTags("Attendance")
 @Controller("attendance")
-@UseGuards(RolesGuard, FarmerOnboardingGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, FarmerOnboardingGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
@@ -52,18 +52,18 @@ export class AttendanceController {
   @Get("farm-location")
   @Roles(UserRole.FARMER)
   @ApiOperation({ summary: "Get the farm attendance location (Feature 6)" })
-  getFarmLocation(@Headers("x-user-id") userId: string) {
-    return this.service.getFarmLocation(parseInt(userId, 10));
+  getFarmLocation(@Request() req: any) {
+    return this.service.getFarmLocation(Number(req.user.id || req.user.sub));
   }
 
   @Patch("farm-location")
   @Roles(UserRole.FARMER)
   @ApiOperation({ summary: "Configure farm attendance location and radius (Feature 6)" })
   setFarmLocation(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Body() body: { latitude: number; longitude: number; radiusMeters: number },
   ) {
-    return this.service.setFarmLocation(parseInt(userId, 10), body || {});
+    return this.service.setFarmLocation(Number(req.user.id || req.user.sub), body || {});
   }
 
   @Post("check-in")
@@ -71,11 +71,11 @@ export class AttendanceController {
   @ApiOperation({ summary: "Worker check-in" })
   @ApiResponse({ status: 201, description: "Attendance record created" })
   async checkIn(
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
     @Body() dto: MarkAttendanceDto,
   ) {
-    const requesterId = userId ? parseInt(userId, 10) : undefined;
+    const requesterId = Number(req.user.id || req.user.sub);
+    const role = req.user.role as UserRole;
     const targetUserId = role === UserRole.WORKER ? requesterId : dto.userId;
 
     // If worker is checking in, they need to provide farmerId
@@ -109,8 +109,8 @@ export class AttendanceController {
     status: 200,
     description: "Attendance record updated with check-out time",
   })
-  checkOut(@Headers("x-user-id") userId: string) {
-    return this.service.checkOut(userId ? parseInt(userId, 10) : 0);
+  checkOut(@Request() req: any) {
+    return this.service.checkOut(Number(req.user.id || req.user.sub));
   }
 
   @Patch("approve")
@@ -118,11 +118,11 @@ export class AttendanceController {
   @ApiOperation({ summary: "Approve attendance" })
   @ApiResponse({ status: 200, description: "Attendance approved" })
   approve(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Body("attendanceId") attendanceId: number,
     @Body("workerId") workerId: number,
   ) {
-    const farmerId = parseInt(userId, 10);
+    const farmerId = Number(req.user.id || req.user.sub);
 
     // If attendanceId is provided, use it directly
     if (attendanceId) {
@@ -158,11 +158,11 @@ export class AttendanceController {
   @ApiOperation({ summary: "Reject attendance" })
   @ApiResponse({ status: 200, description: "Attendance rejected" })
   reject(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Body("attendanceId") attendanceId: number,
     @Body("workerId") workerId: number,
   ) {
-    const farmerId = parseInt(userId, 10);
+    const farmerId = Number(req.user.id || req.user.sub);
 
     if (attendanceId) {
       return this.service.reject(attendanceId, farmerId);
@@ -198,7 +198,13 @@ export class AttendanceController {
     status: 200,
     description: "Returns attendance records for the date",
   })
-  getByDate(@Param("date") date: string) {
+  getByDate(@Param("date") date: string, @Request() req: any) {
+    if (req.user.role === UserRole.FARMER) {
+      return this.service.getByDateForFarmer(
+        date,
+        Number(req.user.id || req.user.sub),
+      );
+    }
     return this.service.getByDate(date);
   }
 
@@ -209,22 +215,33 @@ export class AttendanceController {
     status: 200,
     description: "Returns attendance records for the user",
   })
-  getByUser(
-    @Headers("x-user-id") requestingUserId: string,
-    @Headers("x-role") requestingUserRole: string,
+  async getByUser(
+    @Request() req: any,
     @Param("userId") userId: string,
   ) {
     const targetUserId = +userId;
-    const requesterId = requestingUserId
-      ? parseInt(requestingUserId, 10)
-      : 0;
-    const requesterRole = requestingUserRole as UserRole;
+    const requesterId = Number(req.user.id || req.user.sub);
+    const requesterRole = req.user.role as UserRole;
 
     // Workers can only view their own attendance
     if (requesterRole === UserRole.WORKER && targetUserId !== requesterId) {
       throw new ForbiddenException(
         "Workers can only view their own attendance",
       );
+    }
+    if (requesterRole === UserRole.FARMER) {
+      const worker = await this.users.findOne({
+        where: [
+          { id: targetUserId, role: UserRole.WORKER, assignedFarmerId: requesterId },
+          { id: targetUserId, role: UserRole.WORKER, createdBy: requesterId },
+        ],
+        select: { id: true },
+      });
+      if (!worker) {
+        throw new ForbiddenException(
+          "You can only view attendance for your own workers.",
+        );
+      }
     }
 
     return this.service.getByUser(targetUserId);
@@ -237,7 +254,15 @@ export class AttendanceController {
     status: 200,
     description: "Returns attendance records for the farmer",
   })
-  getByFarmer(@Param("farmerId") farmerId: string) {
+  getByFarmer(@Param("farmerId") farmerId: string, @Request() req: any) {
+    if (
+      req.user.role === UserRole.FARMER &&
+      Number(farmerId) !== Number(req.user.id || req.user.sub)
+    ) {
+      throw new ForbiddenException(
+        "You can only view attendance for your own farm.",
+      );
+    }
     return this.service.getByFarmer(+farmerId);
   }
 
@@ -246,7 +271,6 @@ export class AttendanceController {
   @ApiOperation({ summary: "Update attendance record" })
   @ApiResponse({ status: 200, description: "Attendance record updated" })
   update(
-    @Headers("x-user-id") userId: string,
     @Param("id") id: string,
     @Body() dto: MarkAttendanceDto,
   ) {

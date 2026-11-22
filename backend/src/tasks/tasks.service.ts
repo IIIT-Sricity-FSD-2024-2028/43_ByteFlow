@@ -8,7 +8,10 @@ import {
   forwardRef,
   OnModuleInit,
   OnModuleDestroy,
+  Optional,
 } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { In, Repository } from "typeorm";
 import { TasksRepository } from "./tasks.repository";
 import { Task, TaskStatus, TaskPriority } from "./entities/task.entity";
 import {
@@ -24,6 +27,7 @@ import { normalizeDate } from "../common/utils/date.utils";
 import { UserRole } from "../common/enums/role.enum";
 import { EntityManager } from "typeorm";
 import { InspectionRequest } from "../inspections/entities/inspection-request.entity";
+import { User } from "../users/entities/user.entity";
 
 function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
   const normalized: any = { ...task };
@@ -92,6 +96,9 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     @Inject(forwardRef(() => BroadcastGateway))
     private readonly broadcastGateway: BroadcastGateway,
     private readonly notifications: NotificationsService,
+    @Optional()
+    @InjectRepository(User)
+    private readonly users?: Repository<User>,
   ) {}
 
   onModuleInit(): void {
@@ -130,15 +137,15 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     const updated = await this.tasksRepository.respondToAssignment(taskId, workerId, accepted);
     if (!updated) throw new BadRequestException("This assignment is no longer awaiting your response.");
     this.broadcastGateway.broadcastTaskChange("updated", updated);
-    if (!accepted) {
-      await this.notifications.createForUsers([Number(updated.createdBy)], {
-        type: "task_assignment_declined",
-        title: "Worker declined the task",
-        body: `${updated.title} was declined. Assign it to another worker.`,
-        link: "/farmer/tasks",
-        dedupeKey: `task:${updated.id}:declined:${workerId}`,
-      });
-    }
+    await this.notifications.createForUsers([Number(updated.createdBy)], {
+      type: accepted ? "task_assignment_accepted" : "task_assignment_declined",
+      title: accepted ? "Worker accepted the task" : "Worker declined the task",
+      body: accepted
+        ? `${updated.title} was accepted by worker #${workerId}.`
+        : `${updated.title} was declined by worker #${workerId}. Assign it to another worker.`,
+      link: "/farmer/tasks",
+      dedupeKey: `task:${updated.id}:${accepted ? "accepted" : "declined"}:${workerId}`,
+    });
     return updated;
   }
 
@@ -153,7 +160,45 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     assertNumber(dto.workerId, "Worker ID", { min: 1, max: 10_000_000 });
   }
 
-  async createTask(dto: CreateTaskDto, creatorId?: number): Promise<Task> {
+  private async assertFarmerCanAssignWorkers(
+    payload: any,
+    farmerId: number,
+  ): Promise<void> {
+    const rawIds = payload.assignedWorkers ?? payload.workerId ?? payload.assignedTo;
+    if (rawIds === undefined || rawIds === null) return;
+    const requestedIds = (Array.isArray(rawIds) ? rawIds : [rawIds]).map(Number);
+    if (!requestedIds.length) return;
+    if (requestedIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+      throw new BadRequestException("Worker IDs must be positive integers.");
+    }
+    if (!this.users) {
+      throw new BadRequestException("Worker assignment could not be verified.");
+    }
+
+    const workers = await this.users.find({
+      where: { id: In(requestedIds), role: UserRole.WORKER },
+    });
+    const authorizedIds = new Set(
+      workers
+        .filter((worker) =>
+          Number(worker.assignedFarmerId) === Number(farmerId)
+          || (
+            worker.assignedFarmerId == null &&
+            Number(worker.createdBy) === Number(farmerId)
+          ),
+        )
+        .map((worker) => Number(worker.id)),
+    );
+    if (requestedIds.some((id) => !authorizedIds.has(id))) {
+      throw new ForbiddenException("You can only assign tasks to your own workers.");
+    }
+  }
+
+  async createTask(
+    dto: CreateTaskDto,
+    creatorId?: number,
+    role?: UserRole,
+  ): Promise<Task> {
     // The inspection link is created only by the accept path (createTaskWithin
     // inside the respond transaction). Accepting it here would let a client
     // pre-create or steal a request's single task slot.
@@ -164,6 +209,9 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     }
     const normalizedDto = normalizeTaskInput(dto);
     this.validateTaskPayload({ ...normalizedDto, ...dto } as any);
+    if (role === UserRole.FARMER && creatorId) {
+      await this.assertFarmerCanAssignWorkers(normalizedDto, creatorId);
+    }
     const task = await this.tasksRepository.create(normalizedDto, creatorId);
     this.broadcastGateway.broadcastTaskChange("created", task);
     const assigned = (task.assignedWorkers || []).map(Number);
@@ -311,6 +359,15 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     }
 
     const normalizedDto = normalizeTaskInput(dto);
+    if (
+      role === UserRole.FARMER &&
+      userId &&
+      ["assignedWorkers", "workerId", "assignedTo"].some((key) =>
+        Object.prototype.hasOwnProperty.call(dto, key),
+      )
+    ) {
+      await this.assertFarmerCanAssignWorkers(normalizedDto, userId);
+    }
 
     // `inspectionRequestId` is server-owned: it is the link the completion
     // propagation and the one-task-per-request index depend on. A client write

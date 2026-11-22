@@ -10,6 +10,7 @@ import {
   UseGuards,
   BadRequestException,
   ForbiddenException,
+  Request,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -21,6 +22,7 @@ import {
 import { UserRole } from "../common/enums/role.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import {
   SupervisionsService,
   RequestSupervisionDto,
@@ -43,6 +45,28 @@ import {
 })
 export class SupervisionsController {
   constructor(private readonly supervisionsService: SupervisionsService) {}
+
+  private getAuthenticatedFarmerId(req: any): number {
+    const role = req.user?.role;
+    const adminRoles = [
+      UserRole.ADMIN,
+      UserRole.ADMIN1,
+      UserRole.ADMIN2,
+      UserRole.ADMIN3,
+      UserRole.SUPERUSER,
+      UserRole.TECHNICAL_ADMIN,
+      UserRole.SUPERVISOR_VERIFICATION_ADMIN,
+      UserRole.OPERATIONS_ADMIN,
+    ];
+    if (role !== UserRole.FARMER && !adminRoles.includes(role)) {
+      throw new ForbiddenException("Only a farmer or administrator can access this data.");
+    }
+    const userId = Number(req.user.id || req.user.sub);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      throw new BadRequestException("Authenticated user identity is missing.");
+    }
+    return userId;
+  }
 
   @Get("discover")
   @Roles(
@@ -112,28 +136,24 @@ export class SupervisionsController {
 
   @Get("my-requests")
   @Roles(UserRole.FARMER, UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({
     summary: "Get all supervision requests & active plans for logged-in farmer",
   })
-  async getMyFarmerSupervisions(@Headers("x-user-id") userIdStr: string) {
-    const farmerId = parseInt(userIdStr, 10);
-    if (!farmerId) {
-      throw new BadRequestException("User ID is required in header x-user-id");
-    }
+  async getMyFarmerSupervisions(@Request() req: any) {
+    const farmerId = this.getAuthenticatedFarmerId(req);
     return this.supervisionsService.getFarmerSupervisions(farmerId);
   }
 
   @Get("my-status")
   @Roles(UserRole.FARMER, UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({
     summary:
       "Lightweight supervisor summary for the farmer dashboard (no heavy discovery payload)",
   })
-  async getMySupervisionStatus(@Headers("x-user-id") userIdStr: string) {
-    const farmerId = parseInt(userIdStr, 10);
-    if (!farmerId) {
-      throw new BadRequestException("User ID is required in header x-user-id");
-    }
+  async getMySupervisionStatus(@Request() req: any) {
+    const farmerId = this.getAuthenticatedFarmerId(req);
     return this.supervisionsService.getMySupervisionStatus(farmerId);
   }
 

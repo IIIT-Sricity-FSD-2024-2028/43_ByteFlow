@@ -1,8 +1,17 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import api from '../../../services/apiClient';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { getTestDate } from '../../../services/storage';
 import useSocketEvent from '../../../hooks/useSocketEvent';
 import { useToast } from '../../../components/feedback/ToastProvider';
+import { usersSlice } from '../../../features/farmerDashboard/farmerDashboardSlices';
+import {
+  approveFarmerAttendance,
+  approveFarmerLeave,
+  fetchFarmerAttendance,
+  fetchFarmerPendingLeaves,
+  rejectFarmerAttendance,
+  rejectFarmerLeave,
+} from '../../../features/farmerWorkers/farmerWorkersSlice';
 import './Attendance.css';
 
 // Statuses that mean the worker turned up today.
@@ -17,88 +26,78 @@ const STATUS_LABELS = {
   absent: 'Absent',
 };
 
-export default function Attendance({ onBack, onNavigate }) {
+export default function Attendance({ onBack, onNavigate, embedded = false }) {
+  const dispatch = useDispatch();
+  const workersState = useSelector((state) => state.farmerUsers);
+  const farmerWorkersState = useSelector((state) => state.farmerWorkers);
   const { showToast } = useToast();
-  const [workers, setWorkers] = useState([]);
-  const [attendanceRecords, setAttendanceRecords] = useState([]);
-  const [leaveRequests, setLeaveRequests] = useState([]);
-  const [pendingRequests, setPendingRequests] = useState([]);
-  const [workedIds, setWorkedIds] = useState([]);
+  const workers = workersState.items;
+  const attendanceState = farmerWorkersState.attendance;
+  const leaveState = farmerWorkersState.leaves;
+  const leaveRequests = leaveState.items;
   const [filter, setFilter] = useState('all');
-  const [loading, setLoading] = useState(true);
 
   const todayStr = useMemo(
     () => getTestDate() || new Date().toISOString().split('T')[0],
     [],
   );
 
-  // `silent` refreshes in place (live updates) without the loading flash.
-  const loadAttendanceData = async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const [usersData, attData, leavesData] = await Promise.all([
-        api.getUsers(),
-        api.getAttendanceByDate(todayStr),
-        api.getPendingLeaves(),
-      ]);
-
-      const workerUsers = (usersData || []).filter((u) => u.role === 'Worker');
-      setWorkers(workerUsers);
-
-      // Oldest first, so each worker's row shows their latest session today.
-      const todays = [...(attData || [])].sort((a, b) => Number(a.id) - Number(b.id));
-      const attMap = new Map(todays.map((a) => [a.userId, a]));
-      const nameById = new Map(workerUsers.map((w) => [w.id, w.name]));
-      // Present = worked any session today, even if the latest one is still pending.
-      setWorkedIds([...new Set(todays.filter((a) => WORKED_STATUSES.includes(a.status)).map((a) => a.userId))]);
-      // Every session waiting on the farmer, even an earlier one the worker
-      // has already moved past by checking in again.
-      setPendingRequests(
-        todays
-          .filter((a) => nameById.has(a.userId) && String(a.status).startsWith('pending'))
-          .map((a) => ({
-            workerId: a.userId,
-            attendanceId: a.id,
-            workerName: nameById.get(a.userId),
-            status: a.status,
-            checkIn: a.checkIn || '-',
-            checkOut: a.checkOut || '-',
-          })),
-      );
-      const initialRecords = workerUsers.map((w) => {
-        const att = attMap.get(w.id);
-        return {
-          workerId: w.id,
-          attendanceId: att ? att.id : null,
-          workerName: w.name,
-          status: att ? att.status : 'absent',
-          checkIn: att ? att.checkIn : '-',
-          checkOut: att ? att.checkOut : '-',
-          hours: att ? att.hoursWorked || 0 : 0,
-          date: todayStr,
-          locationVerification: att?.locationVerification || null,
-          checkInLocation: att?.checkInLocation || null,
-        };
-      });
-
-      setAttendanceRecords(initialRecords);
-      setLeaveRequests(leavesData || []);
-    } catch (err) {
-      console.error('Error fetching attendance data:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loadAttendanceData = useCallback(() => Promise.all([
+    dispatch(usersSlice.fetchItems()),
+    dispatch(fetchFarmerAttendance(todayStr)),
+    dispatch(fetchFarmerPendingLeaves()),
+  ]), [dispatch, todayStr]);
 
   useEffect(() => {
     loadAttendanceData();
-    // Fallback in case the live socket is down.
     const timer = setInterval(() => loadAttendanceData(true), 30000);
     return () => clearInterval(timer);
-  }, [todayStr]);
+  }, [loadAttendanceData]);
 
   // A worker's check-in/check-out shows up here without reloading the page.
   useSocketEvent('attendance:change', () => loadAttendanceData(true));
+
+  const { attendanceRecords, workedIds, pendingRequests } = useMemo(() => {
+    const workerIds = new Set(workers.map((worker) => Number(worker.id)));
+    const todays = [...attendanceState.items]
+      .filter((record) => workerIds.has(Number(record.userId)))
+      .sort((a, b) => Number(a.id) - Number(b.id));
+    const attendanceByWorker = new Map(todays.map((record) => [Number(record.userId), record]));
+    const nameById = new Map(workers.map((worker) => [Number(worker.id), worker.name]));
+    return {
+      workedIds: [...new Set(
+        todays.filter((record) => WORKED_STATUSES.includes(record.status)).map((record) => Number(record.userId)),
+      )],
+      pendingRequests: todays
+        .filter((record) => nameById.has(Number(record.userId)) && String(record.status).startsWith('pending'))
+        .map((record) => ({
+          workerId: record.userId,
+          attendanceId: record.id,
+          workerName: nameById.get(Number(record.userId)),
+          status: record.status,
+          checkIn: record.checkIn || '-',
+          checkOut: record.checkOut || '-',
+        })),
+      attendanceRecords: workers.map((worker) => {
+        const attendance = attendanceByWorker.get(Number(worker.id));
+        return {
+          workerId: worker.id,
+          attendanceId: attendance?.id ?? null,
+          workerName: worker.name,
+          status: attendance?.status || 'absent',
+          checkIn: attendance?.checkIn || '-',
+          checkOut: attendance?.checkOut || '-',
+          hours: attendance?.hoursWorked || 0,
+          date: todayStr,
+          locationVerification: attendance?.locationVerification || null,
+          checkInLocation: attendance?.checkInLocation || null,
+        };
+      }),
+    };
+  }, [attendanceState.items, todayStr, workers]);
+
+  const loading = workersState.status === 'loading' || attendanceState.status === 'loading';
+  const loadError = workersState.error || attendanceState.error || leaveState.error;
 
   const stats = useMemo(() => {
     const total = attendanceRecords.length;
@@ -127,21 +126,19 @@ export default function Attendance({ onBack, onNavigate }) {
 
   const handleApproveLeave = async (id) => {
     try {
-      await api.approveLeave(id);
+      await dispatch(approveFarmerLeave(id)).unwrap();
       showToast('Leave request approved');
-      setLeaveRequests((prev) => prev.filter((l) => l.id !== id));
-    } catch {
-      showToast('Failed to approve leave.', 'error');
+    } catch (error) {
+      showToast(error?.message || 'Failed to approve leave.', 'error');
     }
   };
 
   const handleRejectLeave = async (id) => {
     try {
-      await api.rejectLeave(id);
+      await dispatch(rejectFarmerLeave(id)).unwrap();
       showToast('Leave request rejected');
-      setLeaveRequests((prev) => prev.filter((l) => l.id !== id));
-    } catch {
-      showToast('Failed to reject leave.', 'error');
+    } catch (error) {
+      showToast(error?.message || 'Failed to reject leave.', 'error');
     }
   };
 
@@ -152,13 +149,12 @@ export default function Attendance({ onBack, onNavigate }) {
     const isCheckout = record.status === 'pending_checkout';
     try {
       if (action === 'approve') {
-        await api.approveAttendance(record.attendanceId);
+        await dispatch(approveFarmerAttendance(record.attendanceId)).unwrap();
         showToast(isCheckout ? `${record.workerName}'s check-out approved` : `${record.workerName}'s check-in approved — 8 hours counted`);
       } else {
-        await api.rejectAttendance(record.attendanceId);
+        await dispatch(rejectFarmerAttendance(record.attendanceId)).unwrap();
         showToast(`${record.workerName}'s ${isCheckout ? 'check-out' : 'check-in'} rejected — 0 hours`);
       }
-      await loadAttendanceData(true);
     } catch (err) {
       showToast(err?.message || `Failed to ${action} attendance.`, 'error');
     }
@@ -170,15 +166,17 @@ export default function Attendance({ onBack, onNavigate }) {
         {/* Header */}
         <header className="page-header">
           <div className="header-left">
-            <button
-              className="back-btn"
-              onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : window.history.back())}
-              title="Back to Dashboard"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M19 12H5M12 19l-7-7 7-7" />
-              </svg>
-            </button>
+            {!embedded && (
+              <button
+                className="back-btn"
+                onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : window.history.back())}
+                title="Back to Dashboard"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </button>
+            )}
             <h1 className="page-title">Attendance Management</h1>
           </div>
         </header>
@@ -237,6 +235,13 @@ export default function Attendance({ onBack, onNavigate }) {
           </div>
         </div>
 
+        {loadError && (
+          <div className="attendance-load-error" role="alert">
+            {loadError}
+            <button type="button" onClick={loadAttendanceData}>Retry</button>
+          </div>
+        )}
+
         {/* Check-ins / check-outs waiting for the farmer */}
         {pendingRequests.length > 0 && (
           <div className="leave-requests-section attendance-approvals">
@@ -257,10 +262,10 @@ export default function Attendance({ onBack, onNavigate }) {
                       </div>
                     </div>
                     <div className="leave-actions">
-                      <button className="btn-sm btn-approve" onClick={() => handleAttendanceAction(r, 'approve')}>
+                      <button className="btn-sm btn-approve" disabled={attendanceState.mutationStatus === 'saving'} onClick={() => handleAttendanceAction(r, 'approve')}>
                         Approve
                       </button>
-                      <button className="btn-sm btn-reject" onClick={() => handleAttendanceAction(r, 'reject')}>
+                      <button className="btn-sm btn-reject" disabled={attendanceState.mutationStatus === 'saving'} onClick={() => handleAttendanceAction(r, 'reject')}>
                         Reject
                       </button>
                     </div>
@@ -290,12 +295,14 @@ export default function Attendance({ onBack, onNavigate }) {
                   <div className="leave-actions">
                     <button
                       className="btn-sm btn-approve"
+                      disabled={leaveState.mutationStatus === 'saving'}
                       onClick={() => handleApproveLeave(leave.id)}
                     >
                       Approve
                     </button>
                     <button
                       className="btn-sm btn-reject"
+                      disabled={leaveState.mutationStatus === 'saving'}
                       onClick={() => handleRejectLeave(leave.id)}
                     >
                       Reject
@@ -363,10 +370,10 @@ export default function Attendance({ onBack, onNavigate }) {
                     <td>
                       {String(r.status || '').startsWith('pending') ? (
                         <div style={{ display: 'flex', gap: 6 }}>
-                          <button className="btn-sm btn-approve" onClick={() => handleAttendanceAction(r, 'approve')}>
+                          <button className="btn-sm btn-approve" disabled={attendanceState.mutationStatus === 'saving'} onClick={() => handleAttendanceAction(r, 'approve')}>
                             Approve
                           </button>
-                          <button className="btn-sm btn-reject" onClick={() => handleAttendanceAction(r, 'reject')}>
+                          <button className="btn-sm btn-reject" disabled={attendanceState.mutationStatus === 'saving'} onClick={() => handleAttendanceAction(r, 'reject')}>
                             Reject
                           </button>
                         </div>

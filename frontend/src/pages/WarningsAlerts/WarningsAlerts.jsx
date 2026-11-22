@@ -3,11 +3,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import useSocketEvent from '../../hooks/useSocketEvent';
 import { buildFarmWarnings } from './warningData';
 import {
+  fetchFarmerAttendanceLocation,
   issuesSlice,
   resourcesSlice,
   warningsPageSlice,
 } from '../../features/farmerDashboard/farmerDashboardSlices';
 import FarmerWarningBanner from '../../features/farmWeather/FarmerWarningBanner';
+import { fetchFarmWeather } from './weatherWarnings';
 import './WarningsAlerts.css';
 
 export default function WarningsAlerts({ onNavigate }) {
@@ -17,12 +19,18 @@ export default function WarningsAlerts({ onNavigate }) {
   const issuesState = useSelector((state) => state.farmerIssues);
   const resourcesState = useSelector((state) => state.farmerResources);
   const warningsPageState = useSelector((state) => state.farmerWarningsPage);
+  const farmLocationState = useSelector((state) => state.farmerAttendanceLocation);
 
   const issues = issuesState.items;
   const resources = resourcesState.items;
 
   const completedWarningIds = warningsPageState.completedWarningIds;
   const activeFilter = warningsPageState.activeFilter;
+  const [weatherWarnings, setWeatherWarnings] = useState([]);
+  const [weatherStatus, setWeatherStatus] = useState('idle');
+  const [weatherError, setWeatherError] = useState(null);
+  const [weatherUpdatedAt, setWeatherUpdatedAt] = useState(null);
+  const [weatherRefreshKey, setWeatherRefreshKey] = useState(0);
 
   const loading = issuesState.status === 'loading' || resourcesState.status === 'loading';
   const loadError = issuesState.error || resourcesState.error;
@@ -39,10 +47,66 @@ export default function WarningsAlerts({ onNavigate }) {
     loadWarnings();
     return () => dispatch(warningsPageSlice.resetView());
   }, [dispatch, loadWarnings]);
+
+  useEffect(() => {
+    if (farmLocationState.status === 'idle') {
+      dispatch(fetchFarmerAttendanceLocation());
+    }
+  }, [dispatch, farmLocationState.status]);
+
   useSocketEvent(['issues:change', 'resources:change'], loadWarnings);
 
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+
+    async function refreshWeather() {
+      if (!farmLocationState.location?.configured || !farmLocationState.location?.location) {
+        setWeatherWarnings([]);
+        setWeatherStatus(
+          farmLocationState.status === 'loading'
+            ? 'loading'
+            : farmLocationState.status === 'error'
+              ? 'location-error'
+              : 'unconfigured',
+        );
+        setWeatherError(null);
+        return;
+      }
+      setWeatherStatus('loading');
+      setWeatherError(null);
+      try {
+        const result = await fetchFarmWeather(
+          farmLocationState.location.location,
+          controller.signal,
+        );
+        if (!active) return;
+        setWeatherWarnings(result.warnings);
+        setWeatherUpdatedAt(result.updatedAt);
+        setWeatherStatus('ready');
+      } catch (error) {
+        if (!active || error.name === 'AbortError') return;
+        setWeatherError(error.message || 'Could not load local weather advisories.');
+        setWeatherStatus('error');
+      }
+    }
+
+    refreshWeather();
+    const interval = window.setInterval(refreshWeather, 30 * 60 * 1000);
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(interval);
+    };
+  }, [farmLocationState.location, farmLocationState.status, weatherRefreshKey]);
+
   // Build warnings from Redux-backed issues/resources data.
-  const warnings = useMemo(() => buildFarmWarnings({ issues, resources }), [issues, resources]);
+  const warnings = useMemo(
+    () => [...buildFarmWarnings({ issues, resources }), ...weatherWarnings]
+      .sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.priority] ?? 3)
+        - ({ high: 0, medium: 1, low: 2 }[b.priority] ?? 3)),
+    [issues, resources, weatherWarnings],
+  );
 
   // Hide warnings whose stable ID has been completed in Redux.
   const activeWarnings = useMemo(
@@ -89,6 +153,7 @@ export default function WarningsAlerts({ onNavigate }) {
   }
 
   async function handleDismiss(warning) {
+    if (warning.source === 'weather') return;
     if (warning.source === 'issue') {
       try {
         await dispatch(
@@ -141,6 +206,7 @@ export default function WarningsAlerts({ onNavigate }) {
 
   function WarningCard({ warning }) {
     const isCleared = warning.status === 'resolved';
+    const isWeather = warning.source === 'weather';
 
     return (
       <div className={`warning-card ${isCleared ? 'cleared' : ''}`} data-priority={warning.priority}>
@@ -162,7 +228,7 @@ export default function WarningsAlerts({ onNavigate }) {
               </div>
             </div>
           </div>
-          {!isCleared && (
+          {!isCleared && !isWeather && (
             <div className="warning-actions">
               <button
                 className="btn-view-details"
@@ -181,6 +247,11 @@ export default function WarningsAlerts({ onNavigate }) {
                 </svg>
                 Completed
               </button>
+            </div>
+          )}
+          {isWeather && (
+            <div className="weather-advisory-note">
+              Forecast-based advisory. Conditions can change; check local official alerts.
             </div>
           )}
           {isCleared && (
@@ -252,17 +323,62 @@ export default function WarningsAlerts({ onNavigate }) {
         <div className="warnings-title-row">
           <h2>Active Warnings</h2>
           <div className="weather-status">
-            <span className="weather-status-text">Live farm alerts</span>
-            <button className="weather-refresh" onClick={loadWarnings} title="Refresh farm alerts" disabled={loading}>
+            <span className="weather-status-text">
+              {weatherStatus === 'loading'
+                ? 'Loading local weather…'
+                : weatherStatus === 'unconfigured'
+                  ? 'Set farm location for weather alerts'
+                  : weatherStatus === 'location-error'
+                    ? 'Could not load farm location'
+                  : weatherStatus === 'error'
+                    ? 'Weather unavailable'
+                    : `Farm-area forecast (approx.)${weatherUpdatedAt ? ` · updated ${new Date(weatherUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`}
+            </span>
+            {weatherStatus === 'unconfigured' ? (
+              <button
+                type="button"
+                className="weather-location-button"
+                title="Configure farm location"
+                onClick={() => window.location.assign('/farmer/settings')}
+              >
+                Set location
+              </button>
+            ) : weatherStatus === 'location-error' ? (
+              <button
+                type="button"
+                className="weather-location-button"
+                onClick={() => dispatch(fetchFarmerAttendanceLocation())}
+              >
+                Retry
+              </button>
+            ) : (
+            <button className="weather-refresh" onClick={() => {
+              loadWarnings();
+              if (farmLocationState.status === 'error') dispatch(fetchFarmerAttendanceLocation());
+              else setWeatherRefreshKey((key) => key + 1);
+            }} title="Refresh farm alerts" disabled={loading || weatherStatus === 'loading'}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M23 4v6h-6" />
                 <path d="M1 20v-6h6" />
                 <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
               </svg>
             </button>
+            )}
           </div>
         </div>
       </div>
+
+      {(weatherError || (weatherStatus === 'location-error' && farmLocationState.error)) && (
+        <div className="weather-error" role="status">
+          {weatherError || farmLocationState.error}
+        </div>
+      )}
+
+      {weatherStatus === 'ready' && weatherWarnings.length === 0 && (
+        <div className="weather-clear" role="status">
+          No weather risks detected in the next 3 days for the approximate farm area.
+        </div>
+      )}
 
       <div className="warnings-grid">
         {loading ? (
@@ -271,7 +387,11 @@ export default function WarningsAlerts({ onNavigate }) {
           <div className="no-warnings"><p>{loadError}</p><button className="btn-view-details" onClick={loadWarnings}>Retry</button></div>
         ) : filteredWarnings.length === 0 ? (
           <div className="no-warnings">
-            <p>No active warnings right now. All systems look good.</p>
+            <p>
+              {weatherStatus === 'ready'
+                ? 'No active warnings right now. No forecast risks were detected for the approximate farm area.'
+                : 'No active farm issue or resource warnings. Weather advisories are not currently available.'}
+            </p>
           </div>
         ) : (
           filteredWarnings.map(warning => (

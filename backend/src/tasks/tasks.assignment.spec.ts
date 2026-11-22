@@ -23,7 +23,7 @@ describe("TasksService — worker assignment acceptance", () => {
     service = new TasksService(repository, broadcast, notifications);
   });
 
-  it("records a worker acceptance and broadcasts the task update", async () => {
+  it("records a worker acceptance, broadcasts the update, and notifies the farmer", async () => {
     const task = { id: 3, title: "Water field", createdBy: farmerId };
     repository.respondToAssignment.mockResolvedValue(task);
 
@@ -31,7 +31,15 @@ describe("TasksService — worker assignment acceptance", () => {
 
     expect(repository.respondToAssignment).toHaveBeenCalledWith(3, workerId, true);
     expect(broadcast.broadcastTaskChange).toHaveBeenCalledWith("updated", task);
-    expect(notifications.createForUsers).not.toHaveBeenCalled();
+    expect(notifications.createForUsers).toHaveBeenCalledWith(
+      [farmerId],
+      expect.objectContaining({
+        type: "task_assignment_accepted",
+        title: "Worker accepted the task",
+        link: "/farmer/tasks",
+        dedupeKey: `task:3:accepted:${workerId}`,
+      }),
+    );
   });
 
   it("notifies the farmer when the worker declines", async () => {
@@ -44,6 +52,7 @@ describe("TasksService — worker assignment acceptance", () => {
       [farmerId],
       expect.objectContaining({
         type: "task_assignment_declined",
+        body: `Water field was declined by worker #${workerId}. Assign it to another worker.`,
         link: "/farmer/tasks",
         dedupeKey: `task:3:declined:${workerId}`,
       }),

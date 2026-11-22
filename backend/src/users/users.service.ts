@@ -30,6 +30,7 @@ import { normalisePlace } from "../farm-weather/geo.util";
 import { NotificationsService } from "../notifications/notifications.service";
 
 import { buildDisplayName } from "./name.utils";
+import { prepareFarmerProfileUpdate } from "./farmer-profile.utils";
 
 function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
   const normalized = { ...user };
@@ -424,38 +425,31 @@ export class UsersService {
     const user = await this.usersRepository.findById(userId);
     if (!user) throw new NotFoundException(`User #${userId} not found`);
 
-    const updatePayload: any = {
-      farmerProfileCompleted: true,
-      farmerProfile: profileData,
-    };
-
-    if (profileData && profileData.fullName) {
-      const fullName = profileData.fullName.trim();
-      updatePayload.name = fullName;
-      const parts = fullName.split(/\s+/).filter(Boolean);
-      updatePayload.firstName = parts[0] || "";
-      updatePayload.lastName = parts.slice(1).join(" ");
-    }
-    if (profileData && profileData.phone) {
-      updatePayload.phone = profileData.phone.trim();
-    }
-    if (profileData && profileData.email) {
-      updatePayload.email = profileData.email.trim();
-    }
-
-    const updated = await this.usersRepository.update(userId, updatePayload);
-    this.broadcastGateway.broadcastUserChange("updated", updated);
-
-    // Calculate total farm area from crops if available
-    if (Array.isArray(profileData?.crops) && profileData.crops.length > 0) {
-      const totalCropsArea = profileData.crops.reduce(
-        (acc: number, c: any) => acc + (parseFloat(c.area) || 0),
+    const { profile, userChanges } = prepareFarmerProfileUpdate(
+      user.farmerProfile,
+      profileData,
+    );
+    if (
+      Object.prototype.hasOwnProperty.call(profileData, "crops") &&
+      Array.isArray(profile.crops) &&
+      profile.crops.length > 0
+    ) {
+      const totalCropsArea = profile.crops.reduce(
+        (acc: number, crop: any) => acc + (parseFloat(crop.area) || 0),
         0,
       );
-      if (totalCropsArea > 0) {
-        profileData.farmArea = totalCropsArea;
-      }
+      if (totalCropsArea > 0) profile.farmArea = totalCropsArea;
     }
+
+    const updatePayload: any = {
+      farmerProfileCompleted: true,
+      farmerProfile: profile,
+      ...userChanges,
+    };
+
+    const updated = await this.usersRepository.update(userId, updatePayload);
+    profileData = profile;
+    this.broadcastGateway.broadcastUserChange("updated", updated);
 
     // Synchronize Crops to CropsService & Crops Repository
     if (Array.isArray(profileData?.crops) && profileData.crops.length > 0) {

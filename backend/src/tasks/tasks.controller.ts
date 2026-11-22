@@ -8,8 +8,9 @@ import {
   Body,
   Param,
   UseGuards,
-  Headers,
   Query,
+  BadRequestException,
+  Request,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -24,6 +25,7 @@ import { TaskStatus, TaskPriority } from "../common/enums/task-status.enum";
 import { Roles } from "../common/decorators/roles.decorator";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { TasksService } from "./tasks.service";
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
@@ -31,7 +33,7 @@ import { UpdateTaskStatusDto } from "./dto/update-task-status.dto";
 
 @ApiTags("Tasks")
 @Controller("tasks")
-@UseGuards(RolesGuard, FarmerOnboardingGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, FarmerOnboardingGuard)
 @ApiBearerAuth("x-role")
 @ApiHeader({
   name: "x-role",
@@ -50,28 +52,30 @@ export class TasksController {
   @ApiOperation({ summary: "Get all tasks" })
   @ApiResponse({ status: 200, description: "Tasks retrieved successfully" })
   findAll(
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
+    const role = req.user.role as UserRole;
     return this.tasksService.getAllTasks(
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      userId || undefined,
+      role,
     );
   }
 
   @Get("paged")
   @ApiOperation({ summary: "Get tasks with server-side pagination, search and status filters" })
   findPaged(
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("q") q?: string,
     @Query("status") status?: string,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
+    const role = req.user.role as UserRole;
     return this.tasksService.getTasksPaged(
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      userId || undefined,
+      role,
       {
         page: Math.max(1, parseInt(page || "1", 10) || 1),
         limit: Math.min(100, Math.max(1, parseInt(limit || "20", 10) || 20)),
@@ -87,14 +91,14 @@ export class TasksController {
   @ApiResponse({ status: 200, description: "Task found" })
   @ApiResponse({ status: 404, description: "Task not found" })
   findOne(
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
     @Param("id") id: string,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
     return this.tasksService.getTaskById(
       +id,
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      userId || undefined,
+      req.user.role as UserRole,
     );
   }
 
@@ -105,13 +109,13 @@ export class TasksController {
   @ApiResponse({ status: 200, description: "Tasks by status" })
   findByStatus(
     @Param("status") status: TaskStatus,
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
     return this.tasksService.getTasksByStatus(
       status,
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      userId || undefined,
+      req.user.role as UserRole,
     );
   }
 
@@ -122,13 +126,13 @@ export class TasksController {
   @ApiResponse({ status: 200, description: "Tasks by priority" })
   findByPriority(
     @Param("priority") priority: TaskPriority,
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
     return this.tasksService.getTasksByPriority(
       priority,
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      userId || undefined,
+      req.user.role as UserRole,
     );
   }
 
@@ -139,13 +143,13 @@ export class TasksController {
   @ApiResponse({ status: 200, description: "Worker tasks" })
   findByWorker(
     @Param("workerId") workerId: string,
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
     return this.tasksService.getWorkerTasks(
       +workerId,
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      userId || undefined,
+      req.user.role as UserRole,
     );
   }
 
@@ -155,11 +159,15 @@ export class TasksController {
   @ApiResponse({ status: 201, description: "Task created successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   create(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Body() createTaskDto: CreateTaskDto,
   ) {
-    const creatorId = userId ? parseInt(userId, 10) : undefined;
-    return this.tasksService.createTask(createTaskDto, creatorId);
+    const creatorId = Number(req.user.id || req.user.sub);
+    return this.tasksService.createTask(
+      createTaskDto,
+      creatorId || undefined,
+      req.user.role as UserRole,
+    );
   }
 
   @Put(":id")
@@ -168,16 +176,16 @@ export class TasksController {
   @ApiResponse({ status: 200, description: "Task updated successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   update(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Param("id") id: string,
     @Body() updateTaskDto: UpdateTaskDto,
-    @Headers("x-role") role: string,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
     return this.tasksService.updateTask(
       +id,
       updateTaskDto,
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      userId || undefined,
+      req.user.role as UserRole,
     );
   }
 
@@ -189,14 +197,14 @@ export class TasksController {
   updateStatus(
     @Param("id") id: string,
     @Body() body: UpdateTaskStatusDto,
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
   ) {
+    const userId = Number(req.user.id || req.user.sub);
     return this.tasksService.updateTaskStatus(
       +id,
       body?.status,
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      userId || undefined,
+      req.user.role as UserRole,
       body?.progress,
     );
   }
@@ -207,12 +215,15 @@ export class TasksController {
   respondToAssignment(
     @Param("id") id: string,
     @Body() body: { accepted: boolean },
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
   ) {
+    if (typeof body?.accepted !== "boolean") {
+      throw new BadRequestException("accepted must be a boolean.");
+    }
     return this.tasksService.respondToAssignment(
       +id,
-      parseInt(userId, 10),
-      body?.accepted === true,
+      Number(req.user.id || req.user.sub),
+      body.accepted,
     );
   }
 
@@ -222,9 +233,13 @@ export class TasksController {
   submitForReview(
     @Param("id") id: string,
     @Body() body: { note?: string },
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
   ) {
-    return this.tasksService.submitForReview(+id, parseInt(userId, 10), body || {});
+    return this.tasksService.submitForReview(
+      +id,
+      Number(req.user.id || req.user.sub),
+      body || {},
+    );
   }
 
   @Post(":id/review")
@@ -233,13 +248,12 @@ export class TasksController {
   reviewTask(
     @Param("id") id: string,
     @Body() body: { decision: "approve" | "send-back"; reason?: string },
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
   ) {
     return this.tasksService.reviewTask(
       +id,
-      parseInt(userId, 10),
-      role as any,
+      Number(req.user.id || req.user.sub),
+      req.user.role as UserRole,
       body as any,
     );
   }
@@ -251,13 +265,12 @@ export class TasksController {
   cancelTask(
     @Param("id") id: string,
     @Body() body: { reason?: string },
-    @Headers("x-user-id") userId: string,
-    @Headers("x-role") role: string,
+    @Request() req: any,
   ) {
     return this.tasksService.cancelTask(
       +id,
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      Number(req.user.id || req.user.sub) || undefined,
+      req.user.role as UserRole,
       body?.reason,
     );
   }
@@ -268,14 +281,13 @@ export class TasksController {
   @ApiResponse({ status: 200, description: "Task deleted successfully" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
   remove(
-    @Headers("x-user-id") userId: string,
+    @Request() req: any,
     @Param("id") id: string,
-    @Headers("x-role") role: string,
   ) {
     return this.tasksService.deleteTask(
       +id,
-      userId ? parseInt(userId, 10) : undefined,
-      role as any,
+      Number(req.user.id || req.user.sub) || undefined,
+      req.user.role as UserRole,
     );
   }
 }

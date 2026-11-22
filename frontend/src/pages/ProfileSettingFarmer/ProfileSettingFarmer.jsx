@@ -1,74 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
 import Modal from '../../components/Modal/Modal';
 import ChangePasswordSection from '../../components/Security/ChangePasswordSection';
 import AttendanceLocationCard from '../../components/Settings/AttendanceLocationCard';
 import DeleteAccountCard from '../../components/Settings/DeleteAccountCard';
-import * as api from '../../services/endpoints';
+import { AuthContext } from '../../features/auth/AuthContext';
 import { formatArea } from '../../features/farmWeather/constants';
+import {
+  currentUserSlice,
+  fetchCurrentUser,
+  fetchMyFarmerSupervisions,
+} from '../../features/farmerDashboard/farmerDashboardSlices';
 import './ProfileSettingFarmer.css';
-
-const FALLBACK_USER = {
-  name: 'Farmer',
-  email: 'farmer@example.com',
-  phone: '+91 XXXXX XXXXX',
-};
-
-const FALLBACK_FARMER_PROFILE = {
-  farmName: 'My Farm',
-  location: {
-    villageTown: 'Village',
-    district: 'District',
-    state: 'State',
-    pinCode: '',
-  },
-  farmArea: '2 Acres',
-  farmAreaUnit: 'Acres',
-  ownership: 'Owned',
-  preferredLanguage: 'English',
-  farmingExperience: 5,
-  farmingMethod: 'Traditional',
-  irrigationSource: 'Canal',
-  currentSeason: 'Kharif',
-  workersRequired: 2,
-  requirements: ['Crop Advisory'],
-  crops: [
-    {
-      cropName: 'Wheat',
-      variety: 'HD-2967',
-      soilType: 'Loamy',
-      season: 'Rabi',
-      area: 1.5,
-    },
-    {
-      cropName: 'Rice',
-      variety: 'Pusa Basmati',
-      soilType: 'Clay',
-      season: 'Kharif',
-      area: 0.5,
-    },
-  ],
-  pastCropsGrown: 'Wheat, Rice, Maize',
-  financialCondition: '₹50,000',
-  soilColour: 'Brown',
-  landProblem: 'Waterlogging during monsoon',
-};
-
-const FALLBACK_SUPERVISION = {
-  supervisorName: 'Not Assigned',
-  supervisorEmail: '—',
-  supervisorPhone: '—',
-  planTitle: 'No Active Plan',
-  price: null,
-  status: '—',
-};
 
 function getInitials(name) {
   if (!name) return 'FP';
   return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 }
 
+function displayValue(value) {
+  if (value === undefined || value === null || value === '') return '—';
+  if (Array.isArray(value)) return value.map(displayValue).join(' • ');
+  if (typeof value === 'object') return JSON.stringify(value);
+  return value;
+}
+
 function formatLocation(location) {
+  if (typeof location === 'string') return location || '—';
   if (!location) return '—';
   const parts = [
     location.villageTown,
@@ -80,70 +39,41 @@ function formatLocation(location) {
 }
 
 export default function ProfileSettingFarmer({ onNavigate }) {
-  const [userData, setUserData] = useState(FALLBACK_USER);
-  const [farmerProfile, setFarmerProfile] = useState(FALLBACK_FARMER_PROFILE);
-  const [supervisionDetails, setSupervisionDetails] = useState(FALLBACK_SUPERVISION);
+  const dispatch = useDispatch();
+  const { syncUser } = useContext(AuthContext);
+  const currentUserState = useSelector((state) => state.farmerCurrentUser);
+  const supervisionState = useSelector((state) => state.farmerSupervision);
+  const userData = currentUserState.user || {};
+  const farmerProfile = userData.farmerProfile && typeof userData.farmerProfile === 'object'
+    ? userData.farmerProfile
+    : {};
+  const activeSupervision = (supervisionState.myRequests || []).find((item) => item.status === 'accepted')
+    || (supervisionState.myRequests || []).find((item) => item.status === 'pending');
+  const supervisionDetails = {
+    supervisorName: activeSupervision?.supervisorName || '—',
+    supervisorEmail: activeSupervision?.supervisorEmail || '—',
+    supervisorPhone: activeSupervision?.supervisorPhone || '—',
+    planTitle: activeSupervision?.planSnapshot?.title || '—',
+    price: activeSupervision?.totalPrice ?? activeSupervision?.planSnapshot?.price ?? null,
+    status: activeSupervision?.status || '—',
+  };
+  const profileSaving = currentUserState.mutationStatus === 'saving';
   const [farmModalOpen, setFarmModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
-  const loadedProfileRef = useRef(null);
+  const [farmTouched, setFarmTouched] = useState({});
+  const [profileTouched, setProfileTouched] = useState({});
+  const profileSubmittingRef = useRef(false);
 
-  // Load the signed-in farmer's real record + supervision state (the V0 page
-  // read these from the API; the port previously rendered static fallbacks).
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        await api.ensureFarmerUser();
-        const userId = parseInt(localStorage.getItem('userId') || '', 10);
-        if (!userId) return;
-        const user = await api.getUser(userId);
-        if (cancelled || !user) return;
-        setUserData({
-          name: user.name || FALLBACK_USER.name,
-          email: user.email || FALLBACK_USER.email,
-          phone: user.phone || FALLBACK_USER.phone,
-        });
-        const storedProfile = user.farmerProfile;
-        loadedProfileRef.current = storedProfile && typeof storedProfile === 'object' ? storedProfile : null;
-        if (storedProfile && typeof storedProfile === 'object') {
-          // Not merged over the placeholders: saving would send made-up soil,
-          // irrigation and location to the supervisor.
-          setFarmerProfile({
-            ...storedProfile,
-            location: { ...(storedProfile.location || {}) },
-            farmArea:
-              storedProfile.farmArea ||
-              (storedProfile.landSize ? `${storedProfile.landSize} Acres` : ''),
-          });
-        }
-        try {
-          const sups = await api.getMyFarmerSupervisions();
-          const list = Array.isArray(sups) ? sups : [];
-          const active =
-            list.find((s) => s.status === 'accepted') ||
-            list.find((s) => s.status === 'pending');
-          if (active && !cancelled) {
-            setSupervisionDetails({
-              supervisorName: active.supervisorName || FALLBACK_SUPERVISION.supervisorName,
-              supervisorEmail: active.supervisorEmail || '—',
-              supervisorPhone: active.supervisorPhone || '—',
-              planTitle: active.planSnapshot?.title || FALLBACK_SUPERVISION.planTitle,
-              price: active.totalPrice ?? active.planSnapshot?.price ?? null,
-              status: active.status,
-            });
-          }
-        } catch {
-          /* keep fallback supervision card */
-        }
-      } catch (err) {
-        console.warn('Profile settings fell back to default data:', err && err.message);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (currentUserState.status === 'idle') dispatch(fetchCurrentUser());
+    if (supervisionState.myRequestsStatus === 'idle') dispatch(fetchMyFarmerSupervisions());
+  }, [currentUserState.status, dispatch, supervisionState.myRequestsStatus]);
+
+  useEffect(() => {
+    dispatch(currentUserSlice.clearMutationState());
+    return () => dispatch(currentUserSlice.clearMutationState());
+  }, [dispatch]);
 
   const [farmFormData, setFarmFormData] = useState({
     location: '',
@@ -180,8 +110,9 @@ export default function ProfileSettingFarmer({ onNavigate }) {
     setProfileFormData({
       fullName: userData?.name || '',
       phone: userData?.phone || '',
-      preferredLanguage: fp.preferredLanguage || 'English',
+      preferredLanguage: farmerProfile.preferredLanguage || 'English',
     });
+    setProfileTouched({});
     setProfileModalOpen(true);
   }
 
@@ -192,40 +123,51 @@ export default function ProfileSettingFarmer({ onNavigate }) {
   function handleProfileInputChange(e) {
     const { name, value } = e.target;
     setProfileFormData(prev => ({ ...prev, [name]: value }));
+    setProfileTouched((prev) => ({ ...prev, [name]: true }));
   }
 
   async function handleSaveProfile(e) {
     e.preventDefault();
+    if (profileSubmittingRef.current || profileSaving) return;
+    const fullName = profileFormData.fullName.trim().replace(/\s+/g, ' ');
+    const phone = profileFormData.phone.trim();
+    if (fullName.length < 2 || fullName.length > 80) {
+      showToast('Name must be between 2 and 80 characters.', 'error');
+      return;
+    }
+    if (!/^[0-9+\-\s()]{7,20}$/.test(phone)) {
+      showToast('Enter a valid phone number.', 'error');
+      return;
+    }
+    if (!userData.id) {
+      showToast('Could not identify the signed-in farmer.', 'error');
+      return;
+    }
+    if (
+      fullName === userData.name &&
+      phone === userData.phone &&
+      (!profileTouched.preferredLanguage || profileFormData.preferredLanguage === farmerProfile.preferredLanguage)
+    ) {
+      return;
+    }
     const nextProfile = {
       ...farmerProfile,
-      fullName: profileFormData.fullName,
-      phone: profileFormData.phone,
-      preferredLanguage: profileFormData.preferredLanguage,
+      fullName,
+      phone,
     };
-    // Never persist the placeholder crops shown before a real profile exists —
-    // the backend syncs profile.crops into the live crop records, and saving
-    // the fallback created phantom Wheat/Rice records (found in the E2E audit).
-    if (!loadedProfileRef.current?.crops) {
-      delete nextProfile.crops;
+    if (farmerProfile.preferredLanguage !== undefined || profileTouched.preferredLanguage) {
+      nextProfile.preferredLanguage = profileFormData.preferredLanguage;
     }
-    setUserData(prev => ({
-      ...prev,
-      name: profileFormData.fullName,
-      phone: profileFormData.phone,
-    }));
-    setFarmerProfile(nextProfile);
-    setProfileModalOpen(false);
+    profileSubmittingRef.current = true;
     try {
-      const userId = parseInt(localStorage.getItem('userId') || '', 10);
-      if (userId) {
-        await api.updateFarmerProfile(userId, nextProfile);
-        localStorage.setItem('userName', profileFormData.fullName);
-        localStorage.setItem('farmerProfileCompleted', 'true');
-      }
+      const updatedUser = await dispatch(currentUserSlice.updateFarmerProfile({ id: userData.id, profile: nextProfile })).unwrap();
+      syncUser(updatedUser);
+      setProfileModalOpen(false);
       showToast('Profile updated successfully!');
     } catch (err) {
-      console.error('Failed to save profile:', err);
-      showToast(err.message || 'Failed to save profile', 'error');
+      showToast(typeof err === 'string' ? err : err?.message || 'Failed to save profile', 'error');
+    } finally {
+      profileSubmittingRef.current = false;
     }
   }
 
@@ -238,9 +180,10 @@ export default function ProfileSettingFarmer({ onNavigate }) {
   }
 
   function handleOpenFarmModal() {
+    const area = farmerProfile.farmArea ?? farmerProfile.landSize;
     setFarmFormData({
-      location: farmerProfile.location?.villageTown || '',
-      landSize: String(farmerProfile.farmArea ?? '').replace(/\s*acres$/i, ''),
+      location: farmerProfile.location?.villageTown || (typeof farmerProfile.location === 'string' ? farmerProfile.location : ''),
+      landSize: area == null ? '' : String(area).replace(/\s*acres?$/i, ''),
       soilType: farmerProfile.soilType || '',
       waterSupply: farmerProfile.irrigationSource || '',
       ownership: farmerProfile.ownership || 'Owned',
@@ -249,6 +192,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
       soilColour: farmerProfile.soilColour || '',
       landProblem: farmerProfile.landProblem || '',
     });
+    setFarmTouched({});
     setFarmModalOpen(true);
   }
 
@@ -259,58 +203,73 @@ export default function ProfileSettingFarmer({ onNavigate }) {
   function handleFarmInputChange(e) {
     const { name, value } = e.target;
     setFarmFormData(prev => ({ ...prev, [name]: value }));
+    setFarmTouched((prev) => ({ ...prev, [name]: true }));
   }
 
   async function handleSaveFarmDetails(e) {
     e.preventDefault();
-    const nextProfile = {
-      ...farmerProfile,
-      location: {
-        ...farmerProfile.location,
-        villageTown: farmFormData.location,
-      },
-      // An exact area stays a number; older profiles hold a range such as "2-5".
-      ...(Number(farmFormData.landSize) > 0
-        ? { farmArea: Number(farmFormData.landSize), landSize: undefined }
-        : farmFormData.landSize
-          ? { farmArea: `${farmFormData.landSize} Acres`, landSize: farmFormData.landSize }
-          : {}),
-      soilType: farmFormData.soilType,
-      irrigationSource: farmFormData.waterSupply,
-      ownership: farmFormData.ownership,
-      pastCropsGrown: farmFormData.pastCrop,
-      financialCondition: farmFormData.financialCondition,
-      soilColour: farmFormData.soilColour,
-      landProblem: farmFormData.landProblem,
-    };
-    if (!loadedProfileRef.current?.crops) {
-      delete nextProfile.crops;
+    if (profileSubmittingRef.current || profileSaving) return;
+    if (!userData.id) {
+      showToast('Could not identify the signed-in farmer.', 'error');
+      return;
     }
-    setFarmerProfile(nextProfile);
-    setFarmModalOpen(false);
+    if (!Object.values(farmTouched).some(Boolean)) {
+      showToast('Change a field before saving.', 'error');
+      return;
+    }
+    const nextProfile = { ...farmerProfile };
+    delete nextProfile.fullName;
+    delete nextProfile.phone;
+    if (farmTouched.location) {
+      nextProfile.location = {
+        ...(farmerProfile.location && typeof farmerProfile.location === 'object' ? farmerProfile.location : {}),
+        villageTown: farmFormData.location.trim(),
+      };
+    }
+    if (farmTouched.landSize) {
+      nextProfile.landSize = farmFormData.landSize;
+      nextProfile.farmArea = /Acres$/.test(farmFormData.landSize)
+        ? farmFormData.landSize
+        : `${farmFormData.landSize} Acres`;
+    }
+    const farmFieldMap = {
+      soilType: 'soilType',
+      waterSupply: 'irrigationSource',
+      ownership: 'ownership',
+      pastCrop: 'pastCropsGrown',
+      financialCondition: 'financialCondition',
+      soilColour: 'soilColour',
+      landProblem: 'landProblem',
+    };
+    Object.entries(farmFieldMap).forEach(([formField, profileField]) => {
+      if (farmTouched[formField]) nextProfile[profileField] = farmFormData[formField];
+    });
+    profileSubmittingRef.current = true;
     try {
-      const userId = parseInt(localStorage.getItem('userId') || '', 10);
-      if (userId) await api.updateFarmerProfile(userId, nextProfile);
+      const updatedUser = await dispatch(currentUserSlice.updateFarmerProfile({ id: userData.id, profile: nextProfile })).unwrap();
+      syncUser(updatedUser);
+      setFarmModalOpen(false);
       showToast('Farm details updated successfully!');
     } catch (err) {
-      console.error('Failed to save farm details:', err);
-      showToast(err.message || 'Failed to save farm details', 'error');
+      showToast(typeof err === 'string' ? err : err?.message || 'Failed to save farm details', 'error');
+    } finally {
+      profileSubmittingRef.current = false;
     }
   }
 
   function renderCrops() {
-    if (!farmerProfile?.crops || farmerProfile.crops.length === 0) {
+    if (!Array.isArray(farmerProfile?.crops) || farmerProfile.crops.length === 0) {
       if (farmerProfile?.cropsGrown) {
         const list = Array.isArray(farmerProfile.cropsGrown)
           ? farmerProfile.cropsGrown
           : farmerProfile.cropsGrown.split(',');
         return list.map((c, i) => (
           <div key={i} className="crop-item">
-            <span>🌾 {c.trim()}</span>
+            <span>🌾 {typeof c === 'string' ? c.trim() : c?.cropName || c?.name || '—'}</span>
           </div>
         ));
       }
-      if (farmerProfile?.pastCropsGrown) {
+      if (typeof farmerProfile?.pastCropsGrown === 'string' && farmerProfile.pastCropsGrown) {
         const list = farmerProfile.pastCropsGrown.split(',');
         return list.map((c, i) => (
           <div key={i} className="crop-item">
@@ -324,19 +283,19 @@ export default function ProfileSettingFarmer({ onNavigate }) {
     return farmerProfile.crops.map((crop, index) => (
       <div key={index} className="crop-item">
         <div className="crop-info">
-          <strong>🌾 {crop.cropName || 'Crop'}</strong>
-          {crop.variety && <span className="crop-variety">({crop.variety})</span>}
-          {crop.soilType && <span className="crop-soil">Soil: {crop.soilType}</span>}
+          <strong>🌾 {displayValue(crop?.cropName || crop?.name)}</strong>
+          {crop?.variety && <span className="crop-variety">({displayValue(crop.variety)})</span>}
+          {crop?.soilType && <span className="crop-soil">Soil: {displayValue(crop.soilType)}</span>}
         </div>
         <div className="crop-meta">
-          <span className="crop-season">{crop.season || 'Kharif'}</span>
-          <span className="crop-area">{crop.area} Acres</span>
+          <span className="crop-season">{displayValue(crop?.season)}</span>
+          <span className="crop-area">{displayValue(crop?.area)} Acres</span>
         </div>
       </div>
     ));
   }
 
-  const name = userData?.name || 'Farmer';
+  const name = userData?.name || '—';
   const initials = getInitials(name);
   const fp = farmerProfile;
 
@@ -355,6 +314,9 @@ export default function ProfileSettingFarmer({ onNavigate }) {
       </header>
 
       <main className="main-content">
+        {currentUserState.status === 'loading' && <p role="status">Loading farmer profile…</p>}
+        {currentUserState.error && <p role="alert">{currentUserState.error}</p>}
+        {supervisionState.myRequestsError && <p role="alert">{supervisionState.myRequestsError}</p>}
         <div className="settings-cards">
           {/* Personal Information Card */}
           <div className="settings-card">
@@ -363,10 +325,15 @@ export default function ProfileSettingFarmer({ onNavigate }) {
                 <div className="profile-avatar" id="avatar">{initials}</div>
                 <div className="profile-info">
                   <h2 className="profile-name" id="fullNameDisplay">{name}</h2>
-                  <span className="profile-role-badge">Verified Farmer</span>
+                  <span className="profile-role-badge">{displayValue(userData.role)}</span>
                 </div>
               </div>
-              <button className="edit-btn" id="editFullProfileBtn" onClick={handleEditProfile}>
+              <button
+                className="edit-btn"
+                id="editFullProfileBtn"
+                onClick={handleEditProfile}
+                disabled={currentUserState.status !== 'ready' || profileSaving}
+              >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                   <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -381,15 +348,15 @@ export default function ProfileSettingFarmer({ onNavigate }) {
               </div>
               <div className="detail-row">
                 <span className="detail-label">Email Address</span>
-                <span className="detail-value" id="email">{userData?.email}</span>
+                <span className="detail-value" id="email">{displayValue(userData.email)}</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Phone Number</span>
-                <span className="detail-value" id="phone">{userData?.phone}</span>
+                <span className="detail-value" id="phone">{displayValue(userData.phone)}</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Preferred Language</span>
-                <span className="detail-value" id="prefLanguage">{fp.preferredLanguage}</span>
+                <span className="detail-value" id="prefLanguage">{displayValue(fp.preferredLanguage)}</span>
               </div>
             </div>
           </div>
@@ -398,7 +365,11 @@ export default function ProfileSettingFarmer({ onNavigate }) {
           <div className="settings-card">
             <div className="farm-card-header">
               <h3 className="card-title">🌾 Farm Information</h3>
-              <button className="edit-btn" onClick={handleOpenFarmModal}>
+              <button
+                className="edit-btn"
+                onClick={handleOpenFarmModal}
+                disabled={currentUserState.status !== 'ready' || profileSaving}
+              >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                   <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -409,7 +380,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
             <div className="farm-details">
               <div className="detail-row">
                 <span className="detail-label">Farm Name</span>
-                <span className="detail-value" id="farmNameVal">{fp.farmName}</span>
+                <span className="detail-value" id="farmNameVal">{displayValue(fp.farmName)}</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Location</span>
@@ -421,7 +392,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
               </div>
               <div className="detail-row">
                 <span className="detail-label">Land Ownership</span>
-                <span className="detail-value" id="ownershipVal">{fp.ownership}</span>
+                <span className="detail-value" id="ownershipVal">{displayValue(fp.ownership)}</span>
               </div>
               <div className="detail-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '8px' }}>
                 <span className="detail-label">Crops & Land Allocation</span>
@@ -440,23 +411,23 @@ export default function ProfileSettingFarmer({ onNavigate }) {
             <div className="farm-details">
               <div className="detail-row">
                 <span className="detail-label">Farming Experience</span>
-                <span className="detail-value" id="experienceVal">{fp.farmingExperience ? `${fp.farmingExperience} Years` : '&mdash;'}</span>
+                <span className="detail-value" id="experienceVal">{fp.farmingExperience ? `${fp.farmingExperience} Years` : '—'}</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Farming Method</span>
-                <span className="detail-value" id="methodVal">{fp.farmingMethod}</span>
+                <span className="detail-value" id="methodVal">{displayValue(fp.farmingMethod)}</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Irrigation Source</span>
-                <span className="detail-value" id="irrigationVal">{fp.irrigationSource}</span>
+                <span className="detail-value" id="irrigationVal">{displayValue(fp.irrigationSource)}</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Current Season</span>
-                <span className="detail-value" id="seasonVal">{fp.currentSeason}</span>
+                <span className="detail-value" id="seasonVal">{displayValue(fp.currentSeason)}</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Workers Required</span>
-                <span className="detail-value" id="workersVal">{fp.workersRequired}</span>
+                <span className="detail-value" id="workersVal">{displayValue(fp.workersRequired)}</span>
               </div>
             </div>
           </div>
@@ -471,8 +442,8 @@ export default function ProfileSettingFarmer({ onNavigate }) {
                 <span className="detail-label">Needed Support</span>
                 <span className="detail-value" id="requirementsVal">
                   {Array.isArray(fp.requirements) && fp.requirements.length > 0
-                    ? fp.requirements.join(' • ')
-                    : '&mdash;'}
+                    ? fp.requirements.map(displayValue).join(' • ')
+                    : '—'}
                 </span>
               </div>
             </div>
@@ -509,7 +480,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
               </div>
               <div className="detail-row">
                 <span className="detail-label">Plan Price</span>
-                <span className="detail-value" id="subTotalPrice">{supervisionDetails.price ? `₹${supervisionDetails.price}` : '&mdash;'}</span>
+                <span className="detail-value" id="subTotalPrice">{supervisionDetails.price ? `₹${supervisionDetails.price}` : '—'}</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Status</span>
@@ -523,12 +494,12 @@ export default function ProfileSettingFarmer({ onNavigate }) {
             <div className="farm-card-header">
               <h3 className="card-title">🔒 Security</h3>
             </div>
-            <ChangePasswordSection />
+            <ChangePasswordSection role={userData.role} />
           </div>
 
           <div className="settings-card">
             <div className="farm-card-header">
-              <h3 className="card-title">📍 Attendance location</h3>
+              <h3 className="card-title">📍 Farm location</h3>
             </div>
             <AttendanceLocationCard />
           </div>
@@ -537,7 +508,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
             <div className="farm-card-header">
               <h3 className="card-title">⚠️ Delete account</h3>
             </div>
-            <DeleteAccountCard />
+            <DeleteAccountCard role={userData.role} />
           </div>
       </main>
 
@@ -691,7 +662,9 @@ export default function ProfileSettingFarmer({ onNavigate }) {
             </div>
             <div className="modal-actions">
               <button type="button" className="btn btn-secondary" onClick={handleCloseFarmModal}>Cancel</button>
-              <button type="submit" className="btn btn-primary">Save Changes</button>
+              <button type="submit" className="btn btn-primary" disabled={profileSaving}>
+                {profileSaving ? 'Saving…' : 'Save Changes'}
+              </button>
             </div>
           </form>
         </div>
@@ -720,6 +693,8 @@ export default function ProfileSettingFarmer({ onNavigate }) {
                 value={profileFormData.fullName}
                 onChange={handleProfileInputChange}
                 required
+                minLength={2}
+                maxLength={80}
               />
             </div>
             <div className="form-group">
@@ -733,6 +708,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
                 value={profileFormData.phone}
                 onChange={handleProfileInputChange}
                 required
+                maxLength={20}
               />
             </div>
             <div className="form-group">
@@ -760,7 +736,9 @@ export default function ProfileSettingFarmer({ onNavigate }) {
             </div>
             <div className="modal-actions">
               <button type="button" className="btn btn-secondary" onClick={handleCloseProfileModal}>Cancel</button>
-              <button type="submit" className="btn btn-primary">Save Changes</button>
+              <button type="submit" className="btn btn-primary" disabled={profileSaving}>
+                {profileSaving ? 'Saving…' : 'Save Changes'}
+              </button>
             </div>
           </form>
         </div>

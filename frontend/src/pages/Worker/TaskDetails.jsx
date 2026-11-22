@@ -20,8 +20,12 @@ export default function TaskDetails() {
     setBusy(true);
     try {
       await respondToTaskAssignment(taskId, accepted);
-      await reload();
       showToast(accepted ? 'Task accepted' : 'Task declined');
+      if (accepted) {
+        await reload();
+      } else {
+        navigate('/worker/dashboard');
+      }
     } catch (err) {
       showToast(err?.message || 'Could not respond to this assignment', 'error');
     } finally {
@@ -190,6 +194,11 @@ export default function TaskDetails() {
                   Decline
                 </button>
               </>
+            )}
+            {task.acceptanceStatus === 'accepted' && task.status === 'pending' && (
+              <p className="muted" style={{ flexBasis: '100%' }}>
+                You accepted this task. Start it when you are ready.
+              </p>
             )}
             {task.acceptanceStatus === 'expired' && <p className="error-banner">This assignment expired. Your farmer may assign it to another worker.</p>}
             {task.status === 'pending' && (

@@ -21,15 +21,24 @@ function calculateTimeRemaining(deadline, deadlineTime, now) {
   return `${minutes}m remaining`;
 }
 
+function calculateAcceptanceRemaining(deadline, now) {
+  const diff = new Date(deadline).getTime() - now;
+  if (!Number.isFinite(diff)) return 'Response deadline unavailable';
+  const seconds = Math.max(0, Math.ceil(diff / 1000));
+  const minutes = Math.floor(seconds / 60);
+  return `Accept or decline within ${minutes}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 export default function TaskCard({ task, onStartTask, onViewDetails }) {
   const priority = task.priority || 'medium';
   const [now, setNow] = useState(() => Date.now());
+  const awaitingAcceptance = task.acceptanceStatus === 'awaiting' && task.acceptanceDeadline;
 
   useEffect(() => {
-    if (!task.deadline) return undefined;
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    if (!task.deadline && !awaitingAcceptance) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), awaitingAcceptance ? 1000 : 60_000);
     return () => window.clearInterval(timer);
-  }, [task.deadline]);
+  }, [task.deadline, awaitingAcceptance]);
 
   return (
     <div className={`task-card ${task.status === 'completed' ? 'completed' : ''}`}>
@@ -68,6 +77,11 @@ export default function TaskCard({ task, onStartTask, onViewDetails }) {
             <span className="meta-label">Priority:</span>
             <span>{String(priority).charAt(0).toUpperCase() + String(priority).slice(1)}</span>
           </div>
+          {awaitingAcceptance && (
+            <div className="meta-item" role="status">
+              <span>{calculateAcceptanceRemaining(task.acceptanceDeadline, now)}</span>
+            </div>
+          )}
           {task.fieldSize && (
             <div className="meta-item">
               <span className="meta-label">Field size:</span>
@@ -109,8 +123,12 @@ export default function TaskCard({ task, onStartTask, onViewDetails }) {
         </div>
         <div className="task-actions">
           {task.status === 'pending' && (
-            <button className="btn-action btn-start-task" onClick={() => onStartTask?.(task.id)}>
-              Start Task
+            <button
+              className="btn-action btn-start-task"
+              onClick={() => onStartTask?.(task.id)}
+              disabled={Boolean(awaitingAcceptance)}
+            >
+              {awaitingAcceptance ? 'Awaiting response' : 'Start Task'}
             </button>
           )}
           {task.status === 'in-progress' && (
