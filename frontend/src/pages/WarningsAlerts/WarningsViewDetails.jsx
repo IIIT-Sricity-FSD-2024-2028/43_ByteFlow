@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useEffect, useMemo, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
-import { api } from '../../services/apiClient';
 import useSocketEvent from '../../hooks/useSocketEvent';
 import { buildFarmWarnings } from './warningData';
+import { issuesSlice, resourcesSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './WarningsAlerts.css';
 
 function formatDate(isoStr) {
@@ -62,24 +63,25 @@ function getPriorityIcon(priority) {
 }
 
 export default function WarningsViewDetails({ onNavigate, warningId }) {
-  const [warnings, setWarnings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const loadWarnings = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [issuesResult, resourcesResult] = await Promise.allSettled([api.getIssues(), api.getResources()]);
-      const issues = issuesResult.status === 'fulfilled' ? issuesResult.value : [];
-      const resources = resourcesResult.status === 'fulfilled' ? resourcesResult.value : [];
-      setWarnings(buildFarmWarnings({ issues, resources }));
-    } catch {
-      setWarnings([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => { loadWarnings(); }, [loadWarnings]);
-  useSocketEvent(['issues:change', 'resources:change'], loadWarnings);
+  const dispatch = useDispatch();
+  const issuesState = useSelector((state) => state.farmerIssues);
+  const resourcesState = useSelector((state) => state.farmerResources);
+  const warnings = useMemo(
+    () => buildFarmWarnings({ issues: issuesState.items, resources: resourcesState.items }),
+    [issuesState.items, resourcesState.items],
+  );
+  const loading = issuesState.status === 'loading' || resourcesState.status === 'loading';
+  const loadError = issuesState.error || resourcesState.error;
+  const loadWarnings = useCallback(() => {
+    dispatch(issuesSlice.fetchItems());
+    dispatch(resourcesSlice.fetchItems());
+  }, [dispatch]);
   const warning = warnings.find((item) => String(item.id) === String(warningId)) || null;
+
+  useEffect(() => {
+    if (issuesState.status === 'idle' || resourcesState.status === 'idle') loadWarnings();
+  }, [issuesState.status, loadWarnings, resourcesState.status]);
+  useSocketEvent(['issues:change', 'resources:change'], loadWarnings);
 
   function handleBack() {
     if (onNavigate) {
@@ -106,7 +108,9 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
           </div>
         </header>
         <div className="details-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
-          <p style={{ color: '#6B7280' }}>{loading ? 'Loading warning…' : 'Warning not found'}</p>
+          <p style={{ color: '#6B7280' }}>
+            {loading ? 'Loading warning…' : loadError || 'Warning not found'}
+          </p>
           <button className="btn-back-list" onClick={handleBack} style={{ marginTop: '16px' }}>
             Back to Alerts
           </button>

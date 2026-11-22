@@ -1,8 +1,13 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
-import { api } from '../../services/apiClient';
 import useSocketEvent from '../../hooks/useSocketEvent';
 import { buildFarmWarnings } from './warningData';
+import {
+  issuesSlice,
+  resourcesSlice,
+  warningsPageSlice,
+} from '../../features/farmerDashboard/farmerDashboardSlices';
 import './WarningsAlerts.css';
 
 // Warnings are derived from live issues/resources (warningData.js), so the form
@@ -23,8 +28,15 @@ const DEFAULT_ACTIONS = {
 };
 
 export default function WarningsTakeAction({ onNavigate, warningId }) {
-  const [warnings, setWarnings] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  const issuesState = useSelector((state) => state.farmerIssues);
+  const resourcesState = useSelector((state) => state.farmerResources);
+  const warnings = useMemo(
+    () => buildFarmWarnings({ issues: issuesState.items, resources: resourcesState.items }),
+    [issuesState.items, resourcesState.items],
+  );
+  const loading = issuesState.status === 'loading' || resourcesState.status === 'loading';
+  const loadError = issuesState.error || resourcesState.error;
   const [selectedActions, setSelectedActions] = useState([]);
   const [status, setStatus] = useState('in-progress');
   const [notes, setNotes] = useState('');
@@ -32,26 +44,15 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
   const [errors, setErrors] = useState({});
   const [showSuccess, setShowSuccess] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const saving = issuesState.mutationStatus === 'saving';
 
-  const loadWarnings = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [issuesResult, resourcesResult] = await Promise.allSettled([
-        api.getIssues(),
-        api.getResources(),
-      ]);
-      const issues = issuesResult.status === 'fulfilled' ? issuesResult.value : [];
-      const resources = resourcesResult.status === 'fulfilled' ? resourcesResult.value : [];
-      setWarnings(buildFarmWarnings({ issues, resources }));
-    } catch {
-      setWarnings([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { loadWarnings(); }, [loadWarnings]);
+  const loadWarnings = useCallback(() => {
+    dispatch(issuesSlice.fetchItems());
+    dispatch(resourcesSlice.fetchItems());
+  }, [dispatch]);
+  useEffect(() => {
+    if (issuesState.status === 'idle' || resourcesState.status === 'idle') loadWarnings();
+  }, [issuesState.status, loadWarnings, resourcesState.status]);
   useSocketEvent(['issues:change', 'resources:change'], loadWarnings);
 
   const warningData = useMemo(
@@ -132,30 +133,24 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
     }
 
     const actionSummary = [selectedActions.join(', '), notes].filter(Boolean).join('. ');
-    setSaving(true);
     setSubmitError('');
     try {
       // Only issue-backed warnings have a server record to update; resource
       // warnings are informational and keep the acknowledgement locally.
       if (warningData.source === 'issue') {
         const nextStatus = status === 'completed' ? 'resolved' : 'in-progress';
-        await api.updateIssueStatus(warningData.sourceId, nextStatus, actionSummary || undefined);
+        await dispatch(issuesSlice.updateItem({
+          id: warningData.sourceId,
+          changes: { status: nextStatus, resolutionNotes: actionSummary || undefined },
+        })).unwrap();
+      } else {
+        dispatch(warningsPageSlice.toggleCompletedWarning(warningData.id));
       }
-      console.log('Action submitted:', {
-        warningId: warningData.id,
-        selectedActions,
-        status,
-        notes,
-        priority,
-      });
       setShowSuccess(true);
       setErrors({});
-      await loadWarnings();
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
-      setSubmitError(err?.message || 'Could not record this action. Please try again.');
-    } finally {
-      setSaving(false);
+      setSubmitError(err?.message || (typeof err === 'string' ? err : 'Could not record this action. Please try again.'));
     }
   };
 
@@ -209,6 +204,7 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
               Back to Alerts
             </button>
           )}
+          {!loading && loadError && <p className="field-error show">{loadError}</p>}
         </div>
       </div>
     );

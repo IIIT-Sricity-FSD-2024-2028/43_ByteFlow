@@ -6,6 +6,8 @@ import {
   BadRequestException,
   Inject,
   forwardRef,
+  OnModuleInit,
+  OnModuleDestroy,
 } from "@nestjs/common";
 import { TasksRepository } from "./tasks.repository";
 import { Task, TaskStatus, TaskPriority } from "./entities/task.entity";
@@ -81,8 +83,9 @@ function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
 }
 
 @Injectable()
-export class TasksService {
+export class TasksService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(TasksService.name);
+  private expiryTimer?: ReturnType<typeof setInterval>;
 
   constructor(
     private readonly tasksRepository: TasksRepository,
@@ -90,6 +93,54 @@ export class TasksService {
     private readonly broadcastGateway: BroadcastGateway,
     private readonly notifications: NotificationsService,
   ) {}
+
+  onModuleInit(): void {
+    this.expiryTimer = setInterval(() => {
+      void this.expirePendingAssignments();
+    }, 15_000);
+    this.expiryTimer.unref?.();
+    void this.expirePendingAssignments();
+  }
+
+  onModuleDestroy(): void {
+    if (this.expiryTimer) clearInterval(this.expiryTimer);
+  }
+
+  private async expirePendingAssignments(): Promise<void> {
+    try {
+      const expired = await this.tasksRepository.findExpiredAssignments();
+      for (const candidate of expired) {
+        const task = await this.tasksRepository.expireAssignment(candidate.id);
+        if (!task) continue;
+        this.broadcastGateway.broadcastTaskChange("updated", task);
+        await this.notifications.createForUsers([Number(task.createdBy)], {
+          type: "task_assignment_expired",
+          title: "Worker did not accept the task",
+          body: `${task.title} was not accepted within 10 minutes. Assign it to another worker.`,
+          link: "/farmer/tasks",
+          dedupeKey: `task:${task.id}:acceptance-expired`,
+        });
+      }
+    } catch (error) {
+      this.logger.error(`Could not expire pending task assignments: ${(error as Error)?.message ?? error}`);
+    }
+  }
+
+  async respondToAssignment(taskId: number, workerId: number, accepted: boolean): Promise<Task> {
+    const updated = await this.tasksRepository.respondToAssignment(taskId, workerId, accepted);
+    if (!updated) throw new BadRequestException("This assignment is no longer awaiting your response.");
+    this.broadcastGateway.broadcastTaskChange("updated", updated);
+    if (!accepted) {
+      await this.notifications.createForUsers([Number(updated.createdBy)], {
+        type: "task_assignment_declined",
+        title: "Worker declined the task",
+        body: `${updated.title} was declined. Assign it to another worker.`,
+        link: "/farmer/tasks",
+        dedupeKey: `task:${updated.id}:declined:${workerId}`,
+      });
+    }
+    return updated;
+  }
 
   private validateTaskPayload(dto: any, partial = false): void {
     assertText(dto.title || dto.taskName, "Task title", { required: !partial, min: 3, max: 120 });
@@ -371,6 +422,19 @@ export class TasksService {
 
     // Workers can't close a task themselves: "done" goes to the farmer for review.
     if (role === UserRole.WORKER) {
+      if (status === TaskStatus.IN_PROGRESS && existingTask.acceptanceStatus === "awaiting") {
+        throw new BadRequestException("Accept this assignment before starting the task.");
+      }
+      if (
+        status === TaskStatus.IN_PROGRESS &&
+        existingTask.status === TaskStatus.PENDING &&
+        existingTask.acceptanceDeadline &&
+        new Date(existingTask.acceptanceDeadline).getTime() <= Date.now()
+      ) {
+        throw new BadRequestException(
+          "The 10-minute acceptance window has expired. Ask your farmer to assign this task again.",
+        );
+      }
       if (status === TaskStatus.COMPLETED || status === TaskStatus.PENDING_REVIEW) {
         throw new BadRequestException(
           "Request an inspection — your farmer marks the task completed.",

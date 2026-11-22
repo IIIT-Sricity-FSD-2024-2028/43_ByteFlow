@@ -1,54 +1,62 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { api, apiClient } from '../../services/apiClient';
+import { useEffect, useMemo, useCallback, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import useSocketEvent from '../../hooks/useSocketEvent';
 import { buildFarmWarnings } from './warningData';
-import { addCompletedWarningId, loadCompletedWarningIds } from './completedWarnings';
+import {
+  issuesSlice,
+  resourcesSlice,
+  warningsPageSlice,
+} from '../../features/farmerDashboard/farmerDashboardSlices';
 import './WarningsAlerts.css';
 
 export default function WarningsAlerts({ onNavigate }) {
-  const [warnings, setWarnings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [completedIds, setCompletedIds] = useState(() => loadCompletedWarningIds());
-  const [activeFilter, setActiveFilter] = useState(null);
+  const dispatch = useDispatch();
+
+  // All backend data comes from the Redux store via useSelector.
+  const issuesState = useSelector((state) => state.farmerIssues);
+  const resourcesState = useSelector((state) => state.farmerResources);
+  const warningsPageState = useSelector((state) => state.farmerWarningsPage);
+
+  const issues = issuesState.items;
+  const resources = resourcesState.items;
+
+  const completedWarningIds = warningsPageState.completedWarningIds;
+  const activeFilter = warningsPageState.activeFilter;
+
+  const loading = issuesState.status === 'loading' || resourcesState.status === 'loading';
+  const loadError = issuesState.error || resourcesState.error;
+
+  // Toast is transient UI feedback (not server data), kept in local component state.
   const [toast, setToast] = useState(null);
 
-  const loadWarnings = useCallback(async () => {
-    setLoading(true);
-    setLoadError('');
-    try {
-      const results = await Promise.allSettled([api.getIssues(), api.getResources()]);
-      const [issuesResult, resourcesResult] = results;
-      const issues = issuesResult.status === 'fulfilled' ? issuesResult.value : [];
-      const resources = resourcesResult.status === 'fulfilled' ? resourcesResult.value : [];
-      setWarnings(buildFarmWarnings({ issues, resources }));
-      if (issuesResult.status === 'rejected' && resourcesResult.status === 'rejected') {
-        throw issuesResult.reason || resourcesResult.reason;
-      }
-    } catch (error) {
-      setLoadError(error?.message || 'Could not load farm warnings.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadWarnings = useCallback(() => {
+    dispatch(issuesSlice.fetchItems());
+    dispatch(resourcesSlice.fetchItems());
+  }, [dispatch]);
 
-  useEffect(() => { loadWarnings(); }, [loadWarnings]);
+  useEffect(() => {
+    loadWarnings();
+    return () => dispatch(warningsPageSlice.resetView());
+  }, [dispatch, loadWarnings]);
   useSocketEvent(['issues:change', 'resources:change'], loadWarnings);
 
-  // Hide warnings whose stable id has been completed (persisted in localStorage).
+  // Build warnings from Redux-backed issues/resources data.
+  const warnings = useMemo(() => buildFarmWarnings({ issues, resources }), [issues, resources]);
+
+  // Hide warnings whose stable ID has been completed in Redux.
   const activeWarnings = useMemo(
-    () => warnings.filter(w => !completedIds.includes(w.id)),
-    [warnings, completedIds]
+    () => warnings.filter((w) => !completedWarningIds.includes(w.id)),
+    [warnings, completedWarningIds]
   );
 
   const filteredWarnings = useMemo(() => {
     if (!activeFilter) return activeWarnings;
-    return activeWarnings.filter(w => w.priority === activeFilter);
+    return activeWarnings.filter((w) => w.priority === activeFilter);
   }, [activeWarnings, activeFilter]);
 
   const summaryCounts = useMemo(() => {
     const counts = { high: 0, medium: 0, low: 0 };
-    activeWarnings.forEach(w => {
+    activeWarnings.forEach((w) => {
       if (counts[w.priority] !== undefined) counts[w.priority]++;
     });
     return counts;
@@ -68,7 +76,7 @@ export default function WarningsAlerts({ onNavigate }) {
   }
 
   function handleSummaryClick(priority) {
-    setActiveFilter(prev => prev === priority ? null : priority);
+    dispatch(warningsPageSlice.setActiveFilter(activeFilter === priority ? null : priority));
   }
 
   function handleViewDetails(warning) {
@@ -82,15 +90,20 @@ export default function WarningsAlerts({ onNavigate }) {
   async function handleDismiss(warning) {
     if (warning.source === 'issue') {
       try {
-        await apiClient.updateIssueStatus(warning.sourceId, 'resolved', 'Marked resolved from farmer alerts');
-        await loadWarnings();
+        await dispatch(
+          issuesSlice.updateItem({
+            id: warning.sourceId,
+            changes: { status: 'resolved' },
+          })
+        ).unwrap();
         showToast('Issue marked as resolved.', 'success');
       } catch (error) {
-        showToast(error?.message || 'Could not resolve this issue.', 'error');
+        showToast(error?.message || (typeof error === 'string' ? error : 'Could not resolve this issue.'), 'error');
       }
       return;
     }
-    setCompletedIds(addCompletedWarningId(warning.id));
+    // Resource warnings have no server-side dismissal endpoint, so keep the acknowledgement in Redux.
+    dispatch(warningsPageSlice.toggleCompletedWarning(warning.id));
     showToast('Alert dismissed.', 'success');
   }
 

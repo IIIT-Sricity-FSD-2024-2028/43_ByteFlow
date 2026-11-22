@@ -88,6 +88,10 @@ function makeNavigator(navigate) {
       navigate(`/farmer/subscribe?supervisorId=${payload.supervisorId}`);
       return;
     }
+    if (view === 'chat-with-supervisor') {
+      navigate('/farmer/chat');
+      return;
+    }
     if (view === 'view-worker' && payload) {
       navigate(`/farmer/workers/${payload}`);
       return;

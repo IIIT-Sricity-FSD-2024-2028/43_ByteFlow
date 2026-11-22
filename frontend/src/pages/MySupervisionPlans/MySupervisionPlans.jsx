@@ -89,8 +89,6 @@ export default function MySupervisionPlans({ onNavigate }) {
   }, [loadMySupervisionStatus]);
 
   function openChatWithSupervisor(supId, supName) {
-    localStorage.setItem('chatWithUserId', supId.toString());
-    localStorage.setItem('chatWithUserName', supName);
     if (onNavigate) onNavigate('chat-with-supervisor');
   }
 

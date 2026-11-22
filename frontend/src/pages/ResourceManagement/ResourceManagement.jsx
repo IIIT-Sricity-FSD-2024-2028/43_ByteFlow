@@ -1,8 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
 import DashboardCard from '../../components/DashboardCard/DashboardCard';
 import Modal from '../../components/Modal/Modal';
-import { apiClient } from '../../services/apiClient';
+import useSocketEvent from '../../hooks/useSocketEvent';
+import { resourcesSlice, fetchFarmerProfileStatus } from '../../features/farmerDashboard/farmerDashboardSlices';
+import {
+  fetchAgriCatalogConfig,
+  fetchAgriProduct,
+  fetchAgriProducts,
+  resetAgriCatalog,
+} from '../../features/resources/agriCatalogSlice';
 import './ResourceManagement.css';
 
 const AGRI_CATEGORIES = [
@@ -30,29 +38,40 @@ function getLockAction(state) {
 }
 
 export default function ResourceManagement({ onNavigate }) {
-  const [resources, setResources] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [lockInfo, setLockInfo] = useState(null);
+  const dispatch = useDispatch();
+  const resourcesState = useSelector((state) => state.farmerResources);
+  const onboardingState = useSelector((state) => state.farmerOnboarding);
+  const catalogState = useSelector((state) => state.agriCatalog);
+  const resources = resourcesState.items;
+  const loading = resourcesState.status === 'idle' || resourcesState.status === 'loading';
+  const error = resourcesState.error;
+  const lockInfo = onboardingState.status?.locked
+    && /profile|supervisor|payment/i.test(error || '')
+    ? onboardingState.status
+    : null;
   const [toast, setToast] = useState(null);
 
-  const [viewModal, setViewModal] = useState(null);
+  const [viewResourceId, setViewResourceId] = useState(null);
   const [updateStockModal, setUpdateStockModal] = useState(null);
-  const [agriProductModal, setAgriProductModal] = useState(null);
+  const [agriProductModalId, setAgriProductModalId] = useState(null);
   const [deleteConfirmModal, setDeleteConfirmModal] = useState(null);
 
-  const [agriProducts, setAgriProducts] = useState([]);
-  const [agriLoading, setAgriLoading] = useState(false);
-  const [agriError, setAgriError] = useState(null);
-  const [agriConfig, setAgriConfig] = useState({ demoMode: true, marketplaceUrl: 'https://trade.agribazaar.com/home' });
+  const agriProducts = catalogState.products;
+  const agriLoading = catalogState.productsStatus === 'idle' || catalogState.productsStatus === 'loading';
+  const agriError = catalogState.productsError;
+  const agriConfig = catalogState.config;
+  const agriProductModal = catalogState.productDetails[agriProductModalId];
+  const savingResource = resourcesState.mutationStatus === 'saving';
   const [agriFilters, setAgriFilters] = useState({
     category: 'all',
     query: '',
     sort: '',
   });
-  const [agriSearchDebounce, setAgriSearchDebounce] = useState(null);
-
-  const pollingIntervalRef = useRef(null);
+  const agriSearchDebounce = useRef(null);
+  const selectedResource = resources.find((resource) => String(resource.id) === String(viewResourceId));
+  const stockResource = resources.find(
+    (resource) => String(resource.id) === String(updateStockModal?.id),
+  );
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -68,71 +87,24 @@ export default function ResourceManagement({ onNavigate }) {
   }, [onNavigate]);
 
   const handleAddResource = useCallback(() => {
-    onNavigate('add-new-resource');
+    if (onNavigate) onNavigate('add-new-resource');
+    else window.location.href = '/farmer/resources/new';
   }, [onNavigate]);
 
-  const loadResources = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setLockInfo(null);
-    try {
-      const data = await apiClient.getResources();
-      setResources(data || []);
-    } catch (err) {
-      console.error('Failed to load resources:', err);
-      // Resource Management is gated by the backend farmer-onboarding guard for
-      // the Farmer role. When the request is rejected because onboarding is
-      // still incomplete, surface actionable guidance (using the unguarded
-      // /onboarding/status endpoint) instead of a generic failure.
-      let lock = null;
-      try {
-        const status = await apiClient.getFarmerProfileStatus();
-        const looksLikeOnboarding = /profile|supervisor|payment/i.test(err.message || '');
-        if (status && status.locked && looksLikeOnboarding) lock = status;
-      } catch {
-        lock = null;
-      }
-      if (lock) {
-        setLockInfo(lock);
-      } else {
-        setError(err.message || 'Failed to load resources');
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadResources = useCallback(() => {
+    dispatch(resourcesSlice.fetchItems());
+  }, [dispatch]);
 
-  const loadAgriData = useCallback(async () => {
-    setAgriLoading(true);
-    setAgriError(null);
-    try {
-      const config = await apiClient.getAgriBazaarConfig().catch(() => null);
-      if (config) {
-        // Only replace the state when values actually changed — a fresh object
-        // identity here used to re-create this callback, which re-fired the
-        // mount effect in an endless loop (stuck "Loading resources..." + 429s).
-        setAgriConfig((prev) =>
-          JSON.stringify(prev) === JSON.stringify(config) ? prev : config,
-        );
-      }
-
-      const products = await apiClient.getAgriProducts(agriFilters);
-      setAgriProducts(products || []);
-    } catch (err) {
-      console.error('Failed to load agricultural products:', err);
-      setAgriError(err.message || 'Failed to load products');
-    } finally {
-      setAgriLoading(false);
-    }
-  }, [agriFilters]);
+  const loadAgriData = useCallback(() => {
+    dispatch(fetchAgriProducts(agriFilters));
+  }, [agriFilters, dispatch]);
 
   const handleAgriSearch = useCallback((value) => {
-    if (agriSearchDebounce) clearTimeout(agriSearchDebounce);
-    const timer = setTimeout(() => {
+    if (agriSearchDebounce.current) clearTimeout(agriSearchDebounce.current);
+    agriSearchDebounce.current = setTimeout(() => {
       setAgriFilters(prev => ({ ...prev, query: value }));
     }, 300);
-    setAgriSearchDebounce(timer);
-  }, [agriSearchDebounce]);
+  }, []);
 
   const handleAgriSortChange = useCallback((value) => {
     setAgriFilters(prev => ({ ...prev, sort: value }));
@@ -143,19 +115,14 @@ export default function ResourceManagement({ onNavigate }) {
   }, []);
 
   const handleViewResource = useCallback(async (id) => {
-    try {
-      const resource = await apiClient.getResource(id);
-      if (resource) {
-        setViewModal(resource);
-      }
-    } catch (err) {
-      console.error('Failed to get resource:', err);
-      showToast('Failed to load resource details.', 'error');
-    }
-  }, [showToast]);
+    const resource = resources.find((item) => String(item.id) === String(id));
+    if (resource) setViewResourceId(resource.id);
+    else showToast('Resource not found. Refresh the list and try again.', 'error');
+  }, [resources, showToast]);
 
   const handleEditResource = useCallback((id) => {
-    onNavigate('edit-resource', { resourceId: id });
+    if (onNavigate) onNavigate('edit-resource', { resourceId: id });
+    else window.location.href = `/farmer/resources/${id}/edit`;
   }, [onNavigate]);
 
   const handleDeleteResource = useCallback((id) => {
@@ -165,18 +132,16 @@ export default function ResourceManagement({ onNavigate }) {
   const confirmDeleteResource = useCallback(async (id) => {
     setDeleteConfirmModal(null);
     try {
-      await apiClient.deleteResource(id);
-      setResources(prev => prev.filter(r => r.id !== id));
+      await dispatch(resourcesSlice.deleteItem(id)).unwrap();
       showToast('Resource deleted successfully!');
     } catch (err) {
-      console.error('Failed to delete resource:', err);
-      showToast('Failed to delete resource. ' + (err.message || 'Please try again.'), 'error');
+      showToast('Failed to delete resource. ' + (err?.message || (typeof err === 'string' ? err : 'Please try again.')), 'error');
     }
-  }, [showToast]);
+  }, [dispatch, showToast]);
 
   const handleUpdateStock = useCallback((resource) => {
     setUpdateStockModal({
-      ...resource,
+      id: resource.id,
       newQuantity: resource.quantity,
     });
   }, []);
@@ -185,19 +150,16 @@ export default function ResourceManagement({ onNavigate }) {
     if (!updateStockModal) return;
 
     try {
-      await apiClient.updateResource(updateStockModal.id, {
-        quantity: updateStockModal.newQuantity
-      });
-      setResources(prev => prev.map(r =>
-        r.id === updateStockModal.id ? { ...r, quantity: updateStockModal.newQuantity } : r
-      ));
+      await dispatch(resourcesSlice.updateItem({
+        id: updateStockModal.id,
+        changes: { quantity: updateStockModal.newQuantity },
+      })).unwrap();
       showToast('Stock updated successfully!');
       setUpdateStockModal(null);
     } catch (err) {
-      console.error('Failed to update stock:', err);
-      showToast('Failed to update stock. ' + (err.message || 'Please try again.'), 'error');
+      showToast('Failed to update stock. ' + (err?.message || (typeof err === 'string' ? err : 'Please try again.')), 'error');
     }
-  }, [updateStockModal, showToast]);
+  }, [dispatch, updateStockModal, showToast]);
 
   const adjustQuantity = useCallback((delta) => {
     setUpdateStockModal(prev => prev ? {
@@ -208,74 +170,41 @@ export default function ResourceManagement({ onNavigate }) {
 
   const handleViewAgriProduct = useCallback(async (productId) => {
     try {
-      const product = await apiClient.getAgriProduct(productId);
+      const product = catalogState.productDetails[productId]
+        || await dispatch(fetchAgriProduct(productId)).unwrap();
       if (product) {
-        setAgriProductModal(product);
+        setAgriProductModalId(productId);
       }
     } catch (err) {
-      console.error('Failed to load product details:', err);
-      showToast('Failed to load product details.', 'error');
+      showToast(err?.message || (typeof err === 'string' ? err : 'Failed to load product details.'), 'error');
     }
-  }, [showToast]);
+  }, [catalogState.productDetails, dispatch, showToast]);
 
   useEffect(() => {
     loadResources();
+    const refreshInterval = window.setInterval(loadResources, 60000);
+    return () => window.clearInterval(refreshInterval);
   }, [loadResources]);
 
   useEffect(() => {
-    // loadAgriData is stable except when the filters change, so this fires on
-    // mount and on filter changes only (never in a loop).
     loadAgriData();
   }, [loadAgriData]);
 
   useEffect(() => {
+    dispatch(fetchAgriCatalogConfig());
     return () => {
-      if (agriSearchDebounce) clearTimeout(agriSearchDebounce);
+      if (agriSearchDebounce.current) clearTimeout(agriSearchDebounce.current);
+      dispatch(resetAgriCatalog());
     };
-  }, [agriSearchDebounce]);
+  }, [dispatch]);
 
   useEffect(() => {
-    let mounted = true;
+    if (resourcesState.status === 'error' && onboardingState.requestStatus === 'idle') {
+      dispatch(fetchFarmerProfileStatus());
+    }
+  }, [dispatch, onboardingState.requestStatus, resourcesState.status]);
 
-    const initSocket = async () => {
-      try {
-        await apiClient.ensureSocketConnected();
-        if (mounted) {
-          console.log('Socket connected for resource management');
-        }
-      } catch (e) {
-        console.warn('Socket connection failed, real-time updates may be delayed');
-      }
-
-      apiClient.on('resources:change', ({ action, data }) => {
-        console.log('Resource change received:', action, data);
-        if (mounted) {
-          loadResources();
-        }
-      });
-
-      const role = localStorage.getItem('userRole');
-      const userId = localStorage.getItem('userId');
-      if (role && userId) {
-        apiClient.registerSocket(role, userId);
-      }
-    };
-
-    initSocket();
-
-    pollingIntervalRef.current = setInterval(() => {
-      console.log('Auto-refreshing resources...');
-      loadResources();
-    }, 60000);
-
-    return () => {
-      mounted = false;
-      apiClient.off('resources:change');
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-      }
-    };
-  }, [loadResources]);
+  useSocketEvent('resources:change', loadResources);
 
   const formatPrice = useCallback((price) => {
     return new Intl.NumberFormat('en-IN', {
@@ -286,7 +215,10 @@ export default function ResourceManagement({ onNavigate }) {
   }, []);
 
   const getStockStatus = useCallback((resource) => {
-    if (resource.threshold && resource.quantity <= resource.threshold) return 'low';
+    const quantity = Number(resource.quantity);
+    const threshold = Number(resource.threshold);
+    if (resource.status === 'low'
+      || (Number.isFinite(quantity) && Number.isFinite(threshold) && quantity <= threshold)) return 'low';
     return 'good';
   }, []);
 
@@ -305,10 +237,11 @@ export default function ResourceManagement({ onNavigate }) {
       .filter(([key, value]) => !['id', 'createdAt', 'updatedAt', 'userId'].includes(key) && value !== null && value !== '')
       .map(([key, value]) => {
         const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+        const displayValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
         return (
           <div key={key} className="detail-row">
             <span className="detail-label">{label}:</span>
-            <span className="detail-value">{value}</span>
+            <span className="detail-value">{displayValue}</span>
           </div>
         );
       });
@@ -531,6 +464,7 @@ export default function ResourceManagement({ onNavigate }) {
                     <div className="card-actions">
                       <button className="action-btn view-btn" onClick={() => handleViewResource(resource.id)}>View</button>
                       <button className="action-btn edit-btn" onClick={() => handleEditResource(resource.id)}>Edit</button>
+                      <button className="action-btn secondary-btn" onClick={() => handleUpdateStock(resource)}>Update Stock</button>
                       <button className="action-btn delete-btn" onClick={() => handleDeleteResource(resource.id)}>Delete</button>
                     </div>
                   </div>
@@ -623,19 +557,19 @@ export default function ResourceManagement({ onNavigate }) {
         </section>
       </div>
 
-      <Modal active={!!viewModal} onClose={() => setViewModal(null)}>
+      <Modal active={!!viewResourceId} onClose={() => setViewResourceId(null)}>
         <div className="view-modal-content resource-detail-modal">
           <div className="modal-header">
             <h3>Resource Details</h3>
-            <button className="close-btn" onClick={() => setViewModal(null)}>&times;</button>
+            <button className="close-btn" onClick={() => setViewResourceId(null)}>&times;</button>
           </div>
           <div className="modal-body">
             <div className="details-list">
-              {renderResourceDetails(viewModal)}
+              {renderResourceDetails(selectedResource)}
             </div>
           </div>
           <div className="modal-footer">
-            <button className="btn-close" onClick={() => setViewModal(null)}>Close</button>
+            <button className="btn-close" onClick={() => setViewResourceId(null)}>Close</button>
           </div>
         </div>
       </Modal>
@@ -648,8 +582,8 @@ export default function ResourceManagement({ onNavigate }) {
           </div>
           <div className="modal-body">
             <div className="resource-info" id="updateResourceInfo">
-              <div className="resource-name">{updateStockModal?.name}</div>
-              <div className="current-stock">Current Stock: {updateStockModal?.quantity} {updateStockModal?.unit}</div>
+              <div className="resource-name">{stockResource?.name}</div>
+              <div className="current-stock">Current Stock: {stockResource?.quantity} {stockResource?.unit}</div>
             </div>
             <div className="form-group">
               <label htmlFor="newQuantity">New Quantity</label>
@@ -664,22 +598,24 @@ export default function ResourceManagement({ onNavigate }) {
                   onChange={(e) => setUpdateStockModal(prev => prev ? { ...prev, newQuantity: parseInt(e.target.value) || 0 } : null)}
                 />
                 <button className="qty-btn" onClick={() => adjustQuantity(1)}>+</button>
-                <span className="unit-label" id="quantityUnit">{updateStockModal?.unit}</span>
+                <span className="unit-label" id="quantityUnit">{stockResource?.unit}</span>
               </div>
             </div>
           </div>
           <div className="modal-footer">
             <button className="cancel-btn" onClick={() => setUpdateStockModal(null)}>Cancel</button>
-            <button className="confirm-btn" onClick={handleConfirmStockUpdate}>Update</button>
+            <button className="confirm-btn" onClick={handleConfirmStockUpdate} disabled={savingResource}>
+              {savingResource ? 'Updating...' : 'Update'}
+            </button>
           </div>
         </div>
       </Modal>
 
-      <Modal active={!!agriProductModal} onClose={() => setAgriProductModal(null)}>
+      <Modal active={!!agriProductModalId} onClose={() => setAgriProductModalId(null)}>
         <div className="view-modal-content agri-product-modal">
           <div className="modal-header">
             <h3>{agriProductModal?.name}</h3>
-            <button className="close-btn" onClick={() => setAgriProductModal(null)}>&times;</button>
+            <button className="close-btn" onClick={() => setAgriProductModalId(null)}>&times;</button>
           </div>
           <div className="modal-body">
             <img src={agriProductModal?.image} alt={agriProductModal?.name} className="agri-modal-image" />
@@ -704,7 +640,7 @@ export default function ResourceManagement({ onNavigate }) {
             )}
           </div>
           <div className="modal-footer">
-            <button className="btn-close" onClick={() => setAgriProductModal(null)}>Close</button>
+            <button className="btn-close" onClick={() => setAgriProductModalId(null)}>Close</button>
           </div>
         </div>
       </Modal>
@@ -720,7 +656,14 @@ export default function ResourceManagement({ onNavigate }) {
           </div>
           <div className="modal-footer">
             <button className="cancel-btn" onClick={() => setDeleteConfirmModal(null)}>Cancel</button>
-            <button className="confirm-btn" style={{ background: '#cc3636' }} onClick={() => confirmDeleteResource(deleteConfirmModal)}>Delete</button>
+            <button
+              className="confirm-btn"
+              style={{ background: '#cc3636' }}
+              onClick={() => confirmDeleteResource(deleteConfirmModal)}
+              disabled={savingResource}
+            >
+              {savingResource ? 'Deleting...' : 'Delete'}
+            </button>
           </div>
         </div>
       </Modal>

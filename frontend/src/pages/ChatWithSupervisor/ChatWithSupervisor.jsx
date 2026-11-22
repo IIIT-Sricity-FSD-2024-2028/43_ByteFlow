@@ -1,23 +1,39 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
-import { apiClient } from '../../services/apiClient';
+import { useAuth } from '../../features/auth/useAuth';
 import { on } from '../../services/socket';
+import {
+  fetchChatInfo,
+  fetchConversationMessages,
+  markConversationAsRead,
+  resetChat,
+  setChatDraft,
+  sendChatMessage,
+} from '../../features/chat/chatSlice';
 import './ChatWithSupervisor.css';
 
 export default function ChatWithSupervisor({ onBack, onNavigate }) {
-  const [supervisorId, setSupervisorId] = useState(null);
-  const [supervisorName, setSupervisorName] = useState('Supervisor');
-  const [planTitle, setPlanTitle] = useState('');
-  const [messages, setMessages] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [showNoSupervisor, setShowNoSupervisor] = useState(false);
-  const [inputValue, setInputValue] = useState('');
-  const [isSending, setIsSending] = useState(false);
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const {
+    supervisorId,
+    supervisorName,
+    planTitle,
+    messages,
+    isLoading,
+    isSending,
+    error,
+    chatAvailable,
+    draft,
+  } = useSelector((state) => state.chat);
+  const [searchParams] = useSearchParams();
+  const peerId = searchParams.get('peerId');
+  const peerName = searchParams.get('peerName');
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const pollingIntervalRef = useRef(null);
-  const processedMessageIdsRef = useRef(new Set());
 
   const scrollToBottom = useCallback(() => {
     if (messagesEndRef.current) {
@@ -38,56 +54,37 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
   };
 
   const loadMessages = useCallback(async () => {
-    const currentUserId = localStorage.getItem('userId');
-    if (!currentUserId || !supervisorId) return;
-
-    try {
-      const data = await apiClient.getConversation(currentUserId, supervisorId);
-      if (data && data.length > 0) {
-        setMessages(data);
-      } else {
-        setMessages([]);
-      }
-      setError(null);
-      // Opening/refreshing the conversation is a read event for this recipient.
-      apiClient.markConversationAsRead?.(currentUserId, supervisorId).catch(() => {});
-    } catch (err) {
-      if (err.message && (err.message.includes('403') || err.message.includes('Chat is only permitted'))) {
-        setShowNoSupervisor(true);
-      } else {
-        setError('Failed to load messages');
-      }
+    if (!user?.id || !supervisorId) return;
+    const result = await dispatch(fetchConversationMessages({
+      userId: user.id,
+      peerId: supervisorId,
+    }));
+    if (fetchConversationMessages.fulfilled.match(result)) {
+      dispatch(markConversationAsRead({ userId: user.id, peerId: supervisorId }));
     }
-  }, [supervisorId]);
+  }, [dispatch, supervisorId, user?.id]);
 
   const sendMessage = async () => {
-    const currentUserId = localStorage.getItem('userId');
-    const messageText = inputValue.trim();
+    const messageText = draft.trim();
 
-    if (!messageText || !currentUserId || !supervisorId || isSending) return;
+    if (!messageText || !user?.id || !supervisorId || isSending) return;
 
-    setIsSending(true);
     try {
-      const messageData = {
-        senderId: parseInt(currentUserId, 10),
-        receiverId: supervisorId,
+      await dispatch(sendChatMessage({
+        senderId: Number(user.id),
+        receiverId: Number(supervisorId),
         content: messageText,
-      };
-
-      const result = await apiClient.sendMessage(messageData);
-      setInputValue('');
-      setMessages((prev) => [...prev, result]);
+      })).unwrap();
+      dispatch(setChatDraft(''));
       setTimeout(scrollToBottom, 50);
     } catch (err) {
       console.error('Failed to send message:', err);
-      setError(err.message || 'Failed to send message. Please try again.');
-    } finally {
-      setIsSending(false);
     }
   };
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter') {
+      e.preventDefault();
       sendMessage();
     }
   };
@@ -103,74 +100,35 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
   };
 
   useEffect(() => {
-    const currentUserId = parseInt(localStorage.getItem('userId'), 10);
-    const currentRole = localStorage.getItem('userRole');
-    const storedSupervisorId = parseInt(localStorage.getItem('chatWithUserId'), 10);
-    const storedSupervisorName = localStorage.getItem('chatWithUserName');
-    const storedPlanTitle = localStorage.getItem('chatWithPlanTitle');
+    dispatch(fetchChatInfo({
+      userId: user?.id,
+      role: user?.role,
+      peerId,
+      peerName,
+    }));
+  }, [dispatch, peerId, peerName, user?.id, user?.role]);
 
-    if (storedSupervisorName) setSupervisorName(storedSupervisorName);
-    if (storedPlanTitle) setPlanTitle(storedPlanTitle);
+  useEffect(() => () => dispatch(resetChat()), [dispatch]);
 
-    const checkChatAccess = async () => {
-      try {
-        // The supervisor-chat info endpoint is farmer-only. A supervisor
-        // opening a farmer's chat already has the farmer id in storage.
-        if (currentUserId && currentRole === 'Farmer' && apiClient.getFarmerChatInfo) {
-          const chatInfo = await apiClient.getFarmerChatInfo(currentUserId);
-          if (chatInfo && chatInfo.hasActiveSupervisor) {
-            setSupervisorId(chatInfo.supervisorId);
-            setSupervisorName(chatInfo.supervisorName);
-            setPlanTitle(chatInfo.planTitle);
-            localStorage.setItem('chatWithUserId', chatInfo.supervisorId.toString());
-            localStorage.setItem('chatWithUserName', chatInfo.supervisorName);
-            localStorage.setItem('chatWithPlanTitle', chatInfo.planTitle);
-          } else if (storedSupervisorId) {
-            setSupervisorId(storedSupervisorId);
-          } else {
-            setShowNoSupervisor(true);
-            setIsLoading(false);
-            return;
-          }
-        } else if (storedSupervisorId) {
-          setSupervisorId(storedSupervisorId);
-        } else {
-          setShowNoSupervisor(true);
-          setIsLoading(false);
-          return;
-        }
-      } catch (err) {
-        console.warn('Could not check farmer chat info from API:', err);
-        if (!storedSupervisorId) {
-          setShowNoSupervisor(true);
-          setIsLoading(false);
-          return;
-        }
-        setSupervisorId(storedSupervisorId);
+  useEffect(() => {
+    if (!chatAvailable || !supervisorId) return undefined;
+    loadMessages();
+    pollingIntervalRef.current = setInterval(loadMessages, 8000);
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
       }
-
-      setIsLoading(false);
-      await loadMessages();
-
-      pollingIntervalRef.current = setInterval(loadMessages, 8000);
-
-      return () => {
-        if (pollingIntervalRef.current) {
-          clearInterval(pollingIntervalRef.current);
-        }
-      };
     };
-
-    checkChatAccess();
-  }, [loadMessages]);
+  }, [chatAvailable, loadMessages, supervisorId]);
 
   useEffect(() => {
     if (!supervisorId) return undefined;
-    const unsubscribe = on('messages:change', () => loadMessages());
+    const unsubscribe = on('messages:change', loadMessages);
     return () => {
       if (typeof unsubscribe === 'function') unsubscribe();
     };
-  }, [supervisorId, loadMessages]);
+  }, [loadMessages, supervisorId]);
 
   useEffect(() => {
     scrollToBottom();
@@ -207,7 +165,7 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
     );
   }
 
-  if (showNoSupervisor || (!supervisorId && !error)) {
+  if (!chatAvailable && !error) {
     return (
       <div className="chat-container">
         <header className="chat-header">
@@ -269,18 +227,18 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
           {error && (
             <div className="no-data" style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '10px', padding: '24px', color: '#991B1B', textAlign: 'center' }}>
               <strong style={{ display: 'block', marginBottom: '4px' }}>Supervision Chat Inactive</strong>
-              <span>Direct chat is only available once your supervisor accepts your plan request.</span>
+              <span>{error}</span>
             </div>
           )}
           
           {messages.length === 0 && !error && (
             <div className="no-data" style={{ textAlign: 'center', padding: '30px', color: '#64748B' }}>
-              No messages yet. Send a message to start communicating with your supervisor!
+              No messages yet. Send a message to start communicating with your {String(user?.role).toLowerCase() === 'supervisor' ? 'farmer' : 'supervisor'}!
             </div>
           )}
 
           {messages.map((msg) => {
-            const isYou = String(msg.senderId) === String(localStorage.getItem('userId'));
+            const isYou = String(msg.senderId) === String(user?.id);
             return (
               <div key={msg.id} className={`message ${isYou ? 'user-message' : 'supervisor-message'}`} data-msg-id={msg.id}>
                 <div className="message-bubble">
@@ -304,15 +262,15 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
             type="text"
             id="messageInput"
             placeholder="Type your message..."
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            value={draft}
+            onChange={(e) => dispatch(setChatDraft(e.target.value))}
             onKeyPress={handleKeyPress}
             disabled={!supervisorId || isSending}
           />
           <button
             className="send-btn"
             onClick={sendMessage}
-            disabled={!inputValue.trim() || !supervisorId || isSending}
+            disabled={!draft.trim() || !supervisorId || isSending}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />

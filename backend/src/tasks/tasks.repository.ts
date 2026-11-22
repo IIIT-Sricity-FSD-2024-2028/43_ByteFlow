@@ -195,7 +195,11 @@ export class TasksRepository {
     const repo = manager.getRepository(Task);
     const task = repo.create({
       ...data,
-      status: data.status || TaskStatus.PENDING,
+      status: workers.length ? TaskStatus.PENDING : data.status || TaskStatus.PENDING,
+      acceptanceDeadline: workers.length
+        ? new Date(Date.now() + 10 * 60 * 1000)
+        : null,
+      acceptanceStatus: workers.length ? "awaiting" : "not-required",
       currentWorkers: data.currentWorkers ?? workers.length,
       totalWorkers: data.totalWorkers ?? Math.max(workers.length, 1),
       createdBy: creatorId || 1,
@@ -270,9 +274,22 @@ export class TasksRepository {
       const repo = manager.getRepository(Task);
       const task = await repo.findOne({ where: { id } });
       if (!task) throw new Error(`Task #${id} not found`);
+      const previousWorkers = hasWorkers
+        ? (await manager.getRepository(TaskWorker).find({ where: { taskId: id } }))
+            .map((link) => Number(link.workerId)).sort((a, b) => a - b)
+        : null;
       Object.assign(task, data);
       if (workers) {
+        const nextWorkers = [...workers].sort((a, b) => a - b);
+        const reassigned = JSON.stringify(previousWorkers) !== JSON.stringify(nextWorkers);
         task.currentWorkers = workers.length;
+        if (reassigned) {
+          task.status = TaskStatus.PENDING;
+          task.acceptanceDeadline = workers.length
+            ? new Date(Date.now() + 10 * 60 * 1000)
+            : null;
+          task.acceptanceStatus = workers.length ? "awaiting" : "not-required";
+        }
         await manager.getRepository(TaskWorker).delete({ taskId: id });
         if (workers.length) {
           await manager
@@ -326,6 +343,54 @@ export class TasksRepository {
       task.currentWorkers = count;
       const saved = await repo.save(task);
       return (await this.hydrate([saved]))[0];
+    });
+  }
+
+  async findExpiredAssignments(now = new Date()): Promise<Task[]> {
+    return this.repository
+      .createQueryBuilder("t")
+      .where("t.acceptance_status = 'awaiting'")
+      .andWhere("t.acceptance_deadline <= :now", { now })
+      .andWhere("t.status = :status", { status: TaskStatus.PENDING })
+      .getMany();
+  }
+
+  async expireAssignment(taskId: number, now = new Date()): Promise<Task | null> {
+    return this.repository.manager.transaction(async (manager) => {
+      const repo = manager.getRepository(Task);
+      const task = await repo.findOne({ where: { id: taskId }, lock: { mode: "pessimistic_write" } });
+      if (!task || task.acceptanceStatus !== "awaiting" || !task.acceptanceDeadline ||
+          new Date(task.acceptanceDeadline).getTime() > now.getTime() || task.status !== TaskStatus.PENDING) return null;
+      const workers = await manager.getRepository(TaskWorker).find({ where: { taskId } });
+      await manager.getRepository(TaskWorker).delete({ taskId });
+      task.currentWorkers = 0;
+      task.acceptanceStatus = "expired";
+      task.acceptanceDeadline = null;
+      const saved = await repo.save(task);
+      (saved as any).assignedWorkers = [];
+      (saved as any).previousAssignedWorkers = workers.map((worker) => Number(worker.workerId));
+      return saved;
+    });
+  }
+
+  async respondToAssignment(taskId: number, workerId: number, accepted: boolean): Promise<Task | null> {
+    return this.repository.manager.transaction(async (manager) => {
+      const repo = manager.getRepository(Task);
+      const task = await repo.findOne({ where: { id: taskId }, lock: { mode: "pessimistic_write" } });
+      if (!task) return null;
+      const assigned = await manager.getRepository(TaskWorker).findOne({ where: { taskId, workerId } });
+      if (!assigned) return null;
+      if (task.acceptanceStatus !== "awaiting" || !task.acceptanceDeadline || new Date(task.acceptanceDeadline).getTime() <= Date.now()) return null;
+      task.acceptanceStatus = accepted ? "accepted" : "declined";
+      task.acceptanceDeadline = null;
+      if (!accepted) {
+        await manager.getRepository(TaskWorker).delete({ taskId, workerId });
+        task.currentWorkers = Math.max(0, task.currentWorkers - 1);
+      }
+      const saved = await repo.save(task);
+      (saved as any).assignedWorkers = accepted ? [workerId] : [];
+      (saved as any).previousAssignedWorkers = accepted ? [] : [workerId];
+      return saved;
     });
   }
 }

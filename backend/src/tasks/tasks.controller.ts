@@ -201,6 +201,21 @@ export class TasksController {
     );
   }
 
+  @Post(":id/assignment-response")
+  @Roles(UserRole.WORKER)
+  @ApiOperation({ summary: "Worker accepts or declines an assigned task" })
+  respondToAssignment(
+    @Param("id") id: string,
+    @Body() body: { accepted: boolean },
+    @Headers("x-user-id") userId: string,
+  ) {
+    return this.tasksService.respondToAssignment(
+      +id,
+      parseInt(userId, 10),
+      body?.accepted === true,
+    );
+  }
+
   @Post(":id/submit-review")
   @Roles(UserRole.WORKER)
   @ApiOperation({ summary: "Worker asks the farmer to inspect a finished task" })

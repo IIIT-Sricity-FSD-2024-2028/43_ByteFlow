@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { createSelector } from '@reduxjs/toolkit';
+import { useAuth } from '../../features/auth/useAuth';
 import StatCard from '../../components/StatCard/StatCard';
 import DashboardCard from '../../components/DashboardCard/DashboardCard';
 import ActionCard from '../../components/ActionCard/ActionCard';
@@ -16,7 +19,19 @@ import { buildFarmWarnings } from '../WarningsAlerts/warningData';
 import RequestInspectionModal from './components/RequestInspectionModal';
 import InspectionRequestsCard from './components/InspectionRequestsCard';
 import LogoutModal from './components/LogoutModal';
-import { apiClient } from '../../services/apiClient';
+import {
+  fetchSupervisionStatus,
+  resetFarmerDashboard,
+  fetchCurrentUser,
+  currentUserSlice,
+  cropsSlice,
+  tasksSlice,
+  usersSlice,
+  issuesSlice,
+  resourcesSlice,
+  suggestionsSlice,
+  inspectionRequestsSlice,
+} from '../../features/farmerDashboard/farmerDashboardSlices';
 
 import attendanceIcon from '../../assets/farmer-dashboard/Attendance.png';
 import calendarIcon from '../../assets/farmer-dashboard/calendar.png';
@@ -32,8 +47,6 @@ import warningsIcon from '../../assets/farmer-dashboard/warnings.png';
 import workerIcon from '../../assets/farmer-dashboard/worker.png';
 
 import './FarmerDashboard.css';
-
-const API_BASE = window.BYTEFLOW_API_BASE || window.__API_BASE__ || '/api';
 
 const routeMap = {
   addCrop: 'crop-planning',
@@ -58,34 +71,17 @@ const routeMap = {
   login: 'login',
 };
 
-const initialDashboardData = {
-  crops: [],
-  tasks: [],
-  users: [],
-  issues: [],
-  suggestions: [],
-  resources: [],
-};
-
-async function apiRequest(endpoint, options = {}) {
-  const token = localStorage.getItem('accessToken');
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-role': localStorage.getItem('userRole') || 'Farmer',
-      'x-user-id': localStorage.getItem('userId') || '',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
-  const text = await response.text();
-  const payload = text ? JSON.parse(text) : {};
-  if (!response.ok || payload.success === false) {
-    throw new Error(payload.message || 'Request failed');
-  }
-  return payload.data ?? payload;
-}
+const selectDashboardData = createSelector(
+  [
+    (state) => state.farmerCrops.items,
+    (state) => state.farmerTasks.items,
+    (state) => state.farmerUsers.items,
+    (state) => state.farmerIssues.items,
+    (state) => state.farmerSuggestions.items,
+    (state) => state.farmerResources.items,
+  ],
+  (crops, tasks, users, issues, suggestions, resources) => ({ crops, tasks, users, issues, suggestions, resources }),
+);
 
 function redirectTo(path) {
   if (!path) return;
@@ -113,27 +109,32 @@ function redirectTo(path) {
 }
 
 export default function FarmerDashboard({ onNavigate }) {
-  const [dashboardData, setDashboardData] = useState(initialDashboardData);
-  const [supervisionStatus, setSupervisionStatus] = useState(null);
-  const [supervisionError, setSupervisionError] = useState(null);
+  const dispatch = useDispatch();
+  const { signOut } = useAuth();
+  const dashboardData = useSelector(selectDashboardData);
+  const currentUserState = useSelector((state) => state.farmerCurrentUser);
+  const supervisionState = useSelector((state) => state.farmerSupervision);
+  const inspectionState = useSelector((state) => state.farmerInspectionRequests);
+  const supervisionStatus = supervisionState.status;
+  const supervisionError = supervisionState.error;
+  const inspectionRequests = inspectionState.items;
+  const inspectionReqState = inspectionState.status === 'idle' ? 'loading' : inspectionState.status;
+  const inspectionReqError = inspectionState.error;
+  const requestSubmitting = inspectionState.mutationStatus === 'saving';
+  const requestError = inspectionState.mutationError;
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
   // Inspection request history is server state: fetched on mount and after a
   // successful submit so status changes survive a reload.
-  const [inspectionRequests, setInspectionRequests] = useState([]);
-  const [inspectionReqState, setInspectionReqState] = useState('loading');
-  const [inspectionReqError, setInspectionReqError] = useState(null);
-  const [requestSubmitting, setRequestSubmitting] = useState(false);
   // Synchronous re-entry guard: two click events can fire before React commits
   // the `requestSubmitting` state, so state alone does not stop a double POST.
   const requestSubmittingRef = useRef(false);
-  const [requestError, setRequestError] = useState(null);
   const [requestFormKey, setRequestFormKey] = useState(0);
 
-  const userName = localStorage.getItem('userName') || 'Farmer';
-  const userId = localStorage.getItem('userId');
+  const userName = currentUserState.user?.name || 'Farmer';
+  const userId = currentUserState.user?.id;
   const fullAccess = supervisionStatus ? !supervisionStatus.locked : true;
   const dashboardWarnings = useMemo(
     () => buildFarmWarnings({ issues: dashboardData.issues, resources: dashboardData.resources }),
@@ -197,79 +198,22 @@ export default function FarmerDashboard({ onNavigate }) {
     }
   }
 
-  async function loadDashboardData() {
-    try {
-      const [crops, tasks, users, issues, resources] = await Promise.all([
-        apiRequest('/crops').catch(() => []),
-        apiRequest('/tasks').catch(() => []),
-        apiRequest('/users').catch(() => []),
-        apiRequest('/issues').catch(() => []),
-        apiRequest('/resources').catch(() => []),
-      ]);
-      setDashboardData((current) => ({
-        ...current,
-        crops: crops || [],
-        tasks: tasks || [],
-        users: users || [],
-        issues: issues || [],
-        resources: resources || [],
-      }));
-    } catch {
-      // Graceful fallback for offline / mock mode
-    }
-  }
+  const loadDashboardData = useCallback(() => {
+    [cropsSlice, tasksSlice, usersSlice, issuesSlice, resourcesSlice]
+      .forEach((slice) => dispatch(slice.fetchItems()));
+  }, [dispatch]);
 
-  async function loadSuggestions() {
-    if (!userId) return;
-    try {
-      const suggestions = await apiRequest(`/suggestions/farmer/${userId}`);
-      setDashboardData((current) => ({
-        ...current,
-        suggestions: (suggestions || []).filter((s) => s.status !== 'addressed'),
-      }));
-    } catch {
-      setDashboardData((current) => ({ ...current, suggestions: [] }));
-    }
-  }
+  const loadSuggestions = useCallback(() => {
+    if (userId) dispatch(suggestionsSlice.fetchItems({ farmerId: userId }));
+  }, [dispatch, userId]);
 
-  async function loadSupervisionStatus() {
-    try {
-      setSupervisionError(null);
-      const status = await apiRequest('/supervisions/my-status');
-      sessionStorage.setItem('supervisorStatus', JSON.stringify(status));
-      setSupervisionStatus(status);
-    } catch (err) {
-      const cached = sessionStorage.getItem('supervisorStatus');
-      if (cached) {
-        try {
-          setSupervisionStatus(JSON.parse(cached));
-          return;
-        } catch {
-          // Ignore corrupt cache
-        }
-      }
-      setSupervisionStatus({
-        state: 'no_supervisor',
-        locked: false,
-        message: 'Choose a verified supervisor and plan to activate FarmOps features.',
-      });
-    }
-  }
+  const loadSupervisionStatus = useCallback(() => dispatch(fetchSupervisionStatus()), [dispatch]);
+
+  const loadCurrentUser = useCallback(() => dispatch(fetchCurrentUser()), [dispatch]);
 
   const loadInspectionRequests = useCallback(async () => {
-    setInspectionReqError(null);
-    // Keep showing the current rows while refreshing; only surface the loading
-    // state on the first load or when retrying after an error.
-    setInspectionReqState((current) => (current === 'ready' ? 'ready' : 'loading'));
-    try {
-      const data = await apiClient.getInspectionRequests();
-      setInspectionRequests(Array.isArray(data) ? data : []);
-      setInspectionReqState('ready');
-    } catch (err) {
-      setInspectionReqState('error');
-      setInspectionReqError(err?.message || 'Could not load inspection requests.');
-    }
-  }, []);
+    return dispatch(inspectionRequestsSlice.fetchItems());
+  }, [dispatch]);
 
   useEffect(() => {
     // Check URL parameters on mount
@@ -285,6 +229,7 @@ export default function FarmerDashboard({ onNavigate }) {
     loadDashboardData();
     loadSuggestions();
     loadSupervisionStatus();
+    loadCurrentUser();
     loadInspectionRequests();
 
     const dashboardInterval = window.setInterval(() => {
@@ -296,7 +241,9 @@ export default function FarmerDashboard({ onNavigate }) {
     return () => {
       window.clearInterval(dashboardInterval);
     };
-  }, [userId, loadInspectionRequests]);
+  }, [userId, loadDashboardData, loadSuggestions, loadSupervisionStatus, loadCurrentUser, loadInspectionRequests]);
+
+  useEffect(() => () => dispatch(resetFarmerDashboard()), [dispatch]);
 
   // Toast timer
   useEffect(() => {
@@ -310,29 +257,13 @@ export default function FarmerDashboard({ onNavigate }) {
       handleRestrictedFeatureClick('Chat with Supervisor', () => {});
       return;
     }
-    const sup = supervisionStatus?.assigned || supervisionStatus?.assignedSupervisor;
-    const supId = sup?.supervisorId || localStorage.getItem('chatWithUserId');
-    const supName = sup?.supervisorName || sup?.name || localStorage.getItem('chatWithUserName') || 'Supervisor';
-
-    if (supId) {
-      localStorage.setItem('chatWithUserId', supId.toString());
-      localStorage.setItem('chatWithUserName', supName);
-      onNavigate('chat-with-supervisor');
-    } else {
-      showToast('No supervisor assigned to your account.', 'error');
-    }
+    if (typeof onNavigate === 'function') onNavigate('chat-with-supervisor');
+    else redirectTo(routeMap.chat);
   }
 
   async function markSuggestionDone(suggestionId) {
-    setDashboardData((current) => ({
-      ...current,
-      suggestions: current.suggestions.filter((s) => s.id !== suggestionId),
-    }));
     try {
-      await apiRequest(`/suggestions/${suggestionId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ status: 'addressed' }),
-      });
+      await dispatch(suggestionsSlice.updateItem({ id: suggestionId, changes: { status: 'addressed' } })).unwrap();
       showToast('Suggestion marked as done!');
     } catch {
       showToast('Failed to mark suggestion as done.', 'error');
@@ -340,14 +271,12 @@ export default function FarmerDashboard({ onNavigate }) {
   }
 
   function openRequestInspectionModal() {
-    setRequestError(null);
     setRequestModalOpen(true);
   }
 
   function closeRequestInspectionModal() {
     if (requestSubmitting) return;
     setRequestModalOpen(false);
-    setRequestError(null);
   }
 
   async function submitInspectionRequest(event) {
@@ -364,10 +293,8 @@ export default function FarmerDashboard({ onNavigate }) {
       message: (formData.get('requestMessage') || '').trim() || undefined,
     };
 
-    setRequestSubmitting(true);
-    setRequestError(null);
     try {
-      await apiClient.requestInspection(requestData);
+      await dispatch(inspectionRequestsSlice.createItem(requestData)).unwrap();
       showToast('Request submitted successfully!');
       setRequestModalOpen(false);
       // Remount the form so the next request starts blank.
@@ -376,18 +303,15 @@ export default function FarmerDashboard({ onNavigate }) {
     } catch (err) {
       // Surface the backend message (409 duplicate pending request / 400 no
       // supervisor) instead of a generic failure, and keep the modal open.
-      const message = err?.message || 'Failed to submit request.';
-      setRequestError(message);
+      const message = err || 'Failed to submit request.';
       showToast(message, 'error');
     } finally {
       requestSubmittingRef.current = false;
-      setRequestSubmitting(false);
     }
   }
 
   function logout() {
-    localStorage.clear();
-    sessionStorage.removeItem('supervisorStatus');
+    signOut();
     redirectTo(routeMap.login);
   }
 
@@ -414,7 +338,7 @@ export default function FarmerDashboard({ onNavigate }) {
   const reminders = [...lowStockReminders, ...pendingTasks];
   const activeWarnings = fullAccess ? dashboardWarnings.slice(0, 4) : [];
   const currentCrops = fullAccess ? dashboardData.crops.slice(0, 4) : [];
-  const suggestions = fullAccess ? dashboardData.suggestions : [];
+  const suggestions = fullAccess ? dashboardData.suggestions.filter((suggestion) => suggestion.status !== 'addressed') : [];
 
   let lockedMessage = 'Complete supervisor onboarding to access this feature.';
   if (supervisionStatus?.state === 'no_supervisor') {

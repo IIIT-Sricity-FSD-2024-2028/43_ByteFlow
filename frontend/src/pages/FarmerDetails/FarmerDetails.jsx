@@ -11,7 +11,7 @@ function fmtINR(n) {
   return Number(n || 0).toLocaleString('en-IN');
 }
 
-export default function FarmerDetails({ onNavigate, params }) {
+export default function FarmerDetails({ onBack, onNavigate, params }) {
   const [state, setState] = useState({ status: 'loading', data: null, error: null });
 
   useEffect(() => {
@@ -66,14 +66,16 @@ export default function FarmerDetails({ onNavigate, params }) {
     return () => { cancelled = true; };
   }, [params]);
 
-  function goPlans() {
-    if (typeof onNavigate === 'function') onNavigate('supervisor-plans');
+  function goDashboard() {
+    if (typeof onBack === 'function') onBack();
+    else if (typeof onNavigate === 'function') onNavigate('supervisor-dashboard');
+    else window.location.href = '/supervisor/dashboard';
   }
 
   if (state.status === 'loading') {
     return (
       <div className={styles['farmer-details-wrapper']}>
-        <Header name="Farmer Details" meta="Loading farmer information..." pill="Loading..." pillClass="" />
+        <Header name="Farmer Details" meta="Loading farmer information..." pill="Loading..." pillClass="" onBack={goDashboard} />
         <main className={styles['details-content']} id="detailsContent">
           <div className={styles['loading-box']}>
             <div className={styles.spinner} />
@@ -88,13 +90,13 @@ export default function FarmerDetails({ onNavigate, params }) {
   if (state.status === 'error') {
     return (
       <div className={styles['farmer-details-wrapper']}>
-        <Header name="Farmer Details" meta="Loading farmer information..." pill="Loading..." pillClass="" onBack={goPlans} />
+        <Header name="Farmer Details" meta="Loading farmer information..." pill="Loading..." pillClass="" onBack={goDashboard} />
         <main className={styles['details-content']} id="detailsContent">
           <div className={styles['error-box']}>
             <div className={styles['error-icon']}>⚠️</div>
             <h2>{state.error.title}</h2>
             <p>{state.error.message}</p>
-            <button className={styles['back-link-btn']} onClick={goPlans}>← Return to Plans</button>
+            <button className={styles['back-link-btn']} onClick={goDashboard}>← Return to Dashboard</button>
           </div>
         </main>
         <Footer />
@@ -140,7 +142,7 @@ export default function FarmerDetails({ onNavigate, params }) {
         meta={`Farmer ID: #${farmerId} • ${locationStr}`}
         pill={isPaid ? '✓ Access Paid' : '⏳ Payment Pending'}
         pillClass={isPaid ? styles.paid : styles.pending}
-        onBack={goPlans}
+        onBack={goDashboard}
       />
       <main className={styles['details-content']} id="detailsContent">
         <div className={styles['details-grid']}>
@@ -335,7 +337,7 @@ function Header({ name, meta, pill, pillClass, onBack }) {
   return (
     <header className={styles['main-header']}>
       <div className={styles['header-left']}>
-        <button className={styles['back-btn']} onClick={onBack} title="Back to Plans">
+        <button className={styles['back-btn']} onClick={onBack} title="Back to Dashboard">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>

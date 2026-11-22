@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import api from '../../../services/apiClient';
 import { useToast } from '../../../components/feedback/ToastProvider';
 import { reviewTask } from '../../../features/tasks/api';
+import { cropsSlice } from '../../../features/farmerDashboard/farmerDashboardSlices';
 import { on, registerSocket } from '../../../services/socket';
 import './Tasks.css';
 
@@ -12,7 +14,19 @@ function defaultDeadline() {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+function todayDate() {
+  const date = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function dateInputValue(value) {
+  return String(value || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || '';
+}
+
 export default function Tasks({ onBack, onNavigate }) {
+  const dispatch = useDispatch();
+  const cropsState = useSelector((state) => state.farmerCrops);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -27,6 +41,7 @@ export default function Tasks({ onBack, onNavigate }) {
   const [taskFormError, setTaskFormError] = useState('');
   const [editingTask, setEditingTask] = useState(null);
   const [detailsTask, setDetailsTask] = useState(null);
+  const [selectedTimelineActivityId, setSelectedTimelineActivityId] = useState('');
 
   // Form fields
   const [taskTitle, setTaskTitle] = useState('');
@@ -37,7 +52,7 @@ export default function Tasks({ onBack, onNavigate }) {
   const [fieldSize, setFieldSize] = useState('5 acres');
   const [location, setLocation] = useState('');
   const [deadline, setDeadline] = useState('');
-  const [deadlineTime, setDeadlineTime] = useState('');
+  const [minimumDeadline, setMinimumDeadline] = useState(todayDate);
   const [duration, setDuration] = useState('');
   const [equipmentText, setEquipmentText] = useState('');
   const [assignedWorker, setAssignedWorker] = useState('');
@@ -85,6 +100,30 @@ export default function Tasks({ onBack, onNavigate }) {
   const [reviewingId, setReviewingId] = useState(null);
 
   const workerName = (id) => workerRoster.find((w) => String(w.id) === String(id))?.name || `Worker #${id}`;
+  const timelineActivities = useMemo(() => {
+    const today = todayDate();
+    return cropsState.items.flatMap((crop) => (
+      crop.timelineStatus === 'confirmed' && Array.isArray(crop.timeline)
+        ? crop.timeline.flatMap((activity, index) => {
+          const date = dateInputValue(activity.date);
+          if (!activity.title || activity.status === 'completed' || (date && date < today)) return [];
+          return [{
+            id: `${crop.id}:${index}`,
+            cropId: crop.id,
+            cropName: crop.name || crop.cropName || `Crop #${crop.id}`,
+            cropLocation: crop.field || crop.fieldLocation || '',
+            title: activity.title,
+            description: activity.description || '',
+            date,
+          }];
+        })
+        : []
+    ));
+  }, [cropsState.items]);
+
+  useEffect(() => {
+    if (cropsState.status === 'idle') dispatch(cropsSlice.fetchItems());
+  }, [cropsState.status, dispatch]);
 
   // After inspecting the work in person: Approve (optional inspection notes)
   // marks it completed; Send Back returns it to the worker with a reason.
@@ -165,6 +204,7 @@ export default function Tasks({ onBack, onNavigate }) {
 
   const openCreateModal = () => {
     setEditingTask(null);
+    setSelectedTimelineActivityId('');
     setTaskTitle('');
     setTaskDesc('');
     setDetailedDesc('');
@@ -173,10 +213,10 @@ export default function Tasks({ onBack, onNavigate }) {
     setFieldSize('5 acres');
     setLocation('');
     setDeadline(defaultDeadline());
-    setDeadlineTime('');
+    setMinimumDeadline(todayDate());
     setDuration('');
     setEquipmentText('');
-    setAssignedWorker(workerRoster[0] ? String(workerRoster[0].id) : '');
+    setAssignedWorker('');
     setShowAddEditModal(true);
   };
 
@@ -199,6 +239,7 @@ export default function Tasks({ onBack, onNavigate }) {
 
   const openEditModal = (task) => {
     setEditingTask(task);
+    setSelectedTimelineActivityId('');
     setTaskTitle(task.title || '');
     setTaskDesc(task.description || '');
     setDetailedDesc(task.detailedDescription || '');
@@ -206,8 +247,8 @@ export default function Tasks({ onBack, onNavigate }) {
     setPriority(task.priority || 'medium');
     setFieldSize(task.fieldSize || '5 acres');
     setLocation(task.location || task.field || '');
-    setDeadline(task.deadline || '');
-    setDeadlineTime(task.deadlineTime || '');
+    setDeadline(dateInputValue(task.deadline));
+    setMinimumDeadline(dateInputValue(task.createdAt) || todayDate());
     setDuration(task.duration || '');
     setEquipmentText(Array.isArray(task.equipment) ? task.equipment.join(', ') : '');
     const assignedValue = (Array.isArray(task.assignedWorkers) ? task.assignedWorkers[0] : null)
@@ -223,35 +264,61 @@ export default function Tasks({ onBack, onNavigate }) {
   const handleSaveTask = async (e) => {
     e.preventDefault();
     setTaskFormError('');
-    const title = String(taskTitle || '').trim();
-    if (title.length < 3 || title.length > 120) {
-      setTaskFormError('Task title must be between 3 and 120 characters.');
-      return;
+    let payload;
+    if (editingTask) {
+      const title = String(taskTitle || '').trim();
+      if (title.length < 3 || title.length > 120) {
+        setTaskFormError('Task title must be between 3 and 120 characters.');
+        return;
+      }
+      if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(String(deadline))) {
+        setTaskFormError('Deadline must be a valid date (YYYY-MM-DD).');
+        return;
+      }
+      if (deadline && deadline < minimumDeadline) {
+        setTaskFormError('Deadline cannot be earlier than the task assignment date.');
+        return;
+      }
+      // Field size is free text ("5 acres"); only its leading number is checked.
+      const sizeText = String(fieldSize ?? '').trim();
+      const size = sizeText === '' ? null : parseFloat(sizeText);
+      if (size !== null && (!Number.isFinite(size) || size < 0 || size > 100000)) {
+        setTaskFormError('Field size must start with a number between 0 and 100000 (e.g. "5 acres").');
+        return;
+      }
+      payload = {
+        title: taskTitle,
+        description: taskDesc,
+        detailedDescription: detailedDesc,
+        status,
+        priority,
+        fieldSize,
+        location: location.trim(),
+        deadline,
+        deadlineTime: null,
+        duration: duration.trim(),
+        equipment: equipmentText.split(',').map((item) => item.trim()).filter(Boolean),
+      };
+    } else {
+      const activity = timelineActivities.find((item) => item.id === selectedTimelineActivityId);
+      if (!activity) {
+        setTaskFormError('Select an upcoming activity from a confirmed crop timeline.');
+        return;
+      }
+      if (!assignedWorker || !/^\d+$/.test(String(assignedWorker))) {
+        setTaskFormError('Select a worker to assign this activity.');
+        return;
+      }
+      payload = {
+        title: activity.title,
+        description: activity.description,
+        status: 'pending',
+        priority: 'medium',
+        location: activity.cropLocation,
+        ...(activity.date ? { deadline: activity.date } : {}),
+        cropId: Number(activity.cropId),
+      };
     }
-    if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(String(deadline))) {
-      setTaskFormError('Deadline must be a valid date (YYYY-MM-DD).');
-      return;
-    }
-    // Field size is free text ("5 acres"); only its leading number is checked.
-    const sizeText = String(fieldSize ?? '').trim();
-    const size = sizeText === '' ? null : parseFloat(sizeText);
-    if (size !== null && (!Number.isFinite(size) || size < 0 || size > 100000)) {
-      setTaskFormError('Field size must start with a number between 0 and 100000 (e.g. "5 acres").');
-      return;
-    }
-    const payload = {
-      title: taskTitle,
-      description: taskDesc,
-      detailedDescription: detailedDesc,
-      status,
-      priority,
-      fieldSize,
-      location: location.trim(),
-      deadline,
-      deadlineTime,
-      duration: duration.trim(),
-      equipment: equipmentText.split(',').map((item) => item.trim()).filter(Boolean),
-    };
     // The backend links assigned task ownership to registered worker IDs.
     if (assignedWorker && /^\d+$/.test(String(assignedWorker))) {
       payload.workerId = Number(assignedWorker);
@@ -427,6 +494,22 @@ export default function Tasks({ onBack, onNavigate }) {
                   </div>
                 </div>
 
+                {task.acceptanceStatus === 'awaiting' && task.acceptanceDeadline && (
+                  <div className="review-panel">
+                    Waiting for {workerName(task.assignedWorkers?.[0])} to accept by {new Date(task.acceptanceDeadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
+                  </div>
+                )}
+                {task.acceptanceStatus === 'expired' && (
+                  <div className="error-banner" role="status">
+                    Worker did not accept within 10 minutes. Edit this task to assign it to another worker.
+                  </div>
+                )}
+                {task.acceptanceStatus === 'declined' && (
+                  <div className="error-banner" role="status">
+                    Worker declined. Edit this task to assign it to another worker.
+                  </div>
+                )}
+
                 <div className="task-meta">
                   <div className="meta-item">
                     <span>📅</span>
@@ -491,7 +574,7 @@ export default function Tasks({ onBack, onNavigate }) {
                     className="action-btn edit"
                     onClick={() => openEditModal(task)}
                   >
-                    Edit
+                    {task.acceptanceStatus === 'expired' || task.acceptanceStatus === 'declined' ? 'Assign another worker' : 'Edit'}
                   </button>
                   {task.status === 'completed' && (
                     <button
@@ -524,6 +607,46 @@ export default function Tasks({ onBack, onNavigate }) {
             <h3 className="modal-title">{editingTask ? 'Edit Task' : 'Create New Task'}</h3>
             <form onSubmit={handleSaveTask}>
               <div className="form-grid">
+                {!editingTask && (
+                  <div className="form-group full-width">
+                    <label>Crop Timeline Activity *</label>
+                    <select
+                      value={selectedTimelineActivityId}
+                      onChange={(e) => setSelectedTimelineActivityId(e.target.value)}
+                      required
+                      disabled={cropsState.status === 'loading' || timelineActivities.length === 0}
+                    >
+                      <option value="">
+                        {cropsState.status === 'loading'
+                          ? 'Loading crop timelines...'
+                          : 'Select an upcoming activity'}
+                      </option>
+                      {timelineActivities.map((activity) => (
+                        <option key={activity.id} value={activity.id}>
+                          {activity.cropName} — {activity.title}{activity.date ? ` (${activity.date})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    {timelineActivities.length === 0 && (
+                      <p className="worker-roster-empty">
+                        {cropsState.status === 'error'
+                          ? cropsState.error || 'Could not load crop timelines.'
+                          : 'No upcoming activities are available in confirmed crop timelines.'}
+                      </p>
+                    )}
+                    {cropsState.status === 'error' && (
+                      <button
+                        type="button"
+                        className="filter-btn"
+                        onClick={() => dispatch(cropsSlice.fetchItems())}
+                      >
+                        Retry loading timelines
+                      </button>
+                    )}
+                  </div>
+                )}
+                {editingTask && (
+                  <>
                 <div className="form-group full-width">
                   <label>Task Title *</label>
                   <input
@@ -542,7 +665,7 @@ export default function Tasks({ onBack, onNavigate }) {
                     value={taskDesc}
                     onChange={(e) => setTaskDesc(e.target.value)}
                     placeholder="e.g. Prepare plot for wheat sowing"
-                    required
+                    required={Boolean(editingTask)}
                   />
                 </div>
 
@@ -591,16 +714,8 @@ export default function Tasks({ onBack, onNavigate }) {
                     type="date"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
+                    min={minimumDeadline}
                     required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Deadline Time</label>
-                  <input
-                    type="time"
-                    value={deadlineTime}
-                    onChange={(e) => setDeadlineTime(e.target.value)}
                   />
                 </div>
 
@@ -623,6 +738,8 @@ export default function Tasks({ onBack, onNavigate }) {
                     placeholder="Separate items with commas, e.g. Tractor, plow"
                   />
                 </div>
+                  </>
+                )}
 
                 <div className="form-group full-width">
                   <label>Assigned Worker</label>
@@ -630,6 +747,7 @@ export default function Tasks({ onBack, onNavigate }) {
                     value={assignedWorker}
                     onChange={(e) => setAssignedWorker(e.target.value)}
                     disabled={workerRosterLoading || Boolean(workerRosterError)}
+                    required={!editingTask}
                   >
                     <option value="">
                       {workerRosterLoading ? 'Loading workers...' : 'Select a worker'}
@@ -646,6 +764,8 @@ export default function Tasks({ onBack, onNavigate }) {
                   )}
                 </div>
 
+                {editingTask && (
+                  <>
                 <div className="form-group full-width">
                   <label>Detailed Description</label>
                   <textarea
@@ -655,6 +775,8 @@ export default function Tasks({ onBack, onNavigate }) {
                     placeholder="Operational guidance, equipment specs, and safety precautions..."
                   />
                 </div>
+                  </>
+                )}
               </div>
 
               {taskFormError && (
@@ -694,7 +816,6 @@ export default function Tasks({ onBack, onNavigate }) {
               )}
                   {detailsTask.location && <div><strong>Location / Field:</strong> {detailsTask.location}</div>}
               <div><strong>Deadline:</strong> {detailsTask.deadline || 'Flexible'}</div>
-                  {detailsTask.deadlineTime && <div><strong>Deadline Time:</strong> {detailsTask.deadlineTime}</div>}
                   {detailsTask.duration && <div><strong>Expected Duration:</strong> {detailsTask.duration}</div>}
               <div><strong>Plot / Field:</strong> {detailsTask.fieldSize || 'Standard'}</div>
                   {Array.isArray(detailsTask.equipment) && detailsTask.equipment.length > 0 && (

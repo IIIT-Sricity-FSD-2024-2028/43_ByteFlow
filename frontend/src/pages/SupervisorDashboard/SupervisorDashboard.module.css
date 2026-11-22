@@ -1143,6 +1143,15 @@
     .inspect-btn {
         width: 100%;
     }
+
+    .farmer-detail-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .farmer-detail-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 /* Modal Styles */
@@ -1477,6 +1486,97 @@
     flex-direction: column;
     gap: 12px;
     margin-top: 12px;
+}
+
+.farmer-details-toggle {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+}
+
+.farmer-details-panel {
+    display: grid;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.farmer-detail-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+
+.farmer-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.farmer-detail-header h4 {
+    margin: 0 0 4px;
+    color: #0F172A;
+    font-size: 15px;
+}
+
+.farmer-detail-header span {
+    color: #64748B;
+    font-size: 12px;
+}
+
+.farmer-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.farmer-detail-grid > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    padding: 10px;
+    border-radius: 8px;
+    background: #F8FAFC;
+    overflow-wrap: anywhere;
+}
+
+.farmer-detail-grid strong,
+.farmer-crop-details > strong {
+    color: #475569;
+    font-size: 11px;
+}
+
+.farmer-detail-grid span,
+.farmer-crop-details > span {
+    color: #0F172A;
+    font-size: 13px;
+}
+
+.farmer-crop-details {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.farmer-crop-item {
+    display: grid;
+    gap: 4px;
+    padding: 10px;
+    border-left: 3px solid #7C3AED;
+    border-radius: 6px;
+    background: #F8FAFC;
+    color: #334155;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.farmer-crop-item ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    color: #64748B;
 }
 
 .request-card-item, .supervised-farmer-card {

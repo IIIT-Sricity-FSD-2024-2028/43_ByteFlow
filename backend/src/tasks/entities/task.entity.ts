@@ -57,6 +57,13 @@ export class Task {
   @Column({ name: "current_workers", type: "int", default: 0 })
   currentWorkers: number;
 
+  /** Response window for the current assignment; null for legacy/unassigned tasks. */
+  @Column({ name: "acceptance_deadline", type: "timestamptz", nullable: true })
+  acceptanceDeadline?: Date | null;
+
+  @Column({ name: "acceptance_status", type: "varchar", length: 20, default: "not-required" })
+  acceptanceStatus: "not-required" | "awaiting" | "accepted" | "declined" | "expired";
+
   @Column({ name: "total_workers", type: "int", default: 1 })
   totalWorkers: number;
 

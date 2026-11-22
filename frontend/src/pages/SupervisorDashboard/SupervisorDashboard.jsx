@@ -58,6 +58,9 @@ export default function SupervisorDashboard({ onNavigate }) {
 
   const [overview, setOverview] = useState(null);
   const [overviewState, setOverviewState] = useState('loading'); // loading | ready | error
+  const [farmerDetailsData, setFarmerDetailsData] = useState(null);
+  const [farmerDetailsState, setFarmerDetailsState] = useState('idle');
+  const [showFarmerDetails, setShowFarmerDetails] = useState(false);
   const [tasks, setTasks] = useState([]);
   const [tasksState, setTasksState] = useState('loading');
   const [cropRequests, setCropRequests] = useState([]);
@@ -103,6 +106,27 @@ export default function SupervisorDashboard({ onNavigate }) {
     } catch (error) {
       console.error('Failed to load overview:', error);
       setOverviewState('error');
+    }
+  }, [supervisorId]);
+
+  const loadFarmerDetails = useCallback(async () => {
+    setFarmerDetailsState('loading');
+    try {
+      invalidateCacheFor('/crops');
+      const [farmerUsers, crops, inspections] = await Promise.all([
+        api.getFarmersBySupervisor(supervisorId),
+        api.getCrops(),
+        api.getInspections(),
+      ]);
+      setFarmerDetailsData({
+        farmers: Array.isArray(farmerUsers) ? farmerUsers : [],
+        crops: Array.isArray(crops) ? crops : [],
+        inspections: Array.isArray(inspections) ? inspections : [],
+      });
+      setFarmerDetailsState('ready');
+    } catch (error) {
+      console.error('Failed to load supervised farmer details:', error);
+      setFarmerDetailsState('error');
     }
   }, [supervisorId]);
 
@@ -503,11 +527,14 @@ export default function SupervisorDashboard({ onNavigate }) {
   }
 
   function openChatWithFarmer(farmerId, farmerName, planTitle) {
-    localStorage.setItem('chatWithUserId', farmerId.toString());
-    localStorage.setItem('chatWithUserName', farmerName);
-    if (planTitle) localStorage.setItem('chatWithPlanTitle', planTitle);
-    if (typeof onNavigate === 'function') onNavigate('chat-with-supervisor');
-    else window.location.href = '/supervisor/chat';
+    const chatParams = { peerId: farmerId, peerName: farmerName, planTitle };
+    if (typeof onNavigate === 'function') onNavigate('chat-with-supervisor', chatParams);
+    else window.location.href = `/supervisor/chat?${new URLSearchParams(chatParams).toString()}`;
+  }
+
+  function openFarmerDetails(farmerId) {
+    if (typeof onNavigate === 'function') onNavigate('farmer-details', { id: farmerId });
+    else window.location.href = `/supervisor/farmer-details?id=${encodeURIComponent(farmerId)}`;
   }
 
   function performLogout() {
@@ -516,6 +543,28 @@ export default function SupervisorDashboard({ onNavigate }) {
   }
 
   const farmers = overview?.farmers || [];
+  const farmerDetailsById = new Map(
+    (farmerDetailsData?.farmers || []).map((farmer) => [Number(farmer.id), farmer]),
+  );
+  const farmerCropsById = new Map();
+  (farmerDetailsData?.crops || []).forEach((crop) => {
+    const farmerId = Number(crop.createdBy);
+    if (!farmerCropsById.has(farmerId)) farmerCropsById.set(farmerId, []);
+    farmerCropsById.get(farmerId).push(crop);
+  });
+  const farmerInspectionsById = new Map();
+  (farmerDetailsData?.inspections || []).forEach((inspection) => {
+    const farmerId = Number(inspection.farmerId ?? inspection.farmId);
+    if (!Number.isFinite(farmerId)) return;
+    if (!farmerInspectionsById.has(farmerId)) farmerInspectionsById.set(farmerId, []);
+    farmerInspectionsById.get(farmerId).push(inspection);
+  });
+  const detailedFarmers = farmers.map((farmer) => ({
+    summary: farmer,
+    profile: farmerDetailsById.get(Number(farmer.id)) || {},
+    crops: farmerCropsById.get(Number(farmer.id)) || [],
+    inspections: farmerInspectionsById.get(Number(farmer.id)) || [],
+  }));
   const pendingSupervisions = supervisions.filter((s) => s.status === 'pending');
   const pendingInspectionReqs = (inspectionRequests || []).filter((r) => r.status === 'pending');
 
@@ -649,7 +698,7 @@ export default function SupervisorDashboard({ onNavigate }) {
         <div className={styles['cards-row']}>
           <div className={`${styles.card} ${styles['farms-card']}`}>
             <div className={styles['card-header']}>
-              <h3 className={styles['card-title']}>Farm Overview</h3>
+              <h3 className={styles['card-title']}>Farmers</h3>
               <button
                 className={`${styles['view-all-btn']}${expanded ? ` ${styles.expanded}` : ''}`}
                 onClick={() => setExpanded((v) => !v)}
@@ -673,19 +722,22 @@ export default function SupervisorDashboard({ onNavigate }) {
                     </div>
                     <div className={styles['farm-details']}>
                       <div className={styles['farm-info-row']}>
-                        <span className={styles['farm-name']}>{farm.name || 'Unknown Farm'}</span>
+                        <span className={styles['farm-name']}>{farm.ownerName || farm.name || 'Unknown Farmer'}</span>
                         <span className={`${styles['status-badge']} ${styles[needsInspection ? 'needs-inspection' : 'active']}`}>
                           {needsInspection ? 'Needs Inspection' : 'Active'}
                         </span>
                       </div>
-                      <span className={styles['farm-owner']}>Farmer: {farm.ownerName || 'Unknown'}</span>
+                      <span className={styles['farm-owner']}>{farm.ownerEmail || 'Email not provided'} · {farm.ownerPhone || 'Phone not provided'}</span>
                       <div className={styles['farm-meta']}>
-                        <span className={styles['meta-item']}>{farm.fieldSize || 0} Acres</span>
+                        <span className={styles['meta-item']}>{farm.cropsCount || 0} crops · {farm.tasksCount || 0} tasks</span>
                         <span className={`${styles['meta-item']}${needsInspection ? ` ${styles['urgent-date']}` : ''}`}>
                           Last Insp: {farm.lastInspection || 'N/A'}
                         </span>
                       </div>
                     </div>
+                    <button className={styles['inspect-btn']} onClick={() => openFarmerDetails(farm.id)}>
+                      View Details
+                    </button>
                     <button className={styles['inspect-btn']} onClick={() => onNavigate('inspect-supervisor', { farm: farm.id })}>
                       Inspect
                     </button>
@@ -693,6 +745,118 @@ export default function SupervisorDashboard({ onNavigate }) {
                 );
               })}
             </div>
+            <div className={styles['farmer-details-toggle']}>
+              <button
+                type="button"
+                className={styles['view-all-btn']}
+                onClick={() => {
+                  if (showFarmerDetails) {
+                    setShowFarmerDetails(false);
+                  } else {
+                    setShowFarmerDetails(true);
+                    if (farmerDetailsState !== 'ready') loadFarmerDetails();
+                  }
+                }}
+              >
+                {showFarmerDetails ? 'Hide Farmer Details' : 'View Full Farmer Details'}
+              </button>
+            </div>
+            {showFarmerDetails && (
+              <div className={styles['farmer-details-panel']}>
+                {farmerDetailsState === 'loading' && (
+                  <div className={styles.loading}>Loading complete farmer information...</div>
+                )}
+                {farmerDetailsState === 'error' && (
+                  <div className={styles['no-data']} role="alert">
+                    Unable to load farmer details.
+                    <button type="button" className={styles['view-all-btn']} onClick={loadFarmerDetails}>Retry</button>
+                  </div>
+                )}
+                {farmerDetailsState === 'ready' && detailedFarmers.map(({ summary, profile, crops: farmerCrops, inspections: farmerInspections }) => {
+                  const farmerProfile = profile.farmerProfile || {};
+                  const land = farmerProfile.landDetails || farmerProfile.farmDetails || {};
+                  const location = farmerProfile.location || {};
+                  const locationText = [
+                    location.villageTown,
+                    location.district,
+                    location.state,
+                  ].filter(Boolean).join(', ') || profile.location || 'Not provided';
+                  const name = profile.name || summary.ownerName || `Farmer #${summary.id}`;
+                  const totalCropArea = farmerCrops.reduce((sum, crop) => sum + Number(crop.area || 0), 0);
+                  const totalCropBudget = farmerCrops.reduce((sum, crop) => sum + Number(crop.estimatedBudget || 0), 0);
+                  const latestInspection = [...farmerInspections]
+                    .sort((a, b) => String(b.inspectionDate || b.createdAt || '').localeCompare(String(a.inspectionDate || a.createdAt || '')))[0];
+                  return (
+                    <article key={summary.id} className={styles['farmer-detail-card']}>
+                      <div className={styles['farmer-detail-header']}>
+                        <div>
+                          <h4>{name}</h4>
+                          <span>Farmer ID #{summary.id} · {locationText}</span>
+                        </div>
+                        <button type="button" className={styles['inspect-btn']} onClick={() => openFarmerDetails(summary.id)}>
+                          Open Full Profile
+                        </button>
+                      </div>
+                      <div className={styles['farmer-detail-grid']}>
+                        <div><strong>Email</strong><span>{profile.email || summary.ownerEmail || 'Not provided'}</span></div>
+                        <div><strong>Phone</strong><span>{profile.phone || summary.ownerPhone || 'Not provided'}</span></div>
+                        <div><strong>Farmer Type</strong><span>{farmerProfile.farmerType || land.ownershipType || 'Standard Farmer'}</span></div>
+                        <div><strong>Total Farm Area</strong><span>{land.totalAcreage ?? land.area ?? profile.totalAcreage ?? (totalCropArea ? `${totalCropArea} (crop area)` : 'Not provided')} acres</span></div>
+                        <div><strong>Land / Soil Condition</strong><span>{land.soilType || farmerProfile.soilType || 'Not recorded'}</span></div>
+                        <div><strong>Water / Irrigation</strong><span>{farmerProfile.irrigationSource || land.irrigationSource || land.irrigationType || 'Not recorded'}</span></div>
+                        <div><strong>Total Crop Budget</strong><span>₹{totalCropBudget.toLocaleString('en-IN')}</span></div>
+                        <div><strong>Last Inspection</strong><span>{summary.lastInspection || 'Not recorded'}</span></div>
+                      </div>
+                      {latestInspection && (
+                        <div className={styles['farmer-crop-details']}>
+                          <strong>Latest Farm Conditions ({latestInspection.inspectionDate || 'Date not recorded'})</strong>
+                          <span>Weather: {latestInspection.weather || 'Not recorded'}</span>
+                          <span>Observations: {latestInspection.observations || 'Not recorded'}</span>
+                          <span>Recommendations: {latestInspection.recommendations || 'Not recorded'}</span>
+                          <span>Inspection score: {latestInspection.score ?? 'Not recorded'} · Status: {latestInspection.status || 'Not recorded'}</span>
+                        </div>
+                      )}
+                      <div className={styles['farmer-crop-details']}>
+                        <strong>Crops ({farmerCrops.length})</strong>
+                        {farmerCrops.length === 0 ? (
+                          <span>No crop records.</span>
+                        ) : farmerCrops.map((crop) => (
+                          <div key={crop.id} className={styles['farmer-crop-item']}>
+                            <span>
+                              {crop.name || crop.cropName || 'Crop'}{crop.variety ? ` · ${crop.variety}` : ''}
+                              {crop.field || crop.fieldLocation ? ` · ${crop.field || crop.fieldLocation}` : ''}
+                            </span>
+                            <span>
+                              {crop.season || 'Season not set'} · {crop.area ?? 0} acres · {crop.status || 'Status unavailable'}
+                            </span>
+                            <span>
+                              Sowing: {crop.sowingDate || crop.plantingDate || 'Not recorded'} · Harvest: {crop.harvestDate || 'Not recorded'} · Health: {crop.health ?? 'Not recorded'}
+                            </span>
+                            <span>
+                              Soil: {crop.soilType || farmerProfile.soilType || 'Not recorded'} · Irrigation: {crop.irrigationType || farmerProfile.irrigationSource || 'Not recorded'}
+                            </span>
+                            <span>
+                              Estimated crop budget: ₹{Number(crop.estimatedBudget || 0).toLocaleString('en-IN')} · Expected yield: {crop.expectedYield ?? 'Not recorded'}
+                            </span>
+                            {crop.notes && <span>Notes: {crop.notes}</span>}
+                            {Array.isArray(crop.timeline) && crop.timeline.length > 0 && (
+                              <ul>
+                                {crop.timeline.map((activity, index) => (
+                                  <li key={`${crop.id}-activity-${index}`}>
+                                    {activity.title || 'Activity'}{activity.date ? ` — ${activity.date}` : ''}
+                                    {activity.status ? ` (${activity.status})` : ''}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className={styles['sidebar-card']}>

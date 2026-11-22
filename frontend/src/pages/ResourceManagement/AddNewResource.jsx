@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
-import { apiClient } from '../../services/apiClient';
+import { fetchFarmerProfileStatus, resourcesSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './AddNewResource.css';
 
 // Maps an onboarding lock state to the page that resolves it (mirrors the
@@ -39,6 +40,13 @@ const UNITS = [
 ];
 
 export default function AddNewResource({ onNavigate }) {
+  const dispatch = useDispatch();
+  const resourceState = useSelector((state) => state.farmerResources);
+  const onboardingState = useSelector((state) => state.farmerOnboarding);
+  const loading = resourceState.mutationStatus === 'saving';
+  const mutationError = resourceState.mutationStatus === 'error' ? resourceState.mutationError : null;
+  const lockInfo = onboardingState.status?.locked ? onboardingState.status : null;
+  const submittingRef = useRef(false);
   const [formData, setFormData] = useState({
     type: '',
     name: '',
@@ -49,37 +57,41 @@ export default function AddNewResource({ onNavigate }) {
     notes: '',
   });
   const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
-  const [lockInfo, setLockInfo] = useState(null);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3000);
   }, []);
 
+  const navigateToResources = useCallback(() => {
+    if (onNavigate) onNavigate('resource-management');
+    else window.location.href = '/farmer/resources';
+  }, [onNavigate]);
+
   // Resource creation is gated by the backend farmer-onboarding guard. Check the
   // (unguarded) onboarding status up front so a locked farmer is guided to the
   // missing step instead of filling a form only to get a 403 on submit.
   useEffect(() => {
-    let cancelled = false;
-    apiClient
-      .getFarmerProfileStatus()
-      .then((status) => {
-        if (!cancelled && status?.locked) setLockInfo(status);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (onboardingState.requestStatus === 'idle') {
+      dispatch(fetchFarmerProfileStatus());
+    }
+  }, [dispatch, onboardingState.requestStatus]);
+
+  useEffect(() => {
+    dispatch(resourcesSlice.clearMutationState());
+    return () => dispatch(resourcesSlice.clearMutationState());
+  }, [dispatch]);
 
   const validateForm = useCallback(() => {
     const newErrors = {};
+    const quantity = formData.quantity.trim() === '' ? Number.NaN : Number(formData.quantity);
+    const threshold = formData.threshold.trim() === '' ? 0 : Number(formData.threshold);
     if (!formData.type) newErrors.type = 'Please select a resource type';
     if (!formData.name.trim()) newErrors.name = 'Please enter a resource name';
-    if (!formData.quantity || parseInt(formData.quantity) <= 0) newErrors.quantity = 'Please enter a valid quantity';
+    if (!Number.isFinite(quantity) || quantity < 0) newErrors.quantity = 'Please enter a valid non-negative quantity';
     if (!formData.unit) newErrors.unit = 'Please select a unit';
+    if (!Number.isFinite(threshold) || threshold < 0) newErrors.threshold = 'Please enter a valid non-negative threshold';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, [formData]);
@@ -94,51 +106,51 @@ export default function AddNewResource({ onNavigate }) {
 
   const handleSubmit = useCallback(async (e) => {
     e.preventDefault();
+    if (submittingRef.current || loading) return;
     if (!validateForm()) return;
 
-    setLoading(true);
+    submittingRef.current = true;
     try {
       const resourceData = {
         name: formData.name.trim(),
         type: formData.type,
-        quantity: parseInt(formData.quantity),
+        quantity: Number(formData.quantity),
         unit: formData.unit,
-        threshold: parseInt(formData.threshold) || 0,
+        threshold: formData.threshold.trim() === '' ? 0 : Number(formData.threshold),
         location: formData.location.trim() || 'Not specified',
         notes: formData.notes.trim() || undefined,
       };
 
-      await apiClient.createResource(resourceData);
+      await dispatch(resourcesSlice.createItem(resourceData)).unwrap();
       showToast('Resource added successfully!');
       
       setTimeout(() => {
-        onNavigate('resource-management');
+        navigateToResources();
       }, 1500);
     } catch (err) {
-      console.error('Failed to create resource:', err);
       const message =
-        err?.message || 'Failed to add resource. Please try again.';
+        err?.message || (typeof err === 'string' ? err : 'Failed to add resource. Please try again.');
       // A 403 from the onboarding guard is not a generic failure — surface the
       // actionable onboarding lock and keep the user on the form.
       if (looksLikeOnboardingError(message)) {
-        const status = await apiClient
-          .getFarmerProfileStatus()
-          .catch(() => null);
-        if (status?.locked) {
-          setLockInfo(status);
-          showToast(status.message || 'Complete onboarding to add resources.', 'error');
+        try {
+          const status = await dispatch(fetchFarmerProfileStatus()).unwrap();
+          if (status?.locked) {
+            showToast(status.message || 'Complete onboarding to add resources.', 'error');
+            return;
+          }
+        } catch {
           return;
         }
       }
-      showToast(message, 'error');
     } finally {
-      setLoading(false);
+      submittingRef.current = false;
     }
-  }, [formData, validateForm, showToast, onNavigate]);
+  }, [dispatch, formData, loading, navigateToResources, validateForm, showToast]);
 
   const handleCancel = useCallback(() => {
-    onNavigate('resource-management');
-  }, [onNavigate]);
+    navigateToResources();
+  }, [navigateToResources]);
 
   return (
     <div className="add-new-resource-page">
@@ -167,7 +179,10 @@ export default function AddNewResource({ onNavigate }) {
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => onNavigate(getLockAction(lockInfo.state).view)}
+                  onClick={() => {
+                    if (onNavigate) onNavigate(getLockAction(lockInfo.state).view);
+                    else window.location.href = `/farmer/${getLockAction(lockInfo.state).view}`;
+                  }}
                 >
                   {getLockAction(lockInfo.state).label}
                 </button>
@@ -227,7 +242,8 @@ export default function AddNewResource({ onNavigate }) {
                 value={formData.quantity}
                 onChange={handleChange}
                 className={errors.quantity ? 'error' : ''}
-                min="1"
+                min="0"
+                step="any"
                 required
               />
               {errors.quantity && <span className="error-message">{errors.quantity}</span>}
@@ -260,8 +276,11 @@ export default function AddNewResource({ onNavigate }) {
                 placeholder="Alert when below this"
                 value={formData.threshold}
                 onChange={handleChange}
+                className={errors.threshold ? 'error' : ''}
                 min="0"
+                step="any"
               />
+              {errors.threshold && <span className="error-message">{errors.threshold}</span>}
             </div>
 
             <div className="form-group">
@@ -313,6 +332,11 @@ export default function AddNewResource({ onNavigate }) {
       {toast && (
         <div className={`toast show ${toast.type === 'error' ? 'error' : ''}`}>
           {toast.message}
+        </div>
+      )}
+      {!toast && mutationError && (
+        <div className="toast show error" role="alert">
+          {mutationError}
         </div>
       )}
     </div>

@@ -148,6 +148,8 @@ export const api = {
 
   getWorkerTasks: (workerId) => request(`/tasks/worker/${workerId}`),
   getTask: (id) => request(`/tasks/${id}`),
+  respondToTaskAssignment: (id, accepted) =>
+    request(`/tasks/${id}/assignment-response`, { method: 'POST', body: { accepted } }),
   updateTask: (id, data) => request(`/tasks/${id}`, { method: 'PUT', body: data }),
   // Worker asks for an inspection; the farmer approves the task or sends it back.
   submitTaskForReview: (id, { note } = {}) =>
@@ -293,11 +295,15 @@ export const apiClient = {
   // messages
   getConversation: (user1Id, user2Id) =>
     request(`/messages/conversation?user1Id=${user1Id}&user2Id=${user2Id}`),
+  getSupervisorConversations: (supervisorId) =>
+    request(`/messages/supervisor/${supervisorId}/conversations`),
   getUnreadMessageCount: () => request('/messages/unread-count'),
   markConversationAsRead: (user1Id, user2Id) =>
     request(`/messages/conversation/read?user1Id=${user1Id}&user2Id=${user2Id}`, { method: 'PUT' }),
   getFarmerChatInfo: (farmerId) => request(`/messages/farmer/${farmerId}/supervisor-chat`),
   sendMessage: (payload) => request('/messages', { method: 'POST', body: payload }),
+  updateMessage: (id, payload) => request(`/messages/${id}`, { method: 'PUT', body: payload }),
+  deleteMessage: (id) => request(`/messages/${id}`, { method: 'DELETE' }),
 
   // marketplace
   getAgriBazaarConfig: () => request('/agribazaar/config'),

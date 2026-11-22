@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
 import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
-import { setTaskStatus } from '../../features/tasks/api';
+import { respondToTaskAssignment, setTaskStatus } from '../../features/tasks/api';
 import { useTask } from '../../features/tasks/hooks';
 import './TaskDetails.css';
 
@@ -15,6 +15,19 @@ export default function TaskDetails() {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [reviewOpen, setReviewOpen] = useState(false);
+
+  async function respondToAssignment(accepted) {
+    setBusy(true);
+    try {
+      await respondToTaskAssignment(taskId, accepted);
+      await reload();
+      showToast(accepted ? 'Task accepted' : 'Task declined');
+    } catch (err) {
+      showToast(err?.message || 'Could not respond to this assignment', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     setProgress(Number(task?.progress) || 0);
@@ -165,8 +178,22 @@ export default function TaskDetails() {
           )}
 
           <div className="form-actions">
+            {task.acceptanceStatus === 'awaiting' && (
+              <>
+                <p className="muted" style={{ flexBasis: '100%' }}>
+                  Please accept or decline within 10 minutes. Response deadline: {new Date(task.acceptanceDeadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
+                </p>
+                <button type="button" className="btn-primary" onClick={() => respondToAssignment(true)} disabled={busy}>
+                  Accept task
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => respondToAssignment(false)} disabled={busy}>
+                  Decline
+                </button>
+              </>
+            )}
+            {task.acceptanceStatus === 'expired' && <p className="error-banner">This assignment expired. Your farmer may assign it to another worker.</p>}
             {task.status === 'pending' && (
-              <button type="button" className="btn-primary" onClick={() => update('in-progress')} disabled={busy}>
+              <button type="button" className="btn-primary" onClick={() => update('in-progress')} disabled={busy || task.acceptanceStatus === 'awaiting'}>
                 Start Task
               </button>
             )}

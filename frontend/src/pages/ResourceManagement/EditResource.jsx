@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
-import { apiClient } from '../../services/apiClient';
+import { resourcesSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './EditResource.css';
 
 const RESOURCE_TYPES = [
@@ -20,6 +21,15 @@ const UNITS = [
 ];
 
 export default function EditResource({ onNavigate, resourceId }) {
+  const dispatch = useDispatch();
+  const resourceState = useSelector((state) => state.farmerResources);
+  const resource = resourceState.items.find((item) => String(item.id) === String(resourceId));
+  const validResourceId = /^\d+$/.test(String(resourceId || '')) && Number(resourceId) > 0;
+  const loading = !resource && validResourceId && (resourceState.status === 'idle' || resourceState.status === 'loading');
+  const saving = resourceState.mutationStatus === 'saving';
+  const submittingRef = useRef(false);
+  const initializedResourceId = useRef(null);
+  const requestedResourceId = useRef(null);
   const [formData, setFormData] = useState({
     type: '',
     name: '',
@@ -30,50 +40,64 @@ export default function EditResource({ onNavigate, resourceId }) {
     notes: '',
   });
   const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
+  const mutationError = resourceState.mutationStatus === 'error' ? resourceState.mutationError : null;
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3000);
   }, []);
 
-  const loadResource = useCallback(async () => {
-    setLoading(true);
-    try {
-      const resource = await apiClient.getResource(resourceId);
-      if (resource) {
-        setFormData({
-          type: resource.type || '',
-          name: resource.name || '',
-          quantity: resource.quantity || '',
-          unit: resource.unit || '',
-          threshold: resource.threshold || '',
-          location: resource.location || '',
-          notes: resource.notes || '',
-        });
-      }
-    } catch (err) {
-      console.error('Failed to load resource:', err);
-      showToast('Failed to load resource data.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [resourceId, showToast]);
+  const navigateToResources = useCallback(() => {
+    if (onNavigate) onNavigate('resource-management');
+    else window.location.href = '/farmer/resources';
+  }, [onNavigate]);
 
   useEffect(() => {
-    if (resourceId) {
-      loadResource();
+    initializedResourceId.current = null;
+    setErrors({});
+    setToast(null);
+    dispatch(resourcesSlice.clearMutationState());
+    return () => dispatch(resourcesSlice.clearMutationState());
+  }, [dispatch, resourceId]);
+
+  useEffect(() => {
+    if (!validResourceId || resource) return;
+    const id = String(resourceId);
+    if (requestedResourceId.current === id) return;
+    if (resourceState.status === 'loading') {
+      requestedResourceId.current = id;
+      return;
     }
-  }, [resourceId, loadResource]);
+    requestedResourceId.current = id;
+    dispatch(resourcesSlice.fetchItems());
+  }, [dispatch, resource, resourceId, resourceState.status, validResourceId]);
+
+  useEffect(() => {
+    if (!resource) return;
+    requestedResourceId.current = null;
+    if (initializedResourceId.current === String(resourceId)) return;
+    setFormData({
+      type: resource.type || '',
+      name: resource.name || '',
+      quantity: resource.quantity ?? '',
+      unit: resource.unit || '',
+      threshold: resource.threshold ?? '',
+      location: resource.location || '',
+      notes: resource.notes || '',
+    });
+    initializedResourceId.current = String(resourceId);
+  }, [resource, resourceId]);
 
   const validateForm = useCallback(() => {
     const newErrors = {};
+    const quantity = formData.quantity.trim() === '' ? Number.NaN : Number(formData.quantity);
+    const threshold = formData.threshold.trim() === '' ? 0 : Number(formData.threshold);
     if (!formData.type) newErrors.type = 'Please select a resource type';
     if (!formData.name.trim()) newErrors.name = 'Please enter a resource name';
-    if (!formData.quantity || parseInt(formData.quantity) <= 0) newErrors.quantity = 'Please enter a valid quantity';
+    if (!Number.isFinite(quantity) || quantity < 0) newErrors.quantity = 'Please enter a valid non-negative quantity';
     if (!formData.unit) newErrors.unit = 'Please select a unit';
+    if (!Number.isFinite(threshold) || threshold < 0) newErrors.threshold = 'Please enter a valid non-negative threshold';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, [formData]);
@@ -81,44 +105,45 @@ export default function EditResource({ onNavigate, resourceId }) {
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    dispatch(resourcesSlice.clearMutationState());
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: null }));
     }
-  }, [errors]);
+  }, [dispatch, errors]);
 
   const handleSubmit = useCallback(async (e) => {
     e.preventDefault();
+    if (submittingRef.current || saving) return;
     if (!validateForm()) return;
 
-    setSaving(true);
+    submittingRef.current = true;
     try {
       const resourceData = {
         name: formData.name.trim(),
         type: formData.type,
-        quantity: parseInt(formData.quantity),
+        quantity: Number(formData.quantity),
         unit: formData.unit,
-        threshold: parseInt(formData.threshold) || 0,
+        threshold: formData.threshold.trim() === '' ? 0 : Number(formData.threshold),
         location: formData.location.trim() || 'Not specified',
         notes: formData.notes.trim() || undefined,
       };
 
-      await apiClient.updateResource(resourceId, resourceData);
+      await dispatch(resourcesSlice.updateItem({ id: resourceId, changes: resourceData })).unwrap();
       showToast('Resource updated successfully!');
       
       setTimeout(() => {
-        onNavigate('resource-management');
+        navigateToResources();
       }, 1500);
-    } catch (err) {
-      console.error('Failed to update resource:', err);
-      showToast('Failed to update resource. Please try again.', 'error');
+    } catch {
+      // The rejected thunk stores the backend error in Redux for display below.
     } finally {
-      setSaving(false);
+      submittingRef.current = false;
     }
-  }, [formData, validateForm, showToast, onNavigate, resourceId]);
+  }, [dispatch, formData, navigateToResources, validateForm, showToast, resourceId, saving]);
 
   const handleCancel = useCallback(() => {
-    onNavigate('resource-management');
-  }, [onNavigate]);
+    navigateToResources();
+  }, [navigateToResources]);
 
   if (loading) {
     return (
@@ -138,6 +163,42 @@ export default function EditResource({ onNavigate, resourceId }) {
             <div className="state-container">
               <div className="spinner" />
               <h3 className="state-title">Loading resource...</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!resource) {
+    return (
+      <div className="edit-resource-page">
+        <header className="page-header">
+          <div className="page-header-content">
+            <div className="header-left">
+              <BackButton onClick={handleCancel} />
+              <div className="header-title-group">
+                <h1 className="page-title">Edit Resource</h1>
+              </div>
+            </div>
+          </div>
+        </header>
+        <div className="content">
+          <div className="resource-form-container">
+            <div className="state-container">
+              <h3 className="state-title">
+                {!validResourceId
+                  ? 'Invalid resource ID.'
+                  : resourceState.error || 'Resource not found or you do not have access to it.'}
+              </h3>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => dispatch(resourcesSlice.fetchItems())}
+                disabled={!validResourceId || loading}
+              >
+                Retry
+              </button>
             </div>
           </div>
         </div>
@@ -205,7 +266,8 @@ export default function EditResource({ onNavigate, resourceId }) {
                 value={formData.quantity}
                 onChange={handleChange}
                 className={errors.quantity ? 'error' : ''}
-                min="1"
+                min="0"
+                step="any"
                 required
               />
               {errors.quantity && <span className="error-message">{errors.quantity}</span>}
@@ -238,8 +300,11 @@ export default function EditResource({ onNavigate, resourceId }) {
                 placeholder="Alert when below this"
                 value={formData.threshold}
                 onChange={handleChange}
+                className={errors.threshold ? 'error' : ''}
                 min="0"
+                step="any"
               />
+              {errors.threshold && <span className="error-message">{errors.threshold}</span>}
             </div>
 
             <div className="form-group">
@@ -290,6 +355,11 @@ export default function EditResource({ onNavigate, resourceId }) {
       {toast && (
         <div className={`toast show ${toast.type === 'error' ? 'error' : ''}`}>
           {toast.message}
+        </div>
+      )}
+      {mutationError && (
+        <div className="toast show error" role="alert">
+          {mutationError}
         </div>
       )}
     </div>
