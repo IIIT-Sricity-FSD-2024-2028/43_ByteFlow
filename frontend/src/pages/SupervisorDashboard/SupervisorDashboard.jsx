@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../../services/endpoints';
 import { invalidateCacheFor } from '../../services/apiClient';
-import { LANDING_URL } from '../../services/storage';
+import { LANDING_URL, clearSession, getSession } from '../../services/storage';
 import { registerSocket, on, off } from '../../services/socket';
 import WeatherAlertsButton from '../../features/farmWeather/WeatherAlertsButton';
 import { formatArea } from '../../features/farmWeather/constants';
@@ -14,6 +14,7 @@ import { taskDeadlineLimits } from '../../utils/dateLimits';
 import NotificationBell from '../../components/layout/NotificationBell';
 import { usePolling } from '../../hooks/usePolling';
 import styles from './SupervisorDashboard.module.css';
+import { goTo } from '../../services/navigation';
 
 function toast(message, type = 'success') {
   if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
@@ -56,7 +57,7 @@ function parseSeasonPlan(message = '') {
 }
 
 export default function SupervisorDashboard({ onNavigate }) {
-  const supervisorIdRef = useRef(parseInt(localStorage.getItem('userId'), 10));
+  const supervisorIdRef = useRef(Number(getSession().userId));
   const supervisorId = supervisorIdRef.current;
 
   const [overview, setOverview] = useState(null);
@@ -532,16 +533,16 @@ export default function SupervisorDashboard({ onNavigate }) {
   function openChatWithFarmer(farmerId, farmerName, planTitle) {
     const chatParams = { peerId: farmerId, peerName: farmerName, planTitle };
     if (typeof onNavigate === 'function') onNavigate('chat-with-supervisor', chatParams);
-    else window.location.href = `/supervisor/chat?${new URLSearchParams(chatParams).toString()}`;
+    else goTo(`/supervisor/chat?${new URLSearchParams(chatParams).toString()}`);
   }
 
   function openFarmerDetails(farmerId) {
     if (typeof onNavigate === 'function') onNavigate('farmer-details', { id: farmerId });
-    else window.location.href = `/supervisor/farmer-details?id=${encodeURIComponent(farmerId)}`;
+    else goTo(`/supervisor/farmer-details?id=${encodeURIComponent(farmerId)}`);
   }
 
   function performLogout() {
-    localStorage.clear();
+    clearSession();
     window.location.href = LANDING_URL;
   }
 

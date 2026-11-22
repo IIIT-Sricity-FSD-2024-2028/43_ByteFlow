@@ -4,6 +4,7 @@ import { apiClient } from '../../services/apiClient';
 import WorkerLoginCard from './components/WorkerLoginCard';
 import InviteWorkerPanel from './components/InviteWorkerPanel';
 import './AddWorker.css';
+import { goTo } from '../../services/navigation';
 
 const EMPTY_FORM = {
   name: '',
@@ -66,7 +67,7 @@ export default function AddWorker({ onNavigate }) {
         if (onNavigate) {
           onNavigate('worker-management-farmer');
         } else {
-          window.location.href = '/farmer/workers';
+          goTo('/farmer/workers');
         }
       }, 1500);
     } catch (err) {
@@ -82,7 +83,7 @@ export default function AddWorker({ onNavigate }) {
     if (onNavigate) {
       onNavigate('worker-management-farmer');
     } else {
-      window.location.href = '/farmer/workers';
+      goTo('/farmer/workers');
     }
   };
 

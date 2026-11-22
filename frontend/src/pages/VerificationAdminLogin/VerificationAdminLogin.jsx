@@ -1,18 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { dialog } from '../../components/feedback/Dialog';
-import { selectSession } from '../../features/verificationAdmin/selectors';
+import { selectAdminLogin } from '../../features/verificationAdmin/selectors';
 import {
   clearLoginForm,
   loginVerificationAdmin,
   setLoginEmail,
-} from '../../features/verificationAdmin/slices/sessionSlice';
+} from '../../features/verificationAdmin/slices/loginSlice';
 import styles from './VerificationAdminLogin.module.css';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
 export default function VerificationAdminLogin({ onNavigate }) {
   const dispatch = useDispatch();
-  const { email, loginStatus } = useSelector(selectSession);
+  const { email, loginStatus } = useSelector(selectAdminLogin);
   const passwordRef = useRef(null); // a password must not be readable from the store
   const busy = loginStatus === 'loading';
 

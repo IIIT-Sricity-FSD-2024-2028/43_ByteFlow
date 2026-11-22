@@ -3,6 +3,7 @@ import { getUnreadMessageCount } from '../../services/endpoints';
 import { getSession } from '../../services/storage';
 import { on } from '../../services/socket';
 import styles from './ChatUnreadBadge.module.css';
+import { goTo } from '../../services/navigation';
 
 /**
  * Chat-specific unread badge, separate from the business notification bell.
@@ -47,7 +48,7 @@ export default function ChatUnreadBadge() {
       className={styles.button}
       title="Chat messages"
       aria-label={`Chat messages${count ? ` (${count} unread)` : ''}`}
-      onClick={() => window.location.assign(target)}
+      onClick={() => goTo(target)}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />

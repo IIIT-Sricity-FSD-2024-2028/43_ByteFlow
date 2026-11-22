@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './LandingPage.css';
+import { getSession } from '../services/storage';
 
 // Crop emojis mapping (from legacy getting-started/index.js)
 const CROP_EMOJIS = {
@@ -106,13 +107,13 @@ const DEFAULT_ATTENDANCE = [
 
 // Mirrors legacy api-client.js _doRequest() header set
 async function fetchJson(url, options = {}) {
-  const token = localStorage.getItem('accessToken');
+  const token = getSession().token;
   const res = await fetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      'x-role': localStorage.getItem('userRole') || 'Worker',
-      'x-user-id': localStorage.getItem('userId') || '',
+      'x-role': getSession().role || 'Worker',
+      'x-user-id': getSession().userId || '',
       ...(token && { Authorization: `Bearer ${token}` }),
       ...(options.headers || {}),
     },

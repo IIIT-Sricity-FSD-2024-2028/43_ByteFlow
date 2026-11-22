@@ -9,6 +9,8 @@ import * as api from '../../services/endpoints';
 import { on, off } from '../../services/socket';
 import { allowSaved, isInRange, timelineLimits, today } from '../../utils/dateLimits';
 import styles from './CropTimelines.module.css';
+import { getSession } from '../../services/storage';
+import { goTo } from '../../services/navigation';
 
 function showToast(message, type) {
   if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
@@ -125,7 +127,7 @@ function renderEventRowsHtml(eventRows, crop) {
 }
 
 export default function CropTimelines({ onNavigate }) {
-  const supervisorIdRef = useRef(parseInt(localStorage.getItem('userId'), 10));
+  const supervisorIdRef = useRef(Number(getSession().userId));
   const [crops, setCrops] = useState(null); // null = loading
   const [cropsError, setCropsError] = useState(false);
   const [farmerMap, setFarmerMap] = useState({});
@@ -164,7 +166,7 @@ export default function CropTimelines({ onNavigate }) {
     const supervisorId = supervisorIdRef.current;
     if (!supervisorId) {
       if (typeof onNavigate === 'function') onNavigate('supervisor-login');
-      else window.location.href = '/supervisor-login';
+      else goTo('/supervisor-login');
       return;
     }
     let farmers = [];

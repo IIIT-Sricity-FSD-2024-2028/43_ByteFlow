@@ -5,5 +5,5 @@ export const selectTickets = (state) => state.verificationAdmin.tickets;
 export const selectTicketMessages = (state) => state.verificationAdmin.ticketMessages;
 export const selectTicketAttachments = (state) => state.verificationAdmin.ticketAttachments;
 export const selectNotifications = (state) => state.verificationAdmin.notifications;
-export const selectSession = (state) => state.verificationAdmin.session;
+export const selectAdminLogin = (state) => state.verificationAdmin.login;
 export const selectUi = (state) => state.verificationAdmin.ui;

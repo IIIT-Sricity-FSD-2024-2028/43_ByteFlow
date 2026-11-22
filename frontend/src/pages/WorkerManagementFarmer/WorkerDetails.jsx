@@ -10,6 +10,7 @@ import { updateUser } from '../../services/endpoints';
 import { dialog } from '../../components/feedback/Dialog';
 import WorkerLoginCard, { generateWorkerPassword } from './components/WorkerLoginCard';
 import './WorkerDetails.css';
+import { goTo } from '../../services/navigation';
 
 function initials(name) {
   return (name || 'W')
@@ -78,7 +79,7 @@ export default function WorkerDetails({ workerId, onBack, onNavigate }) {
   const handleBack = () => {
     if (onBack) onBack();
     else if (onNavigate) onNavigate('worker-management-farmer');
-    else window.location.assign('/farmer/workers');
+    else goTo('/farmer/workers');
   };
 
   useEffect(() => {

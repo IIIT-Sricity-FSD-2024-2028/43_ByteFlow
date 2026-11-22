@@ -1,21 +1,15 @@
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { deleteAccount } from '../../services/endpoints';
-import { clearSession, getSession } from '../../services/storage';
-import { resetFarmerSession } from '../../features/farmerDashboard/farmerDashboardSlices';
+import { clearSession } from '../../services/storage';
+import { deleteAccount, deleteMyAccount } from '../../features/auth/slices/accountSlice';
 import styles from './DeleteAccountCard.module.css';
-
-const LOGIN_BY_ROLE = {
-  Farmer: '/login/farmer',
-  Worker: '/login/worker',
-};
 
 /**
  * Danger-zone card for self-service account deletion (Feature 9).
  * Requires the current password plus the literal word DELETE; explains what
  * is anonymised and what is retained before the user confirms.
  */
-export default function DeleteAccountCard({ role: sessionRole }) {
+export default function DeleteAccountCard() {
   const dispatch = useDispatch();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
@@ -42,20 +36,18 @@ export default function DeleteAccountCard({ role: sessionRole }) {
       return;
     }
     setBusy(true);
-    try {
-      await deleteAccount(password, confirmText);
-      setDone(true);
-      dispatch(resetFarmerSession());
-      const role = sessionRole || getSession().role;
-      setTimeout(() => {
-        clearSession();
-        window.location.assign(LOGIN_BY_ROLE[role] || '/select-role');
-      }, 1500);
-    } catch (err) {
-      setError(err?.message || 'Could not delete the account.');
-    } finally {
-      setBusy(false);
+    const result = await dispatch(deleteMyAccount(password, confirmText));
+    setBusy(false);
+    if (result.error) {
+      setError(result.payload);
+      return;
     }
+    setDone(true);
+    setTimeout(() => {
+      dispatch(deleteAccount());
+      clearSession();
+      window.location.assign('/login');
+    }, 1500);
   }
 
   if (done) {

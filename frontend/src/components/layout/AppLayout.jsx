@@ -2,6 +2,8 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import NotificationBell from './NotificationBell';
 import ChatUnreadBadge from './ChatUnreadBadge';
 import TestDateBar from '../dev/TestDateBar';
+import { useSelector } from 'react-redux';
+import { selectTestDate } from '../../features/auth/selectors';
 import { useAuth } from '../../features/auth/useAuth';
 import './AppLayout.css';
 
@@ -55,6 +57,7 @@ const CUSTOMER_SUPPORT_BASE = {
 
 export default function AppLayout() {
   const { user, signOut } = useAuth();
+  const testDate = useSelector(selectTestDate);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const path = pathname.replace(/\/+$/, '');
@@ -71,7 +74,7 @@ export default function AppLayout() {
 
   function handleLogout() {
     signOut();
-    navigate('/select-role', { replace: true });
+    navigate('/login', { replace: true });
   }
 
   return (
@@ -124,7 +127,7 @@ export default function AppLayout() {
 
       <div className="app-body">
         <main className={`app-main${fullBleedMain ? ' app-main-flush' : ''}`}>
-          <Outlet />
+          <Outlet key={testDate} />
         </main>
       </div>
     </div>

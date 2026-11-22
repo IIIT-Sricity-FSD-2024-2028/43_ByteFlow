@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
 import './FindSupervisor.css';
+import { goTo } from '../../../services/navigation';
 
 export default function FindSupervisor({ onBack, onNavigate }) {
   const [supervisors, setSupervisors] = useState([]);
@@ -107,7 +108,7 @@ export default function FindSupervisor({ onBack, onNavigate }) {
     if (onNavigate) {
       onNavigate('subscribe-plan', { supervisorId: selectedSupervisor.id });
     } else {
-      window.location.href = `/farmer/subscribe?supervisorId=${selectedSupervisor.id}`;
+      goTo(`/farmer/subscribe?supervisorId=${selectedSupervisor.id}`);
     }
   };
 

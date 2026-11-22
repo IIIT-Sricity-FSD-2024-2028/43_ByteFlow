@@ -12,6 +12,7 @@ import {
   resetAgriCatalog,
 } from '../../features/resources/agriCatalogSlice';
 import './ResourceManagement.css';
+import { goTo } from '../../services/navigation';
 
 const AGRI_CATEGORIES = [
   { value: 'all', label: 'All' },
@@ -82,13 +83,13 @@ export default function ResourceManagement({ onNavigate }) {
     if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '/farmer/dashboard';
+      goTo('/farmer/dashboard');
     }
   }, [onNavigate]);
 
   const handleAddResource = useCallback(() => {
     if (onNavigate) onNavigate('add-new-resource');
-    else window.location.href = '/farmer/resources/new';
+    else goTo('/farmer/resources/new');
   }, [onNavigate]);
 
   const loadResources = useCallback(() => {
@@ -122,7 +123,7 @@ export default function ResourceManagement({ onNavigate }) {
 
   const handleEditResource = useCallback((id) => {
     if (onNavigate) onNavigate('edit-resource', { resourceId: id });
-    else window.location.href = `/farmer/resources/${id}/edit`;
+    else goTo(`/farmer/resources/${id}/edit`);
   }, [onNavigate]);
 
   const handleDeleteResource = useCallback((id) => {

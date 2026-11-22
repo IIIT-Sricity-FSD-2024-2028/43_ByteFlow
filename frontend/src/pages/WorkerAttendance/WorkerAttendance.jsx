@@ -9,6 +9,7 @@ import { on, registerSocket } from '../../services/socket';
 import { showToast } from '../../components/feedback/Toast';
 import { leaveEndLimits, leaveStartLimits } from '../../utils/dateLimits';
 import './WorkerAttendance.css';
+import { getSession } from '../../services/storage';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -19,7 +20,7 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const LEAVE_TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Other'];
 
 function getWorkerId() {
-  return parseInt(localStorage.getItem('userId'), 10);
+  return Number(getSession().userId);
 }
 
 function calculateHours(checkIn, checkOut) {
@@ -49,7 +50,7 @@ export default function WorkerAttendance({ onNavigate }) {
   useEffect(() => {
     loadAttendance();
     const offAttendance = on('attendance:change', loadAttendance);
-    registerSocket(localStorage.getItem('userRole') || 'Worker', getWorkerId());
+    registerSocket(getSession().role || 'Worker', getWorkerId());
     const pollId = setInterval(loadAttendance, 15000);
     return () => {
       offAttendance();

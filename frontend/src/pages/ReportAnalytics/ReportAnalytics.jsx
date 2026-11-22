@@ -7,6 +7,7 @@ import OverviewCard from './components/OverviewCard';
 import ConditionCard from './components/ConditionCard';
 
 import './ReportAnalytics.css';
+import { goTo } from '../../services/navigation';
 
 const NA = 'No data yet';
 
@@ -58,7 +59,7 @@ export default function ReportAnalytics({ onNavigate }) {
     if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '/farmer/dashboard';
+      goTo('/farmer/dashboard');
     }
   }, [onNavigate]);
 

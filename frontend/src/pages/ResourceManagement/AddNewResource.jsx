@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
 import { fetchFarmerProfileStatus, resourcesSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './AddNewResource.css';
+import { goTo } from '../../services/navigation';
 
 // Maps an onboarding lock state to the page that resolves it (mirrors the
 // Resource Management list so a locked farmer gets the same guidance here).
@@ -66,7 +67,7 @@ export default function AddNewResource({ onNavigate }) {
 
   const navigateToResources = useCallback(() => {
     if (onNavigate) onNavigate('resource-management');
-    else window.location.href = '/farmer/resources';
+    else goTo('/farmer/resources');
   }, [onNavigate]);
 
   // Resource creation is gated by the backend farmer-onboarding guard. Check the
@@ -181,7 +182,7 @@ export default function AddNewResource({ onNavigate }) {
                   className="btn btn-primary"
                   onClick={() => {
                     if (onNavigate) onNavigate(getLockAction(lockInfo.state).view);
-                    else window.location.href = `/farmer/${getLockAction(lockInfo.state).view}`;
+                    else goTo(`/farmer/${getLockAction(lockInfo.state).view}`);
                   }}
                 >
                   {getLockAction(lockInfo.state).label}

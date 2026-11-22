@@ -5,9 +5,9 @@ import { Injectable, Logger } from "@nestjs/common";
  *
  * SMTP is optional at boot: when SMTP_HOST / SMTP_USER / SMTP_PASS are not
  * configured the service reports `configured = false` and callers must NOT
- * pretend a message was delivered. In development the reset API then returns
- * the generated code explicitly (`delivery: "dev-mode"`); in production it
- * returns `delivery: "unconfigured"` and logs an operator warning, because
+ * pretend a message was delivered. In development the code is then printed in
+ * the backend terminal (`delivery: "console"`), never in the API response; in
+ * production it returns `delivery: "unconfigured"` and logs an operator warning, because
  * shipping an unreachable reset flow silently would lock users out.
  */
 @Injectable()
@@ -61,6 +61,15 @@ export class MailService {
           "Install the 'nodemailer' dependency or fix the SMTP settings.",
       );
     }
+  }
+
+  /** Development only: show the code to whoever runs the server. */
+  printCodeInTerminal(account: string, code: string): void {
+    if (!this.devMode) return;
+    // stdout, not the Logger: the Logger also writes to the log files.
+    process.stdout.write(
+      `\n[password reset] ${account}: code ${code} (valid for 15 minutes)\n\n`,
+    );
   }
 
   /**

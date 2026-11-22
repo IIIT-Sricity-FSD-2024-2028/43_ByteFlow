@@ -1,4 +1,4 @@
-import { clearSession, getSession, saveSession } from './storage';
+import { clearSession, getSession, getTestDate, saveSession, LANDING_URL } from './storage';
 import { connectSocket, emitSocket, offSocket, onSocket } from './socket';
 
 export const API_BASE = import.meta.env.VITE_API_BASE || '/api';
@@ -17,7 +17,7 @@ function supportQuery(params = {}) {
 const SIGNED_IN_AUTH_PATHS = ['/auth/change-password', '/auth/me'];
 
 function clockHeaders() {
-  const testDate = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('testDate') : null;
+  const testDate = getTestDate();
   return testDate ? { 'x-test-date': testDate } : {};
 }
 
@@ -41,8 +41,8 @@ function buildHeaders(requestPath) {
 
 function handleSessionExpired() {
   clearSession();
-  if (window.location.pathname !== '/select-role' && window.location.pathname !== '/login') {
-    window.location.assign('/select-role');
+  if (window.location.pathname !== LANDING_URL) {
+    window.location.assign(LANDING_URL); // expired: a full reload is wanted here
   }
 }
 

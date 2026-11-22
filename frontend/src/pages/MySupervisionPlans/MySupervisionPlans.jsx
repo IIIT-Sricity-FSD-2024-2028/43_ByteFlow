@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import * as api from '../../services/endpoints';
 import { on, off } from '../../services/socket';
 import styles from './MySupervisionPlans.module.css';
+import { goTo } from '../../services/navigation';
 
 function showToast(message, type) {
   if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
@@ -191,7 +192,7 @@ export default function MySupervisionPlans({ onNavigate }) {
                 </div>
               </div>
             </div>
-            <button className={styles.actionBtn} onClick={() => { if (onNavigate) onNavigate('payment'); else window.location.assign('/farmer/payment'); }}>💳 Complete Payment</button>
+            <button className={styles.actionBtn} onClick={() => { if (onNavigate) onNavigate('payment'); else goTo('/farmer/payment'); }}>💳 Complete Payment</button>
           </div>
         )}
         {activeList.length > 0 && paymentInfo && paymentInfo.paymentStatus === 'paid' && (

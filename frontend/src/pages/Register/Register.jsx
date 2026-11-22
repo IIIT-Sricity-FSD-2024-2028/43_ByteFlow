@@ -5,8 +5,9 @@
  * created through the real backend (POST /auth/register), like V0's page did.
  */
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { request as apiRequest } from '../../services/apiClient';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { registerAccount } from '../../features/auth/slices/accountSlice';
 import { validateEmail, validatePhone, validatePassword, validateNonEmpty } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
@@ -46,6 +47,8 @@ function validateFarm(farm) {
 
 export default function Register({ onNavigate }) {
   const [searchParams] = useSearchParams();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
   const queryRole = (searchParams.get('role') || '').toLowerCase();
   const initialRole = queryRole === 'farmer' || queryRole === 'supervisor' || queryRole === 'worker' ? queryRole : '';
 
@@ -114,10 +117,6 @@ export default function Register({ onNavigate }) {
       role,
     };
 
-    // Keep the onboarding hand-off free of credentials.
-    const { password: _omitPassword, ...registrationHandoff } = payload;
-    sessionStorage.setItem('registrationUser', JSON.stringify(registrationHandoff));
-
     if (isFarmer) {
       payload.farm = {
         villageTown: farm.villageTown.trim(),
@@ -133,47 +132,22 @@ export default function Register({ onNavigate }) {
     }
 
     setBusy(true);
-    try {
-      const result = await apiRequest('/auth/register', { method: 'POST', body: payload });
-      console.log('Registration successful:', result);
-
-      const user = result.user || result;
-      const token = result.accessToken || (result.data && result.data.accessToken);
-
-      if (user && user.id) {
-        localStorage.setItem('userId', String(user.id));
-        localStorage.setItem('userRole', user.role || role);
-        localStorage.setItem('userEmail', user.email || '');
-        localStorage.setItem('userName', user.name || computedFullName);
-        localStorage.setItem('userStatus', user.status || 'active');
-        if (role === 'Farmer') {
-          localStorage.setItem('farmerProfileCompleted', 'false');
-        }
-      }
-      if (token) {
-        localStorage.setItem('accessToken', token);
-      }
-
-      toast('Registration successful! Redirecting...', 'success');
-      setTimeout(() => {
-        if (role === 'Supervisor') {
-          window.location.assign('/supervisor/verification');
-        } else if (role === 'Farmer') {
-          window.location.assign('/farmer/complete-profile');
-        } else {
-          window.location.assign('/worker/dashboard');
-        }
-      }, 1000);
-    } catch (error) {
-      console.error('Registration failed:', error);
-      toast(error.message || 'Registration failed. Please try again.', 'error');
+    const result = await dispatch(registerAccount(payload));
+    if (result.error) {
+      toast(result.payload, 'error');
       setBusy(false);
+      return;
     }
+
+    toast('Registration successful!', 'success');
+    if (role === 'Supervisor') navigate('/supervisor/verification');
+    else if (role === 'Farmer') navigate('/farmer/complete-profile');
+    else navigate('/worker/dashboard');
   }
 
   return (
     <div className={styles.page}>
-      <BackToLogin to={userType ? `/login/${userType}` : '/select-role'} />
+      <BackToLogin />
       <div className={styles['register-container']}>
         <div className={styles['register-card']}>
           <div className={styles['card-header']}>

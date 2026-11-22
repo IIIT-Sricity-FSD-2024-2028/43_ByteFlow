@@ -5,6 +5,8 @@ import FarmGpsButton from '../../../features/farmWeather/FarmGpsButton';
 import { saveFarmCoordinates } from '../../../features/farmWeather/api';
 import { IRRIGATION_TYPES, SOIL_TYPES } from '../../../features/farmWeather/constants';
 import './CompleteFarmerProfile.css';
+import { getSession, patchSessionUser } from '../../../services/storage';
+import { goTo } from '../../../services/navigation';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
 
@@ -47,16 +49,15 @@ export default function CompleteFarmerProfile({ onNavigate }) {
   });
 
   useEffect(() => {
-    const rawUserId = localStorage.getItem('userId');
-    const userRole = localStorage.getItem('userRole');
+    const { userId: rawUserId, role: userRole, name: sessionName, email: sessionEmail } = getSession();
 
     if (!rawUserId || !userRole) {
       if (onNavigate) onNavigate('farmer-login');
-      else window.location.assign('/login/farmer');
+      else goTo('/login');
       return;
     }
 
-    const currentId = parseInt(rawUserId, 10);
+    const currentId = Number(rawUserId);
     setUserId(currentId);
 
     async function loadData() {
@@ -67,18 +68,9 @@ export default function CompleteFarmerProfile({ onNavigate }) {
         console.warn('Could not load user data:', err);
       }
 
-      let regUser = {};
-      try {
-        const raw = sessionStorage.getItem('registrationUser');
-        if (raw) regUser = JSON.parse(raw);
-      } catch (e) {
-        /* ignore */
-      }
-
       const initialName = cleanName(
         currentUser?.name ||
-        (regUser.firstName ? `${regUser.firstName} ${regUser.lastName || ''}` : '') ||
-        localStorage.getItem('userName') ||
+        sessionName ||
         ''
       );
 
@@ -89,8 +81,8 @@ export default function CompleteFarmerProfile({ onNavigate }) {
 
       setFormData({
         fullName: initialName,
-        phone: currentUser?.phone || regUser.phone || '',
-        email: currentUser?.email || regUser.email || localStorage.getItem('userEmail') || '',
+        phone: currentUser?.phone || '',
+        email: currentUser?.email || sessionEmail || '',
         farmName: fp?.farmName || '',
         villageTown: fp?.location?.villageTown || '',
         district: fp?.location?.district || '',
@@ -171,9 +163,7 @@ export default function CompleteFarmerProfile({ onNavigate }) {
         await api.updateFarmerProfile(userId, profilePayload);
         if (coordinates) await saveFarmCoordinates(coordinates);
       }
-      localStorage.setItem('userName', profilePayload.fullName);
-      localStorage.setItem('farmerProfileCompleted', 'true');
-      sessionStorage.removeItem('registrationUser');
+      patchSessionUser({ name: profilePayload.fullName, farmerProfileCompleted: true });
 
       toast('Farmer profile saved successfully!', 'success');
 
@@ -181,7 +171,7 @@ export default function CompleteFarmerProfile({ onNavigate }) {
         if (onNavigate) {
           onNavigate('farmer-dashboard');
         } else {
-          window.location.assign('/farmer/dashboard');
+          goTo('/farmer/dashboard');
         }
       }, 800);
     } catch (err) {
@@ -196,7 +186,7 @@ export default function CompleteFarmerProfile({ onNavigate }) {
     if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.assign('/farmer/dashboard');
+      goTo('/farmer/dashboard');
     }
   };
 

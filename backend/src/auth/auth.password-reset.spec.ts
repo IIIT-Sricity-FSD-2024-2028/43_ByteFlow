@@ -39,6 +39,7 @@ describe("AuthService — password reset & change (Features 1 & 2, database)", (
       devMode: true,
       configured: false,
       sendPasswordResetCode: jest.fn(async () => false),
+      printCodeInTerminal: jest.fn(),
     };
     const usersService = new UsersService(
       usersRepo,
@@ -75,56 +76,63 @@ describe("AuthService — password reset & change (Features 1 & 2, database)", (
   const stored = async () => usersRepo.findRawById(userId);
 
   describe("forgotPassword", () => {
-    it("stores only a hash of a 6-digit CSPRNG code and returns a dev code when SMTP is unavailable", async () => {
+    it("stores only a hash of a 6-digit CSPRNG code and prints it only in the server terminal without SMTP", async () => {
       const result = await service.forgotPassword("reset.farmer@example.test");
       expect(result.message).toMatch(/If an account exists/);
-      expect(result.delivery).toBe("dev-mode");
-      expect(result.devCode).toMatch(/^[0-9]{6}$/);
+      expect(result.delivery).toBe("console");
+      const code = mail.printCodeInTerminal.mock.calls[0][1];
+      expect(code).toMatch(/^[0-9]{6}$/);
+      expect(JSON.stringify(result)).not.toContain(code);
 
       const row: any = await stored();
       expect(row.resetTokenHash).toMatch(/^[0-9a-f]{64}$/);
-      expect(row.resetTokenHash).not.toContain(result.devCode);
+      expect(row.resetTokenHash).not.toContain(code);
       expect(row.resetToken).toBeNull();
       expect(new Date(row.resetExpiry).getTime()).toBeGreaterThan(Date.now());
       expect(row.resetAttempts).toBe(0);
     });
 
-    it("in dev mode, tells an unknown account apart instead of showing a code that can never work", async () => {
-      const unknown = await service.forgotPassword("nobody@example.test", "Worker");
-
-      expect(unknown.delivery).toBe("not-found");
-      expect(unknown.devCode).toBeUndefined();
-      expect(unknown.message).toContain("No Worker account");
-      expect(await userRepository.count()).toBe(1);
-    });
-
-    it("outside dev mode, is enumeration-safe: unknown accounts get the same message and response shape", async () => {
-      mail.devMode = false;
+    it.each([true, false])("gives known and unknown accounts the same response (dev=%s)", async (dev) => {
+      mail.devMode = dev;
       const known = await service.forgotPassword("reset.farmer@example.test");
       const unknown = await service.forgotPassword("nobody@example.test");
-      expect(unknown.message).toBe(known.message);
-      expect(unknown.delivery).toBe(known.delivery);
-      expect(unknown.devCode).toBeUndefined();
+      expect(unknown).toEqual(known);
       expect(await userRepository.count()).toBe(1);
     });
 
     it("reports email delivery and hides the code when SMTP accepted the message", async () => {
       mail.sendPasswordResetCode.mockResolvedValueOnce(true);
-      const result = await service.forgotPassword("9000000501");
+      mail.configured = true;
+      const result = await service.forgotPassword("+9000 000-501");
       expect(result.delivery).toBe("email");
-      expect(result.devCode).toBeUndefined();
+      expect(mail.printCodeInTerminal).not.toHaveBeenCalled();
     });
 
     it("throttles rapid repeat requests for the same account", async () => {
       await service.forgotPassword("reset.farmer@example.test");
-      const second = await service.forgotPassword("reset.farmer@example.test");
-      expect(second.delivery).toBe("throttled");
+      await service.forgotPassword("reset.farmer@example.test");
+      expect(mail.sendPasswordResetCode).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not let parallel guesses pass the five-attempt limit", async () => {
+      await service.forgotPassword("reset.farmer@example.test");
+      const real = mail.printCodeInTerminal.mock.calls[0][1];
+      const wrong = real === "111111" ? "222222" : "111111";
+      const results = await Promise.allSettled(
+        Array.from({ length: 12 }, () =>
+          service.resetPassword("reset.farmer@example.test", wrong, "brandnew123"),
+        ),
+      );
+      const compared = results.filter((r: any) => /Invalid/.test(r.reason?.message));
+      expect(compared).toHaveLength(5);
     });
   });
 
   describe("resetPassword", () => {
-    const requestCode = async () =>
-      (await service.forgotPassword("reset.farmer@example.test")).devCode;
+    const requestCode = async (): Promise<string> => {
+      await service.forgotPassword("reset.farmer@example.test");
+      return mail.printCodeInTerminal.mock.calls.at(-1)[1];
+    };
 
     it("resets the password, clears the code and bumps tokenVersion", async () => {
       const code = await requestCode();

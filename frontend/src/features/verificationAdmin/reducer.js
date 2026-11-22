@@ -1,4 +1,4 @@
-// state.verificationAdmin: one slice per repository, plus session and ui.
+// state.verificationAdmin: one slice per repository, plus login and ui.
 import { combineReducers } from '@reduxjs/toolkit';
 import verifications from './slices/verificationsSlice';
 import supervisors from './slices/supervisorsSlice';
@@ -7,7 +7,7 @@ import tickets from './slices/ticketsSlice';
 import ticketMessages from './slices/ticketMessagesSlice';
 import ticketAttachments from './slices/ticketAttachmentsSlice';
 import notifications from './slices/notificationsSlice';
-import session from './slices/sessionSlice';
+import login from './slices/loginSlice';
 import ui from './slices/uiSlice';
 
 export default combineReducers({
@@ -18,6 +18,6 @@ export default combineReducers({
   ticketMessages,
   ticketAttachments,
   notifications,
-  session,
+  login,
   ui,
 });

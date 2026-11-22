@@ -42,7 +42,7 @@ export default function AdminRoleSelectPage({ onNavigate }) {
     if (onNavigate) {
       onNavigate('role-select');
     } else {
-      navigate('/select-role');
+      navigate('/login');
     }
   }
 
@@ -106,7 +106,7 @@ export default function AdminRoleSelectPage({ onNavigate }) {
       </div>
 
       <div className="back-link">
-        <a href="/select-role" onClick={handleBack}>← Back to Home</a>
+        <a href="/login" onClick={handleBack}>← Back to Home</a>
       </div>
     </div>
   );

@@ -185,3 +185,65 @@
         padding: 0 20px 20px;
     }
 }
+
+.page {
+    position: relative;
+}
+
+.page .form-input[aria-invalid='true'] {
+    border-color: #DC2626;
+}
+
+.page .field-error {
+    font-size: 13px;
+    color: #B91C1C;
+}
+
+.page .form-error {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #FEE2E2;
+    color: #991B1B;
+    font-size: 14px;
+}
+
+.page .forgot-link {
+    align-self: flex-end;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #008236;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.page .forgot-link:hover {
+    text-decoration: underline;
+}
+
+.page .back-home,
+.page .admin-link {
+    position: absolute;
+    top: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    border-radius: 22px;
+    background: #FFFFFF;
+    color: #0A0A0A;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.page .back-home {
+    left: 20px;
+    padding: 0 16px;
+}
+
+.page .admin-link {
+    right: 20px;
+    width: 44px;
+    color: #7C3AED;
+}

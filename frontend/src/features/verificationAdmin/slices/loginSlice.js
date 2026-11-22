@@ -1,11 +1,11 @@
-// The Verification Admin's token, user and role. Memory only: never localStorage.
+// The Verification Admin's login form. The session itself is features/auth/slices/accountSlice.js.
 import { createSlice } from '@reduxjs/toolkit';
 import { authApi } from '../api';
 import { sessionEnded } from '../lifecycle';
 import { createWriteThunk } from '../thunkHelpers';
 
 // The password is only an argument of this thunk; it is never saved in state.
-// adminLogin() -> saveSession() -> sessionStarted() (connected in app/store.js).
+// adminLogin() -> saveSession() -> readAccount() (connected in app/store.js).
 const login = createWriteThunk('verificationSession/login', authApi.login);
 export const loginVerificationAdmin = (email, password) => (dispatch) => {
   // A non-enumerable field keeps the password out of the action log that Redux DevTools shows.
@@ -13,21 +13,12 @@ export const loginVerificationAdmin = (email, password) => (dispatch) => {
   return dispatch(login(credentials));
 };
 
-const initialState = { token: null, user: null, email: '', loginStatus: 'idle', loginError: null };
+const initialState = { email: '', loginStatus: 'idle', loginError: null };
 
-const sessionSlice = createSlice({
+const loginSlice = createSlice({
   name: 'verificationSession',
   initialState,
   reducers: {
-    sessionStarted(state, { payload }) {
-      const { id, name, email, role, status } = payload.user;
-      state.token = payload.accessToken;
-      state.user = { id, name, email, role, status };
-    },
-    sessionUserUpdated(state, { payload }) {
-      const { id, name, email, role, status } = payload;
-      state.user = { id, name, email, role, status };
-    },
     setLoginEmail(state, { payload }) {
       state.email = payload;
     },
@@ -54,5 +45,5 @@ const sessionSlice = createSlice({
   },
 });
 
-export const { sessionStarted, sessionUserUpdated, setLoginEmail, clearLoginForm } = sessionSlice.actions;
-export default sessionSlice.reducer;
+export const { setLoginEmail, clearLoginForm } = loginSlice.actions;
+export default loginSlice.reducer;

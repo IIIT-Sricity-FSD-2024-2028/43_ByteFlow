@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../../services/apiClient';
 import './CropTimeline.css';
+import { goTo } from '../../../services/navigation';
 
 const cropIcons = {
   Wheat: '🌾',
@@ -103,7 +104,7 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
             onClick={() => {
               if (onBack) onBack();
               else if (onNavigate) onNavigate('dashboard');
-              else window.location.assign('/farmer/dashboard');
+              else goTo('/farmer/dashboard');
             }}
             aria-label="Back to Dashboard"
             title="Back to Dashboard"

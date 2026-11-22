@@ -13,6 +13,7 @@ import {
   fetchMyFarmerSupervisions,
 } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './ProfileSettingFarmer.css';
+import { goTo } from '../../services/navigation';
 
 function getInitials(name) {
   if (!name) return 'FP';
@@ -102,7 +103,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
     if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '/farmer/dashboard';
+      goTo('/farmer/dashboard');
     }
   }
 
@@ -175,7 +176,7 @@ export default function ProfileSettingFarmer({ onNavigate }) {
     if (onNavigate) {
       onNavigate('find-supervisor');
     } else {
-      window.location.href = '/farmer/supervisors';
+      goTo('/farmer/supervisors');
     }
   }
 

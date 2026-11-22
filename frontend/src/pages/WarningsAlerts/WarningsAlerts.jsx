@@ -11,6 +11,7 @@ import {
 import FarmerWarningBanner from '../../features/farmWeather/FarmerWarningBanner';
 import { fetchFarmWeather } from './weatherWarnings';
 import './WarningsAlerts.css';
+import { goTo } from '../../services/navigation';
 
 export default function WarningsAlerts({ onNavigate }) {
   const dispatch = useDispatch();
@@ -136,7 +137,7 @@ export default function WarningsAlerts({ onNavigate }) {
     if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '/farmer/dashboard';
+      goTo('/farmer/dashboard');
     }
   }
 
@@ -148,7 +149,7 @@ export default function WarningsAlerts({ onNavigate }) {
     if (onNavigate) {
       onNavigate('warnings-view-details', warning.id);
     } else {
-      window.location.href = `/farmer/warnings/view-details/${warning.id}`;
+      goTo(`/farmer/warnings/view-details/${warning.id}`);
     }
   }
 
@@ -339,7 +340,7 @@ export default function WarningsAlerts({ onNavigate }) {
                 type="button"
                 className="weather-location-button"
                 title="Configure farm location"
-                onClick={() => window.location.assign('/farmer/settings')}
+                onClick={() => goTo('/farmer/settings')}
               >
                 Set location
               </button>

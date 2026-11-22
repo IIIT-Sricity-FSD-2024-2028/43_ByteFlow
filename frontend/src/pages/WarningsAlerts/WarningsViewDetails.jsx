@@ -5,6 +5,7 @@ import useSocketEvent from '../../hooks/useSocketEvent';
 import { buildFarmWarnings } from './warningData';
 import { issuesSlice, resourcesSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './WarningsAlerts.css';
+import { goTo } from '../../services/navigation';
 
 function formatDate(isoStr) {
   if (!isoStr) return 'Unknown';
@@ -87,7 +88,7 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
     if (onNavigate) {
       onNavigate('warnings-alerts');
     } else {
-      window.location.href = '/farmer/warnings';
+      goTo('/farmer/warnings');
     }
   }
 
@@ -95,7 +96,7 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
     if (onNavigate) {
       onNavigate('warnings-take-action', warning?.id);
     } else {
-      window.location.href = `/farmer/warnings/take-action/${warning?.id}`;
+      goTo(`/farmer/warnings/take-action/${warning?.id}`);
     }
   }
   if (!warning) {

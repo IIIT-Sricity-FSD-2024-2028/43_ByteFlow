@@ -12,7 +12,7 @@ import {
   upload as apiUpload,
   fetchBlob,
 } from './apiClient';
-import { saveSession } from './storage';
+import { saveSession, getSession } from './storage';
 
 export { setSessionUser, ensureFarmerUser } from './socket';
 
@@ -249,7 +249,7 @@ export const updateIssueStatus = (id, status, resolutionNotes, adminName) =>
     body: {
       status,
       resolutionNotes,
-      adminName: adminName || localStorage.getItem('userName') || 'Admin',
+      adminName: adminName || getSession().name || 'Admin',
     },
   });
 export const assignIssue = (id, assigneeId, adminName) =>
@@ -257,7 +257,7 @@ export const assignIssue = (id, assigneeId, adminName) =>
     method: 'PATCH',
     body: {
       assigneeId,
-      adminName: adminName || localStorage.getItem('userName') || 'Admin',
+      adminName: adminName || getSession().name || 'Admin',
     },
   });
 export const deleteIssue = (id) => request(`/issues/${id}`, { method: 'DELETE' });
@@ -278,8 +278,8 @@ export const getInspectionRequests = () => request('/inspections/requests/all');
 export const getInspectionRequest = (id) =>
   request(`/inspections/requests/${id}`);
 export const createInspectionRequest = (data) => {
-  const farmerId = localStorage.getItem('userId');
-  const farmerName = localStorage.getItem('userName');
+  const farmerId = getSession().userId;
+  const farmerName = getSession().name;
   return request('/inspections/requests', {
     method: 'POST',
     body: { ...data, farmerId, farmerName, status: 'pending' },

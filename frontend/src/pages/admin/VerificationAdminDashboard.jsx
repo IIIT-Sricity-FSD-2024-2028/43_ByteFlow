@@ -65,7 +65,7 @@ export default function VerificationAdminDashboard() {
 
   function logout() {
     signOut();
-    navigate('/select-role', { replace: true });
+    navigate('/login', { replace: true });
   }
 
   // Open detail modal by fetching fresh data from backend

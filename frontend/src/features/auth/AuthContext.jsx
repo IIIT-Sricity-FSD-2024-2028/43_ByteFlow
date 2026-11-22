@@ -7,32 +7,32 @@ import {
 } from '../farmerDashboard/farmerDashboardSlices';
 import { login as loginRequest } from '../../services/apiClient';
 import { disconnectSocket } from '../../services/socket';
-import { clearSession, getSession, hasValidToken, setSessionUser } from '../../services/storage';
-import { selectSession } from '../verificationAdmin/selectors';
+import { clearSession, getSession, hasValidToken, isMemoryOnlyRole, setSessionUser } from '../../services/storage';
+import { selectAccount } from './selectors';
 
 export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const dispatch = useDispatch();
   const currentUser = useSelector((state) => state.farmerCurrentUser.user);
-  const verificationUser = useSelector(selectSession).user;
+  const accountUser = useSelector(selectAccount).user;
   const [storedUser, setUser] = useState(() => {
     if (!hasValidToken()) {
       clearSession();
+      return null;
+    }
+    if (isMemoryOnlyRole(getSession().role)) {
       return null;
     }
     const session = getSession();
     return session.userId ? { id: session.userId, name: session.name, email: session.email, role: session.role } : null;
   });
 
-  // A Verification Admin is read from the store; every other role from the state above.
-  const user = verificationUser || storedUser;
+  // Memory-only roles are read from the store; the other roles from the state above.
+  const user = accountUser || storedUser;
   useEffect(() => {
-    if (!verificationUser) return;
-    setUser(null); // no second copy that could outlive logout
-    disconnectSocket(); // login no longer reloads the page, so drop the previous user's socket
-    dispatch(resetFarmerSession());
-  }, [dispatch, verificationUser?.id]);
+    if (accountUser) setUser(null); // no second copy that could outlive logout
+  }, [accountUser]);
 
   // Hydrate the authoritative profile (role/onboarding flags) from the API.
   // A late response must never overwrite a *different* session: the response
@@ -57,10 +57,11 @@ export function AuthProvider({ children }) {
     return null;
   }, [dispatch]);
 
+  // Login does not reload the page, so load the full profile whenever the account changes.
   useEffect(() => {
     if (user?.id) refreshUser();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [accountUser?.id]);
 
   useEffect(() => {
     const sessionUserId = Number(getSession().userId) || null;

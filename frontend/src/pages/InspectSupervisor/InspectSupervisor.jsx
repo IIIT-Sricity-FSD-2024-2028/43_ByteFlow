@@ -10,6 +10,7 @@ import * as api from '../../services/endpoints';
 import { registerSocket, ensureSocketConnected, emit } from '../../services/socket';
 import { followUpLimits, inspectionDoneLimits, isInRange, today } from '../../utils/dateLimits';
 import styles from './InspectSupervisor.module.css';
+import { getSession } from '../../services/storage';
 
 function showDialog(kind, message, options) {
   if (typeof window !== 'undefined' && window.dialog && typeof window.dialog[kind] === 'function') {
@@ -100,7 +101,7 @@ export default function InspectSupervisor({ onNavigate, params }) {
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    const userRole = localStorage.getItem('userRole') || 'Supervisor';
+    const userRole = getSession().role || 'Supervisor';
     registerSocket(userRole);
   }, []);
 
@@ -240,7 +241,7 @@ export default function InspectSupervisor({ onNavigate, params }) {
             originalName: meta.originalName,
             mimetype: meta.mimetype,
             size: meta.size,
-            uploadedBy: Number(localStorage.getItem('userId')) || 0,
+            uploadedBy: Number(getSession().userId) || 0,
             uploadedAt: new Date().toISOString(),
           };
         }),

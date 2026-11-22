@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import { apiClient } from '../../services/apiClient';
 import './Pesticides.css';
+import { getSession } from '../../services/storage';
+import { goTo } from '../../services/navigation';
 
 const CATEGORY_CONFIG = {
   insecticides: { label: 'INSECTICIDE', icon: '🐛', class: 'insecticides' },
@@ -27,7 +29,7 @@ export default function Pesticides({ onNavigate }) {
     if (onNavigate) {
       onNavigate('resource-management');
     } else {
-      window.location.href = '/farmer/pesticides';
+      goTo('/farmer/pesticides');
     }
   }, [onNavigate]);
 
@@ -73,8 +75,8 @@ export default function Pesticides({ onNavigate }) {
         }
       });
 
-      const role = localStorage.getItem('userRole');
-      const userId = localStorage.getItem('userId');
+      const role = getSession().role;
+      const userId = getSession().userId;
       if (role && userId) {
         apiClient.registerSocket(role, userId);
       }

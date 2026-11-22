@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../../services/endpoints';
 import styles from './FindSupervisors.module.css';
+import { goTo } from '../../services/navigation';
 // NOTE: 'plan-item-full' is a dead class hook from the original template
 // (no matching rule in the original stylesheet) — preserved as a literal.
 
@@ -154,7 +155,7 @@ export default function FindSupervisors() {
       showToast('This supervisor has reached maximum capacity across all plans.', 'error');
       return;
     }
-    window.location.href = `/farmer/subscribe?supervisorId=${selectedSupervisorId}`;
+    goTo(`/farmer/subscribe?supervisorId=${selectedSupervisorId}`);
   }
 
   const selectedSup = selectedSupervisorId == null

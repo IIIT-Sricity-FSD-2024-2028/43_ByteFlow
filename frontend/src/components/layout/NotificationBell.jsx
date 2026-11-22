@@ -8,7 +8,8 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
-import { isMemoryOnlyRole } from '../../services/storage';
+import { getSession, isMemoryOnlyRole } from '../../services/storage';
+import { ROLES } from '../../routes/roles';
 import { selectNotifications } from '../../features/verificationAdmin/selectors';
 import {
   clearNotifications,
@@ -25,7 +26,8 @@ import { resolveNotificationLink } from '../../features/notifications/links';
  * In-app notification bell (Features 4 & 8).
  * Polls the unread count and shows a dropdown with the latest notifications.
  */
-function StoredRoleBell() {
+function GeneralBell() {
+  const navigate = useNavigate();
   const [count, setCount] = useState(0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
@@ -74,8 +76,14 @@ function StoredRoleBell() {
       /* ignore */
     }
     if (item.link) {
-      const role = localStorage.getItem('userRole');
-      window.location.assign(resolveNotificationLink(item.link, role));
+      const { role } = getSession();
+      const link = resolveNotificationLink(item.link, role);
+      if (isMemoryOnlyRole(role)) {
+        setOpen(false);
+        navigate(link); // a reload would empty the store and sign the user out
+      } else {
+        window.location.assign(link);
+      }
     }
   }
 
@@ -148,7 +156,7 @@ function VerificationAdminBell() {
 
 export default function NotificationBell() {
   const { user } = useAuth();
-  return isMemoryOnlyRole(user?.role) ? <VerificationAdminBell /> : <StoredRoleBell />;
+  return user?.role === ROLES.VERIFICATION_ADMIN ? <VerificationAdminBell /> : <GeneralBell />;
 }
 
 function BellView({ count, open, items, loading, error, onToggle, onClose, onSelect, onMarkAll }) {

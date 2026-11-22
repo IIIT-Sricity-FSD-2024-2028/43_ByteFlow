@@ -9,6 +9,7 @@ import { on, registerSocket } from '../../services/socket';
 import { dialog } from '../../components/feedback/Dialog';
 import { showToast } from '../../components/feedback/Toast';
 import './WorkerWages.css';
+import { getSession } from '../../services/storage';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -29,7 +30,7 @@ function statusOf(item) {
 }
 
 function getWorkerId() {
-  return parseInt(localStorage.getItem('userId'), 10);
+  return Number(getSession().userId);
 }
 
 export default function WorkerWages({ onNavigate }) {
@@ -54,7 +55,7 @@ export default function WorkerWages({ onNavigate }) {
   useEffect(() => {
     loadWages();
     const offWages = on('wages:change', loadWages);
-    registerSocket(localStorage.getItem('userRole') || 'Worker', getWorkerId());
+    registerSocket(getSession().role || 'Worker', getWorkerId());
     const pollId = setInterval(loadWages, 30000);
     return () => {
       offWages();

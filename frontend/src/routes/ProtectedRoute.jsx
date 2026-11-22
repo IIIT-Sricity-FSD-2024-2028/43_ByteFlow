@@ -16,7 +16,7 @@ export default function ProtectedRoute({ children }) {
   }, [signedIn]);
 
   if (!signedIn) {
-    return <Navigate to="/select-role" state={{ from: location.pathname }} replace />;
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
   return children;

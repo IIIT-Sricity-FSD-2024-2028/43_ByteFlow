@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import * as api from '../../../services/endpoints';
 import supervisionStyles from '../../MySupervisionPlans/MySupervisionPlans.module.css';
 import styles from './FarmerPayment.module.css';
+import { goTo } from '../../../services/navigation';
 
 const s = supervisionStyles;
 
@@ -62,7 +63,7 @@ export default function FarmerPayment({ onNavigate }) {
       showToast('Payment confirmed! Farm features unlocked.');
       setTimeout(() => {
         if (onNavigate) onNavigate('dashboard');
-        else window.location.assign('/farmer/dashboard?paid=1');
+        else goTo('/farmer/dashboard?paid=1');
       }, 900);
     } catch (err) {
       console.error('Failed to confirm payment:', err);
@@ -115,12 +116,12 @@ export default function FarmerPayment({ onNavigate }) {
 
   function goFindSupervisor() {
     if (onNavigate) onNavigate('find-supervisor');
-    else window.location.assign('/farmer/supervisors');
+    else goTo('/farmer/supervisors');
   }
 
   function goDashboard() {
     if (onNavigate) onNavigate('dashboard');
-    else window.location.assign('/farmer/dashboard');
+    else goTo('/farmer/dashboard');
   }
 
   return (

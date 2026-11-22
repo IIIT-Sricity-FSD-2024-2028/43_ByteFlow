@@ -39,7 +39,7 @@ const VIEW_PATHS = {
   'worker-attendance': '/supervisor/worker-attendance',
   'worker-wages': '/supervisor/worker-wages',
   'issues': '/supervisor/issues',
-  'supervisor-login': '/login/supervisor',
+  'supervisor-login': '/login',
 };
 
 // Pages pass ids as a payload (e.g. { farm: 12 } for an inspection, { id } for

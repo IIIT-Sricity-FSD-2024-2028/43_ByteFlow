@@ -20,6 +20,7 @@ import './WorkerDashboard.css';
 
 const ACTIVE_STATUSES = ['present', 'approved', 'pending_checkout'];
 import { getTestDate } from '../../services/storage';
+import { goTo } from '../../services/navigation';
 
 const todayISO = () => getTestDate() || new Date().toISOString().split('T')[0];
 
@@ -287,7 +288,7 @@ export default function WorkerDashboard() {
   // "Done" asks the farmer to inspect; they approve it or send it back.
   function handleLogout() {
     signOut();
-    navigate('/select-role', { replace: true });
+    navigate('/login', { replace: true });
   }
 
   return (
@@ -345,7 +346,7 @@ export default function WorkerDashboard() {
             {today?.checkOut ? 'Checked Out' : 'Check Out'}
           </button>
           <NotificationBell />
-          <button type="button" className="wd-icon-btn" title="Settings" aria-label="Settings" onClick={() => window.location.assign('/worker/settings')}>
+          <button type="button" className="wd-icon-btn" title="Settings" aria-label="Settings" onClick={() => goTo('/worker/settings')}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />

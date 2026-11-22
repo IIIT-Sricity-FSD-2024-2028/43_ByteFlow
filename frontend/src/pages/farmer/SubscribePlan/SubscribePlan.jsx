@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as api from '../../../services/endpoints';
 import { isInRange, planStartLimits, today } from '../../../utils/dateLimits';
 import styles from './SubscribePlan.module.css';
+import { goTo } from '../../../services/navigation';
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const formatCurrency = (n) => Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -124,7 +125,7 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
       toast('Supervision request sent successfully! Awaiting supervisor acceptance.', 'success');
       setTimeout(() => {
         if (onNavigate) onNavigate('my-supervision-plans');
-        else window.location.assign('/farmer/my-plans');
+        else goTo('/farmer/my-plans');
       }, 1000);
     } catch (err) {
       console.error('Failed to submit supervision request:', err);
@@ -134,7 +135,7 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
   }
 
   const goBack = () => (onBack ? onBack() : onNavigate ? onNavigate('find-supervisor') : window.history.back());
-  const changeSupervisor = () => (onNavigate ? onNavigate('find-supervisor') : window.location.assign('/farmer/supervisors'));
+  const changeSupervisor = () => (onNavigate ? onNavigate('find-supervisor') : goTo('/farmer/supervisors'));
 
   return (
     <div className={styles.page}>
@@ -166,7 +167,7 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
         {pricingError && (
           <div className={styles.stateBoxError} role="alert">
             <p>{pricingError}</p>
-            <button type="button" className={styles.primaryBtn} onClick={() => window.location.assign('/farmer/complete-profile')}>
+            <button type="button" className={styles.primaryBtn} onClick={() => goTo('/farmer/complete-profile')}>
               Update land area
             </button>
           </div>

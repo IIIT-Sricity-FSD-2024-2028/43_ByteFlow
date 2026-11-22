@@ -48,6 +48,7 @@ import warningsIcon from '../../assets/farmer-dashboard/warnings.png';
 import workerIcon from '../../assets/farmer-dashboard/worker.png';
 
 import './FarmerDashboard.css';
+import { goTo } from '../../services/navigation';
 
 const routeMap = {
   addCrop: 'crop-planning',
@@ -69,7 +70,7 @@ const routeMap = {
   findSupervisors: 'find-supervisor',
   payment: 'payment',
   completeProfile: 'complete-profile',
-  login: 'login',
+  login: '/login',
 };
 
 const selectDashboardData = createSelector(
@@ -87,34 +88,34 @@ const selectDashboardData = createSelector(
 function redirectTo(path) {
   if (!path) return;
   if (path.includes('find-supervisor')) {
-    window.location.href = '/farmer/supervisors';
+    goTo('/farmer/supervisors');
     return;
   }
   if (path.includes('farmer-payment') || path.includes('payment')) {
-    window.location.href = '/farmer/payment';
+    goTo('/farmer/payment');
     return;
   }
   if (path.includes('complete-farmer-profile') || path.includes('complete-profile')) {
-    window.location.href = '/farmer/complete-profile';
+    goTo('/farmer/complete-profile');
     return;
   }
   if (path.includes('crop-planning') || path === 'crops' || path.startsWith('/farmer/crops')) {
-    window.location.href = '/farmer/crops';
+    goTo('/farmer/crops');
     return;
   }
   if (path === 'wages') {
-    window.location.href = '/farmer/workers?section=wages';
+    goTo('/farmer/workers?section=wages');
     return;
   }
   if (path === 'worker-management-farmer') {
-    window.location.href = '/farmer/workers';
+    goTo('/farmer/workers');
     return;
   }
   if (path === 'tasks' || path === 'attendance') {
-    window.location.href = `/farmer/workers?section=${path}`;
+    goTo(`/farmer/workers?section=${path}`);
     return;
   }
-  window.location.href = path;
+  goTo(path);
 }
 
 export default function FarmerDashboard({ onNavigate }) {

@@ -11,6 +11,7 @@ import { getFarmDetails } from '../../features/farmWeather/api';
 import { formatArea } from '../../features/farmWeather/constants';
 import useSocketEvent from '../../hooks/useSocketEvent';
 import styles from './FarmerDetails.module.css';
+import { goTo } from '../../services/navigation';
 
 const REFRESH_MS = 5 * 60_000;
 
@@ -65,7 +66,7 @@ export default function FarmerDetails({ onBack, onNavigate, params }) {
   function goDashboard() {
     if (typeof onBack === 'function') onBack();
     else if (typeof onNavigate === 'function') onNavigate('supervisor-dashboard');
-    else window.location.href = '/supervisor/dashboard';
+    else goTo('/supervisor/dashboard');
   }
 
   if (state.status === 'loading') {

@@ -8,20 +8,21 @@ const KEYS = {
   farmerProfileCompleted: 'farmerProfileCompleted',
 };
 
-export const LANDING_URL = '/select-role';
+export const LANDING_URL = '/login';
 
 /*
- * The Verification Admin has no localStorage: that role's session lives in the Redux
- * store (see app/store.js), so a page refresh signs them out. Other roles are unchanged.
+ * These roles have no localStorage: their session lives in the Redux store (see
+ * app/store.js), so a page refresh signs them out. The other roles are not converted yet.
  */
-const MEMORY_ONLY_ROLE = 'SupervisorVerificationAdmin';
+const MEMORY_ONLY_ROLES = ['Farmer', 'Worker', 'Supervisor', 'SupervisorVerificationAdmin'];
 let memory = null;
 
-export const isMemoryOnlyRole = (role) => role === MEMORY_ONLY_ROLE;
+export const isMemoryOnlyRole = (role) => MEMORY_ONLY_ROLES.includes(role);
 
 export function connectMemorySession(connection) {
   memory = connection;
-  // Remove a session that an older build saved for this role.
+  // Remove what older builds saved.
+  ['registrationUser', 'testDate'].forEach((key) => sessionStorage.removeItem(key));
   if (isMemoryOnlyRole(localStorage.getItem(KEYS.role))) clearStoredSession();
 }
 
@@ -38,7 +39,8 @@ export function getSession() {
   const inMemory = memorySession();
   if (inMemory) {
     const { id, role, email, name, status } = inMemory.user;
-    return { token: inMemory.token, userId: id, role, email, name, status };
+    const { farmerProfileCompleted } = inMemory.user;
+    return { token: inMemory.token, userId: id, role, email, name, status, farmerProfileCompleted };
   }
   return {
     token: localStorage.getItem(KEYS.token),
@@ -47,6 +49,7 @@ export function getSession() {
     email: localStorage.getItem(KEYS.email),
     name: localStorage.getItem(KEYS.name),
     status: localStorage.getItem(KEYS.status),
+    farmerProfileCompleted: localStorage.getItem(KEYS.farmerProfileCompleted) !== 'false',
   };
 }
 
@@ -72,24 +75,24 @@ export function clearSession() {
 }
 
 /**
- * Dev/test-only simulated work date. It lives in sessionStorage (per tab), is
- * never used for authorization, and is ignored by the backend unless
- * ALLOW_TEST_DATE=true.
+ * Dev/test-only simulated work date. It lives in the Redux store, is never used
+ * for authorization, and is ignored by the backend unless ALLOW_TEST_DATE=true.
  */
 export function getTestDate() {
-  return sessionStorage.getItem('testDate');
+  return memory?.testDate() || null;
 }
 
-export function setTestDate(date) {
-  if (date) sessionStorage.setItem('testDate', date);
-  else sessionStorage.removeItem('testDate');
+/** Change some fields of the signed-in user (name, email, status...). */
+export function patchSessionUser(changes) {
+  const { userId, token, ...current } = getSession();
+  if (userId) setSessionUser({ ...current, id: userId, ...changes });
 }
 
 export function setSessionUser(user, extra = {}) {
   if (!user || user.id === undefined || user.id === null) return;
   const inMemory = memorySession();
   if (inMemory) {
-    // Never write this role to localStorage, and ignore a late answer for a previous user.
+    // Never write these roles to localStorage, and ignore a late answer for a previous user.
     if (Number(inMemory.user.id) === Number(user.id)) memory.update(user);
     return;
   }

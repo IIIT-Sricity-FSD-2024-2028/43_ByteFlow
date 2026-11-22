@@ -1,4 +1,4 @@
-import { configureStore } from '@reduxjs/toolkit';
+import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import chatReducer from '../features/chat/chatSlice';
 import {
   cropsSlice,
@@ -17,35 +17,48 @@ import {
 import { agriCatalogReducer } from '../features/resources/agriCatalogSlice';
 import { farmerWorkersReducer } from '../features/farmerWorkers/farmerWorkersSlice';
 import verificationAdminReducer from '../features/verificationAdmin/reducer';
-import { sessionEnded } from '../features/verificationAdmin/lifecycle';
-import { sessionStarted, sessionUserUpdated } from '../features/verificationAdmin/slices/sessionSlice';
+import authReducer from '../features/auth/reducer';
+import { readAccount, sessionEnded, updateAccount } from '../features/auth/slices/accountSlice';
+import { createSessionMiddleware, isAccountChange } from '../features/auth/sessionMiddleware';
 import { connectMemorySession } from '../services/storage';
 
-export const store = configureStore({
-  reducer: {
-    chat: chatReducer,
-    farmerCrops: cropsSlice.reducer,
-    farmerTasks: tasksSlice.reducer,
-    farmerUsers: usersSlice.reducer,
-    farmerIssues: issuesSlice.reducer,
-    farmerResources: resourcesSlice.reducer,
-    farmerSuggestions: suggestionsSlice.reducer,
-    farmerInspectionRequests: inspectionRequestsSlice.reducer,
-    farmerSupervision: supervisionStatusSlice.reducer,
-    farmerCurrentUser: currentUserSlice.reducer,
-    farmerAttendanceLocation: farmerAttendanceLocationSlice.reducer,
-    farmerWorkers: farmerWorkersReducer,
-    farmerOnboarding: farmerOnboardingSlice.reducer,
-    farmerWarningsPage: warningsPageSlice.reducer,
-    agriCatalog: agriCatalogReducer,
-    verificationAdmin: verificationAdminReducer,
-  },
+const appReducer = combineReducers({
+  chat: chatReducer,
+  farmerCrops: cropsSlice.reducer,
+  farmerTasks: tasksSlice.reducer,
+  farmerUsers: usersSlice.reducer,
+  farmerIssues: issuesSlice.reducer,
+  farmerResources: resourcesSlice.reducer,
+  farmerSuggestions: suggestionsSlice.reducer,
+  farmerInspectionRequests: inspectionRequestsSlice.reducer,
+  farmerSupervision: supervisionStatusSlice.reducer,
+  farmerCurrentUser: currentUserSlice.reducer,
+  farmerAttendanceLocation: farmerAttendanceLocationSlice.reducer,
+  farmerWorkers: farmerWorkersReducer,
+  farmerOnboarding: farmerOnboardingSlice.reducer,
+  farmerWarningsPage: warningsPageSlice.reducer,
+  agriCatalog: agriCatalogReducer,
+  verificationAdmin: verificationAdminReducer,
+  auth: authReducer,
 });
 
-// The Verification Admin's session is kept in this store (memory), not in localStorage.
+// Changing account empties every slice. Only the developer test date is kept.
+function rootReducer(state, action) {
+  const next = state && isAccountChange(action) ? { auth: { clock: state.auth.clock } } : state;
+  return appReducer(next, action);
+}
+
+export const store = configureStore({
+  reducer: rootReducer,
+  middleware: (getDefault) => getDefault().concat(createSessionMiddleware()),
+});
+
+// The session of Farmer, Worker, Supervisor and Verification Admin is kept in
+// this store (memory), not in localStorage.
 connectMemorySession({
-  read: () => store.getState().verificationAdmin.session,
-  start: (session) => store.dispatch(sessionStarted(session)),
-  update: (user) => store.dispatch(sessionUserUpdated(user)),
+  read: () => store.getState().auth.account,
+  testDate: () => store.getState().auth.clock.testDate,
+  start: (session) => store.dispatch(readAccount(session)),
+  update: (user) => store.dispatch(updateAccount(user)),
   end: () => store.dispatch(sessionEnded()),
 });

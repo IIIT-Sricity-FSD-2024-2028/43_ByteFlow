@@ -34,8 +34,8 @@ which of them the backend lets this role save through a thunk.
 for it, so no thunk dispatches it. Supervisors create their own verifications, customers
 create tickets, and the server writes audit logs, which must not be edited or deleted.
 
-Two more slices hold state that is not a table:
-- `session`: token, user, role, login status.
+Two more slices hold state that is not a table (the token, user and role are in `state.auth.account`, see LOGIN_REDUX.md):
+- `login`: the admin login form and its status.
 - `ui`: tab, filters, modals, drafts.
 
 ## Roles and controllers
@@ -59,8 +59,8 @@ A response that arrives after clearing is ignored (`readId` check).
 
 ## No localStorage
 
-For this role `services/storage.js` reads and writes the Redux session. The other roles
-still use localStorage until they are converted. The password is never put in the store.
+For this role, and for Farmer, Worker and Supervisor, `services/storage.js` reads and writes
+the Redux session. The other admins still use localStorage until they are converted. The password is never put in the store.
 DOM refs, and the browser's prompt for "Request More Info", are the only non-Redux inputs.
 
 ## Converting the next admin

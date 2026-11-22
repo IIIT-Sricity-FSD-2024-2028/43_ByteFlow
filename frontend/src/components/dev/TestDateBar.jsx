@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { selectTestDate } from '../../features/auth/selectors';
+import { setClockDate } from '../../features/auth/slices/clockSlice';
 import { testDateLimits } from '../../utils/dateLimits';
 
 /**
@@ -10,17 +12,14 @@ import { testDateLimits } from '../../utils/dateLimits';
  * the machine clock or falsifying stored timestamps silently.
  */
 export default function TestDateBar() {
-  const [date, setDate] = useState(
-    typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('testDate') || '' : '',
-  );
+  const dispatch = useDispatch();
+  const date = useSelector(selectTestDate);
 
   if (import.meta.env.VITE_ALLOW_TEST_DATE !== 'true') return null;
 
   function apply(value) {
-    setDate(value);
-    if (value) sessionStorage.setItem('testDate', value);
-    else sessionStorage.removeItem('testDate');
-    window.location.reload();
+    // AppLayout remounts the page with the new date; a reload would sign the user out.
+    dispatch(setClockDate(value));
   }
 
   return (

@@ -1,7 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import AppLayout from '../components/layout/AppLayout';
 import ProtectedRoute from '../routes/ProtectedRoute';
-import Login from '../pages/Login/Login';
 import Placeholder from '../pages/Placeholder';
 import workerRoutes from '../routes/worker.routes';
 import farmerRoutes from '../routes/farmer.routes';
@@ -16,7 +15,6 @@ const notFound = { path: '*', element: <Placeholder /> };
 
 export default createBrowserRouter([
   { path: '/', element: <Navigate to="/getting-started" replace /> },
-  { path: '/login', element: <Navigate to="/select-role" replace /> },
   ...publicRoutes,
   {
     element: (

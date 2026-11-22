@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import BackButton from '../../components/BackButton/BackButton';
 import { apiClient } from '../../services/apiClient';
 import './Fertilizers.css';
+import { getSession } from '../../services/storage';
+import { goTo } from '../../services/navigation';
 
 const CATEGORY_CONFIG = {
   nitrogen: { label: 'NITROGEN', icon: '🌱', class: 'nitrogen' },
@@ -30,7 +32,7 @@ export default function Fertilizers({ onNavigate }) {
     if (onNavigate) {
       onNavigate('resource-management');
     } else {
-      window.location.href = '/farmer/fertilizers';
+      goTo('/farmer/fertilizers');
     }
   }, [onNavigate]);
 
@@ -76,8 +78,8 @@ export default function Fertilizers({ onNavigate }) {
         }
       });
 
-      const role = localStorage.getItem('userRole');
-      const userId = localStorage.getItem('userId');
+      const role = getSession().role;
+      const userId = getSession().userId;
       if (role && userId) {
         apiClient.registerSocket(role, userId);
       }

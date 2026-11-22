@@ -9,6 +9,7 @@ import { getWorkerTasks, getTasks, updateTaskStatus } from '../../services/endpo
 import { on, registerSocket } from '../../services/socket';
 import { showToast } from '../../components/feedback/Toast';
 import './MySchedule.css';
+import { getSession } from '../../services/storage';
 
 const statusLabels = {
   pending: 'Not Started',
@@ -22,7 +23,7 @@ function getStatusLabel(status) {
 }
 
 function getWorkerId() {
-  return parseInt(localStorage.getItem('userId'), 10);
+  return Number(getSession().userId);
 }
 
 export default function MySchedule({ onNavigate }) {
@@ -50,7 +51,7 @@ export default function MySchedule({ onNavigate }) {
     loadTasks();
 
     const offTasks = on('tasks:change', loadTasks);
-    registerSocket(localStorage.getItem('userRole') || 'Worker', getWorkerId());
+    registerSocket(getSession().role || 'Worker', getWorkerId());
     const pollId = setInterval(loadTasks, 10000);
     return () => {
       offTasks();

@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import * as api from '../../services/endpoints';
-import { LANDING_URL } from '../../services/storage';
+import { LANDING_URL, getSession } from '../../services/storage';
 import styles from './SupervisorPlans.module.css';
 
 const MAX_CAPACITY = 9;
@@ -19,7 +19,7 @@ export default function SupervisorPlans({ onNavigate }) {
   const [connectedFarmers, setConnectedFarmers] = useState(null); // null = loading
 
   useEffect(() => {
-    const supervisorId = parseInt(localStorage.getItem('userId'), 10);
+    const supervisorId = Number(getSession().userId);
     if (!supervisorId) {
       window.location.href = LANDING_URL;
       return;

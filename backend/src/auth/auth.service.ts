@@ -18,7 +18,7 @@ import * as crypto from "crypto";
 import { jwtSecret } from "./jwt.config";
 import { MailService } from "./mail.service";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { LessThan, Repository } from "typeorm";
 
 export interface JwtPayload {
   sub: number;
@@ -43,11 +43,13 @@ export class AuthService {
 
   async validateUser(emailOrPhone: string, password: string): Promise<User> {
     const users = await this.usersService.getAllUsers();
-    const user = users.find(
-      (u) =>
-        (u.email && u.email.toLowerCase() === emailOrPhone.toLowerCase()) ||
-        (u.phone && u.phone === emailOrPhone),
-    );
+    // Same matching as password reset. An exact match wins over a reformatted phone.
+    const user =
+      users.find(
+        (u) =>
+          (u.email && u.email.toLowerCase() === emailOrPhone.toLowerCase()) ||
+          (u.phone && u.phone === emailOrPhone),
+      ) || users.find((u) => this.matchesIdentifier(u, emailOrPhone));
 
     if (!user || (user as any).deletedAt || (user as any).status === "deleted") {
       // Deleted accounts must not be distinguishable from unknown ones.
@@ -289,7 +291,7 @@ export class AuthService {
     }
 
     const token = jwt.sign(
-      { sub: user.id, email: user.email, role: user.role },
+      { sub: user.id, email: user.email, role: user.role, tv: 1 },
       jwtSecret(),
       { expiresIn: "24h" },
     );
@@ -368,10 +370,22 @@ export class AuthService {
     const query = String(identifier || "").trim();
     if (!query) return false;
     const email = String(user?.email || "").trim().toLowerCase();
-    const phone = String(user?.phone || "").replace(/[\s-]/g, "");
+    const phone = String(user?.phone || "").replace(/[\s+-]/g, "");
     return (
       (email !== "" && email === query.toLowerCase()) ||
-      (phone !== "" && phone === query.replace(/[\s-]/g, ""))
+      (phone !== "" && phone === query.replace(/[\s+-]/g, ""))
+    );
+  }
+
+  private async findAccountForReset(identifier: string, role?: string) {
+    const query = identifier.toLowerCase();
+    const users = (await this.usersService.getAllUsers()).filter(
+      (u: any) => !u.deletedAt && u.status !== "deleted" && this.matchesRole(u, role),
+    );
+    // Must pick the same account as validateUser() does at login.
+    return (
+      users.find((u) => u.email?.toLowerCase() === query || u.phone === identifier) ||
+      users.find((u) => this.matchesIdentifier(u, identifier))
     );
   }
 
@@ -379,93 +393,55 @@ export class AuthService {
    * Request a password-reset code (Feature 1).
    *
    * Security properties:
-   *  - enumeration-safe: the same message (and, in dev mode without SMTP, the
-   *    same response shape incl. a dev code) is returned whether or not the
-   *    account exists;
+   *  - the code is NEVER in the response. It is emailed, or in development
+   *    printed in the backend terminal. Returning it would let anyone who
+   *    knows an email take over that account;
+   *  - the response is identical whether or not the account exists, and
+   *    whether or not the request was throttled;
    *  - the code comes from a CSPRNG, is valid for 15 minutes, single-use,
    *    stored only as a SHA-256 hash, capped at 5 attempts;
    *  - sends are throttled to one per 60 seconds per account.
    */
   async forgotPassword(emailOrPhone: string, role?: string): Promise<{
     message: string;
-    delivery: "email" | "dev-mode" | "unconfigured" | "throttled" | "not-found";
-    devCode?: string;
-    expiresInMinutes?: number;
+    delivery: "email" | "console" | "unconfigured";
+    expiresInMinutes: number;
   }> {
-    const genericMessage =
-      "If an account exists with this email or phone, a reset code has been sent.";
-    const identifier = String(emailOrPhone || "").trim();
+    const { configured, devMode } = this.mailService;
+    const response = {
+      message: "If an account exists with this email or phone, a reset code has been sent.",
+      delivery: configured
+        ? ("email" as const)
+        : devMode
+          ? ("console" as const)
+          : ("unconfigured" as const),
+      expiresInMinutes: 15,
+    };
 
-    // Always generate a code so the response shape does not depend on
-    // whether the account exists.
-    const resetToken = AuthService.generateResetCode();
-    const resetExpiry = new Date(Date.now() + 15 * 60 * 1000);
+    const user = await this.findAccountForReset(String(emailOrPhone || "").trim(), role);
+    if (!user) return response;
+    const stored = await this.usersRepository.findOne({
+      where: { id: Number(user.id) },
+    });
+    if (!stored) return response;
 
-    const users = await this.usersService.getAllUsers();
-    const user = users.find(
-      (u) => this.matchesIdentifier(u, identifier) && this.matchesRole(u, role),
-    );
+    const lastSent = stored.resetSentAt ? new Date(stored.resetSentAt).getTime() : 0;
+    if (lastSent > 0 && Date.now() - lastSent < 60 * 1000) return response;
 
-    // Dev mode already shows the code on screen, so hiding whether the account
-    // exists protects nothing there — it only handed out a code that could
-    // never work ("Invalid or expired reset code"). Say so plainly instead.
-    if (!user && this.mailService.devMode) {
-      return {
-        message: role
-          ? `No ${role} account is registered with this email or phone.`
-          : "No account is registered with this email or phone.",
-        delivery: "not-found",
-      };
+    const code = AuthService.generateResetCode();
+    stored.resetTokenHash = AuthService.hashResetCode(code);
+    stored.resetExpiry = new Date(Date.now() + 15 * 60 * 1000);
+    stored.resetAttempts = 0;
+    stored.resetSentAt = new Date();
+    // Clear the legacy plaintext fields if an older record still has them.
+    stored.resetToken = null;
+    await this.usersRepository.save(stored);
+
+    const emailed = await this.mailService.sendPasswordResetCode(user.email, code, user.name);
+    if (!emailed && devMode) {
+      this.mailService.printCodeInTerminal(user.email || user.phone, code);
     }
-
-    if (user) {
-      const stored = await this.usersRepository.findOne({
-        where: { id: Number(user.id) },
-      });
-      const lastSent = stored?.resetSentAt
-        ? new Date(stored.resetSentAt).getTime()
-        : 0;
-      const throttled = lastSent > 0 && Date.now() - lastSent < 60 * 1000;
-
-      if (stored && throttled) {
-        return { message: genericMessage, delivery: "throttled" };
-      }
-
-      if (stored) {
-        stored.resetTokenHash = AuthService.hashResetCode(resetToken);
-        stored.resetExpiry = resetExpiry;
-        stored.resetAttempts = 0;
-        stored.resetSentAt = new Date();
-        // Clear the legacy plaintext fields if an older record still has them.
-        stored.resetToken = null;
-        await this.usersRepository.save(stored);
-      }
-
-      const delivered = await this.mailService.sendPasswordResetCode(
-        user.email,
-        resetToken,
-        user.name,
-      );
-      if (delivered) {
-        return {
-          message: genericMessage,
-          delivery: "email",
-          expiresInMinutes: 15,
-        };
-      }
-    }
-
-    // Delivery was not possible. Never pretend it happened — surface the code
-    // explicitly in development, or report the missing configuration.
-    if (this.mailService.devMode) {
-      return {
-        message: genericMessage,
-        delivery: "dev-mode",
-        devCode: resetToken,
-        expiresInMinutes: 15,
-      };
-    }
-    return { message: genericMessage, delivery: "unconfigured" };
+    return response;
   }
 
   /** Change the password of the signed-in user after checking the current one. */
@@ -521,10 +497,7 @@ export class AuthService {
     const identifier = String(emailOrPhone || "").trim();
     AuthService.assertPasswordPolicy(newPassword);
 
-    const users = await this.usersService.getAllUsers();
-    const user = users.find(
-      (u) => this.matchesIdentifier(u, identifier) && this.matchesRole(u, role),
-    );
+    const user = await this.findAccountForReset(identifier, role);
     if (!user) throw invalidCode;
 
     const stored = await this.usersRepository.findOne({
@@ -544,8 +517,14 @@ export class AuthService {
       );
     }
 
-    const attempts = Number(stored.resetAttempts || 0);
-    if (attempts >= 5) {
+    // Count the attempt in one UPDATE before comparing, so parallel guesses
+    // cannot all read "0 attempts" and slip past the limit.
+    const counted = await this.usersRepository.increment(
+      { id: stored.id, resetAttempts: LessThan(5) },
+      "resetAttempts",
+      1,
+    );
+    if (!counted.affected) {
       throw new BadRequestException(
         "Too many incorrect attempts. Request a new code.",
       );
@@ -561,8 +540,6 @@ export class AuthService {
       crypto.timingSafeEqual(supplied, expected);
 
     if (!codeMatches) {
-      stored.resetAttempts = attempts + 1;
-      await this.usersRepository.save(stored);
       throw invalidCode;
     }
 

@@ -6,9 +6,9 @@ import { resetFarmerSession } from '../../features/farmerDashboard/farmerDashboa
 import styles from './ChangePasswordSection.module.css';
 
 const LOGIN_BY_ROLE = {
-  Farmer: '/login/farmer',
-  Worker: '/login/worker',
-  Supervisor: '/login/supervisor',
+  Farmer: '/login',
+  Worker: '/login',
+  Supervisor: '/login',
   SuperAdmin: '/login/super-admin',
   Admin: '/login/admin',
   Admin3: '/login/admin3',
@@ -58,7 +58,7 @@ export default function ChangePasswordSection({ role }) {
       // fresh sign-in keeps the browser session consistent with the server.
       setTimeout(() => {
         clearSession();
-        window.location.assign(LOGIN_BY_ROLE[effectiveRole] || '/select-role');
+        window.location.assign(LOGIN_BY_ROLE[effectiveRole] || '/login');
       }, 1600);
     } catch (err) {
       setErrors({ form: err?.message || 'Could not change the password. Please try again.' });

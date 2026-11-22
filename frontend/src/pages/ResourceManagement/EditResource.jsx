@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
 import { resourcesSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './EditResource.css';
+import { goTo } from '../../services/navigation';
 
 const RESOURCE_TYPES = [
   { value: 'equipment', label: 'Equipment' },
@@ -50,7 +51,7 @@ export default function EditResource({ onNavigate, resourceId }) {
 
   const navigateToResources = useCallback(() => {
     if (onNavigate) onNavigate('resource-management');
-    else window.location.href = '/farmer/resources';
+    else goTo('/farmer/resources');
   }, [onNavigate]);
 
   useEffect(() => {

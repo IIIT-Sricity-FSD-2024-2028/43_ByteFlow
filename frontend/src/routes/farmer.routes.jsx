@@ -71,7 +71,7 @@ const VIEW_PATHS = {
   'complete-profile': '/farmer/complete-profile',
   'complete-farmer-profile': '/farmer/complete-profile',
   inspections: '/farmer/inspections',
-  'farmer-login': '/farmer-login',
+  'farmer-login': '/login',
   settings: '/farmer/settings',
   'profile-setting-farmer': '/farmer/settings',
 };

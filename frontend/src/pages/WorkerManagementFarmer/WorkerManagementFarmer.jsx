@@ -22,6 +22,7 @@ import {
   respondToFarmerWorkerRequest,
   unassignFarmerWorker,
 } from '../../features/farmerWorkers/farmerWorkersSlice';
+import { goTo } from '../../services/navigation';
 
 const MANAGEMENT_SECTIONS = ['workers', 'tasks', 'attendance', 'wages'];
 
@@ -100,7 +101,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     if (onNavigate) {
       onNavigate('view-worker', workerId);
     } else {
-      window.location.href = `/farmer/workers/${workerId}`;
+      goTo(`/farmer/workers/${workerId}`);
     }
   }
 
@@ -113,7 +114,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     if (onNavigate) {
       onNavigate('add-worker');
     } else {
-      window.location.href = '/farmer/workers/add';
+      goTo('/farmer/workers/add');
     }
   }
 
@@ -202,7 +203,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '/farmer/dashboard';
+      goTo('/farmer/dashboard');
     }
   }
 

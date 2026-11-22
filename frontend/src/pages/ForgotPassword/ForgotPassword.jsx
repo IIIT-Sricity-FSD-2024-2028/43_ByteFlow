@@ -1,134 +1,85 @@
-import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { forgotPassword, resetPassword } from '../../services/endpoints';
+import { useEffect, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { selectPasswordReset } from '../../features/auth/selectors';
+import {
+  clearPasswordReset,
+  requestResetCode,
+  setResetErrors,
+  setResetFieldError,
+  setResetIdentifier,
+  startAgain,
+  submitNewPassword,
+} from '../../features/auth/slices/passwordResetSlice';
+import { resetRules } from '../../features/auth/validation';
 import styles from './ForgotPassword.module.css';
 
-// `role` is sent to the backend so a Worker page only resets Worker accounts.
-const ROLE_META = {
-  farmer: { label: 'Farmer', role: 'Farmer', login: '/login/farmer' },
-  worker: { label: 'Worker', role: 'Worker', login: '/login/worker' },
-  supervisor: { label: 'Supervisor', role: 'Supervisor', login: '/login/supervisor' },
-  admin: { label: 'Administrator', login: '/login/admin' },
+const NOTICE = {
+  email: {
+    kind: 'info',
+    title: 'Check your inbox',
+    body: 'If an account exists for this email or phone, a 6-digit code was sent to its email address.',
+  },
+  console: {
+    kind: 'warn',
+    title: 'Development mode: email is not configured',
+    body: 'If an account exists, its 6-digit code is printed in the backend terminal.',
+  },
+  unconfigured: {
+    kind: 'warn',
+    title: 'Email delivery is not configured',
+    body: 'This server cannot send reset codes yet. Ask an administrator to configure SMTP.',
+  },
 };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_RE = /^[0-9]{10,15}$/;
-
-function unwrap(payload) {
-  if (payload && typeof payload === 'object' && 'data' in payload && payload.data) {
-    return payload.data;
-  }
-  return payload || {};
-}
-
 export default function ForgotPassword() {
-  const [params] = useSearchParams();
+  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const roleKey = String(params.get('role') || '').toLowerCase();
-  const meta = ROLE_META[roleKey] || { label: '', login: '/login/all' };
+  const { state } = useLocation();
+  const { step, identifier, delivery, errors, status, error } = useSelector(selectPasswordReset);
+  // The code and passwords are secrets, so they are refs and never enter the store.
+  const codeRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
+  const busy = status === 'loading';
+  const notice = step === 'done'
+    ? { kind: 'ok', title: 'Password updated', body: 'You can now sign in with the new password.' }
+    : NOTICE[delivery];
+  const backToLogin = () => navigate('/login');
 
-  const [step, setStep] = useState('request');
-  const [identifier, setIdentifier] = useState(params.get('identifier') || '');
-  const [code, setCode] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [notice, setNotice] = useState(null);
+  useEffect(() => {
+    if (state?.identifier) dispatch(setResetIdentifier(state.identifier));
+    return () => {
+      dispatch(clearPasswordReset());
+    };
+  }, [dispatch, state]);
 
-  function validateIdentifier(value) {
-    const trimmed = String(value || '').trim();
-    if (!trimmed) return 'Enter the email or phone number registered to your account.';
-    if (EMAIL_RE.test(trimmed)) return '';
-    if (PHONE_RE.test(trimmed.replace(/[\s-]/g, ''))) return '';
-    return 'Enter a valid email address or a 10–15 digit phone number.';
+  function recheck(field, value) {
+    if (!errors[field]) return;
+    dispatch(setResetFieldError({ field, message: resetRules[field](value, passwordRef.current?.value) }));
   }
 
-  async function handleRequestCode(e) {
+  function handleRequestCode(e) {
     e.preventDefault();
-    const error = validateIdentifier(identifier);
-    if (error) {
-      setErrors({ identifier: error });
-      return;
-    }
-    setErrors({});
-    setBusy(true);
-    try {
-      const data = unwrap(await forgotPassword(String(identifier).trim(), meta.role));
-      if (data.delivery === 'not-found') {
-        setNotice(null);
-        setErrors({ identifier: data.message || 'No account is registered with this email or phone.' });
-      } else if (data.delivery === 'dev-mode' && data.devCode) {
-        setNotice({
-          kind: 'warn',
-          title: 'Development mode — email delivery is not configured',
-          body: 'No email was sent. Use this one-time code to continue, or configure SMTP_HOST / SMTP_USER / SMTP_PASS on the backend to deliver real emails.',
-          code: data.devCode,
-        });
-        setStep('reset');
-      } else if (data.delivery === 'email') {
-        setNotice({
-          kind: 'info',
-          title: 'Check your inbox',
-          body: 'If an account exists for this email or phone, a 6-digit reset code is on its way. It expires in 15 minutes.',
-        });
-        setStep('reset');
-      } else if (data.delivery === 'throttled') {
-        setNotice({
-          kind: 'info',
-          title: 'A code was requested moments ago',
-          body: 'Please wait a minute before requesting another code, then use the most recent message you received.',
-        });
-        setStep('reset');
-      } else {
-        setNotice({
-          kind: 'warn',
-          title: 'Email delivery is not configured',
-          body: 'This server cannot send reset codes yet. Ask an administrator to configure SMTP, or to reset your password directly.',
-        });
-      }
-    } catch (err) {
-      setErrors({ form: err?.message || 'Could not request a reset code. Please try again.' });
-    } finally {
-      setBusy(false);
-    }
+    const message = resetRules.identifier(identifier);
+    dispatch(setResetErrors({ identifier: message }));
+    if (!message) dispatch(requestResetCode(identifier));
   }
 
-  async function handleReset(e) {
+  function handleReset(e) {
     e.preventDefault();
-    const next = {};
-    if (!/^[0-9]{6}$/.test(code.trim())) next.code = 'Enter the 6-digit code from your reset message.';
-    if (password.length < 8) next.password = 'Use at least 8 characters.';
-    else if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) next.password = 'Include at least one letter and one number.';
-    else if (password.length > 72) next.password = 'Use at most 72 characters.';
-    if (confirm !== password) next.confirm = 'Passwords do not match.';
-    setErrors(next);
-    if (Object.keys(next).length > 0) return;
-
-    setBusy(true);
-    try {
-      const data = unwrap(
-        await resetPassword({
-          identifier: String(identifier).trim(),
-          resetToken: code.trim(),
-          newPassword: password,
-          role: meta.role,
-        }),
-      );
-      setNotice({
-        kind: 'ok',
-        title: 'Password updated',
-        body: data.message || 'Your password has been reset. You can now sign in with the new password.',
-      });
-      setPassword('');
-      setConfirm('');
-      setCode('');
-      setStep('done');
-    } catch (err) {
-      setErrors({ form: err?.message || 'Could not reset the password. Check the code and try again.' });
-    } finally {
-      setBusy(false);
-    }
+    const code = codeRef.current.value;
+    const password = passwordRef.current.value;
+    const found = {
+      code: resetRules.code(code),
+      password: resetRules.password(password),
+      confirm: resetRules.confirm(confirmRef.current.value, password),
+    };
+    dispatch(setResetErrors(found));
+    if (found.code) codeRef.current.focus();
+    else if (found.password) passwordRef.current.focus();
+    else if (found.confirm) confirmRef.current.focus();
+    else dispatch(submitNewPassword(identifier, code, password));
   }
 
   return (
@@ -145,14 +96,14 @@ export default function ForgotPassword() {
             </div>
             <h1 className={styles['card-title']}>{step === 'done' ? 'Password reset complete' : 'Reset your password'}</h1>
             <p className={styles['card-subtitle']}>
-              {meta.label ? `${meta.label} account` : 'Farm Operations Platform'}
+              Farm Operations Platform
             </p>
           </div>
 
           <div className={styles['card-content']}>
-            {errors.form && (
+            {error && (
               <div className={styles['inline-error']} role="alert">
-                {errors.form}
+                {error}
               </div>
             )}
 
@@ -163,11 +114,6 @@ export default function ForgotPassword() {
               >
                 <strong>{notice.title}</strong>
                 <span>{notice.body}</span>
-                {notice.code && (
-                  <code className={styles.code} aria-label="Development reset code">
-                    {notice.code}
-                  </code>
-                )}
               </div>
             )}
 
@@ -184,7 +130,10 @@ export default function ForgotPassword() {
                     className={styles['form-input']}
                     placeholder="Enter your registered email or phone"
                     value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
+                    onChange={(e) => {
+                      dispatch(setResetIdentifier(e.target.value));
+                      recheck('identifier', e.target.value);
+                    }}
                     aria-invalid={Boolean(errors.identifier)}
                   />
                   {errors.identifier && <span className={styles['field-error']}>{errors.identifier}</span>}
@@ -210,8 +159,11 @@ export default function ForgotPassword() {
                     autoComplete="one-time-code"
                     className={`${styles['form-input']} ${styles['code-input']}`}
                     placeholder="000000"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
+                    ref={codeRef}
+                    onChange={(e) => {
+                      e.target.value = e.target.value.replace(/[^0-9]/g, '');
+                      recheck('code', e.target.value);
+                    }}
                     aria-invalid={Boolean(errors.code)}
                   />
                   {errors.code && <span className={styles['field-error']}>{errors.code}</span>}
@@ -227,8 +179,8 @@ export default function ForgotPassword() {
                     autoComplete="new-password"
                     className={styles['form-input']}
                     placeholder="At least 8 characters, letter + number"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    ref={passwordRef}
+                    onChange={(e) => recheck('password', e.target.value)}
                     aria-invalid={Boolean(errors.password)}
                   />
                   {errors.password && <span className={styles['field-error']}>{errors.password}</span>}
@@ -244,8 +196,8 @@ export default function ForgotPassword() {
                     autoComplete="new-password"
                     className={styles['form-input']}
                     placeholder="Repeat the new password"
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
+                    ref={confirmRef}
+                    onChange={(e) => recheck('confirm', e.target.value)}
                     aria-invalid={Boolean(errors.confirm)}
                   />
                   {errors.confirm && <span className={styles['field-error']}>{errors.confirm}</span>}
@@ -257,20 +209,16 @@ export default function ForgotPassword() {
                 <button
                   type="button"
                   className={styles['secondary-link']}
-                  onClick={() => {
-                    setStep('request');
-                    setNotice(null);
-                    setErrors({});
-                  }}
+                  onClick={() => dispatch(startAgain())}
                 >
-                  Use a different email or phone
+                  Request a new code or use another email
                 </button>
               </form>
             )}
 
             {step === 'done' && (
               <div className={styles['done-box']}>
-                <button type="button" className={styles['login-button']} onClick={() => navigate(meta.login)}>
+                <button type="button" className={styles['login-button']} onClick={backToLogin}>
                   Go to sign in
                 </button>
               </div>
@@ -278,7 +226,7 @@ export default function ForgotPassword() {
 
             <div className={styles['form-footer']}>
               <span className={styles['footer-text']}>Remembered your password?</span>
-              <button type="button" className={styles['register-link']} onClick={() => navigate(meta.login)}>
+              <button type="button" className={styles['register-link']} onClick={backToLogin}>
                 Back to sign in
               </button>
             </div>

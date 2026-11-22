@@ -7,6 +7,7 @@ import IssueActionModal from '../../../components/Issues/IssueActionModal';
 import { ISSUE_CATEGORIES } from '../../../features/issues/api';
 import { historyLimits } from '../../../utils/dateLimits';
 import './Issues.css';
+import { getSession } from '../../../services/storage';
 
 export default function Issues({ onBack, onNavigate, initialCreateOpen = false }) {
   const { showToast } = useToast();
@@ -29,7 +30,7 @@ export default function Issues({ onBack, onNavigate, initialCreateOpen = false }
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [createIssueError, setCreateIssueError] = useState('');
   const [actionModal, setActionModal] = useState(null);
-  const currentRole = (typeof window !== 'undefined' && localStorage.getItem('userRole')) || '';
+  const currentRole = (typeof window !== 'undefined' && getSession().role) || '';
   const canHandleEscalations = /Supervisor|Admin/i.test(currentRole);
 
   // Form states
@@ -157,7 +158,7 @@ export default function Issues({ onBack, onNavigate, initialCreateOpen = false }
 
   const handleResolveIssue = async (issueId) => {
     try {
-      await api.updateIssueStatus(issueId, 'resolved', `Marked resolved by ${(localStorage.getItem('userRole') || 'Farmer').toLowerCase()}`);
+      await api.updateIssueStatus(issueId, 'resolved', `Marked resolved by ${(getSession().role || 'Farmer').toLowerCase()}`);
       showToast('Issue marked as resolved');
       setIssues((prev) =>
         prev.map((i) => (i.id === issueId ? { ...i, status: 'resolved' } : i))

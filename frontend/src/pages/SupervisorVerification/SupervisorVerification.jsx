@@ -6,8 +6,9 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { request as apiRequest } from '../../services/apiClient';
-import { LANDING_URL } from '../../services/storage';
+import { LANDING_URL, clearSession, getSession, patchSessionUser } from '../../services/storage';
 import styles from './SupervisorVerification.module.css';
+import { goTo } from '../../services/navigation';
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
@@ -61,7 +62,7 @@ function hasCcaCertificate(certifications) {
 }
 
 export default function SupervisorVerification({ onNavigate }) {
-  const [userName] = useState(() => dedupeName(localStorage.getItem('userName') || 'Supervisor'));
+  const [userName] = useState(() => dedupeName(getSession().name || 'Supervisor'));
   const [status, setStatus] = useState(null); // null = unknown yet
   const [record, setRecord] = useState(null);
 
@@ -100,7 +101,7 @@ export default function SupervisorVerification({ onNavigate }) {
         const rec = await apiRequest('/verifications/my-status');
         if (cancelled) return;
         if (rec) {
-          if (rec.status) localStorage.setItem('userStatus', rec.status);
+          if (rec.status) patchSessionUser({ status: rec.status });
           applyStatusView(rec);
         }
       } catch (err) {
@@ -116,7 +117,7 @@ export default function SupervisorVerification({ onNavigate }) {
     setStatus(rec.status);
     setRecord(rec);
     if (rec.status === 'VERIFIED') {
-      localStorage.setItem('userStatus', 'VERIFIED');
+      patchSessionUser({ status: 'VERIFIED' });
       return;
     }
     if (rec.status === 'REJECTED') {
@@ -145,14 +146,14 @@ export default function SupervisorVerification({ onNavigate }) {
   }
 
   function handleLogout() {
-    localStorage.clear();
+    clearSession();
     window.location.href = LANDING_URL;
   }
 
   function handleGoToDashboard() {
-    localStorage.setItem('userStatus', 'VERIFIED');
+    patchSessionUser({ status: 'VERIFIED' });
     if (typeof onNavigate === 'function') onNavigate('supervisor-dashboard');
-    else window.location.href = '/supervisor/dashboard';
+    else goTo('/supervisor/dashboard');
   }
 
   function docTypeLabel(value) {
@@ -259,7 +260,7 @@ export default function SupervisorVerification({ onNavigate }) {
         method: 'POST',
         body: payload,
       });
-      localStorage.setItem('userStatus', 'PENDING_VERIFICATION');
+      patchSessionUser({ status: 'PENDING_VERIFICATION' });
       applyStatusView({
         status: 'PENDING_VERIFICATION',
         documents: uploadedDocuments,

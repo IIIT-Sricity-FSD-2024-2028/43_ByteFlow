@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../../services/endpoints';
 import styles from './SupervisorSettings.module.css';
+import { getSession, patchSessionUser } from '../../services/storage';
 
 function showDialog(kind, message, options) {
   if (typeof window !== 'undefined' && window.dialog && typeof window.dialog[kind] === 'function') {
@@ -28,7 +29,7 @@ export default function SupervisorSettings({ onNavigate }) {
   useEffect(() => {
     let cancelled = false;
     async function loadProfile() {
-      const userId = localStorage.getItem('userId');
+      const userId = getSession().userId;
       try {
         const user = await api.getUser(userId);
         if (cancelled || !user) return;
@@ -71,12 +72,11 @@ export default function SupervisorSettings({ onNavigate }) {
       return;
     }
 
-    const userId = localStorage.getItem('userId');
+    const userId = getSession().userId;
     try {
       setSaving(true);
       await api.updateUser(userId, { name, email: mail, phone: tel });
-      localStorage.setItem('userName', name);
-      localStorage.setItem('userEmail', mail);
+      patchSessionUser({ name, email: mail });
       await showDialog('success', 'Settings saved successfully!', { title: 'Success' });
     } catch (err) {
       console.error('Failed to save settings:', err);

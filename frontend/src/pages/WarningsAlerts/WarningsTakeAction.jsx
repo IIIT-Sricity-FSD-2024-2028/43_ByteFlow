@@ -9,6 +9,7 @@ import {
   warningsPageSlice,
 } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './WarningsAlerts.css';
+import { goTo } from '../../services/navigation';
 
 // Warnings are derived from live issues/resources (warningData.js), so the form
 // offers category-appropriate actions instead of a hard-coded per-warning list.
@@ -168,7 +169,7 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
     if (onNavigate) {
       onNavigate('warnings-view-details', warningData?.id);
     } else {
-      window.location.href = `/farmer/warnings/view-details/${warningData?.id}`;
+      goTo(`/farmer/warnings/view-details/${warningData?.id}`);
     }
   };
 
@@ -176,7 +177,7 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
     if (onNavigate) {
       onNavigate('warnings-alerts');
     } else {
-      window.location.href = '/farmer/warnings';
+      goTo('/farmer/warnings');
     }
   };
 

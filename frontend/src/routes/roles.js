@@ -1,3 +1,5 @@
+import { getSession } from '../services/storage';
+
 export const ROLES = {
   WORKER: 'Worker',
   FARMER: 'Farmer',
@@ -35,7 +37,7 @@ export function roleHome(role, user) {
     const completed =
       user && user.farmerProfileCompleted !== undefined
         ? Boolean(user.farmerProfileCompleted)
-        : localStorage.getItem('farmerProfileCompleted') !== 'false';
+        : getSession().farmerProfileCompleted !== false;
     if (!completed) return '/farmer/complete-profile';
   }
   return HOME_BY_ROLE[role] || '/login';

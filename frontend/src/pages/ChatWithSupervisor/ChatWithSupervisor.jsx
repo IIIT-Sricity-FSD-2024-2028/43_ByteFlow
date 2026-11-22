@@ -13,6 +13,7 @@ import {
   sendChatMessage,
 } from '../../features/chat/chatSlice';
 import './ChatWithSupervisor.css';
+import { goTo } from '../../services/navigation';
 
 export default function ChatWithSupervisor({ onBack, onNavigate }) {
   const dispatch = useDispatch();
@@ -95,7 +96,7 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
     } else if (onNavigate) {
       onNavigate('farmer-dashboard');
     } else {
-      window.location.href = '/farmer/dashboard';
+      goTo('/farmer/dashboard');
     }
   };
 

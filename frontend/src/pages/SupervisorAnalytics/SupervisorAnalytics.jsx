@@ -34,6 +34,7 @@ export default function SupervisorAnalytics({ onNavigate }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortField, setSortField] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
+  const [attempt, setAttempt] = useState(0);
 
   const session = getSession();
   const supervisorId = session.userId;
@@ -64,7 +65,7 @@ export default function SupervisorAnalytics({ onNavigate }) {
 
     fetchData();
     return () => { cancelled = true; };
-  }, [supervisorId]);
+  }, [supervisorId, attempt]);
 
   // --- Derived KPIs ---
   const kpis = useMemo(() => {
@@ -286,7 +287,7 @@ export default function SupervisorAnalytics({ onNavigate }) {
               <line x1="9" y1="9" x2="15" y2="15" />
             </svg>
             <p>{error}</p>
-            <button className={styles['export-btn']} onClick={() => window.location.reload()}>
+            <button className={styles['export-btn']} onClick={() => setAttempt((n) => n + 1)}>
               Retry
             </button>
           </div>
