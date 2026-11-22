@@ -10,7 +10,36 @@ const KEYS = {
 
 export const LANDING_URL = '/select-role';
 
+/*
+ * The Verification Admin has no localStorage: that role's session lives in the Redux
+ * store (see app/store.js), so a page refresh signs them out. Other roles are unchanged.
+ */
+const MEMORY_ONLY_ROLE = 'SupervisorVerificationAdmin';
+let memory = null;
+
+export const isMemoryOnlyRole = (role) => role === MEMORY_ONLY_ROLE;
+
+export function connectMemorySession(connection) {
+  memory = connection;
+  // Remove a session that an older build saved for this role.
+  if (isMemoryOnlyRole(localStorage.getItem(KEYS.role))) clearStoredSession();
+}
+
+function clearStoredSession() {
+  Object.values(KEYS).forEach((key) => localStorage.removeItem(key));
+}
+
+function memorySession() {
+  const session = memory?.read();
+  return session?.token ? session : null;
+}
+
 export function getSession() {
+  const inMemory = memorySession();
+  if (inMemory) {
+    const { id, role, email, name, status } = inMemory.user;
+    return { token: inMemory.token, userId: id, role, email, name, status };
+  }
   return {
     token: localStorage.getItem(KEYS.token),
     userId: Number(localStorage.getItem(KEYS.userId)) || null,
@@ -22,6 +51,12 @@ export function getSession() {
 }
 
 export function saveSession({ accessToken, user }) {
+  if (isMemoryOnlyRole(user.role) && memory) {
+    clearStoredSession();
+    memory.start({ accessToken, user });
+    return;
+  }
+  if (memorySession()) memory.end();
   localStorage.setItem(KEYS.token, accessToken || '');
   localStorage.setItem(KEYS.userId, String(user.id));
   localStorage.setItem(KEYS.role, user.role || '');
@@ -32,7 +67,8 @@ export function saveSession({ accessToken, user }) {
 }
 
 export function clearSession() {
-  Object.values(KEYS).forEach((key) => localStorage.removeItem(key));
+  if (memorySession()) memory.end();
+  clearStoredSession();
 }
 
 /**
@@ -51,6 +87,13 @@ export function setTestDate(date) {
 
 export function setSessionUser(user, extra = {}) {
   if (!user || user.id === undefined || user.id === null) return;
+  const inMemory = memorySession();
+  if (inMemory) {
+    // Never write this role to localStorage, and ignore a late answer for a previous user.
+    if (Number(inMemory.user.id) === Number(user.id)) memory.update(user);
+    return;
+  }
+  if (isMemoryOnlyRole(user.role)) return;
   localStorage.setItem(KEYS.userId, String(user.id));
   localStorage.setItem(KEYS.role, user.role || '');
   localStorage.setItem(KEYS.name, user.name || '');
@@ -64,7 +107,7 @@ export function setSessionUser(user, extra = {}) {
 // sessions and expired tokens are rejected by the API, so treat them as
 // logged out instead of letting pages load and fail with 401s.
 export function hasValidToken() {
-  const token = localStorage.getItem(KEYS.token);
+  const { token } = getSession();
   const parts = (token || '').split('.');
   if (parts.length !== 3) return false;
   try {

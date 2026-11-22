@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { login as apiLogin } from '../../services/apiClient';
 import { validateLoginForm } from '../../utils/validators';
+import { isMemoryOnlyRole } from '../../services/storage';
 import { showToast } from '../../components/feedback/Toast';
 import ToastHost from '../../components/feedback/Toast';
 import { roleHome } from '../../routes/roles';
@@ -33,6 +34,12 @@ export default function UnifiedLogin({ onNavigate }) {
 
       const user = result.user || result;
       const userRole = user.role;
+
+      if (isMemoryOnlyRole(userRole)) {
+        toast('Login successful!', 'success');
+        onNavigate('verification-dashboard'); // session is in Redux; no storage, no reload
+        return;
+      }
 
       localStorage.setItem('userId', user.id);
       localStorage.setItem('userRole', userRole);

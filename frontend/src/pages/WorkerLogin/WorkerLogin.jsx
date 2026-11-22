@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { loginAsRole as apiLogin } from '../../services/endpoints';
 import { validateLoginForm } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
+import { clearSession } from '../../services/storage';
 import styles from './WorkerLogin.module.css';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
@@ -30,6 +31,7 @@ export default function WorkerLogin({ onNavigate }) {
 
       const user = result.user || result;
       if (user.role !== 'Worker') {
+        clearSession();
         localStorage.clear();
         throw new Error(`Access denied. You are registered as a ${user.role}, not a Worker.`);
       }

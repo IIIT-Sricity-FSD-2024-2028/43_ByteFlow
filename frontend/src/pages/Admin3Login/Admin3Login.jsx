@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { loginAsRole as apiLogin } from '../../services/endpoints';
 import { showToast } from '../../components/feedback/Toast';
+import { clearSession } from '../../services/storage';
 import styles from '../AdminLogin/AdminLogin.module.css';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
@@ -34,6 +35,7 @@ export default function Admin3Login({ onNavigate }) {
       const result = await apiLogin('Admin3', id, pw);
       const user = result.user || result;
       if (user.role !== 'Admin3') {
+        clearSession();
         localStorage.clear();
         throw new Error(`Access denied. You are registered as a ${user.role}.`);
       }

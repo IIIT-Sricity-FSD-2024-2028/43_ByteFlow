@@ -1030,3 +1030,12 @@ background: #14532D;
 .verification-admin-page .va-ticket-att-btn:hover {
   background: #E5E7EB;
 }
+
+.va-load-error {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 13px;
+}

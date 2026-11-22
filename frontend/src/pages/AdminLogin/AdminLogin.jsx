@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { loginAsRole as apiLogin } from '../../services/endpoints';
 import { validateLoginForm } from '../../utils/validators';
+import { isMemoryOnlyRole } from '../../services/storage';
 import { showToast } from '../../components/feedback/Toast';
 import styles from './AdminLogin.module.css';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
@@ -45,6 +46,11 @@ export default function AdminLogin({ onNavigate }) {
       if (!validAdminRoles.includes(user.role)) {
         localStorage.clear();
         throw new Error(`Access denied. You are registered as a ${user.role}, not an Admin.`);
+      }
+
+      if (isMemoryOnlyRole(user.role)) {
+        onNavigate('verification-dashboard'); // a reload would empty the store
+        return;
       }
 
       const dashboardPath = roleDashboards[user.role] || '/admin/dashboard';

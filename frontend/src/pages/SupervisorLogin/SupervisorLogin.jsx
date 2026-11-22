@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { login as apiLogin } from '../../services/apiClient';
 import { validateLoginForm } from '../../utils/validators';
 import { showToast } from '../../components/feedback/Toast';
+import { clearSession } from '../../services/storage';
 import styles from './SupervisorLogin.module.css';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
@@ -32,6 +33,7 @@ export default function SupervisorLogin({ onNavigate }) {
 
       const user = result.user || result;
       if (user.role !== 'Supervisor') {
+        clearSession();
         localStorage.clear();
         throw new Error(`Access denied. You are registered as a ${user.role}, not a Supervisor.`);
       }

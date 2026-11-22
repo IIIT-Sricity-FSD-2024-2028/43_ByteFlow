@@ -8,13 +8,15 @@ import {
 import { login as loginRequest } from '../../services/apiClient';
 import { disconnectSocket } from '../../services/socket';
 import { clearSession, getSession, hasValidToken, setSessionUser } from '../../services/storage';
+import { selectSession } from '../verificationAdmin/selectors';
 
 export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const dispatch = useDispatch();
   const currentUser = useSelector((state) => state.farmerCurrentUser.user);
-  const [user, setUser] = useState(() => {
+  const verificationUser = useSelector(selectSession).user;
+  const [storedUser, setUser] = useState(() => {
     if (!hasValidToken()) {
       clearSession();
       return null;
@@ -22,6 +24,15 @@ export function AuthProvider({ children }) {
     const session = getSession();
     return session.userId ? { id: session.userId, name: session.name, email: session.email, role: session.role } : null;
   });
+
+  // A Verification Admin is read from the store; every other role from the state above.
+  const user = verificationUser || storedUser;
+  useEffect(() => {
+    if (!verificationUser) return;
+    setUser(null); // no second copy that could outlive logout
+    disconnectSocket(); // login no longer reloads the page, so drop the previous user's socket
+    dispatch(resetFarmerSession());
+  }, [dispatch, verificationUser?.id]);
 
   // Hydrate the authoritative profile (role/onboarding flags) from the API.
   // A late response must never overwrite a *different* session: the response

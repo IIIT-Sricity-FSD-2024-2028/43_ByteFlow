@@ -12,7 +12,7 @@ export default function ChatUnreadBadge() {
   const [count, setCount] = useState(0);
   const session = getSession();
   const role = session.role || '';
-  const isSupervisor = /supervisor/i.test(role);
+  const isSupervisor = /^supervisor$/i.test(role); // not SupervisorVerificationAdmin
   const isFarmer = /farmer/i.test(role);
   const visible = isSupervisor || isFarmer;
   const target = isSupervisor ? '/supervisor/chat' : '/farmer/chat';

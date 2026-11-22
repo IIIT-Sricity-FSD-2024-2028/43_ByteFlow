@@ -1,43 +1,42 @@
-import { useState } from 'react';
-import { adminLogin } from '../../services/endpoints';
+import { useEffect, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { dialog } from '../../components/feedback/Dialog';
+import { selectSession } from '../../features/verificationAdmin/selectors';
+import {
+  clearLoginForm,
+  loginVerificationAdmin,
+  setLoginEmail,
+} from '../../features/verificationAdmin/slices/sessionSlice';
 import styles from './VerificationAdminLogin.module.css';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
-// Faithful port of frontend_V0/verification-admin-login (console.log lines preserved;
-// success dialog awaited BEFORE the immediate redirect).
 export default function VerificationAdminLogin({ onNavigate }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
+  const dispatch = useDispatch();
+  const { email, loginStatus } = useSelector(selectSession);
+  const passwordRef = useRef(null); // a password must not be readable from the store
+  const busy = loginStatus === 'loading';
+
+  useEffect(() => () => {
+    dispatch(clearLoginForm());
+  }, [dispatch]);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    console.log('Form submitted');
-
     const id = email.trim();
-    const pw = password.trim();
+    const password = passwordRef.current.value.trim();
 
-    if (!id || !pw) {
+    if (!id || !password) {
       dialog.warning('Email and password are required', { title: 'Required Fields' });
       return;
     }
 
-    setBusy(true);
-    try {
-      console.log('Sending login request...');
-      const result = await adminLogin(id, pw, 'SupervisorVerificationAdmin');
-      console.log('Response status:', 200);
-      console.log('Full Response:', JSON.stringify(result));
-      console.log('User data:', result.user);
-      console.log('Stored in localStorage, redirecting...');
-      // Redirect straight away instead of waiting for a success dialog to be dismissed.
-      window.location.assign('/verification/dashboard');
-    } catch (error) {
-      console.error('Login error:', error);
-      dialog.error(error.message || 'Login failed. Please check your credentials.', { title: 'Login Failed' });
-      setBusy(false);
+    const result = await dispatch(loginVerificationAdmin(id, password));
+    if (result.error) {
+      dialog.error(result.payload || 'Login failed. Please check your credentials.', { title: 'Login Failed' });
+      return;
     }
+    // Route change without a reload: a reload would empty the store.
+    onNavigate('verification-dashboard');
   }
 
   return (
@@ -61,12 +60,12 @@ export default function VerificationAdminLogin({ onNavigate }) {
             <form id="loginForm" className={styles['login-form']} onSubmit={handleSubmit}>
               <div className={styles['form-group']}>
                 <label className={styles['form-label']} htmlFor="email">Email</label>
-                <input type="email" id="email" className={styles['form-input']} placeholder="admin@farmops.com" required value={email} onChange={(ev) => setEmail(ev.target.value)} />
+                <input type="email" id="email" className={styles['form-input']} placeholder="admin@farmops.com" required value={email} onChange={(ev) => dispatch(setLoginEmail(ev.target.value))} />
               </div>
 
               <div className={styles['form-group']}>
                 <label className={styles['form-label']} htmlFor="password">Password</label>
-                <input type="password" id="password" className={styles['form-input']} placeholder="Enter your password" required value={password} onChange={(ev) => setPassword(ev.target.value)} />
+                <input type="password" id="password" className={styles['form-input']} placeholder="Enter your password" required ref={passwordRef} />
               </div>
 
               <button type="submit" className={styles['login-button']} disabled={busy}>{busy ? 'Signing in...' : 'Sign In'}</button>

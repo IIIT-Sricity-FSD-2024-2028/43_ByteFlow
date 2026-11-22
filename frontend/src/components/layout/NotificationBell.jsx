@@ -5,6 +5,19 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '../../services/endpoints';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../features/auth/useAuth';
+import { isMemoryOnlyRole } from '../../services/storage';
+import { selectNotifications } from '../../features/verificationAdmin/selectors';
+import {
+  clearNotifications,
+  fetchAdminNotifications,
+  fetchUnreadCount,
+  readAllNotifications,
+  readNotification,
+  setBellOpen,
+} from '../../features/verificationAdmin/slices/notificationsSlice';
 import styles from './NotificationBell.module.css';
 import { resolveNotificationLink } from '../../features/notifications/links';
 
@@ -12,12 +25,12 @@ import { resolveNotificationLink } from '../../features/notifications/links';
  * In-app notification bell (Features 4 & 8).
  * Polls the unread count and shows a dropdown with the latest notifications.
  */
-export default function NotificationBell() {
+function StoredRoleBell() {
   const [count, setCount] = useState(0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
-  const boxRef = useRef(null);
+  const close = useCallback(() => setOpen(false), []);
 
   const refreshCount = useCallback(async () => {
     try {
@@ -33,14 +46,6 @@ export default function NotificationBell() {
     const timer = setInterval(refreshCount, 30000);
     return () => clearInterval(timer);
   }, [refreshCount]);
-
-  useEffect(() => {
-    function onClickOutside(event) {
-      if (boxRef.current && !boxRef.current.contains(event.target)) setOpen(false);
-    }
-    document.addEventListener('mousedown', onClickOutside);
-    return () => document.removeEventListener('mousedown', onClickOutside);
-  }, []);
 
   async function toggleOpen() {
     const next = !open;
@@ -85,12 +90,85 @@ export default function NotificationBell() {
   }
 
   return (
+    <BellView
+      count={count}
+      open={open}
+      items={items}
+      loading={loading}
+      onToggle={toggleOpen}
+      onClose={close}
+      onSelect={handleItemClick}
+      onMarkAll={handleMarkAll}
+    />
+  );
+}
+
+// The Verification Admin's bell: same view, all state in Redux.
+function VerificationAdminBell() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { items, unread, open, status, error } = useSelector(selectNotifications);
+  const close = useCallback(() => dispatch(setBellOpen(false)), [dispatch]);
+
+  useEffect(() => {
+    dispatch(fetchUnreadCount());
+    const timer = setInterval(() => dispatch(fetchUnreadCount()), 30000);
+    return () => {
+      clearInterval(timer);
+      dispatch(clearNotifications());
+    };
+  }, [dispatch]);
+
+  function toggle() {
+    dispatch(setBellOpen(!open));
+    if (!open) dispatch(fetchAdminNotifications());
+  }
+
+  async function select(item) {
+    if (!item.read) await dispatch(readNotification(item.id));
+    close();
+    // Not location.assign: a reload would empty the store and sign the admin out.
+    if (item.link) navigate(resolveNotificationLink(item.link, 'SupervisorVerificationAdmin'));
+  }
+
+  return (
+    <BellView
+      count={unread}
+      open={open}
+      items={items}
+      loading={status === 'loading'}
+      error={error}
+      onToggle={toggle}
+      onClose={close}
+      onSelect={select}
+      onMarkAll={() => dispatch(readAllNotifications())}
+    />
+  );
+}
+
+export default function NotificationBell() {
+  const { user } = useAuth();
+  return isMemoryOnlyRole(user?.role) ? <VerificationAdminBell /> : <StoredRoleBell />;
+}
+
+function BellView({ count, open, items, loading, error, onToggle, onClose, onSelect, onMarkAll }) {
+  const boxRef = useRef(null);
+
+  useEffect(() => {
+    function onClickOutside(event) {
+      if (boxRef.current && !boxRef.current.contains(event.target)) onClose();
+    }
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, [onClose]);
+
+  return (
     <div className={styles.wrap} ref={boxRef}>
       <button
         type="button"
         className={styles.bell}
         aria-label={`Notifications${count ? ` (${count} unread)` : ''}`}
-        onClick={toggleOpen}
+        onClick={onToggle}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -103,13 +181,13 @@ export default function NotificationBell() {
         <div className={styles.dropdown} role="dialog" aria-label="Notifications">
           <div className={styles.dropdownHeader}>
             <strong>Notifications</strong>
-            <button type="button" className={styles.markAll} onClick={handleMarkAll}>
+            <button type="button" className={styles.markAll} onClick={onMarkAll}>
               Mark all read
             </button>
           </div>
           {loading && <div className={styles.empty}>Loading…</div>}
           {!loading && items.length === 0 && (
-            <div className={styles.empty}>No notifications yet.</div>
+            <div className={styles.empty}>{error || 'No notifications yet.'}</div>
           )}
           <div className={styles.list}>
             {items.map((item) => (
@@ -117,7 +195,7 @@ export default function NotificationBell() {
                 key={item.id}
                 type="button"
                 className={`${styles.item}${item.read ? '' : ' ' + styles.unread}`}
-                onClick={() => handleItemClick(item)}
+                onClick={() => onSelect(item)}
               >
                 <span className={styles.itemTitle}>{item.title}</span>
                 {item.body && <span className={styles.itemBody}>{item.body}</span>}

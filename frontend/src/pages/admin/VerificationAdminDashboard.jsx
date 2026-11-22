@@ -1,34 +1,59 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { apiClient as api } from '../../services/apiClient';
+import { useAuth } from '../../features/auth/useAuth';
+import { dashboardCleared, ticketClosed } from '../../features/verificationAdmin/lifecycle';
+import { refreshActiveSection, useSection } from '../../features/verificationAdmin/sections';
+import {
+  selectAuditLogs,
+  selectSupervisors,
+  selectTicketAttachments,
+  selectTicketMessages,
+  selectTickets,
+  selectUi,
+  selectVerifications,
+} from '../../features/verificationAdmin/selectors';
+import {
+  closeVerification,
+  fetchVerification,
+  processVerification,
+} from '../../features/verificationAdmin/slices/verificationsSlice';
+import { approveSupervisor, rejectSupervisor } from '../../features/verificationAdmin/slices/supervisorsSlice';
+import { openTicket } from '../../features/verificationAdmin/slices/ticketsSlice';
+import { fetchTicketDetail, sendTicketResponse } from '../../features/verificationAdmin/slices/ticketMessagesSlice';
+import { downloadTicketAttachment } from '../../features/verificationAdmin/slices/ticketAttachmentsSlice';
+import {
+  dashboardOpened,
+  setApprovalTarget,
+  setFilter,
+  setPreviewDoc,
+  setPreviewUrl,
+  setRejectReason,
+  setRejectTarget,
+  setResponseAction,
+  setResponseError,
+  setResponseText,
+  setSection,
+  setSuccessMessage,
+} from '../../features/verificationAdmin/slices/uiSlice';
 import './VerificationAdminDashboard.css';
 
+// All data on this screen is read with useSelector and changed with dispatch.
 export default function VerificationAdminDashboard() {
   const navigate = useNavigate();
-  const [activeSection, setActiveSection] = useState('dashboard');
-  const [userName, setUserName] = useState('');
-  const [userRole, setUserRole] = useState('');
-
-  // Modals state
-  const [selectedVerification, setSelectedVerification] = useState(null);
-  const [selectedSupportTicket, setSelectedSupportTicket] = useState(null);
-  const [previewDoc, setPreviewDoc] = useState(null);
-  const [approvalTarget, setApprovalTarget] = useState(null);
-  const [rejectTarget, setRejectTarget] = useState(null);
-  const [rejectReason, setRejectReason] = useState('');
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [actionInProgress, setActionInProgress] = useState(false);
-
-  // Global refresh trigger to coordinate sections when an approval/rejection happens
-  const [refreshKey, setRefreshKey] = useState(0);
+  const dispatch = useDispatch();
+  const { user, signOut } = useAuth();
+  const { section, approvalTarget, rejectTarget, rejectReason, previewDoc, successMessage } =
+    useSelector(selectUi);
+  const selectedVerification = useSelector(selectVerifications).current;
+  const selectedTicket = useSelector(selectTickets).current;
 
   useEffect(() => {
-    const name = localStorage.getItem('userName') || 'Verification Admin';
-    const role = localStorage.getItem('userRole') || 'SupervisorVerificationAdmin';
-    setUserName(name);
-    setUserRole(role);
-  }, [navigate]);
+    dispatch(dashboardOpened());
+    return () => {
+      dispatch(dashboardCleared());
+    };
+  }, [dispatch]);
 
   const tabs = [
     { id: 'dashboard', label: 'Dashboard' },
@@ -39,133 +64,65 @@ export default function VerificationAdminDashboard() {
   ];
 
   function logout() {
-    localStorage.clear();
-    window.location.assign('/select-role');
+    signOut();
+    navigate('/select-role', { replace: true });
   }
 
   // Open detail modal by fetching fresh data from backend
   async function handleReview(id) {
-    try {
-      const res = await fetch(`/api/verification-admin/verification/${id}`, { headers: getAuthHeaders() });
-      if (!res.ok) throw new Error(`Status ${res.status}`);
-      const json = await res.json();
-      const body = (json.data !== undefined ? json.data : json) || {};
-      setSelectedVerification(body);
-    } catch (err) {
-      console.error('Failed to load verification detail:', err);
-      alert('Unable to load verification details. Please check the network.');
-    }
+    const result = await dispatch(fetchVerification(id));
+    if (result.error) alert('Unable to load verification details. Please check the network.');
   }
 
-  // Process approval from detail modal or table
-  function initiateApprove(target) {
-    setApprovalTarget(target);
-  }
+  // Supervisor rows carry userId/verificationId but no record `id`; queue
+  // rows carry the verification record `id`. Send each to its own thunk.
+  const isSupervisorRow = (target) => Boolean(target.userId) && !target.id;
 
   async function confirmApprove() {
-    if (!approvalTarget) return;
-    setActionInProgress(true);
-    // Supervisor rows carry userId/verificationId but no record `id`; queue
-    // rows carry the verification record `id`. Send each to its own endpoint.
-    const isSupervisorAction = Boolean(approvalTarget.userId) && !approvalTarget.id;
-    const id = isSupervisorAction ? approvalTarget.userId : approvalTarget.id;
-    try {
-      const res = isSupervisorAction
-        ? await fetch(`/api/verification-admin/supervisors/${id}/approve`, {
-            method: 'PATCH',
-            headers: getAuthHeaders(),
-          })
-        : await fetch(`/api/verification-admin/verification/${id}/process`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-            body: JSON.stringify({ action: 'APPROVED' }),
-          });
-
-      if (res.ok) {
-        setApprovalTarget(null);
-        setSelectedVerification(null);
-        setSuccessMessage('Supervisor verification request has been successfully approved.');
-        setShowSuccess(true);
-        setRefreshKey((k) => k + 1);
-      } else {
-        const errorData = await res.json().catch(() => ({}));
-        alert(errorData.message || 'Failed to approve supervisor.');
-      }
-    } catch (e) {
-      console.error('Error approving supervisor:', e);
-      alert('Network error while approving supervisor.');
-    } finally {
-      setActionInProgress(false);
+    const result = await dispatch(
+      isSupervisorRow(approvalTarget)
+        ? approveSupervisor(approvalTarget.userId)
+        : processVerification({ id: approvalTarget.id, action: 'APPROVED' }),
+    );
+    if (result.error) {
+      alert(result.payload || 'Failed to approve supervisor.');
+      return;
     }
-  }
-
-  // Process rejection from detail modal or table
-  function initiateReject(target) {
-    setRejectTarget(target);
-    setRejectReason('');
+    dispatch(setApprovalTarget(null));
+    dispatch(setSuccessMessage('Supervisor verification request has been successfully approved.'));
+    dispatch(refreshActiveSection());
   }
 
   async function confirmReject() {
-    if (!rejectTarget) return;
-    const reason = rejectReason.trim();
-    if (!reason) {
+    const rejectionReason = rejectReason.trim();
+    if (!rejectionReason) {
       alert('Please provide a reason for rejection.');
       return;
     }
-    setActionInProgress(true);
-    const isSupervisorAction = Boolean(rejectTarget.userId) && !rejectTarget.id;
-    const id = isSupervisorAction ? rejectTarget.userId : rejectTarget.id;
-    try {
-      const res = isSupervisorAction
-        ? await fetch(`/api/verification-admin/supervisors/${id}/reject`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-            body: JSON.stringify({ rejectionReason: reason }),
-          })
-        : await fetch(`/api/verification-admin/verification/${id}/process`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-            body: JSON.stringify({ action: 'REJECTED', rejectionReason: reason }),
-          });
-
-      if (res.ok) {
-        setRejectTarget(null);
-        setSelectedVerification(null);
-        alert('Supervisor verification has been rejected.');
-        setRefreshKey((k) => k + 1);
-      } else {
-        const errorData = await res.json().catch(() => ({}));
-        alert(errorData.message || 'Failed to reject supervisor.');
-      }
-    } catch (e) {
-      console.error('Error rejecting supervisor:', e);
-      alert('Network error while rejecting supervisor.');
-    } finally {
-      setActionInProgress(false);
+    const result = await dispatch(
+      isSupervisorRow(rejectTarget)
+        ? rejectSupervisor({ userId: rejectTarget.userId, rejectionReason })
+        : processVerification({ id: rejectTarget.id, action: 'REJECTED', rejectionReason }),
+    );
+    if (result.error) {
+      alert(result.payload || 'Failed to reject supervisor.');
+      return;
     }
+    dispatch(setRejectTarget(null));
+    alert('Supervisor verification has been rejected.');
+    dispatch(refreshActiveSection());
   }
 
   async function handleRequestInfo(id) {
-    const reason = prompt('Please specify what additional information is required:');
-    if (!reason) return;
-    try {
-      const res = await fetch(`/api/verification-admin/verification/${id}/process`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ action: 'REQUEST_INFO', infoRequestReason: reason }),
-      });
-      if (res.ok) {
-        alert('Request for additional information sent.');
-        setSelectedVerification(null);
-        setRefreshKey((k) => k + 1);
-      } else {
-        const data = await res.json().catch(() => ({}));
-        alert(data.message || 'Failed to request info.');
-      }
-    } catch (e) {
-      console.error('Error requesting info:', e);
-      alert('Network error while requesting info.');
+    const infoRequestReason = prompt('Please specify what additional information is required:');
+    if (!infoRequestReason) return;
+    const result = await dispatch(processVerification({ id, action: 'REQUEST_INFO', infoRequestReason }));
+    if (result.error) {
+      alert(result.payload || 'Failed to request info.');
+      return;
     }
+    alert('Request for additional information sent.');
+    dispatch(refreshActiveSection());
   }
 
   function handleViewDoc(doc) {
@@ -173,7 +130,7 @@ export default function VerificationAdminDashboard() {
       alert('No document URL available for this file.');
       return;
     }
-    setPreviewDoc(doc);
+    dispatch(setPreviewDoc(doc));
   }
 
   return (
@@ -190,7 +147,7 @@ export default function VerificationAdminDashboard() {
               strokeLinejoin="round"
             />
           </svg>
-          <h1 className="va-header-title">{userName || 'Verification Admin'}</h1>
+          <h1 className="va-header-title">{user?.name || 'Verification Admin'}</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <span className="va-role-badge">Verification Admin</span>
@@ -202,8 +159,8 @@ export default function VerificationAdminDashboard() {
         {tabs.map((t) => (
           <button
             key={t.id}
-            className={`va-nav-tab ${activeSection === t.id ? 'active' : ''}`}
-            onClick={() => setActiveSection(t.id)}
+            className={`va-nav-tab ${section === t.id ? 'active' : ''}`}
+            onClick={() => dispatch(setSection(t.id))}
           >
             {t.label}
           </button>
@@ -211,143 +168,58 @@ export default function VerificationAdminDashboard() {
       </nav>
 
       <div className="va-container">
-        {activeSection === 'dashboard' && (
-          <DashboardSection
-            userName={userName}
-            onReview={handleReview}
-            refreshKey={refreshKey}
-          />
-        )}
-        {activeSection === 'queue' && (
-          <QueueSection
-            onReview={handleReview}
-            refreshKey={refreshKey}
-          />
-        )}
-        {activeSection === 'supervisors' && (
-          <SupervisorsSection
-            onApprove={initiateApprove}
-            onReject={initiateReject}
-            refreshKey={refreshKey}
-          />
-        )}
-        {activeSection === 'history' && (
-          <HistorySection
-            refreshKey={refreshKey}
-          />
-        )}
-        {activeSection === 'support' && (
-          <CustomerCareSection
-            onReviewTicket={(t) => setSelectedSupportTicket(t)}
-            refreshKey={refreshKey}
-          />
-        )}
+        {section === 'dashboard' && <DashboardSection onReview={handleReview} />}
+        {section === 'queue' && <QueueSection onReview={handleReview} />}
+        {section === 'supervisors' && <SupervisorsSection />}
+        {section === 'history' && <HistorySection />}
+        {section === 'support' && <CustomerCareSection />}
       </div>
 
       {/* Detail Review Modal */}
       {selectedVerification && (
         <VerificationDetailModal
-          verification={selectedVerification}
-          onClose={() => setSelectedVerification(null)}
-          onApprove={() => initiateApprove(selectedVerification)}
-          onReject={() => initiateReject(selectedVerification)}
           onRequestInfo={() => handleRequestInfo(selectedVerification.id)}
           onViewDoc={handleViewDoc}
         />
       )}
 
       {/* Customer Care Ticket Review & Respond Modal */}
-      {selectedSupportTicket && (
-        <SupportTicketDetailModal
-          ticket={selectedSupportTicket}
-          onClose={() => setSelectedSupportTicket(null)}
-          onTicketUpdated={() => setRefreshKey((k) => k + 1)}
-        />
-      )}
+      {selectedTicket && <SupportTicketDetailModal key={selectedTicket.id} />}
 
       {/* User Submitted Document Preview Lightbox Modal */}
-      {previewDoc && (
-        <DocumentPreviewModal
-          doc={previewDoc}
-          onClose={() => setPreviewDoc(null)}
-        />
-      )}
+      {previewDoc && <DocumentPreviewModal />}
 
       {/* Approval Confirmation Modal */}
-      {approvalTarget && (
-        <ApprovalModal
-          target={approvalTarget}
-          inProgress={actionInProgress}
-          onConfirm={confirmApprove}
-          onCancel={() => setApprovalTarget(null)}
-        />
-      )}
+      {approvalTarget && <ApprovalModal onConfirm={confirmApprove} />}
 
       {/* Reject Modal */}
-      {rejectTarget && (
-        <RejectModal
-          target={rejectTarget}
-          reason={rejectReason}
-          onReasonChange={setRejectReason}
-          inProgress={actionInProgress}
-          onConfirm={confirmReject}
-          onCancel={() => setRejectTarget(null)}
-        />
-      )}
+      {rejectTarget && <RejectModal onConfirm={confirmReject} />}
 
       {/* Success Modal */}
-      {showSuccess && (
-        <SuccessModal
-          message={successMessage}
-          onClose={() => setShowSuccess(false)}
-        />
-      )}
+      {successMessage && <SuccessModal />}
     </div>
   );
 }
 
 // ===================== 1. Dashboard Section =====================
 
-function DashboardSection({ userName, onReview, refreshKey }) {
-  const [stats, setStats] = useState(null);
-  const [queue, setQueue] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
+function DashboardSection({ onReview }) {
+  const { user } = useAuth();
+  const { items, stats, status, error, refreshing, lastUpdated } = useSelector(selectVerifications);
+  const refresh = useSection('dashboard');
 
-  const fetchDashboardData = useCallback((manual = false) => {
-    if (manual) setRefreshing(true);
-    return Promise.all([loadStats(), loadDashboardQueue(), minRefreshDelay(manual)])
-      .then(([s, q]) => {
-        setStats(s);
-        setLastUpdated(new Date());
-        // This is the *pending* queue: approved and rejected requests belong
-        // in All Requests / History, not here. Newest first.
-        const pending = (Array.isArray(q) ? q : [])
-          .filter((item) => normalizeStatus(item.status) === 'pending')
-          .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-        setQueue(pending);
-      })
-      .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
-      });
-  }, []);
+  // This is the *pending* queue: approved and rejected requests belong
+  // in All Requests / History, not here. Newest first.
+  const queue = items
+    .filter((item) => normalizeStatus(item.status) === 'pending')
+    .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
-  useEffect(() => {
-    fetchDashboardData();
-    const interval = setInterval(() => {
-      fetchDashboardData();
-    }, 15000); // Poll every 15s: faster polling exceeded the API rate limit (100 req/min)
-    return () => clearInterval(interval);
-  }, [fetchDashboardData, refreshKey]);
-
-  if (loading) return <div className="va-section active">{loadingText('Loading dashboard...')}</div>;
+  if (status === 'idle' || status === 'loading') return <div className="va-section active">{loadingText('Loading dashboard...')}</div>;
 
   return (
     <div id="section-dashboard" className="va-section active">
       <div className="va-welcome-card">
-        <h2 id="welcomeTitle">Welcome, {userName}</h2>
+        <h2 id="welcomeTitle">Welcome, {user?.name || 'Verification Admin'}</h2>
         <p>Review and verify incoming agricultural supervisor applications & documents</p>
       </div>
 
@@ -359,13 +231,14 @@ function DashboardSection({ userName, onReview, refreshKey }) {
       </div>
 
       <div className="va-card">
+        <LoadError message={error} />
         <div className="va-card-header">
           <h2>Pending Verification Queue</h2>
           <div className="va-refresh-group">
             <LastUpdated at={lastUpdated} />
             <button
               className={`va-btn-refresh ${refreshing ? 'spinning' : ''}`}
-              onClick={() => fetchDashboardData(true)}
+              onClick={refresh}
               title="Refresh queue"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -425,38 +298,13 @@ function DashboardSection({ userName, onReview, refreshKey }) {
 
 // ===================== 2. Queue Section (All Requests) =====================
 
-function QueueSection({ onReview, refreshKey }) {
-  const [rawQueue, setRawQueue] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
-
-  // Filters and Sort State
-  const [searchTerm, setSearchTerm] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [sortBy, setSortBy] = useState('recent'); // Default to recent data!
-
-  const fetchQueueData = useCallback((manual = false) => {
-    if (manual) setRefreshing(true);
-    return Promise.all([loadQueue(), minRefreshDelay(manual)])
-      .then(([data]) => {
-        setRawQueue(Array.isArray(data) ? data : []);
-        setLastUpdated(new Date());
-      })
-      .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    fetchQueueData();
-    const interval = setInterval(() => {
-      fetchQueueData();
-    }, 15000); // Poll every 15s: faster polling exceeded the API rate limit (100 req/min)
-    return () => clearInterval(interval);
-  }, [fetchQueueData, refreshKey]);
+function QueueSection({ onReview }) {
+  const dispatch = useDispatch();
+  const { items: rawQueue, status, error, refreshing, lastUpdated } = useSelector(selectVerifications);
+  const { search: searchTerm, type: typeFilter, status: statusFilter, sort: sortBy } =
+    useSelector(selectUi).filters.queue;
+  const refresh = useSection('queue');
+  const changeFilter = (name, value) => dispatch(setFilter({ section: 'queue', name, value }));
 
   // Filter & Sort
   const processedQueue = rawQueue
@@ -480,18 +328,19 @@ function QueueSection({ onReview, refreshKey }) {
       return 0;
     });
 
-  if (loading) return <div className="va-section active">{loadingText('Loading requests queue...')}</div>;
+  if (status === 'idle' || status === 'loading') return <div className="va-section active">{loadingText('Loading requests queue...')}</div>;
 
   return (
     <div id="section-queue" className="va-section active">
       <div className="va-card">
+        <LoadError message={error} />
         <div className="va-card-header">
           <h2>All Verification Requests</h2>
           <div className="va-refresh-group">
             <LastUpdated at={lastUpdated} />
             <button
               className={`va-btn-refresh ${refreshing ? 'spinning' : ''}`}
-              onClick={() => fetchQueueData(true)}
+              onClick={refresh}
               title="Refresh requests"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -510,14 +359,14 @@ function QueueSection({ onReview, refreshKey }) {
             className="va-search-input"
             placeholder="Search by name, email, phone..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => changeFilter('search', e.target.value)}
             style={{ minWidth: 260 }}
           />
 
           <select
             className="va-filter-select"
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
+            onChange={(e) => changeFilter('type', e.target.value)}
           >
             <option value="">All Types</option>
             <option value="supervisor">Supervisor Verification</option>
@@ -528,7 +377,7 @@ function QueueSection({ onReview, refreshKey }) {
           <select
             className="va-filter-select"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => changeFilter('status', e.target.value)}
           >
             <option value="">All Status</option>
             <option value="pending">Pending</option>
@@ -540,7 +389,7 @@ function QueueSection({ onReview, refreshKey }) {
           <select
             className="va-filter-select"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
+            onChange={(e) => changeFilter('sort', e.target.value)}
             style={{ fontWeight: 600, color: '#15803D', borderColor: '#86EFAC' }}
           >
             <option value="recent">Sort: Most Recent (Newest First)</option>
@@ -593,35 +442,12 @@ function QueueSection({ onReview, refreshKey }) {
 
 // ===================== 3. Supervisors Section =====================
 
-function SupervisorsSection({ onApprove, onReject, refreshKey }) {
-  const [supervisors, setSupervisors] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const [statusFilter, setStatusFilter] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState('recent');
-
-  const fetchSupervisors = useCallback((manual = false) => {
-    if (manual) setRefreshing(true);
-    return Promise.all([loadSupervisors(), minRefreshDelay(manual)])
-      .then(([data]) => {
-        setSupervisors(Array.isArray(data) ? data : []);
-        setLastUpdated(new Date());
-      })
-      .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    fetchSupervisors();
-    const interval = setInterval(() => {
-      fetchSupervisors();
-    }, 15000); // Poll every 15s: faster polling exceeded the API rate limit (100 req/min)
-    return () => clearInterval(interval);
-  }, [fetchSupervisors, refreshKey]);
+function SupervisorsSection() {
+  const dispatch = useDispatch();
+  const { items: supervisors, status, error, refreshing, lastUpdated } = useSelector(selectSupervisors);
+  const { search: searchTerm, status: statusFilter, sort: sortBy } = useSelector(selectUi).filters.supervisors;
+  const refresh = useSection('supervisors');
+  const changeFilter = (name, value) => dispatch(setFilter({ section: 'supervisors', name, value }));
 
   const filtered = supervisors
     .filter((s) => {
@@ -644,18 +470,19 @@ function SupervisorsSection({ onApprove, onReject, refreshKey }) {
       return 0;
     });
 
-  if (loading) return <div className="va-section active">{loadingText('Loading supervisors...')}</div>;
+  if (status === 'idle' || status === 'loading') return <div className="va-section active">{loadingText('Loading supervisors...')}</div>;
 
   return (
     <div id="section-supervisors" className="va-section active">
       <div className="va-card">
+        <LoadError message={error} />
         <div className="va-card-header">
           <h2>All Supervisors</h2>
           <div className="va-refresh-group">
             <LastUpdated at={lastUpdated} />
             <button
               className={`va-btn-refresh ${refreshing ? 'spinning' : ''}`}
-              onClick={() => fetchSupervisors(true)}
+              onClick={refresh}
               title="Refresh supervisors"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -674,14 +501,14 @@ function SupervisorsSection({ onApprove, onReject, refreshKey }) {
             className="va-search-input"
             placeholder="Search supervisors..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => changeFilter('search', e.target.value)}
             style={{ minWidth: 260 }}
           />
 
           <select
             className="va-filter-select"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => changeFilter('status', e.target.value)}
           >
             <option value="">All Status</option>
             <option value="pending">Pending</option>
@@ -692,7 +519,7 @@ function SupervisorsSection({ onApprove, onReject, refreshKey }) {
           <select
             className="va-filter-select"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
+            onChange={(e) => changeFilter('sort', e.target.value)}
             style={{ fontWeight: 600, color: '#15803D', borderColor: '#86EFAC' }}
           >
             <option value="recent">Sort: Most Recent</option>
@@ -727,8 +554,8 @@ function SupervisorsSection({ onApprove, onReject, refreshKey }) {
                       <td>
                         {isPending ? (
                           <div style={{ display: 'flex', gap: 8 }}>
-                            <button className="va-btn va-btn-approve" onClick={() => onApprove(s)}>Approve</button>
-                            <button className="va-btn va-btn-reject" onClick={() => onReject(s)}>Reject</button>
+                            <button className="va-btn va-btn-approve" onClick={() => dispatch(setApprovalTarget(s))}>Approve</button>
+                            <button className="va-btn va-btn-reject" onClick={() => dispatch(setRejectTarget(s))}>Reject</button>
                           </div>
                         ) : (
                           <span style={{ color: '#6B7280', fontSize: 13 }}>Processed</span>
@@ -748,37 +575,12 @@ function SupervisorsSection({ onApprove, onReject, refreshKey }) {
 
 // ===================== 4. History Dashboard Section (Dynamic Logs & Sorting) =====================
 
-function HistorySection({ refreshKey }) {
-  const [history, setHistory] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
-
-  // Filters and sorting
-  const [actionFilter, setActionFilter] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState('recent'); // Default: recent data!
-
-  const fetchHistoryData = useCallback((manual = false) => {
-    if (manual) setRefreshing(true);
-    return Promise.all([loadHistory(), minRefreshDelay(manual)])
-      .then(([data]) => {
-        setHistory(Array.isArray(data) ? data : []);
-        setLastUpdated(new Date());
-      })
-      .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    fetchHistoryData();
-    const interval = setInterval(() => {
-      fetchHistoryData();
-    }, 15000); // Poll every 15s: faster polling exceeded the API rate limit (100 req/min)
-    return () => clearInterval(interval);
-  }, [fetchHistoryData, refreshKey]);
+function HistorySection() {
+  const dispatch = useDispatch();
+  const { items: history, status, error, refreshing, lastUpdated } = useSelector(selectAuditLogs);
+  const { search: searchTerm, action: actionFilter, sort: sortBy } = useSelector(selectUi).filters.history;
+  const refresh = useSection('history');
+  const changeFilter = (name, value) => dispatch(setFilter({ section: 'history', name, value }));
 
   // Filter and Sort history logs
   const processedHistory = history
@@ -809,18 +611,19 @@ function HistorySection({ refreshKey }) {
       return 0;
     });
 
-  if (loading) return <div className="va-section active">{loadingText('Loading verification history logs...')}</div>;
+  if (status === 'idle' || status === 'loading') return <div className="va-section active">{loadingText('Loading verification history logs...')}</div>;
 
   return (
     <div id="section-history" className="va-section active">
       <div className="va-card">
+        <LoadError message={error} />
         <div className="va-card-header">
           <h2>Verification History &amp; Audit Logs</h2>
           <div className="va-refresh-group">
             <LastUpdated at={lastUpdated} />
             <button
               className={`va-btn-refresh ${refreshing ? 'spinning' : ''}`}
-              onClick={() => fetchHistoryData(true)}
+              onClick={refresh}
               title="Refresh history logs"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -839,14 +642,14 @@ function HistorySection({ refreshKey }) {
             className="va-search-input"
             placeholder="Search by supervisor, email, admin, details..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => changeFilter('search', e.target.value)}
             style={{ minWidth: 280 }}
           />
 
           <select
             className="va-filter-select"
             value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value)}
+            onChange={(e) => changeFilter('action', e.target.value)}
           >
             <option value="">All Actions</option>
             <option value="APPROVED">Approved</option>
@@ -860,7 +663,7 @@ function HistorySection({ refreshKey }) {
           <select
             className="va-filter-select"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
+            onChange={(e) => changeFilter('sort', e.target.value)}
             style={{ fontWeight: 600, color: '#15803D', borderColor: '#86EFAC' }}
           >
             <option value="recent">Sort: Most Recent (Newest First)</option>
@@ -915,15 +718,13 @@ function HistorySection({ refreshKey }) {
 
 // ===================== 5. Verification Detail & Documents Modal =====================
 
-function VerificationDetailModal({
-  verification,
-  onClose,
-  onApprove,
-  onReject,
-  onRequestInfo,
-  onViewDoc,
-}) {
-  const v = verification || {};
+function VerificationDetailModal({ onRequestInfo, onViewDoc }) {
+  const dispatch = useDispatch();
+  const v = useSelector(selectVerifications).current;
+  const { saving } = useSelector(selectUi);
+  const onClose = () => dispatch(closeVerification());
+  const onApprove = () => dispatch(setApprovalTarget(v));
+  const onReject = () => dispatch(setRejectTarget(v));
   const status = normalizeStatus(v.status);
   const isPending = status === 'pending';
 
@@ -1118,7 +919,7 @@ function VerificationDetailModal({
               <button className="va-btn va-btn-approve" onClick={onApprove}>
                 ✓ Approve Supervisor
               </button>
-              <button className="va-btn va-btn-secondary" onClick={onRequestInfo}>
+              <button className="va-btn va-btn-secondary" onClick={onRequestInfo} disabled={saving}>
                 ✉ Request More Info
               </button>
               <button className="va-btn va-btn-reject" onClick={onReject}>
@@ -1138,7 +939,10 @@ function VerificationDetailModal({
 
 // ===================== 6. User Submitted Document Preview Lightbox Modal =====================
 
-function DocumentPreviewModal({ doc, onClose }) {
+function DocumentPreviewModal() {
+  const dispatch = useDispatch();
+  const { previewDoc: doc, previewUrl: blobUrl } = useSelector(selectUi);
+  const onClose = () => dispatch(setPreviewDoc(null));
   const url = doc?.url || '';
   const name = doc?.name || 'Document';
   const typeLabel = doc?.typeLabel || doc?.type || 'User Document';
@@ -1150,12 +954,13 @@ function DocumentPreviewModal({ doc, onClose }) {
 
   // Browsers won't render large data: URLs in an iframe (and Chrome blocks
   // opening them in a tab), so preview through a blob: URL instead.
-  const [blobUrl, setBlobUrl] = useState('');
   useEffect(() => {
     const next = toBlobUrl(url, name);
-    setBlobUrl(next);
-    return () => { if (next && next !== url) URL.revokeObjectURL(next); };
-  }, [url, name]);
+    dispatch(setPreviewUrl(next));
+    return () => {
+      if (next && next !== url) URL.revokeObjectURL(next);
+    };
+  }, [dispatch, url, name]);
 
   let textContent = '';
   if (isText && url.startsWith('data:')) {
@@ -1305,7 +1110,10 @@ function downloadDocument(url, name) {
 
 // ===================== 7. Confirmation Modals =====================
 
-function ApprovalModal({ target, inProgress, onConfirm, onCancel }) {
+function ApprovalModal({ onConfirm }) {
+  const dispatch = useDispatch();
+  const { approvalTarget: target, saving: inProgress } = useSelector(selectUi);
+  const onCancel = () => dispatch(setApprovalTarget(null));
   const name = getDisplayName(target);
   return (
     <div className="va-approval-modal-overlay active">
@@ -1332,7 +1140,10 @@ function ApprovalModal({ target, inProgress, onConfirm, onCancel }) {
   );
 }
 
-function RejectModal({ target, reason, onReasonChange, inProgress, onConfirm, onCancel }) {
+function RejectModal({ onConfirm }) {
+  const dispatch = useDispatch();
+  const { rejectTarget: target, rejectReason: reason, saving: inProgress } = useSelector(selectUi);
+  const onCancel = () => dispatch(setRejectTarget(null));
   const name = getDisplayName(target);
   return (
     <div className="va-reject-modal">
@@ -1345,7 +1156,7 @@ function RejectModal({ target, reason, onReasonChange, inProgress, onConfirm, on
           className="va-reject-textarea"
           placeholder="Enter reason for rejection (e.g. invalid identification document, missing certification)..."
           value={reason}
-          onChange={(e) => onReasonChange(e.target.value)}
+          onChange={(e) => dispatch(setRejectReason(e.target.value))}
         />
         <div className="va-reject-actions">
           <button className="va-btn va-btn-secondary" onClick={onCancel} disabled={inProgress}>
@@ -1360,7 +1171,10 @@ function RejectModal({ target, reason, onReasonChange, inProgress, onConfirm, on
   );
 }
 
-function SuccessModal({ message, onClose }) {
+function SuccessModal() {
+  const dispatch = useDispatch();
+  const message = useSelector(selectUi).successMessage;
+  const onClose = () => dispatch(setSuccessMessage(''));
   return (
     <div className="va-success-modal-overlay active">
       <div className="va-success-modal">
@@ -1377,103 +1191,16 @@ function SuccessModal({ message, onClose }) {
   );
 }
 
-// ===================== Data Loading Helpers =====================
-
-// The backend derives the caller from the JWT, so send the real session token
-// (this used to fall back to a hard-coded SupervisorVerificationAdmin id without a token).
-function getAuthHeaders() {
-  const token = localStorage.getItem('accessToken');
-  return {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-}
-
-// The API answers in a few milliseconds and the data rarely changes between
-// clicks, so a manual refresh looked like it did nothing. Keep the spinner up
-// briefly and show when the data was last updated.
-const MIN_REFRESH_MS = 600;
-const minRefreshDelay = (manual) =>
-  manual ? new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_MS)) : Promise.resolve();
+// ===================== Small display helpers =====================
 
 function LastUpdated({ at }) {
   if (!at) return null;
-  return <span className="va-last-updated">Updated {at.toLocaleTimeString()}</span>;
+  return <span className="va-last-updated">Updated {new Date(at).toLocaleTimeString()}</span>;
 }
 
-async function loadQueue() {
-  const headers = getAuthHeaders();
-  try {
-    const res = await fetch('/api/verification-admin/queue', { headers });
-    if (!res.ok) throw new Error(`Queue returned ${res.status}`);
-    const json = await res.json();
-    return json.data !== undefined ? json.data : json;
-  } catch (e) {
-    console.error('Failed to load queue:', e);
-    return [];
-  }
-}
-
-async function loadSupervisors() {
-  const headers = getAuthHeaders();
-  try {
-    const res = await fetch('/api/verification-admin/supervisors', { headers });
-    if (!res.ok) throw new Error(`Supervisors returned ${res.status}`);
-    const json = await res.json();
-    return json.data !== undefined ? json.data : json;
-  } catch (e) {
-    console.error('Failed to load supervisors:', e);
-    return [];
-  }
-}
-
-async function loadHistory() {
-  const headers = getAuthHeaders();
-  try {
-    const res = await fetch('/api/verification-admin/history?limit=200', { headers });
-    if (!res.ok) throw new Error(`History returned ${res.status}`);
-    const json = await res.json();
-    const data = json.data !== undefined ? json.data : json;
-    return (data && data.entries) ? data.entries : (Array.isArray(data) ? data : []);
-  } catch (e) {
-    console.error('Failed to load history:', e);
-    return [];
-  }
-}
-
-async function loadStats() {
-  const headers = getAuthHeaders();
-  try {
-    const res = await fetch('/api/verification-admin/stats', { headers });
-    if (!res.ok) throw new Error(`Stats returned ${res.status}`);
-    const json = await res.json();
-    const stats = (json.data !== undefined ? json.data : json) || {};
-    return {
-      pending: stats.pending || 0,
-      approvedToday: stats.approvedToday || 0,
-      rejectedToday: stats.rejectedToday || 0,
-      totalApproved: stats.totalApproved || 0,
-      totalVerifications: stats.totalVerifications || 0,
-      todayTotal: stats.todayTotal || 0,
-      totalRejected: stats.totalRejected || 0,
-    };
-  } catch (e) {
-    console.error('Failed to load stats:', e);
-    return {};
-  }
-}
-
-async function loadDashboardQueue() {
-  const headers = getAuthHeaders();
-  try {
-    const res = await fetch('/api/verification-admin/queue', { headers });
-    if (!res.ok) throw new Error(`Dashboard queue returned ${res.status}`);
-    const json = await res.json();
-    const data = json.data !== undefined ? json.data : json;
-    return Array.isArray(data) ? data : [];
-  } catch (e) {
-    console.error('Failed to load dashboard queue:', e);
-    return [];
-  }
+function LoadError({ message }) {
+  if (!message) return null;
+  return <p className="va-load-error" role="alert">Could not load the latest data: {message}</p>;
 }
 
 // ===================== UI Formatters =====================
@@ -1536,55 +1263,13 @@ function StatCard({ label, value, warning, danger, success }) {
 
 // ===================== 5. Customer Care Section =====================
 
-function CustomerCareSection({ onReviewTicket, refreshKey }) {
-  const [tickets, setTickets] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
-
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState('');
-
-  const fetchTickets = useCallback(async (manual = false) => {
-    if (manual) setRefreshing(true);
-    try {
-      let items = [];
-      try {
-        const res = await api.getAgentTickets({ scope: 'all', limit: 100 });
-        items = res?.items || (Array.isArray(res) ? res : []);
-      } catch (e1) {
-        console.warn('api.getAgentTickets failed, trying admin tickets endpoint:', e1);
-        try {
-          const res = await api.getSupportAdminTickets({ limit: 100 });
-          items = res?.items || (Array.isArray(res) ? res : []);
-        } catch (e2) {
-          console.warn('api.getSupportAdminTickets failed, trying direct fetch:', e2);
-          const headers = getAuthHeaders();
-          const r = await fetch('/api/support/agent/tickets?scope=all&limit=100', { headers });
-          if (r.ok) {
-            const data = await r.json();
-            items = data?.items || (Array.isArray(data) ? data : []);
-          }
-        }
-      }
-      setTickets(items);
-      setLastUpdated(new Date());
-    } catch (err) {
-      console.error('Failed to load customer care tickets:', err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchTickets();
-    const interval = setInterval(() => {
-      fetchTickets();
-    }, 15000);
-    return () => clearInterval(interval);
-  }, [fetchTickets, refreshKey]);
+function CustomerCareSection() {
+  const dispatch = useDispatch();
+  const { items: tickets, status, error, refreshing, lastUpdated } = useSelector(selectTickets);
+  const { search: searchTerm, status: statusFilter, priority: priorityFilter } =
+    useSelector(selectUi).filters.support;
+  const refresh = useSection('support');
+  const changeFilter = (name, value) => dispatch(setFilter({ section: 'support', name, value }));
 
   const filteredTickets = tickets.filter((t) => {
     const search = searchTerm.toLowerCase().trim();
@@ -1604,7 +1289,7 @@ function CustomerCareSection({ onReviewTicket, refreshKey }) {
     resolved: tickets.filter((t) => ['RESOLVED', 'CLOSED'].includes(String(t.status || '').toUpperCase())).length,
   };
 
-  if (loading) return <div className="va-section active">{loadingText('Loading customer care requests...')}</div>;
+  if (status === 'idle' || status === 'loading') return <div className="va-section active">{loadingText('Loading customer care requests...')}</div>;
 
   return (
     <div id="section-support" className="va-section active">
@@ -1621,13 +1306,14 @@ function CustomerCareSection({ onReviewTicket, refreshKey }) {
       </div>
 
       <div className="va-card">
+        <LoadError message={error} />
         <div className="va-card-header">
           <h2>Support Tickets</h2>
           <div className="va-refresh-group">
             <LastUpdated at={lastUpdated} />
             <button
               className={`va-btn-refresh ${refreshing ? 'spinning' : ''}`}
-              onClick={() => fetchTickets(true)}
+              onClick={refresh}
               title="Refresh tickets"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1646,14 +1332,14 @@ function CustomerCareSection({ onReviewTicket, refreshKey }) {
             className="va-search-input"
             placeholder="Search by Ticket #, subject, customer..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => changeFilter('search', e.target.value)}
             style={{ minWidth: 260 }}
           />
 
           <select
             className="va-filter-select"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => changeFilter('status', e.target.value)}
           >
             <option value="">All Statuses</option>
             <option value="OPEN">Open</option>
@@ -1666,7 +1352,7 @@ function CustomerCareSection({ onReviewTicket, refreshKey }) {
           <select
             className="va-filter-select"
             value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
+            onChange={(e) => changeFilter('priority', e.target.value)}
           >
             <option value="">All Priorities</option>
             <option value="URGENT">Urgent</option>
@@ -1733,7 +1419,7 @@ function CustomerCareSection({ onReviewTicket, refreshKey }) {
                       </td>
                       <td style={{ fontSize: 13, color: '#6B7280' }}>{formatDateTime(item.createdAt)}</td>
                       <td>
-                        <button className="va-btn va-btn-approve" onClick={() => onReviewTicket(item)}>
+                        <button className="va-btn va-btn-approve" onClick={() => dispatch(openTicket(item))}>
                           💬 Reply / Message
                         </button>
                       </td>
@@ -1751,102 +1437,44 @@ function CustomerCareSection({ onReviewTicket, refreshKey }) {
 
 // ===================== 6. Customer Care Detail & Response Modal =====================
 
-function SupportTicketDetailModal({ ticket, onClose, onTicketUpdated }) {
-  const [detail, setDetail] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [replyBody, setReplyBody] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [statusAction, setStatusAction] = useState('REPLY'); // 'REPLY' | 'RESOLVE' | 'REQUEST_INFO' | 'NOTE'
-  const [feedbackMsg, setFeedbackMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-
-  const loadTicketDetail = useCallback(async () => {
-    try {
-      setLoading(true);
-      let res;
-      try {
-        res = await api.getAgentTicket(ticket.id);
-      } catch (e1) {
-        console.warn('api.getAgentTicket failed, trying direct fetch:', e1);
-        const headers = getAuthHeaders();
-        const r = await fetch(`/api/support/agent/tickets/${ticket.id}`, { headers });
-        if (r.ok) {
-          res = await r.json();
-        } else {
-          throw e1;
-        }
-      }
-      setDetail(res || {});
-    } catch (err) {
-      console.error('Failed to load ticket detail:', err);
-      setErrorMsg('Failed to load full ticket details.');
-    } finally {
-      setLoading(false);
-    }
-  }, [ticket.id]);
+function SupportTicketDetailModal() {
+  const dispatch = useDispatch();
+  const currentTicket = useSelector(selectTickets).current;
+  const { items: messages, status, error: loadError } = useSelector(selectTicketMessages);
+  const { items: attachments } = useSelector(selectTicketAttachments);
+  const { action: statusAction, text: replyBody, sending: isSubmitting, feedback: feedbackMsg, error: sendError } =
+    useSelector(selectUi).response;
+  const ticketId = currentTicket.id;
+  const loading = status === 'idle' || status === 'loading';
+  const errorMsg = sendError || (loadError ? 'Failed to load full ticket details.' : '');
+  const onClose = () => dispatch(ticketClosed());
 
   useEffect(() => {
-    loadTicketDetail();
-  }, [loadTicketDetail]);
+    dispatch(fetchTicketDetail(ticketId));
+  }, [dispatch, ticketId]);
 
-  async function handleSendReply(e) {
-    e?.preventDefault?.();
+  async function handleSendReply() {
     const text = replyBody.trim();
     if (!text) {
-      setErrorMsg('Please write a message before sending.');
+      dispatch(setResponseError('Please write a message before sending.'));
       return;
     }
-    setIsSubmitting(true);
-    setErrorMsg('');
-    setFeedbackMsg('');
-    try {
-      if (statusAction === 'RESOLVE') {
-        await api.resolveAgentTicket(ticket.id, text, 'Resolved by Verification Admin');
-        setFeedbackMsg('Ticket marked as resolved and response sent to the customer.');
-      } else if (statusAction === 'REQUEST_INFO') {
-        await api.requestMoreInfo(ticket.id, text);
-        setFeedbackMsg('Information requested from the customer.');
-      } else if (statusAction === 'NOTE') {
-        await api.addInternalNote(ticket.id, text);
-        setFeedbackMsg('Internal note recorded (visible only to staff).');
-      } else if (statusAction === 'REOPEN') {
-        await api.reopenAgentTicket(ticket.id, text);
-        setFeedbackMsg('Ticket reopened successfully.');
-      } else {
-        await api.replyAgentTicket(ticket.id, text);
-        setFeedbackMsg('Response sent to customer successfully.');
-      }
-      setReplyBody('');
-      await loadTicketDetail();
-      onTicketUpdated?.();
-    } catch (err) {
-      console.error('Error submitting response:', err);
-      setErrorMsg(err.message || 'Failed to submit response.');
-    } finally {
-      setIsSubmitting(false);
-    }
+    const result = await dispatch(sendTicketResponse({ id: ticketId, action: statusAction, text }));
+    if (result.error) return;
+    dispatch(refreshActiveSection());
+    // Re-read the thread, unless the admin has closed or changed the ticket meanwhile.
+    dispatch((_, getState) => {
+      if (selectTickets(getState()).current?.id === ticketId) dispatch(fetchTicketDetail(ticketId));
+    });
   }
 
   async function handleDownloadAttachment(attachmentId, fileName) {
-    try {
-      const blob = await api.downloadSupportAttachment(ticket.id, attachmentId);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName || `attachment-${attachmentId}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('Failed to download attachment:', err);
-      alert('Could not download attachment.');
-    }
+    const result = await dispatch(
+      downloadTicketAttachment({ ticketId, attachmentId, fileName: fileName || `attachment-${attachmentId}` }),
+    );
+    if (result.error) alert('Could not download attachment.');
   }
 
-  const currentTicket = detail?.ticket || ticket;
-  const messages = detail?.messages || [];
-  const attachments = detail?.attachments || [];
   const pri = String(currentTicket.priority || 'MEDIUM').toUpperCase();
   const sta = String(currentTicket.status || 'OPEN').toUpperCase();
 
@@ -1975,21 +1603,21 @@ function SupportTicketDetailModal({ ticket, onClose, onTicketUpdated }) {
                   <div className="va-ticket-action-btn-group">
                     <button
                       type="button"
-                      onClick={() => setStatusAction('REPLY')}
+                      onClick={() => dispatch(setResponseAction('REPLY'))}
                       className={`va-ticket-action-tab ${statusAction === 'REPLY' ? 'active-reply' : ''}`}
                     >
                       Reply / Message
                     </button>
                     <button
                       type="button"
-                      onClick={() => setStatusAction('REQUEST_INFO')}
+                      onClick={() => dispatch(setResponseAction('REQUEST_INFO'))}
                       className={`va-ticket-action-tab ${statusAction === 'REQUEST_INFO' ? 'active-request' : ''}`}
                     >
                       Request Info
                     </button>
                     <button
                       type="button"
-                      onClick={() => setStatusAction('RESOLVE')}
+                      onClick={() => dispatch(setResponseAction('RESOLVE'))}
                       className={`va-ticket-action-tab ${statusAction === 'RESOLVE' ? 'active-resolve' : ''}`}
                     >
                       Resolve &amp; Reply
@@ -1997,7 +1625,7 @@ function SupportTicketDetailModal({ ticket, onClose, onTicketUpdated }) {
                     {['RESOLVED', 'CLOSED'].includes(sta) && (
                       <button
                         type="button"
-                        onClick={() => setStatusAction('REOPEN')}
+                        onClick={() => dispatch(setResponseAction('REOPEN'))}
                         className={`va-ticket-action-tab ${statusAction === 'REOPEN' ? 'active-reopen' : ''}`}
                       >
                         Reopen Ticket
@@ -2005,7 +1633,7 @@ function SupportTicketDetailModal({ ticket, onClose, onTicketUpdated }) {
                     )}
                     <button
                       type="button"
-                      onClick={() => setStatusAction('NOTE')}
+                      onClick={() => dispatch(setResponseAction('NOTE'))}
                       className={`va-ticket-action-tab ${statusAction === 'NOTE' ? 'active-note' : ''}`}
                     >
                       Internal Note
@@ -2039,7 +1667,7 @@ function SupportTicketDetailModal({ ticket, onClose, onTicketUpdated }) {
                             : 'Write your message or reply to the customer...'
                   }
                   value={replyBody}
-                  onChange={(e) => setReplyBody(e.target.value)}
+                  onChange={(e) => dispatch(setResponseText(e.target.value))}
                 />
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, flexWrap: 'wrap', gap: 8 }}>
