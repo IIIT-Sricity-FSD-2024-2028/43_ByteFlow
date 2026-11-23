@@ -1,12 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { dialog } from '../../components/feedback/Dialog';
-import { selectAdminLogin } from '../../features/verificationAdmin/selectors';
-import {
-  clearLoginForm,
-  loginVerificationAdmin,
-  setLoginEmail,
-} from '../../features/verificationAdmin/slices/loginSlice';
+import { selectAdminLogin } from '../../features/auth/selectors';
+import { clearLoginForm, loginAdmin, setLoginEmail } from '../../features/auth/slices/adminLoginSlice';
 import styles from './VerificationAdminLogin.module.css';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
@@ -30,7 +26,7 @@ export default function VerificationAdminLogin({ onNavigate }) {
       return;
     }
 
-    const result = await dispatch(loginVerificationAdmin(id, password));
+    const result = await dispatch(loginAdmin('SupervisorVerificationAdmin', id, password));
     if (result.error) {
       dialog.error(result.payload || 'Login failed. Please check your credentials.', { title: 'Login Failed' });
       return;

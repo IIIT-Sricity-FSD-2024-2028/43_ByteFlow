@@ -9,8 +9,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
 import { getSession, isMemoryOnlyRole } from '../../services/storage';
-import { ROLES } from '../../routes/roles';
-import { selectNotifications } from '../../features/verificationAdmin/selectors';
+import { selectNotifications } from '../../features/notifications/selectors';
 import {
   clearNotifications,
   fetchAdminNotifications,
@@ -18,7 +17,7 @@ import {
   readAllNotifications,
   readNotification,
   setBellOpen,
-} from '../../features/verificationAdmin/slices/notificationsSlice';
+} from '../../features/notifications/notificationsSlice';
 import styles from './NotificationBell.module.css';
 import { resolveNotificationLink } from '../../features/notifications/links';
 
@@ -111,8 +110,8 @@ function GeneralBell() {
   );
 }
 
-// The Verification Admin's bell: same view, all state in Redux.
-function VerificationAdminBell() {
+// Bell for every role whose session is in Redux: same view, all state in the store.
+function ReduxBell() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { items, unread, open, status, error } = useSelector(selectNotifications);
@@ -136,7 +135,7 @@ function VerificationAdminBell() {
     if (!item.read) await dispatch(readNotification(item.id));
     close();
     // Not location.assign: a reload would empty the store and sign the admin out.
-    if (item.link) navigate(resolveNotificationLink(item.link, 'SupervisorVerificationAdmin'));
+    if (item.link) navigate(resolveNotificationLink(item.link, getSession().role));
   }
 
   return (
@@ -156,7 +155,7 @@ function VerificationAdminBell() {
 
 export default function NotificationBell() {
   const { user } = useAuth();
-  return user?.role === ROLES.VERIFICATION_ADMIN ? <VerificationAdminBell /> : <GeneralBell />;
+  return isMemoryOnlyRole(user?.role) ? <ReduxBell /> : <GeneralBell />;
 }
 
 function BellView({ count, open, items, loading, error, onToggle, onClose, onSelect, onMarkAll }) {

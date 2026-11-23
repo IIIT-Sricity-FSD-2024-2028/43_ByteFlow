@@ -1,20 +1,20 @@
 // Repository: SupervisorVerification
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { verificationApi } from '../api';
-import { createRecord, deleteRecord, readRecords, updateRecord } from '../crudReducers';
+import { createRecord, deleteRecord, readRecords, updateRecord } from '../../shared/crudReducers';
 import { addClearCases } from '../lifecycle';
-import { addReadCases, createReadThunk, createWriteThunk, listState } from '../thunkHelpers';
+import { addReadCases, createReadThunk, createWriteThunk, listState } from '../../shared/thunkHelpers';
 
 export const fetchVerifications = createReadThunk(
   'verifications/fetchAll',
-  'verifications',
+  (state) => state.verificationAdmin.verifications,
   verificationApi.list,
   (data) => [readVerifications(data)],
 );
 
 export const fetchVerificationDashboard = createReadThunk(
   'verifications/fetchDashboard',
-  'verifications',
+  (state) => state.verificationAdmin.verifications,
   () => Promise.all([verificationApi.stats(), verificationApi.list()]),
   ([stats, list]) => [readVerifications(list), readVerificationStats(stats)],
 );

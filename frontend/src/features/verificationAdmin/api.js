@@ -1,19 +1,10 @@
 // The only place Verification Admin talks to the backend.
 // One group per backend controller; the thunks call these, components never do.
 import { apiClient, request } from '../../services/apiClient';
-import {
-  adminLogin,
-  fetchNotifications,
-  fetchUnreadNotificationCount,
-  markAllNotificationsRead,
-  markNotificationRead,
-} from '../../services/endpoints';
+
 
 const BASE = '/verification-admin';
 
-export const authApi = {
-  login: ({ email, password }) => adminLogin(email, password, 'SupervisorVerificationAdmin'),
-};
 
 // VerificationAdminController: roles SupervisorVerificationAdmin, Superuser
 export const verificationApi = {
@@ -50,13 +41,3 @@ export const ticketApi = {
   download: ({ ticketId, attachmentId }) => apiClient.downloadSupportAttachment(ticketId, attachmentId),
 };
 
-// NotificationsController: always scoped to the signed-in user
-export const notificationApi = {
-  list: async () => {
-    const result = await fetchNotifications();
-    return Array.isArray(result) ? result : result?.data || [];
-  },
-  unreadCount: async () => Number((await fetchUnreadNotificationCount())?.count || 0),
-  markRead: markNotificationRead,
-  markAllRead: markAllNotificationsRead,
-};

@@ -1,16 +1,16 @@
 // Repository: SupportMessage
 import { createSlice } from '@reduxjs/toolkit';
 import { ticketApi } from '../api';
-import { createRecord, deleteRecord, readRecords, updateRecord } from '../crudReducers';
+import { createRecord, deleteRecord, readRecords, updateRecord } from '../../shared/crudReducers';
 import { addClearCases, ticketClosed } from '../lifecycle';
-import { addReadCases, createReadThunk, createWriteThunk, listState } from '../thunkHelpers';
+import { addReadCases, createReadThunk, createWriteThunk, listState } from '../../shared/thunkHelpers';
 import { updateTicket } from './ticketsSlice';
 import { readTicketAttachments } from './ticketAttachmentsSlice';
 
 // One GET returns the ticket, its messages and its attachments: three repositories, three slices.
 export const fetchTicketDetail = createReadThunk(
   'ticketMessages/fetchTicketDetail',
-  'ticketMessages',
+  (state) => state.verificationAdmin.ticketMessages,
   ticketApi.get, // ticket id
   ({ messages, attachments, history, ...ticket }) => [
     updateTicket(ticket),
@@ -27,7 +27,7 @@ export const sendTicketResponse = createWriteThunk(
     const actions = ticket ? [updateTicket(ticket)] : [];
     // Only reply and note return a full message; the others are re-read with the ticket.
     const message = action === 'NOTE' ? data : action === 'REPLY' ? data.message : null;
-    if (message && state.tickets.current?.id === id) actions.push(createTicketMessage(message));
+    if (message && state.verificationAdmin.tickets.current?.id === id) actions.push(createTicketMessage(message));
     return actions;
   },
 );

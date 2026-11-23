@@ -1,13 +1,13 @@
 // Repository: SupportTicket
 import { createSlice } from '@reduxjs/toolkit';
 import { ticketApi } from '../api';
-import { createRecord, deleteRecord, readRecords, updateRecord } from '../crudReducers';
+import { createRecord, deleteRecord, readRecords, updateRecord } from '../../shared/crudReducers';
 import { addClearCases, ticketClosed } from '../lifecycle';
-import { addReadCases, createReadThunk, listState } from '../thunkHelpers';
+import { addReadCases, createReadThunk, listState } from '../../shared/thunkHelpers';
 
 export const fetchTickets = createReadThunk(
   'tickets/fetchAll',
-  'tickets',
+  (state) => state.verificationAdmin.tickets,
   ticketApi.list,
   (data) => [readTickets(data)],
 );

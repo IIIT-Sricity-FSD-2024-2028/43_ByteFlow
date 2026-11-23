@@ -15,7 +15,7 @@ Example, approving a request:
 `processVerification` -> `PATCH /verification-admin/verification/:id/process` ->
 `updateVerification` -> the table re-renders -> `refreshActiveSection` re-reads the tab.
 
-## Slices: 7 repositories x 4 = 28 CRUD reducers
+## Slices: 6 repositories x 4 = 24 CRUD reducers
 
 Every slice has create, read, update and delete reducers. The last four columns show
 which of them the backend lets this role save through a thunk.
@@ -28,15 +28,16 @@ which of them the backend lets this role save through a thunk.
 | SupportTicket | tickets | SupportAgent | reducer only | thunk | thunk | reducer only |
 | SupportMessage | ticketMessages | SupportAgent | thunk | thunk | reducer only | reducer only |
 | SupportAttachment | ticketAttachments | SupportAgent | reducer only | thunk | reducer only | reducer only |
-| Notification | notifications | Notifications | reducer only | thunk | thunk | reducer only |
 
 "reducer only" means the reducer changes the store, but this screen has no backend action
 for it, so no thunk dispatches it. Supervisors create their own verifications, customers
 create tickets, and the server writes audit logs, which must not be edited or deleted.
 
-Two more slices hold state that is not a table (the token, user and role are in `state.auth.account`, see LOGIN_REDUX.md):
-- `login`: the admin login form and its status.
+One more slice holds state that is not a table (the token, user and role are in `state.auth.account`, see LOGIN_REDUX.md; the login form is `state.auth.adminLogin`):
 - `ui`: tab, filters, modals, drafts.
+
+The header bell (Notification repository, 4 more reducers) moved to `features/notifications/`,
+because every role whose session is in Redux uses it.
 
 ## Roles and controllers
 

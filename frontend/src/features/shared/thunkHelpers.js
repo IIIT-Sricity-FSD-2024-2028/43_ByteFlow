@@ -10,11 +10,12 @@ export const listState = { items: [], status: 'idle', error: null, readId: null,
  * GET thunk. A response is saved only if it belongs to the newest request of that
  * slice. Clearing a slice resets readId, so a late response cannot refill it.
  */
-export function createReadThunk(type, sliceName, callApi, toActions) {
+/** `selectSlice(state)` returns the slice that tracks this read (its readId). */
+export function createReadThunk(type, selectSlice, callApi, toActions) {
   return createAsyncThunk(type, async (arg, { dispatch, getState, requestId, rejectWithValue }) => {
     try {
       const [data] = await Promise.all([callApi(arg), arg?.manual ? wait(MIN_REFRESH_MS) : null]);
-      if (getState().verificationAdmin[sliceName].readId === requestId) {
+      if (selectSlice(getState()).readId === requestId) {
         toActions(data, arg).forEach((action) => dispatch(action));
       }
       return undefined;
@@ -29,7 +30,7 @@ export function createWriteThunk(type, callApi, toActions = () => []) {
   return createAsyncThunk(type, async (arg, { dispatch, getState, rejectWithValue }) => {
     try {
       const data = await callApi(arg);
-      toActions(data, arg, getState().verificationAdmin).forEach((action) => dispatch(action));
+      toActions(data, arg, getState()).forEach((action) => dispatch(action));
       return undefined;
     } catch (error) {
       return rejectWithValue(error?.message || 'The server did not save the change.');

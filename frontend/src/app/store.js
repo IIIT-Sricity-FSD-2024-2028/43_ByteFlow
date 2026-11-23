@@ -17,6 +17,8 @@ import {
 import { agriCatalogReducer } from '../features/resources/agriCatalogSlice';
 import { farmerWorkersReducer } from '../features/farmerWorkers/farmerWorkersSlice';
 import verificationAdminReducer from '../features/verificationAdmin/reducer';
+import technicalAdminReducer from '../features/technicalAdmin/reducer';
+import notificationsReducer from '../features/notifications/notificationsSlice';
 import authReducer from '../features/auth/reducer';
 import { readAccount, sessionEnded, updateAccount } from '../features/auth/slices/accountSlice';
 import { createSessionMiddleware, isAccountChange } from '../features/auth/sessionMiddleware';
@@ -39,6 +41,8 @@ const appReducer = combineReducers({
   farmerWarningsPage: warningsPageSlice.reducer,
   agriCatalog: agriCatalogReducer,
   verificationAdmin: verificationAdminReducer,
+  technicalAdmin: technicalAdminReducer,
+  notifications: notificationsReducer,
   auth: authReducer,
 });
 

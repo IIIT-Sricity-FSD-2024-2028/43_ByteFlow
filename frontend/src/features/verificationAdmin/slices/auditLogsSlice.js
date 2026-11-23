@@ -2,13 +2,13 @@
 // The backend writes the log itself while approving or rejecting, so the only API is GET.
 import { createSlice } from '@reduxjs/toolkit';
 import { verificationApi } from '../api';
-import { createRecord, deleteRecord, readRecords, updateRecord } from '../crudReducers';
+import { createRecord, deleteRecord, readRecords, updateRecord } from '../../shared/crudReducers';
 import { addClearCases } from '../lifecycle';
-import { addReadCases, createReadThunk, listState } from '../thunkHelpers';
+import { addReadCases, createReadThunk, listState } from '../../shared/thunkHelpers';
 
 export const fetchAuditLogs = createReadThunk(
   'auditLogs/fetchAll',
-  'auditLogs',
+  (state) => state.verificationAdmin.auditLogs,
   verificationApi.history,
   (data) => [readAuditLogs(data)],
 );

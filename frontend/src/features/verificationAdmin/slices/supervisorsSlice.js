@@ -1,13 +1,13 @@
 // Repository: User (only users whose role is Supervisor)
 import { createSlice } from '@reduxjs/toolkit';
 import { verificationApi } from '../api';
-import { createRecord, deleteRecord, readRecords, updateRecord } from '../crudReducers';
+import { createRecord, deleteRecord, readRecords, updateRecord } from '../../shared/crudReducers';
 import { addClearCases } from '../lifecycle';
-import { addReadCases, createReadThunk, createWriteThunk, listState } from '../thunkHelpers';
+import { addReadCases, createReadThunk, createWriteThunk, listState } from '../../shared/thunkHelpers';
 
 export const fetchSupervisors = createReadThunk(
   'supervisors/fetchAll',
-  'supervisors',
+  (state) => state.verificationAdmin.supervisors,
   verificationApi.supervisors,
   (data) => [readSupervisors(data)],
 );

@@ -1,14 +1,14 @@
-// Repository: Notification (the bell in the admin's header)
+// Repository: Notification (the bell in the header). Used by every role whose session is in Redux.
 // The bell is outside the dashboard, so it clears when the bell unmounts or on logout.
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { notificationApi } from '../api';
-import { createRecord, deleteRecord, readRecords, updateRecord } from '../crudReducers';
-import { sessionEnded } from '../lifecycle';
-import { addReadCases, createReadThunk, createWriteThunk, listState } from '../thunkHelpers';
+import { notificationApi } from './api';
+import { createRecord, deleteRecord, readRecords, updateRecord } from '../shared/crudReducers';
+import { sessionEnded } from '../auth/slices/accountSlice';
+import { addReadCases, createReadThunk, createWriteThunk, listState } from '../shared/thunkHelpers';
 
 export const fetchAdminNotifications = createReadThunk(
   'adminNotifications/fetchAll',
-  'notifications',
+  (state) => state.notifications,
   notificationApi.list,
   (data) => [readNotifications(data)],
 );
@@ -17,7 +17,7 @@ export const fetchUnreadCount = createAsyncThunk(
   'adminNotifications/fetchUnreadCount',
   async (_, { dispatch, getState, requestId }) => {
     const count = await notificationApi.unreadCount();
-    if (getState().verificationAdmin.notifications.countId === requestId) dispatch(readUnreadCount(count));
+    if (getState().notifications.countId === requestId) dispatch(readUnreadCount(count));
   },
 );
 

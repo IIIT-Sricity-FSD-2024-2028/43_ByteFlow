@@ -1,39 +1,47 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../features/auth/useAuth';
+import { dashboardCleared, errorClosed } from '../../features/technicalAdmin/lifecycle';
+import { useSection } from '../../features/technicalAdmin/sections';
+import {
+  selectApiMetrics,
+  selectConfiguration,
+  selectErrors,
+  selectErrorsNewestFirst,
+  selectHealth,
+  selectSecurityEvents,
+  selectSecurityNewestFirst,
+  selectUi,
+} from '../../features/technicalAdmin/selectors';
+import { addErrorNote, fetchError, setErrorStatus } from '../../features/technicalAdmin/slices/errorsSlice';
+import { dashboardOpened, setNoteDraft, setSection } from '../../features/technicalAdmin/slices/uiSlice';
 import './TechnicalAdminDashboard.css';
 
+// All data on this screen is read with useSelector and changed with dispatch.
 export default function TechnicalAdminDashboard() {
   const navigate = useNavigate();
-  const [section, setSection] = useState(() => {
-    const hash = window.location.hash.replace('#', '');
-    return ['dashboard', 'health', 'errors', 'security', 'api', 'config'].includes(hash) ? hash : 'dashboard';
-  });
-  const [userName, setUserName] = useState('');
-  const [userAvatar, setUserAvatar] = useState('TA');
+  const dispatch = useDispatch();
+  const { user, signOut } = useAuth();
+  const { section } = useSelector(selectUi);
+  const openError = useSelector(selectErrors).current;
+  const userName = user?.name || 'Technical Admin';
+  const userAvatar = userName.slice(0, 2).toUpperCase();
 
   useEffect(() => {
-    const name = localStorage.getItem('userName') || 'Technical Admin';
-    const avatar = (localStorage.getItem('userName') || 'TA').slice(0, 2).toUpperCase();
-    setUserName(name);
-    setUserAvatar(avatar);
-
-    if (!localStorage.getItem('userRole')) {
-      navigate('/admin-role-select');
-    }
-
-    function onHashChange() {
-      const hash = window.location.hash.replace('#', '');
-      if (['dashboard', 'health', 'errors', 'security', 'api', 'config'].includes(hash)) {
-        setSection(hash);
-      }
-    }
+    // The address keeps the section (#errors), so a link can open one directly.
+    dispatch(dashboardOpened(window.location.hash.replace('#', '')));
+    const onHashChange = () => dispatch(setSection(window.location.hash.replace('#', '')));
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, [navigate]);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      dispatch(dashboardCleared());
+    };
+  }, [dispatch]);
 
   function switchSection(sec) {
-    setSection(sec);
-    window.location.hash = `#${sec}`;
+    dispatch(setSection(sec));
+    window.history.replaceState(null, '', `#${sec}`);
   }
 
   const sections = [
@@ -54,9 +62,9 @@ export default function TechnicalAdminDashboard() {
     config: <ConfigurationSection />,
   };
 
-  async function logout() {
-    localStorage.clear();
-    window.location.assign('/select-role');
+  function logout() {
+    signOut();
+    navigate('/login', { replace: true });
   }
 
   return (
@@ -131,9 +139,91 @@ export default function TechnicalAdminDashboard() {
           {sectionsById[section]}
         </main>
       </div>
+
+      {openError && <ErrorDetailPanel key={openError.id} />}
     </div>
   );
 }
+
+// ===================== Error detail: the update thunks =====================
+
+function ErrorDetailPanel() {
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const error = useSelector(selectErrors).current;
+  const { noteDraft, saving, saveError } = useSelector(selectUi);
+  const close = () => dispatch(errorClosed());
+  const resolved = String(error.status).toUpperCase() === 'RESOLVED';
+  const notes = Array.isArray(error.adminNotes) ? error.adminNotes : [];
+
+  function addNote(e) {
+    e.preventDefault();
+    const note = noteDraft.trim();
+    if (!note) return;
+    dispatch(addErrorNote({ id: error.id, note, addedBy: user?.name || 'Technical Admin' }));
+  }
+
+  return (
+    <div className="error-detail-overlay" onClick={close}>
+      <div className="error-detail-panel" role="dialog" aria-label={`Error ${errorCode(error.id)}`} onClick={(e) => e.stopPropagation()}>
+        <div className="error-detail-header">
+          <h3>{errorCode(error.id)}</h3>
+          <button type="button" className="error-detail-close" onClick={close} aria-label="Close">&times;</button>
+        </div>
+
+        <div className="error-detail-grid">
+          <div><span>Endpoint</span><strong>{`${error.method || ''} ${error.endpoint || ''}`}</strong></div>
+          <div><span>Status Code</span><strong>{error.statusCode || '-'}</strong></div>
+          <div><span>Severity</span><span className={`severity-badge severity-${severityClass(error.severity)}`}>{error.severity || '-'}</span></div>
+          <div><span>Status</span><span className={`status-badge status-${statusClass(error.status)}`}>{error.status || '-'}</span></div>
+          <div><span>Date & Time</span><strong>{formatTimestamp(error.timestamp || error.createdAt)}</strong></div>
+          <div><span>Error</span><strong>{error.errorName || '-'}</strong></div>
+        </div>
+
+        <p className="error-detail-message">{error.errorMessage || 'No message recorded.'}</p>
+        {error.stack && <pre className="error-detail-stack">{error.stack}</pre>}
+
+        <h4>Notes ({notes.length})</h4>
+        {notes.length === 0 ? (
+          <p className="error-detail-empty">No notes yet.</p>
+        ) : (
+          <ul className="error-detail-notes">
+            {notes.map((n) => (
+              <li key={n.id}>
+                <p>{n.note}</p>
+                <span>{n.addedBy} · {formatTimestamp(n.addedAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {saveError && <p className="error-detail-failed" role="alert">{saveError}</p>}
+
+        <form className="error-detail-note-form" onSubmit={addNote}>
+          <textarea
+            rows={2}
+            placeholder="Add a note for other admins (cause, fix, follow-up)..."
+            value={noteDraft}
+            onChange={(e) => dispatch(setNoteDraft(e.target.value))}
+          />
+          <div className="error-detail-actions">
+            <button type="submit" className="ta-btn" disabled={saving || !noteDraft.trim()}>Add Note</button>
+            <button
+              type="button"
+              className={resolved ? 'ta-btn' : 'ta-btn ta-btn-primary'}
+              disabled={saving}
+              onClick={() => dispatch(setErrorStatus({ id: error.id, status: resolved ? 'OPEN' : 'RESOLVED' }))}
+            >
+              {saving ? 'Saving...' : resolved ? 'Reopen Error' : 'Mark Resolved'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+const errorCode = (id) => `ERR-${String(id).padStart(3, '0')}`;
 
 function sidebarIcon(id) {
   const icons = {
@@ -148,38 +238,25 @@ function sidebarIcon(id) {
   return icons[id] || null;
 }
 
-// The backend derives the caller from the JWT, so send the real session token
-// (this used to fall back to a hard-coded TechnicalAdmin id without a token).
-function useAuthHeaders() {
-  const token = localStorage.getItem('accessToken');
-  return {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-}
-
-async function fetchJson(url, headers) {
-  const res = await fetch(url, { headers });
-  if (!res.ok) throw new Error(`API returned ${res.status}`);
-  return res.json();
-}
-
-function unwrap(data) {
-  if (!data) return null;
-  if (Array.isArray(data)) return data;
-  if (typeof data === 'object' && 'data' in data) return data.data;
-  return data;
-}
-
-// The API answers in a few milliseconds and the data rarely changes between
-// clicks, so a manual refresh looked like it did nothing. Keep the spinner up
-// briefly and show when the data was last updated.
-const MIN_REFRESH_MS = 600;
-const minRefreshDelay = (isManual) =>
-  isManual ? new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_MS)) : Promise.resolve();
-
 function LastUpdated({ at }) {
   if (!at) return null;
-  return <span className="last-updated">Updated {at.toLocaleTimeString()}</span>;
+  return <span className="last-updated">Updated {new Date(at).toLocaleTimeString()}</span>;
+}
+
+function LoadError({ message }) {
+  if (!message) return null;
+  return <p className="load-error" role="alert">Could not load the latest data: {message}</p>;
+}
+
+const isLoading = (...slices) => slices.some((s) => s.status === 'idle' || s.status === 'loading');
+
+function RefreshButton({ refreshing, onClick, title }) {
+  return (
+    <button className={`btn-refresh ${refreshing ? 'spinning' : ''}`} onClick={onClick} title={title}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
+      {refreshing ? 'Refreshing...' : 'Refresh'}
+    </button>
+  );
 }
 
 function loadingText(text) {
@@ -197,52 +274,20 @@ function errorState(text) {
 // ===================== Dashboard =====================
 
 function DashboardSection({ onNavigate }) {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const [systemStatus, setSystemStatus] = useState(null);
-  const [errorOverview, setErrorOverview] = useState(null);
-  const [securityOverview, setSecurityOverview] = useState(null);
-  const [apiPerformance, setApiPerformance] = useState(null);
-  const [recentActivity, setRecentActivity] = useState(null);
+  const health = useSelector(selectHealth);
+  const errors = useSelector(selectErrors);
+  const security = useSelector(selectSecurityEvents);
+  const api = useSelector(selectApiMetrics);
+  const errorList = useSelector(selectErrorsNewestFirst);
+  const securityList = useSelector(selectSecurityNewestFirst);
+  const refresh = useSection('dashboard');
 
-  const fetchAll = useCallback((isManual = false) => {
-    if (isManual) setRefreshing(true);
-    const headers = useAuthHeaders();
-    return Promise.all([
-      Promise.allSettled([
-        fetchJson('/api/technical-admin/health', headers),
-        fetchJson('/api/technical-errors', headers),
-        fetchJson('/api/security-events', headers),
-        fetchJson('/api/technical-admin/api-metrics', headers),
-      ]),
-      minRefreshDelay(isManual),
-    ]).then(([[hRes, errRes, secRes, apiRes]]) => {
-      const hData = hRes.status === 'fulfilled' ? unwrap(hRes.value) : null;
-      const errData = errRes.status === 'fulfilled' ? (unwrap(errRes.value) || []) : [];
-      const secData = secRes.status === 'fulfilled' ? (unwrap(secRes.value) || []) : [];
-      const apiData = apiRes.status === 'fulfilled' ? (unwrap(apiRes.value) || {}) : {};
-
-      setSystemStatus(renderSystemStatus(hData));
-      setErrorOverview(renderErrorOverview(errData, onNavigate));
-      setSecurityOverview(renderSecurityOverview(secData, onNavigate));
-      setApiPerformance(renderApiPerformance(apiData, onNavigate));
-      setRecentActivity(renderRecentActivity(errData, secData, apiData));
-      setLastUpdated(new Date());
-      setLoading(false);
-      setRefreshing(false);
-    });
-  }, [onNavigate]);
-
-  useEffect(() => {
-    fetchAll();
-    const interval = setInterval(() => {
-      fetchAll();
-    }, 10000); // Live poll every 10 seconds safely
-    return () => clearInterval(interval);
-  }, [fetchAll]);
-
-  if (loading) return <div className="content-section">{loadingText('Loading dashboard...')}</div>;
+  if (isLoading(health, errors, security, api)) {
+    return <div className="content-section">{loadingText('Loading dashboard...')}</div>;
+  }
+  const refreshing = [health, errors, security, api].some((s) => s.refreshing);
+  const lastUpdated = Math.max(...[health, errors, security, api].map((s) => s.lastUpdated || 0)) || null;
+  const failed = [health, errors, security, api].map((s) => s.error).filter(Boolean);
 
   return (
     <div className="content-section">
@@ -251,19 +296,17 @@ function DashboardSection({ onNavigate }) {
           <h2>Dashboard</h2>
           <LastUpdated at={lastUpdated} />
         </div>
-        <button className={`btn-refresh ${refreshing ? 'spinning' : ''}`} onClick={() => fetchAll(true)} title="Refresh data">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
-          {refreshing ? 'Refreshing...' : 'Refresh'}
-        </button>
+        <RefreshButton refreshing={refreshing} onClick={refresh} title="Refresh data" />
       </div>
+      <LoadError message={failed[0]} />
 
-      {systemStatus}
+      {renderSystemStatus(health.data)}
       <div className="dash-grid-2col">
-        {errorOverview}
-        {securityOverview}
+        {renderErrorOverview(errorList, onNavigate)}
+        {renderSecurityOverview(securityList, onNavigate)}
       </div>
-      {apiPerformance}
-      {recentActivity}
+      {renderApiPerformance(api.data, onNavigate)}
+      {renderRecentActivity(errorList, securityList, api.data)}
     </div>
   );
 }
@@ -321,7 +364,7 @@ function renderErrorOverview(arr, onNavigate) {
   const open = safeArr.filter((e) => (e.status || 'OPEN') === 'OPEN').length;
   const critical = safeArr.filter((e) => (e.severity || '').toUpperCase() === 'CRITICAL').length;
   const resolved = safeArr.filter((e) => (e.status || '').toUpperCase() === 'RESOLVED').length;
-  const latest = safeArr.length > 0 ? safeArr[safeArr.length - 1] : null;
+  const latest = safeArr[0] || null; // newest first
 
   const latestHtml = latest
     ? <div className="dash-overview-latest">
@@ -513,7 +556,7 @@ function renderRecentActivity(errData, secData, apiData) {
   const items = [];
 
   if (Array.isArray(errData)) {
-    errData.slice(-5).forEach((e) => {
+    errData.slice(0, 5).forEach((e) => {
       items.push({
         time: e.timestamp || e.createdAt || '',
         type: 'Error',
@@ -526,7 +569,7 @@ function renderRecentActivity(errData, secData, apiData) {
   }
 
   if (Array.isArray(secData)) {
-    secData.slice(-5).forEach((e) => {
+    secData.slice(0, 5).forEach((e) => {
       items.push({
         time: e.timestamp || '',
         type: 'Security',
@@ -651,33 +694,10 @@ function escapeHtml(text) {
 // ===================== System Health =====================
 
 function SystemHealthSection() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const [data, setData] = useState(null);
+  const { data, status, error, refreshing, lastUpdated } = useSelector(selectHealth);
+  const refresh = useSection('health');
 
-  const fetchHealth = useCallback((isManual = false) => {
-    if (isManual) setRefreshing(true);
-    return Promise.all([loadSystemHealth(), minRefreshDelay(isManual)])
-      .then(([next]) => {
-        setData(next);
-        setLastUpdated(new Date());
-      })
-      .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    fetchHealth();
-    const interval = setInterval(() => {
-      fetchHealth();
-    }, 10000);
-    return () => clearInterval(interval);
-  }, [fetchHealth]);
-
-  if (loading) return <div className="content-section">{loadingText('Checking system health...')}</div>;
+  if (status === 'idle' || status === 'loading') return <div className="content-section">{loadingText('Checking system health...')}</div>;
 
   if (!data) return <div className="content-section">{errorState('Unable to load System Health')}</div>;
 
@@ -686,7 +706,7 @@ function SystemHealthSection() {
     nodeVersion, platform, environment, serverTime,
   } = data;
 
-  const now = new Date().toLocaleTimeString();
+  const now = lastUpdated ? new Date(lastUpdated).toLocaleTimeString() : '-';
 
   return (
     <div className="content-section">
@@ -695,11 +715,9 @@ function SystemHealthSection() {
           <h2>System Health</h2>
           <LastUpdated at={lastUpdated} />
         </div>
-        <button className={`btn-refresh ${refreshing ? 'spinning' : ''}`} onClick={() => fetchHealth(true)} title="Refresh system health">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
-          {refreshing ? 'Refreshing...' : 'Refresh'}
-        </button>
+        <RefreshButton refreshing={refreshing} onClick={refresh} title="Refresh system health" />
       </div>
+      <LoadError message={error} />
 
       <div className="health-grid">
         <HealthCard
@@ -775,48 +793,17 @@ function HealthCard({ id, icon, label, status, value }) {
   );
 }
 
-async function loadSystemHealth() {
-  const headers = useAuthHeaders();
-  try {
-    const json = await fetchJson('/api/technical-admin/health', headers);
-    return unwrap(json) || {};
-  } catch {
-    return { apiStatus: 'unhealthy', dataStoreStatus: 'unhealthy', uptime: 'Unavailable', memoryUsage: null };
-  }
-}
-
 // ===================== Errors =====================
 
 function ErrorsSection() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const [data, setData] = useState(null);
+  const dispatch = useDispatch();
+  const { status, error, refreshing, lastUpdated } = useSelector(selectErrors);
+  const data = useSelector(selectErrorsNewestFirst);
+  const refresh = useSection('errors');
 
-  const fetchErrors = useCallback((isManual = false) => {
-    if (isManual) setRefreshing(true);
-    return Promise.all([loadSectionErrors(), minRefreshDelay(isManual)])
-      .then(([next]) => {
-        setData(next);
-        setLastUpdated(new Date());
-      })
-      .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
-      });
-  }, []);
+  if (status === 'idle' || status === 'loading') return <div className="content-section">{loadingText('Loading errors...')}</div>;
 
-  useEffect(() => {
-    fetchErrors();
-    const interval = setInterval(() => {
-      fetchErrors();
-    }, 10000); // Live real-time polling every 10 seconds
-    return () => clearInterval(interval);
-  }, [fetchErrors]);
-
-  if (loading) return <div className="content-section">{loadingText('Loading errors...')}</div>;
-
-  if (!data) return <div className="content-section">{errorState('Failed to load errors.')}</div>;
+  if (status === 'error') return <div className="content-section">{errorState(`Failed to load errors. ${error || ''}`)}</div>;
 
   if (data.length === 0) return <div className="content-section">{emptyState('No errors recorded.')}</div>;
 
@@ -827,11 +814,9 @@ function ErrorsSection() {
           <h2>Error Monitoring</h2>
           <LastUpdated at={lastUpdated} />
         </div>
-        <button className={`btn-refresh ${refreshing ? 'spinning' : ''}`} onClick={() => fetchErrors(true)} title="Refresh errors">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
-          {refreshing ? 'Refreshing...' : 'Refresh'}
-        </button>
+        <RefreshButton refreshing={refreshing} onClick={refresh} title="Refresh errors" />
       </div>
+      <LoadError message={error} />
       <div className="errors-container">
         <div className="table-container">
           <table className="errors-table">
@@ -843,17 +828,19 @@ function ErrorsSection() {
                 <th>Status Code</th>
                 <th>Severity</th>
                 <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {data.map((e, i) => (
-                <tr key={i}>
-                  <td className="error-id">{`ERR-${String(e.id).padStart(3, '0')}`}</td>
+              {data.map((e) => (
+                <tr key={e.id}>
+                  <td className="error-id">{errorCode(e.id)}</td>
                   <td>{formatTimestamp(e.timestamp || e.createdAt)}</td>
                   <td className="error-endpoint">{escapeHtml(e.method || '') + ' ' + escapeHtml(e.endpoint || '')}</td>
                   <td><span className="status-code">{e.statusCode || '-'}</span></td>
                   <td><span className={`severity-badge severity-${severityClass(e.severity || 'LOW')}`}>{e.severity || '-'}</span></td>
                   <td><span className={`status-badge status-${statusClass(e.status || 'OPEN')}`}>{e.status || '-'}</span></td>
+                  <td><button type="button" className="ta-btn ta-btn-small" onClick={() => dispatch(fetchError(e.id))}>View</button></td>
                 </tr>
               ))}
             </tbody>
@@ -862,17 +849,6 @@ function ErrorsSection() {
       </div>
     </div>
   );
-}
-
-async function loadSectionErrors() {
-  const headers = useAuthHeaders();
-  try {
-    const json = await fetchJson('/api/technical-errors', headers);
-    const arr = Array.isArray(unwrap(json)) ? unwrap(json) : [];
-    return arr.slice().reverse();
-  } catch {
-    return [];
-  }
 }
 
 function formatTimestamp(dateStr) {
@@ -899,35 +875,13 @@ function statusClass(status) {
 // ===================== Security =====================
 
 function SecuritySection() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const [data, setData] = useState(null);
+  const { status, error, refreshing, lastUpdated } = useSelector(selectSecurityEvents);
+  const data = useSelector(selectSecurityNewestFirst);
+  const refresh = useSection('security');
 
-  const fetchSecurity = useCallback((isManual = false) => {
-    if (isManual) setRefreshing(true);
-    return Promise.all([loadSectionSecurity(), minRefreshDelay(isManual)])
-      .then(([next]) => {
-        setData(next);
-        setLastUpdated(new Date());
-      })
-      .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
-      });
-  }, []);
+  if (status === 'idle' || status === 'loading') return <div className="content-section">{loadingText('Loading security events...')}</div>;
 
-  useEffect(() => {
-    fetchSecurity();
-    const interval = setInterval(() => {
-      fetchSecurity();
-    }, 10000); // Live real-time polling every 10 seconds
-    return () => clearInterval(interval);
-  }, [fetchSecurity]);
-
-  if (loading) return <div className="content-section">{loadingText('Loading security events...')}</div>;
-
-  if (!data) return <div className="content-section">{errorState('Failed to load security events.')}</div>;
+  if (status === 'error') return <div className="content-section">{errorState(`Failed to load security events. ${error || ''}`)}</div>;
 
   if (data.length === 0) return <div className="content-section">{emptyState('No security events recorded.')}</div>;
 
@@ -938,11 +892,9 @@ function SecuritySection() {
           <h2>Security Events</h2>
           <LastUpdated at={lastUpdated} />
         </div>
-        <button className={`btn-refresh ${refreshing ? 'spinning' : ''}`} onClick={() => fetchSecurity(true)} title="Refresh security events">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
-          {refreshing ? 'Refreshing...' : 'Refresh'}
-        </button>
+        <RefreshButton refreshing={refreshing} onClick={refresh} title="Refresh security events" />
       </div>
+      <LoadError message={error} />
       <div className="security-container">
         <div className="table-container">
           <table className="errors-table">
@@ -957,8 +909,8 @@ function SecuritySection() {
               </tr>
             </thead>
             <tbody>
-              {data.map((e, i) => (
-                <tr key={i}>
+              {data.map((e) => (
+                <tr key={e.id}>
                   <td><span className={`event-type-badge event-${eventTypeClass(e.eventType || 'other')}`}>{(e.eventType || '-').replace('_', ' ')}</span></td>
                   <td>{formatTimestamp(e.timestamp)}</td>
                   <td className="error-endpoint">{escapeHtml(e.method || '') + ' ' + escapeHtml(e.endpoint || '')}</td>
@@ -975,17 +927,6 @@ function SecuritySection() {
   );
 }
 
-async function loadSectionSecurity() {
-  const headers = useAuthHeaders();
-  try {
-    const json = await fetchJson('/api/security-events', headers);
-    const arr = Array.isArray(unwrap(json)) ? unwrap(json) : [];
-    return arr.slice().reverse();
-  } catch {
-    return [];
-  }
-}
-
 function eventTypeClass(eventType) {
   const s = (eventType || 'other').toLowerCase().replace('_', '-');
   return s;
@@ -994,35 +935,12 @@ function eventTypeClass(eventType) {
 // ===================== API Monitoring =====================
 
 function ApiMonitoringSection() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const [data, setData] = useState(null);
+  const { data, status, error, refreshing, lastUpdated } = useSelector(selectApiMetrics);
+  const refresh = useSection('api');
 
-  const fetchApi = useCallback((isManual = false) => {
-    if (isManual) setRefreshing(true);
-    return Promise.all([loadSectionApiMetrics(), minRefreshDelay(isManual)])
-      .then(([next]) => {
-        setData(next);
-        setLastUpdated(new Date());
-      })
-      .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
-      });
-  }, []);
+  if (status === 'idle' || status === 'loading') return <div className="content-section">{loadingText('Loading API metrics...')}</div>;
 
-  useEffect(() => {
-    fetchApi();
-    const interval = setInterval(() => {
-      fetchApi();
-    }, 10000); // Live real-time polling every 10 seconds
-    return () => clearInterval(interval);
-  }, [fetchApi]);
-
-  if (loading) return <div className="content-section">{loadingText('Loading API metrics...')}</div>;
-
-  if (!data) return <div className="content-section">{errorState('Failed to load API monitoring data.')}</div>;
+  if (!data) return <div className="content-section">{errorState(`Failed to load API monitoring data. ${error || ''}`)}</div>;
 
   const total = data.totalRequests || 0;
   const successful = data.successfulRequests || 0;
@@ -1038,11 +956,9 @@ function ApiMonitoringSection() {
           <h2>API Monitoring</h2>
           <LastUpdated at={lastUpdated} />
         </div>
-        <button className={`btn-refresh ${refreshing ? 'spinning' : ''}`} onClick={() => fetchApi(true)} title="Refresh API metrics">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
-          {refreshing ? 'Refreshing...' : 'Refresh'}
-        </button>
+        <RefreshButton refreshing={refreshing} onClick={refresh} title="Refresh API metrics" />
       </div>
+      <LoadError message={error} />
       <div id="taApiMetricsContent">
         <div className="api-metrics-grid">
           <div className="api-metric-card">
@@ -1136,29 +1052,15 @@ function ApiMonitoringSection() {
   );
 }
 
-async function loadSectionApiMetrics() {
-  const headers = useAuthHeaders();
-  try {
-    const json = await fetchJson('/api/technical-admin/api-metrics', headers);
-    return unwrap(json) || {};
-  } catch {
-    return {};
-  }
-}
-
 // ===================== Configuration =====================
 
 function ConfigurationSection() {
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState(null);
+  const { data, status, error } = useSelector(selectConfiguration);
+  useSection('config');
 
-  useEffect(() => {
-    loadSectionConfiguration().then(setData).finally(() => setLoading(false));
-  }, []);
+  if (status === 'idle' || status === 'loading') return <div className="content-section">{loadingText('Loading configuration...')}</div>;
 
-  if (loading) return <div className="content-section">{loadingText('Loading configuration...')}</div>;
-
-  if (!data) return <div className="content-section">{errorState('Failed to load configuration.')}</div>;
+  if (!data) return <div className="content-section">{errorState(`Failed to load configuration. ${error || ''}`)}</div>;
 
   const app = data.application || {};
   const server = data.server || {};
@@ -1252,14 +1154,4 @@ function ConfigurationSection() {
       </div>
     </div>
   );
-}
-
-async function loadSectionConfiguration() {
-  const headers = useAuthHeaders();
-  try {
-    const json = await fetchJson('/api/technical-admin/configuration', headers);
-    return unwrap(json) || {};
-  } catch {
-    return {};
-  }
 }

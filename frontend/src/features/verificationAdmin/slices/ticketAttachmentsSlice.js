@@ -2,7 +2,7 @@
 // The list is read by fetchTicketDetail (ticketMessagesSlice).
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { ticketApi } from '../api';
-import { createRecord, deleteRecord, readRecords, updateRecord } from '../crudReducers';
+import { createRecord, deleteRecord, readRecords, updateRecord } from '../../shared/crudReducers';
 import { addClearCases, ticketClosed } from '../lifecycle';
 import { saveBlob } from '../../../utils/download';
 

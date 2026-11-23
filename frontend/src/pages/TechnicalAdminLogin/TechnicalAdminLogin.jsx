@@ -1,37 +1,38 @@
-import { useState } from 'react';
-import { adminLogin } from '../../services/endpoints';
+import { useEffect, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { dialog } from '../../components/feedback/Dialog';
+import { selectAdminLogin } from '../../features/auth/selectors';
+import { clearLoginForm, loginAdmin, setLoginEmail } from '../../features/auth/slices/adminLoginSlice';
 import styles from './TechnicalAdminLogin.module.css';
 import BackToLogin from '../../components/BackToLogin/BackToLogin';
 
-// Faithful port of frontend_V0/technical-admin-login
-// (type=text, no required; button/restore-text mismatch preserved as-is).
 export default function TechnicalAdminLogin({ onNavigate }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [buttonText, setButtonText] = useState('Login');
+  const dispatch = useDispatch();
+  const { email, loginStatus } = useSelector(selectAdminLogin);
+  const passwordRef = useRef(null); // a password must not be readable from the store
+  const busy = loginStatus === 'loading';
+
+  useEffect(() => () => {
+    dispatch(clearLoginForm());
+  }, [dispatch]);
 
   async function handleSubmit(e) {
     e.preventDefault();
     const id = email.trim();
-    const pw = password.trim();
+    const password = passwordRef.current.value.trim();
 
-    if (!id || !pw) {
+    if (!id || !password) {
       dialog.warning('Email and password are required', { title: 'Required Fields' });
       return;
     }
 
-    setBusy(true);
-    setButtonText('Signing in...');
-    try {
-      await adminLogin(id, pw, 'TechnicalAdmin');
-      window.location.assign('/technical/dashboard');
-    } catch (error) {
-      dialog.error(error.message || 'Login failed. Please check your credentials.', { title: 'Login Failed' });
-      setBusy(false);
-      setButtonText('Sign In');
+    const result = await dispatch(loginAdmin('TechnicalAdmin', id, password));
+    if (result.error) {
+      dialog.error(result.payload || 'Login failed. Please check your credentials.', { title: 'Login Failed' });
+      return;
     }
+    // Route change without a reload: a reload would empty the store.
+    onNavigate('technical-dashboard');
   }
 
   return (
@@ -54,20 +55,20 @@ export default function TechnicalAdminLogin({ onNavigate }) {
             <form className={styles['login-form']} id="loginForm" onSubmit={handleSubmit}>
               <div className={styles['form-group']}>
                 <label htmlFor="email" className={styles['form-label']}>Email or Phone</label>
-                <input type="text" id="email" className={styles['form-input']} placeholder="Enter your email or phone" value={email} onChange={(ev) => setEmail(ev.target.value)} />
+                <input type="text" id="email" className={styles['form-input']} placeholder="Enter your email or phone" value={email} onChange={(ev) => dispatch(setLoginEmail(ev.target.value))} />
               </div>
 
               <div className={styles['form-group']}>
                 <label htmlFor="password" className={styles['form-label']}>Password</label>
-                <input type="password" id="password" className={styles['form-input']} placeholder="Enter your password" value={password} onChange={(ev) => setPassword(ev.target.value)} />
+                <input type="password" id="password" className={styles['form-input']} placeholder="Enter your password" ref={passwordRef} />
               </div>
 
-              <button type="submit" className={styles['login-button']} disabled={busy}>{buttonText}</button>
+              <button type="submit" className={styles['login-button']} disabled={busy}>{busy ? 'Signing in...' : 'Login'}</button>
             </form>
 
             <div className={styles['form-footer']}>
               <span className={styles['footer-text']}>Go back to</span>
-              <a href="/select-role" onClick={(e) => { e.preventDefault(); if (onNavigate) onNavigate('role-select'); else window.location.assign('/select-role'); }} className={styles['register-link']}>Home</a>
+              <a href="/login" onClick={(e) => { e.preventDefault(); if (onNavigate) onNavigate('role-select'); else window.location.assign('/login'); }} className={styles['register-link']}>Home</a>
             </div>
           </div>
         </div>

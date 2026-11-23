@@ -50,7 +50,8 @@ export default function AdminLogin({ onNavigate }) {
       }
 
       if (isMemoryOnlyRole(user.role)) {
-        onNavigate('verification-dashboard'); // a reload would empty the store
+        // a reload would empty the store, which holds this session
+        onNavigate(user.role === 'TechnicalAdmin' ? 'technical-dashboard' : 'verification-dashboard');
         return;
       }
 
