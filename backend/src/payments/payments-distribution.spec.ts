@@ -86,10 +86,21 @@ describe("Payment Distribution & Transaction Tracking Flow (database)", () => {
         role: "Farmer" as any,
         status: "active",
         farmerProfileCompleted: true,
-        farmerProfile: { farmArea: 2 },
+        farmerProfile: { farmArea: 2, location: { villageTown: "Kurnool", district: "Kurnool", state: "Andhra Pradesh", pinCode: "518001" } },
         paymentStatus: "unpaid",
       } as any) as unknown as User,
     );
+
+    // A farmer who has not given a farm location cannot request a supervisor.
+    await users.update(farmer.id, { farmerProfile: { farmArea: 2 } } as any);
+    await expect(
+      supervisionsService.requestSupervision(farmer.id, {
+        supervisorId: supervisor.id,
+        planCode: "standard",
+        billingCycle: "monthly",
+      }),
+    ).rejects.toThrow("Add your farm location before requesting a supervisor.");
+    await users.update(farmer.id, { farmerProfile: { farmArea: 2, location: { villageTown: "Kurnool", district: "Kurnool", state: "Andhra Pradesh", pinCode: "518001" } } } as any);
 
     const request = await supervisionsService.requestSupervision(farmer.id, {
       supervisorId: supervisor.id,

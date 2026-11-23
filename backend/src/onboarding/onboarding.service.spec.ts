@@ -51,12 +51,14 @@ describe("OnboardingService State Machine (database)", () => {
     );
   }
 
-  it("returns profile_incomplete when the profile is not completed", async () => {
+  it("sends a new farmer without a location to choose a supervisor", async () => {
     const farmer = await seedFarmer({ farmerProfileCompleted: false });
     const onboarding = await service.getFarmerOnboarding(farmer.id);
-    expect(onboarding.state).toBe("profile_incomplete");
+    expect(onboarding.state).toBe("no_supervisor");
     expect(onboarding.locked).toBe(true);
-    expect(onboarding.message).toBe("Please complete your farmer profile first.");
+    expect(onboarding.message).toBe(
+      "Please choose a supervisor. You will enter your farm location when you request a plan.",
+    );
   });
 
   it("returns no_supervisor when the profile is complete but no request exists", async () => {

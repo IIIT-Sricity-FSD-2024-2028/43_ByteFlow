@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import { goTo } from '../../../services/navigation';
 import { IRRIGATION_TYPES, SOIL_TYPES } from '../../../features/farmWeather/constants';
-import { addDays, allowSaved, harvestLimits, sowingLimits, today } from '../../../utils/dateLimits';
+import { allowSaved, harvestLimits, sowingLimits } from '../../../utils/dateLimits';
 import './CropPlanning.css';
 
 const cropEmojis = {
@@ -64,18 +65,6 @@ export default function CropPlanning({ onBack, onNavigate }) {
       totalArea: totalArea.toFixed(1),
     };
   }, [crops]);
-
-  const openAddModal = () => {
-    setEditingCrop(null);
-    setCropName('Wheat');
-    setCropArea('5.0');
-    setSowingDate(today());
-    setHarvestDate(addDays(today(), 120));
-    setCropStatus('growing');
-    setCropSoil('');
-    setCropIrrigation('');
-    setShowAddEditModal(true);
-  };
 
   const openEditModal = (crop) => {
     setEditingCrop(crop);
@@ -161,10 +150,18 @@ export default function CropPlanning({ onBack, onNavigate }) {
             </button>
             <h1 className="page-title">Crop Planning</h1>
           </div>
-          <button className="add-crop-btn" onClick={openAddModal}>
-            <img src="/assets/farmer/add.png" alt="Add" style={{ width: 14, height: 14 }} />
-            Add Crop
-          </button>
+          {/* Add Crop now runs the smart crop-planning flow (season, sowing window,
+              rotation, soil and budget checks, then supervisor verification).
+              The edit form below still edits existing crops. */}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="add-crop-btn" style={{ background: '#fff', color: '#166534', border: '1px solid #bbf7d0' }} onClick={() => goTo('/farmer/crop-plans')}>
+              Crop plans
+            </button>
+            <button className="add-crop-btn" onClick={() => goTo('/farmer/crop-plans/new')}>
+              <img src="/assets/farmer/add.png" alt="Add" style={{ width: 14, height: 14 }} />
+              Add Crop
+            </button>
+          </div>
         </header>
 
         {/* Stats Row */}
@@ -194,7 +191,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
           </div>
         ) : crops.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px 0', color: '#6B7280' }}>
-            No crops planned yet. Click "Add Crop" to get started!
+            No crops planned yet. Click "Add Crop" to plan one with your supervisor.
           </div>
         ) : (
           <div className="crops-grid">

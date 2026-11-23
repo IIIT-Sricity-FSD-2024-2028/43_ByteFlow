@@ -1,3 +1,5 @@
+import { REFERENCE_ENTITIES } from "../crop-planning/entities/reference.entities";
+import { PLAN_ENTITIES } from "../crop-planning/entities/plan.entities";
 import { User } from "../users/entities/user.entity";
 import { Farmer } from "../farmers/entities/farmer.entity";
 import { Crop } from "../crops/entities/crop.entity";
@@ -99,4 +101,6 @@ export const ALL_ENTITIES = [
   SupportKbArticle,
   FarmLocation,
   WeatherWarning,
+  ...REFERENCE_ENTITIES,
+  ...PLAN_ENTITIES,
 ];

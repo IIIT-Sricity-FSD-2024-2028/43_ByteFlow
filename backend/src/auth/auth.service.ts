@@ -291,7 +291,10 @@ export class AuthService {
       status: initialStatus,
     } as any);
     if (data.farm) {
-      await this.usersService.saveRegistrationFarm(user.id, data.farm);
+      await this.usersService.saveRegistrationFarm(user.id, data.farm, {
+        name: user.name,
+        phone: user.phone,
+      });
     }
 
     const token = jwt.sign(
@@ -321,7 +324,8 @@ export class AuthService {
         email: user.email,
         role: user.role,
         status: user.status,
-        farmerProfileCompleted: user.farmerProfileCompleted === true,
+        // Saving the farm location above completes the profile.
+        farmerProfileCompleted: user.farmerProfileCompleted === true || Boolean(data.farm),
       },
       accessToken: token,
       message: "Registration successful!",

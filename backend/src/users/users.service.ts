@@ -405,12 +405,25 @@ export class UsersService {
     return result;
   }
 
-  /** Farm details from sign-up; the rest of the profile is completed afterwards. */
-  async saveRegistrationFarm(userId: number, farm: RegisterFarmDto): Promise<void> {
+  /**
+   * Farm location from sign-up. This is all a new farmer has to give before
+   * choosing a supervisor, so the profile counts as complete; the other farm
+   * details (farm name, ownership, experience...) are optional and edited later
+   * in Profile settings.
+   */
+  async saveRegistrationFarm(
+    userId: number,
+    farm: RegisterFarmDto,
+    account: { name?: string; phone?: string } = {},
+  ): Promise<void> {
     const { villageTown, district, state, pinCode, coordinates, ...land } = farm;
     const location = { villageTown, district, state, pinCode };
+    const contact: Record<string, string> = {};
+    if (account.name) contact.fullName = account.name;
+    if (account.phone) contact.phone = account.phone;
     await this.usersRepository.update(userId, {
-      farmerProfile: { location, ...land },
+      farmerProfile: { ...contact, location, ...land },
+      farmerProfileCompleted: true,
     } as any);
     if (coordinates) {
       await this.dataSource.getRepository(FarmLocation).save({

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
 import Modal from '../../components/Modal/Modal';
 import ChangePasswordSection from '../../components/Security/ChangePasswordSection';
+import PlotsSoilCard from '../../features/cropPlanning/PlotsSoilCard';
 import AttendanceLocationCard from '../../components/Settings/AttendanceLocationCard';
 import DeleteAccountCard from '../../components/Settings/DeleteAccountCard';
 import { AuthContext } from '../../features/auth/AuthContext';
@@ -490,6 +491,8 @@ export default function ProfileSettingFarmer({ onNavigate }) {
             </div>
           </div>
         </div>
+          <PlotsSoilCard />
+
       {/* Security card — change password (Feature 2) */}
           <div className="settings-card">
             <div className="farm-card-header">

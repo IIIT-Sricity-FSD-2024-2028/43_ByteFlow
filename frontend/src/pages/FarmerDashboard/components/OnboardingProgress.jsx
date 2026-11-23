@@ -10,7 +10,7 @@ export default function OnboardingProgress({ status, onPayment, onFindSupervisor
   const supervisorApproved = Boolean(status.assigned);
 
   const steps = status.steps || [
-    { key: 'profile', label: 'Complete Your Profile', completed: status.profileCompleted !== false },
+    { key: 'profile', label: 'Add Your Farm Location', completed: status.profileCompleted !== false },
     { key: 'chooseSupervisor', label: 'Choose a Supervisor & Plan', completed: supervisorChosen },
     { key: 'supervisorApproval', label: 'Supervisor Approves Your Request', completed: supervisorApproved },
     { key: 'payment', label: 'Complete Payment', completed: status.paymentStatus === 'paid' },

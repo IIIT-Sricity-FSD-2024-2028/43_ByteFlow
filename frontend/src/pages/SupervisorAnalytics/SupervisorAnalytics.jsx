@@ -3,6 +3,7 @@
  * Fetches live data from the backend and renders KPIs, crop distribution,
  * regional/farm performance, critical alerts, and a paginated farmer table.
  */
+import CropPlanningHistoryReport from '../../features/cropPlanning/CropPlanningHistoryReport';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { getSession } from '../../services/storage';
 import { request } from '../../services/apiClient';
@@ -584,6 +585,8 @@ export default function SupervisorAnalytics({ onNavigate }) {
               )}
             </div>
           </section>
+
+          <CropPlanningHistoryReport supervisorId={supervisorId} />
         </main>
       </div>
     </div>

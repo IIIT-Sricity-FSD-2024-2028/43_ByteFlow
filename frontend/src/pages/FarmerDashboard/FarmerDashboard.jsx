@@ -8,6 +8,7 @@ import ActionCard from '../../components/ActionCard/ActionCard';
 import QuickActionButton from '../../components/QuickActionButton/QuickActionButton';
 
 import FarmerWarningBanner from '../../features/farmWeather/FarmerWarningBanner';
+import ActiveCropPlansCard from '../../features/cropPlanning/ActiveCropPlansCard';
 import FarmerHeader from './components/FarmerHeader';
 import SupervisorCard from './components/SupervisorCard';
 import OnboardingProgress from './components/OnboardingProgress';
@@ -429,6 +430,7 @@ export default function FarmerDashboard({ onNavigate }) {
 
         <main className="main-content">
           <FarmerWarningBanner />
+          <ActiveCropPlansCard />
           <SupervisorCard
             status={supervisionStatus}
             error={supervisionError}

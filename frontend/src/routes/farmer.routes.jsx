@@ -6,6 +6,9 @@ import { ROLES } from './roles';
 import FarmerDashboard from '../pages/FarmerDashboard/FarmerDashboard';
 import CropPlanning from '../pages/farmer/CropPlanning/CropPlanning';
 import CropTimeline from '../pages/farmer/CropTimeline/CropTimeline';
+import FarmerCropPlans from '../pages/farmer/CropPlans/FarmerCropPlans';
+import CropPlanWizard from '../pages/farmer/CropPlans/CropPlanWizard';
+import FarmerPlanDetail from '../pages/farmer/CropPlans/FarmerPlanDetail';
 import FinanceManagement from '../pages/farmer/FinanceManagement/FinanceManagement';
 import FindSupervisor from '../pages/farmer/FindSupervisor/FindSupervisor';
 import Issues from '../pages/farmer/Issues/Issues';
@@ -40,6 +43,7 @@ const VIEW_PATHS = {
   crops: '/farmer/crops',
   'crop-planning': '/farmer/crops',
   'crop-timeline': '/farmer/crop-timeline',
+  'crop-plans': '/farmer/crop-plans',
   finance: '/farmer/finance',
   wages: '/farmer/workers?section=wages',
   'farmer-wages-management': '/farmer/workers',
@@ -155,6 +159,10 @@ export default [
   { path: '/farmer/crop-planning', element: guard(<FarmCrops />) },
   { path: '/crop-planning', element: guard(<FarmCrops />) },
   { path: '/farmer/crop-timeline', element: guard(<FarmCropTimeline />) },
+  { path: '/farmer/crop-plans', element: guard(<FarmerCropPlans />) },
+  { path: '/farmer/crop-plans/new', element: guard(<CropPlanWizard />) },
+  { path: '/farmer/crop-plans/:planId', element: guard(<FarmerPlanDetail />) },
+  { path: '/farmer/crop-plans/:planId/edit', element: guard(<CropPlanWizard />) },
   { path: '/farmer/finance', element: guard(<FarmFinance />) },
   { path: '/farmer/supervisors', element: guard(<FarmSupervisors />) },
   { path: '/farmer/find-supervisors', element: guard(<FarmSupervisors />) },

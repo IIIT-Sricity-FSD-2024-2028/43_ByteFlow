@@ -110,9 +110,9 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow (database)", () => {
       } as any) as unknown as User,
     );
 
-    // Step 1: profile incomplete
+    // Step 1: new farmer, no location yet: sent to choose a supervisor
     let status: any = await supervisionsService.getMySupervisionStatus(farmerRecord.id);
-    expect(status.state).toBe("profile_incomplete");
+    expect(status.state).toBe("no_supervisor");
     expect(status.locked).toBe(true);
     await expect(guard.canActivate(createMockContext(farmerRecord.id))).rejects.toBeInstanceOf(
       ForbiddenException,
@@ -124,7 +124,7 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow (database)", () => {
     farmer.farmerProfile = {
       farmName: "Green Valley Farm",
       farmArea: 2,
-      location: { villageTown: "Kurnool", district: "Kurnool", state: "AP" },
+      location: { villageTown: "Kurnool", district: "Kurnool", state: "Andhra Pradesh", pinCode: "518001" },
     };
     await users.save(farmer);
 

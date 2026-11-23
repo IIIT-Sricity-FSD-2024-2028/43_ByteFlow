@@ -65,6 +65,7 @@ import { SecurityEventsService } from "./security-events/security-events.service
 import { ApiMetricsService } from "./technical-admin/api-metrics.service";
 import { AuthIdentityMiddleware } from "./common/middleware/auth-identity.middleware";
 import { FarmWeatherModule } from "./farm-weather/farm-weather.module";
+import { CropPlanningModule } from "./crop-planning/crop-planning.module";
 import { SupportModule } from "./support/support.module";
 
 @Module({
@@ -114,6 +115,7 @@ import { SupportModule } from "./support/support.module";
     TechnicalAdminModule,
     SupportModule,
     FarmWeatherModule,
+    CropPlanningModule,
   ],
   providers: [
     RequestLoggingMiddleware,

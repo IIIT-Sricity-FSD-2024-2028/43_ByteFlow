@@ -38,7 +38,8 @@ export function roleHome(role, user) {
       user && user.farmerProfileCompleted !== undefined
         ? Boolean(user.farmerProfileCompleted)
         : getSession().farmerProfileCompleted !== false;
-    if (!completed) return '/farmer/complete-profile';
+    // No farm location yet: choose a supervisor first; the plan page asks for the location.
+    if (!completed) return '/farmer/supervisors';
   }
   return HOME_BY_ROLE[role] || '/login';
 }

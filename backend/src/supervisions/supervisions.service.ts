@@ -252,6 +252,11 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
   async requestSupervision(farmerId: number, dto: RequestSupervisionDto) {
     const farmer = await this.users.findOne({ where: { id: farmerId } });
     if (!farmer) throw new NotFoundException("Farmer user not found.");
+    // The supervisor needs to know where the farm is (weather warnings, visits).
+    const location = (farmer as any).farmerProfile?.location;
+    if (!location?.district || !location?.state || !location?.pinCode) {
+      throw new BadRequestException("Add your farm location before requesting a supervisor.");
+    }
 
     const plan = await this.plansService.resolvePlan({
       planId: dto.planId,
@@ -480,12 +485,16 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
       | "unlocked" = "unlocked";
     let message = "";
 
-    if (!profileCompleted) {
-      state = "profile_incomplete";
-      message = "Please complete your farmer profile first.";
-    } else if (requests.length === 0 || (!accepted && pending.length === 0)) {
+    // The farm location is asked on the plan page, together with the first
+    // supervisor request, so a new farmer is sent to choose a supervisor.
+    if (requests.length === 0 || (!accepted && pending.length === 0)) {
       state = "no_supervisor";
-      message = "Please choose a supervisor first to access this feature.";
+      message = profileCompleted
+        ? "Please choose a supervisor first to access this feature."
+        : "Please choose a supervisor. You will enter your farm location when you request a plan.";
+    } else if (!profileCompleted) {
+      state = "profile_incomplete";
+      message = "Please add your farm location.";
     } else if (!accepted) {
       state = "request_pending";
       message = "Your supervisor request is pending approval.";
@@ -523,7 +532,8 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
       state,
       message,
       profileCompleted,
-      showChooseBanner: profileCompleted && !accepted && pending.length === 0,
+      // Shown to new farmers too: the farm location is asked with the request.
+      showChooseBanner: !accepted && pending.length === 0,
       requests,
     };
   }

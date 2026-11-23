@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as api from '../../../services/endpoints';
 import { isInRange, planStartLimits, today } from '../../../utils/dateLimits';
 import styles from './SubscribePlan.module.css';
+import FarmLocationStep from './FarmLocationStep';
 import { goTo } from '../../../services/navigation';
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -27,13 +28,23 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
 
   const [pricing, setPricing] = useState(null);
   const [pricingError, setPricingError] = useState('');
+  // The farm location (with land area) is asked here, before the plans, because
+  // the price depends on the land area. null while it is being loaded.
+  const [locationReady, setLocationReady] = useState(null);
 
   useEffect(() => {
+    if (!locationReady) return undefined;
     let cancelled = false;
+    setPricing(null);
+    setPricingError('');
     api.getSupervisionPricing()
       .then((data) => !cancelled && setPricing(data))
       .catch((err) => !cancelled && setPricingError(err?.message || 'Could not work out the price for your land.'));
     return () => { cancelled = true; };
+  }, [locationReady]);
+  const onLocationReady = useCallback((ready) => {
+    setLocationReady(ready);
+    if (!ready) setSelectedPlan(null);
   }, []);
   const farmMultiplier = pricing?.multiplier ?? 1;
   const pkgMonthly = useCallback((pkg) => round2((pkg?.price || 0) * farmMultiplier), [farmMultiplier]);
@@ -154,8 +165,10 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
           </p>
         </div>
 
-        {(loading || (!pricing && !pricingError)) && <div className={styles.stateBox}>Loading supervisor plans and slot availability...</div>}
-        {!loading && loadError && (
+        <FarmLocationStep onReady={onLocationReady} />
+
+        {locationReady && (loading || (!pricing && !pricingError)) && <div className={styles.stateBox}>Loading supervisor plans and slot availability...</div>}
+        {locationReady && !loading && loadError && (
           <div className={styles.stateBoxError}>
             <p>{loadError}</p>
             <button type="button" className={styles.primaryBtn} onClick={changeSupervisor}>
@@ -164,16 +177,13 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
           </div>
         )}
 
-        {pricingError && (
+        {locationReady && pricingError && (
           <div className={styles.stateBoxError} role="alert">
             <p>{pricingError}</p>
-            <button type="button" className={styles.primaryBtn} onClick={() => goTo('/farmer/complete-profile')}>
-              Update land area
-            </button>
           </div>
         )}
 
-        {!loading && !loadError && pricing && supervisor && (
+        {locationReady && !loading && !loadError && pricing && supervisor && (
           <>
             <div className={styles.supervisorHeader}>
               <div className={styles.supervisorHeaderLeft}>

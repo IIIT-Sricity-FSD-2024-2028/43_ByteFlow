@@ -99,12 +99,16 @@ export class OnboardingService {
 
     let state: FarmerOnboarding["state"] = "unlocked";
     let message = "";
-    if (!profileCompleted) {
-      state = "profile_incomplete";
-      message = "Please complete your farmer profile first.";
-    } else if (!hasRequestedSupervisor) {
+    // The farm location is asked on the plan page, together with the first
+    // supervisor request, so a new farmer is sent to choose a supervisor.
+    if (!hasRequestedSupervisor) {
       state = "no_supervisor";
-      message = "Please choose a supervisor first to access this feature.";
+      message = profileCompleted
+        ? "Please choose a supervisor first to access this feature."
+        : "Please choose a supervisor. You will enter your farm location when you request a plan.";
+    } else if (!profileCompleted) {
+      state = "profile_incomplete";
+      message = "Please add your farm location.";
     } else if (!allocationAccepted) {
       state = "request_pending";
       message = "Your supervisor request is pending approval.";
@@ -123,7 +127,7 @@ export class OnboardingService {
         : null;
 
     const steps: OnboardingStep[] = [
-      { key: "profile", label: "Complete Your Profile", completed: profileCompleted },
+      { key: "profile", label: "Add Your Farm Location", completed: profileCompleted },
       {
         key: "chooseSupervisor",
         label: "Choose a Supervisor & Plan",

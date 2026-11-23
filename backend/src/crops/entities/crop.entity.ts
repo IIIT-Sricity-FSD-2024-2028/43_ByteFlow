@@ -34,8 +34,8 @@ export class Crop {
   @Column({ type: "text", nullable: true })
   field?: string;
 
-  @Column({ type: "varchar", length: 20, nullable: true })
-  season?: CropSeason;
+  @Column({ type: "varchar", length: 60, nullable: true })
+  season?: CropSeason | string;
 
   @Column({ name: "sowing_date", type: "varchar", length: 30, nullable: true })
   sowingDate?: string;
@@ -101,6 +101,10 @@ export class Crop {
 
   @Column({ name: "timeline_confirmed_at", type: "varchar", length: 40, nullable: true })
   timelineConfirmedAt?: string;
+
+  /** Set when the crop was created from an accepted crop plan. */
+  @Column({ name: "plan_id", type: "int", nullable: true })
+  planId?: number | null;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

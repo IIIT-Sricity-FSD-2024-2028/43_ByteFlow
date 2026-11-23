@@ -27,6 +27,7 @@
     "db:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
     "db:show": "typeorm-ts-node-commonjs migration:show -d src/database/data-source.ts",
     "db:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts",
+    "crop-ref:import": "ts-node -r tsconfig-paths/register src/database/import-crop-reference.ts",
     "db:seed": "ts-node -r tsconfig-paths/register src/database/seed.ts",
     "db:import": "ts-node -r tsconfig-paths/register src/database/import-json.ts"
   },

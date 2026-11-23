@@ -13,6 +13,8 @@ import InspectSupervisor from '../pages/InspectSupervisor/InspectSupervisor';
 import FarmerDetails from '../pages/FarmerDetails/FarmerDetails';
 import SupervisorWeatherAlerts from '../pages/SupervisorWeatherAlerts/SupervisorWeatherAlerts';
 import CropTimelines from '../pages/CropTimelines/CropTimelines';
+import SupervisorCropPlans from '../pages/supervisor/CropPlans/SupervisorCropPlans';
+import SupervisorPlanDetail from '../pages/supervisor/CropPlans/SupervisorPlanDetail';
 import MySchedule from '../pages/MySchedule/MySchedule';
 import WorkerAttendance from '../pages/WorkerAttendance/WorkerAttendance';
 import WorkerWages from '../pages/WorkerWages/WorkerWages';
@@ -34,6 +36,7 @@ const VIEW_PATHS = {
   'farmer-details': '/supervisor/farmer-details',
   'weather-alerts': '/supervisor/weather-alerts',
   'crop-timelines': '/supervisor/crop-timelines',
+  'crop-plans': '/supervisor/crop-plans',
   'chat-with-supervisor': '/supervisor/chat',
   'my-schedule': '/supervisor/my-schedule',
   'worker-attendance': '/supervisor/worker-attendance',
@@ -114,6 +117,8 @@ export default [
   { path: '/supervisor/farmer-details', element: guard(<RouteFarmerDetails />) },
   { path: '/supervisor/weather-alerts', element: guard(<RouteWeatherAlerts />) },
   { path: '/supervisor/crop-timelines', element: guard(<RouteCropTimelines />) },
+  { path: '/supervisor/crop-plans', element: guard(<SupervisorCropPlans />) },
+  { path: '/supervisor/crop-plans/:planId', element: guard(<SupervisorPlanDetail />) },
   { path: '/supervisor/my-schedule', element: guard(<RouteMySchedule />) },
   { path: '/supervisor/worker-attendance', element: guard(<RouteWorkerAttendance />) },
   { path: '/supervisor/worker-wages', element: guard(<RouteWorkerWages />) },

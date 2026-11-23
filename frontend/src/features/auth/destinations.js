@@ -13,6 +13,6 @@ export function destinationFor(user, from) {
     return '/supervisor/verification';
   }
   const home = roleHome(user.role, user);
-  if (home === '/farmer/complete-profile') return home;
+  if (home === '/farmer/supervisors') return home;
   return typeof from === 'string' && AREA[user.role] && from.startsWith(AREA[user.role]) ? from : home;
 }
