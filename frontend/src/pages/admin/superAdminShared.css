@@ -153,3 +153,14 @@
 .sa-page.sa-page .modal .modal-content {
   margin: 0 auto;
 }
+
+/* Form error inside a Super Admin popup (was an inline style on one page only) */
+.sa-page .form-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  background: #FEF2F2;
+  color: #B91C1C;
+  font-size: 13px;
+}

@@ -1,9 +1,20 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+import { withSecrets } from '../../features/auth/secrets';
+import { modalClosed } from '../../features/superAdmin/lifecycle';
+import { Toast, useLogout, useModalKeys, usePage, useWrite } from '../../features/superAdmin/pages';
+import { selectUi, selectUsers } from '../../features/superAdmin/selectors';
+import {
+  fetchAdminAccounts,
+  removeAdmin,
+  saveAdmin,
+  setAdminStatus,
+  submitNewAdmin,
+} from '../../features/superAdmin/slices/usersSlice';
+import { openModal, setFilter, setFormError, setFormField, showToast } from '../../features/superAdmin/slices/uiSlice';
 import './SuperAdminAccounts.css';
 import './superAdminShared.css';
-
-const EMPTY_CREATE_FORM = { name: '', email: '', password: '', role: '', status: 'active' };
 
 const CREATE_ROLE_OPTIONS = [
   { value: '', label: 'Select role...' },
@@ -66,276 +77,83 @@ function getDepartment(role) {
   return d[role] || 'General';
 }
 
+const reload = (dispatch) => dispatch(fetchAdminAccounts());
+
+// All data on this page is read with useSelector and changed by thunks.
 export default function SuperAdminAccounts() {
-  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const logout = useLogout();
+  const write = useWrite();
+  const passwordRef = useRef(null); // a password must not be readable from the store
+  const { items: admins, status, error } = useSelector(selectUsers);
+  const { filters, modal, form, saving, formError } = useSelector(selectUi);
+  const { search, role: roleFilter, status: statusFilter } = filters.accounts;
+  usePage('accounts', reload);
+  useModalKeys();
 
-  const [admins, setAdmins] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const loading = status === 'idle' || status === 'loading';
+  const loadError = status === 'error' ? error : null;
+  const activeModal = modal?.type || null;
+  const viewAdmin = activeModal === 'view' ? modal.record : null;
+  const setFilterValue = (name) => (e) => dispatch(setFilter({ page: 'accounts', name, value: e.target.value }));
+  const field = (name) => ({
+    value: form[name],
+    onChange: (e) => dispatch(setFormField({ name, value: e.target.value })),
+  });
+  const close = () => dispatch(modalClosed());
+  const loadData = () => reload(dispatch);
 
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-
-  const [activeModal, setActiveModal] = useState(null); // 'create' | 'edit' | 'view'
-  const [createForm, setCreateForm] = useState(EMPTY_CREATE_FORM);
-  const [editForm, setEditForm] = useState({ id: '', name: '', email: '', role: '', status: 'active' });
-  const [viewAdmin, setViewAdmin] = useState(null);
-  const [creating, setCreating] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState(null);
-
-  useEffect(() => {
-    const role = localStorage.getItem('userRole');
-    if (role !== 'Superuser' && role !== 'Admin') {
-      showToast('Access denied.', 'error');
-      const timer = setTimeout(() => navigate('/admin-role-select'), 1500);
-      return () => clearTimeout(timer);
-    }
-    loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate]);
-
-  useEffect(() => {
-    function onKeyDown(e) {
-      if (e.key === 'Escape') setActiveModal(null);
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  useEffect(() => {
-    document.body.style.overflow = activeModal ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [activeModal]);
-
-  function showToast(message, type = 'info') {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  }
-
-  async function loadData() {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/admin/accounts', { headers: getAuthHeaders() });
-      let payload = null;
-      try {
-        payload = await res.json();
-      } catch (e) {
-        payload = null;
-      }
-      if (!res.ok) {
-        throw new Error((payload && payload.message) || `API returned ${res.status}`);
-      }
-      const data = unwrapData(payload);
-      let list = [];
-      if (Array.isArray(data)) {
-        list = data;
-      } else if (data && typeof data === 'object') {
-        list = data.admins || data.accounts || data.users || [];
-      }
-      setAdmins(Array.isArray(list) ? list : []);
-    } catch (err) {
-      console.error('Failed to load admin accounts:', err);
-      setError(err.message || 'Unknown error');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const filteredAdmins = (() => {
-    const query = search.trim().toLowerCase();
-    let filtered = admins;
-    if (query) {
-      filtered = filtered.filter(
-        (a) =>
-          (a.name || '').toLowerCase().includes(query) ||
-          (a.email || '').toLowerCase().includes(query)
-      );
-    }
-    if (roleFilter) {
-      filtered = filtered.filter((a) => a.role === roleFilter);
-    }
-    if (statusFilter) {
-      filtered = filtered.filter((a) => a.status === statusFilter);
-    }
-    return filtered;
-  })();
-
+  const query = search.trim().toLowerCase();
+  const filteredAdmins = admins.filter(
+    (a) =>
+      (!query || (a.name || '').toLowerCase().includes(query) || (a.email || '').toLowerCase().includes(query)) &&
+      (!roleFilter || a.role === roleFilter) &&
+      (!statusFilter || a.status === statusFilter),
+  );
   const activeCount = admins.filter((a) => a.status === 'active').length;
   const inactiveCount = admins.filter((a) => a.status !== 'active').length;
 
-  function openCreateModal() {
-    setCreateForm(EMPTY_CREATE_FORM);
-    setActiveModal('create');
-  }
+  const openCreateModal = () => dispatch(openModal({ type: 'create' }));
+  const openViewModal = (admin) => dispatch(openModal({ type: 'view', record: admin }));
+  const openEditModal = (admin) =>
+    dispatch(openModal({
+      type: 'edit',
+      record: admin,
+      form: { id: admin.id, name: admin.name || '', email: admin.email || '', role: admin.role || '', status: admin.status || 'active' },
+    }));
 
-  function openViewModal(admin) {
-    if (!admin) {
-      showToast('Admin not found', 'error');
-      return;
-    }
-    setViewAdmin(admin);
-    setActiveModal('view');
-  }
-
-  function openEditModal(admin) {
-    if (!admin) {
-      showToast('Admin not found', 'error');
-      return;
-    }
-    setEditForm({
-      id: admin.id,
-      name: admin.name || '',
-      email: admin.email || '',
-      role: admin.role || '',
-      status: admin.status || 'active',
-    });
-    setActiveModal('edit');
-  }
-
-  async function handleCreateAdmin(e) {
+  function handleCreateAdmin(e) {
     e.preventDefault();
-    const name = createForm.name.trim();
-    const email = createForm.email.trim();
-    const password = createForm.password;
-    const role = createForm.role;
-    const status = createForm.status || 'active';
-
-    if (!name || !email || !password || !role) {
-      showToast('Please fill in all required fields', 'error');
+    const password = passwordRef.current?.value || '';
+    const admin = { name: form.name.trim(), email: form.email.trim(), role: form.role, status: form.status || 'active' };
+    if (!admin.name || !admin.email || !password || !admin.role) {
+      dispatch(setFormError('Please fill in all required fields'));
+      dispatch(showToast({ message: 'Please fill in all required fields', type: 'error' }));
       return;
     }
-
-    setCreating(true);
-    try {
-      const res = await fetch('/api/admin/accounts', {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ name, email, password, role, status }),
-      });
-      let payload = null;
-      try {
-        payload = await res.json();
-      } catch (err) {
-        payload = null;
-      }
-      if (!res.ok) {
-        throw new Error((payload && payload.message) || 'Failed to create admin account');
-      }
-      showToast('Admin account created successfully!', 'success');
-      setActiveModal(null);
-      setCreateForm(EMPTY_CREATE_FORM);
-      await loadData();
-    } catch (err) {
-      showToast(err.message || 'Failed to create admin account', 'error');
-    } finally {
-      setCreating(false);
-    }
+    write(submitNewAdmin(withSecrets(admin, { password })), 'Admin account created successfully!', reload);
   }
 
-  async function handleEditAdmin(e) {
+  function handleEditAdmin(e) {
     e.preventDefault();
-    const id = editForm.id;
-    const name = editForm.name.trim();
-    const email = editForm.email.trim();
-    const role = editForm.role;
-    const status = editForm.status;
-
-    if (!name || !email || !role) {
-      showToast('Please fill in all required fields', 'error');
+    const changes = { id: form.id, name: form.name.trim(), email: form.email.trim(), role: form.role, status: form.status };
+    if (!changes.name || !changes.email || !changes.role) {
+      dispatch(showToast({ message: 'Please fill in all required fields', type: 'error' }));
       return;
     }
-
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/admin/accounts/${id}`, {
-        method: 'PUT',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ name, email, role, status }),
-      });
-      let payload = null;
-      try {
-        payload = await res.json();
-      } catch (err) {
-        payload = null;
-      }
-      if (!res.ok) {
-        throw new Error((payload && payload.message) || 'Failed to update admin account');
-      }
-      showToast('Admin account updated successfully!', 'success');
-      setActiveModal(null);
-      await loadData();
-    } catch (err) {
-      showToast(err.message || 'Failed to update admin account', 'error');
-    } finally {
-      setSaving(false);
-    }
+    write(saveAdmin(changes), 'Admin account updated successfully!', reload);
   }
 
-  async function toggleAdminStatus(adminId, currentStatus) {
+  function toggleAdminStatus(adminId, currentStatus) {
     const newStatus = currentStatus === 'active' ? 'disabled' : 'active';
     const action = newStatus === 'disabled' ? 'deactivate' : 'activate';
-
     if (!window.confirm(`Are you sure you want to ${action} this admin account?`)) return;
-
-    try {
-      const res = await fetch(`/api/admin/accounts/${adminId}/status`, {
-        method: 'PATCH',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ status: newStatus }),
-      });
-      let payload = null;
-      try {
-        payload = await res.json();
-      } catch (err) {
-        payload = null;
-      }
-      if (!res.ok) {
-        throw new Error((payload && payload.message) || `Failed to ${action} admin`);
-      }
-      showToast(`Admin account ${action}d successfully`, 'success');
-      await loadData();
-    } catch (err) {
-      showToast(err.message || `Failed to ${action} admin`, 'error');
-    }
+    write(setAdminStatus({ id: adminId, status: newStatus }), `Admin account ${action}d successfully`, reload);
   }
 
-  async function deleteAdmin(id, name) {
-    if (
-      !window.confirm(
-        `Are you sure you want to permanently delete the admin account "${name}"?\n\nThis action cannot be undone.`
-      )
-    )
-      return;
-
-    try {
-      const res = await fetch(`/api/admin/accounts/${id}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders(),
-      });
-      let payload = null;
-      try {
-        payload = await res.json();
-      } catch (err) {
-        payload = null;
-      }
-      if (!res.ok) {
-        throw new Error((payload && payload.message) || 'Failed to delete admin account');
-      }
-      showToast('Admin account deleted successfully', 'success');
-      await loadData();
-    } catch (err) {
-      showToast(err.message || 'Failed to delete admin account', 'error');
-    }
-  }
-
-  function logout() {
-    localStorage.clear();
-    window.location.assign('/select-role');
+  function deleteAdmin(id, name) {
+    if (!window.confirm(`Are you sure you want to permanently delete the admin account "${name}"?\n\nThis action cannot be undone.`)) return;
+    write(removeAdmin(id), 'Admin account deleted successfully', reload);
   }
 
   function renderAdminTable(list) {
@@ -532,11 +350,11 @@ export default function SuperAdminAccounts() {
           <div id="contentArea" className="content-area">
             {loading ? (
               <div className="loading">Loading admin accounts...</div>
-            ) : error ? (
+            ) : loadError ? (
               <div className="empty-state">
                 <div className="empty-state-icon">⚠️</div>
                 <h3>Failed to load admin accounts</h3>
-                <p>{error}</p>
+                <p>{loadError}</p>
                 <button
                   className="btn btn-primary"
                   onClick={() => loadData()}
@@ -569,13 +387,13 @@ export default function SuperAdminAccounts() {
                       id="adminSearch"
                       placeholder="Search by name or email..."
                       value={search}
-                      onChange={(e) => setSearch(e.target.value)}
+                      onChange={setFilterValue('search')}
                     />
                     <select
                       className="filter-select"
                       id="roleFilter"
                       value={roleFilter}
-                      onChange={(e) => setRoleFilter(e.target.value)}
+                      onChange={setFilterValue('role')}
                     >
                       {FILTER_ROLE_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>
@@ -587,7 +405,7 @@ export default function SuperAdminAccounts() {
                       className="filter-select"
                       id="statusFilter"
                       value={statusFilter}
-                      onChange={(e) => setStatusFilter(e.target.value)}
+                      onChange={setFilterValue('status')}
                     >
                       {STATUS_FILTER_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>
@@ -639,13 +457,13 @@ export default function SuperAdminAccounts() {
         id="createAdminModal"
         className={`modal ${activeModal === 'create' ? 'active' : ''}`}
         onClick={(e) => {
-          if (e.target === e.currentTarget) setActiveModal(null);
+          if (e.target === e.currentTarget) close();
         }}
       >
         <div className="modal-content">
           <div className="modal-header">
             <h2>Create Admin Account</h2>
-            <button className="modal-close" onClick={() => setActiveModal(null)}>
+            <button className="modal-close" onClick={close}>
               &times;
             </button>
           </div>
@@ -658,8 +476,7 @@ export default function SuperAdminAccounts() {
                   name="name"
                   placeholder="Enter full name"
                   required
-                  value={createForm.name}
-                  onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+                  {...field('name')}
                 />
               </div>
               <div className="form-group">
@@ -669,8 +486,7 @@ export default function SuperAdminAccounts() {
                   name="email"
                   placeholder="admin@example.com"
                   required
-                  value={createForm.email}
-                  onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                  {...field('email')}
                 />
               </div>
             </div>
@@ -683,8 +499,7 @@ export default function SuperAdminAccounts() {
                   placeholder="Min 6 characters"
                   minLength="6"
                   required
-                  value={createForm.password}
-                  onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+                  ref={passwordRef}
                 />
               </div>
               <div className="form-group">
@@ -692,8 +507,7 @@ export default function SuperAdminAccounts() {
                 <select
                   name="role"
                   required
-                  value={createForm.role}
-                  onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })}
+                  {...field('role')}
                 >
                   {CREATE_ROLE_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -711,8 +525,8 @@ export default function SuperAdminAccounts() {
                     type="radio"
                     name="status"
                     value="active"
-                    checked={createForm.status === 'active'}
-                    onChange={() => setCreateForm({ ...createForm, status: 'active' })}
+                    checked={form.status === 'active'}
+                    onChange={() => dispatch(setFormField({ name: 'status', value: 'active' }))}
                   />
                   <span>Active</span>
                 </label>
@@ -721,23 +535,24 @@ export default function SuperAdminAccounts() {
                     type="radio"
                     name="status"
                     value="disabled"
-                    checked={createForm.status === 'disabled'}
-                    onChange={() => setCreateForm({ ...createForm, status: 'disabled' })}
+                    checked={form.status === 'disabled'}
+                    onChange={() => dispatch(setFormField({ name: 'status', value: 'disabled' }))}
                   />
                   <span>Inactive</span>
                 </label>
               </div>
             </div>
+            {formError && <div className="form-error" role="alert">{formError}</div>}
             <div className="modal-actions">
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => setActiveModal(null)}
+                onClick={close}
               >
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary" disabled={creating}>
-                {creating ? 'Creating...' : 'Create Account'}
+              <button type="submit" className="btn btn-primary" disabled={saving}>
+                {saving ? 'Creating...' : 'Create Account'}
               </button>
             </div>
           </form>
@@ -749,18 +564,18 @@ export default function SuperAdminAccounts() {
         id="editAdminModal"
         className={`modal ${activeModal === 'edit' ? 'active' : ''}`}
         onClick={(e) => {
-          if (e.target === e.currentTarget) setActiveModal(null);
+          if (e.target === e.currentTarget) close();
         }}
       >
         <div className="modal-content">
           <div className="modal-header">
             <h2>Edit Admin Account</h2>
-            <button className="modal-close" onClick={() => setActiveModal(null)}>
+            <button className="modal-close" onClick={close}>
               &times;
             </button>
           </div>
           <form id="editAdminForm" className="modal-form" onSubmit={handleEditAdmin}>
-            <input type="hidden" name="id" id="editAdminId" value={editForm.id} readOnly />
+            <input type="hidden" name="id" id="editAdminId" value={form.id} readOnly />
             <div className="form-row">
               <div className="form-group">
                 <label>Full Name *</label>
@@ -769,8 +584,7 @@ export default function SuperAdminAccounts() {
                   name="name"
                   id="editAdminName"
                   required
-                  value={editForm.name}
-                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  {...field('name')}
                 />
               </div>
               <div className="form-group">
@@ -780,8 +594,7 @@ export default function SuperAdminAccounts() {
                   name="email"
                   id="editAdminEmail"
                   required
-                  value={editForm.email}
-                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  {...field('email')}
                 />
               </div>
             </div>
@@ -792,8 +605,7 @@ export default function SuperAdminAccounts() {
                   name="role"
                   id="editAdminRole"
                   required
-                  value={editForm.role}
-                  onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
+                  {...field('role')}
                 >
                   {EDIT_ROLE_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -807,19 +619,19 @@ export default function SuperAdminAccounts() {
                 <select
                   name="status"
                   id="editAdminStatus"
-                  value={editForm.status}
-                  onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                  {...field('status')}
                 >
                   <option value="active">Active</option>
                   <option value="disabled">Inactive</option>
                 </select>
               </div>
             </div>
+            {formError && <div className="form-error" role="alert">{formError}</div>}
             <div className="modal-actions">
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => setActiveModal(null)}
+                onClick={close}
               >
                 Cancel
               </button>
@@ -836,13 +648,13 @@ export default function SuperAdminAccounts() {
         id="viewAdminModal"
         className={`modal ${activeModal === 'view' ? 'active' : ''}`}
         onClick={(e) => {
-          if (e.target === e.currentTarget) setActiveModal(null);
+          if (e.target === e.currentTarget) close();
         }}
       >
         <div className="modal-content modal-narrow">
           <div className="modal-header">
             <h2>Admin Details</h2>
-            <button className="modal-close" onClick={() => setActiveModal(null)}>
+            <button className="modal-close" onClick={close}>
               &times;
             </button>
           </div>
@@ -901,52 +713,14 @@ export default function SuperAdminAccounts() {
             )}
           </div>
           <div className="modal-actions" style={{ padding: '0 20px 20px' }}>
-            <button className="btn btn-secondary" onClick={() => setActiveModal(null)}>
+            <button className="btn btn-secondary" onClick={close}>
               Close
             </button>
           </div>
         </div>
       </div>
 
-      {toast && (
-        <div
-          className={`toast toast-${toast.type}`}
-          style={{
-            position: 'fixed',
-            bottom: 20,
-            right: 20,
-            padding: '12px 24px',
-            borderRadius: 8,
-            fontSize: 14,
-            zIndex: 1000,
-            background:
-              toast.type === 'error' ? '#DC2626' : toast.type === 'success' ? '#059669' : '#3B82F6',
-            color: 'white',
-          }}
-        >
-          {toast.message}
-        </div>
-      )}
+      <Toast />
     </div>
   );
-}
-
-function getAuthHeaders() {
-  const token = localStorage.getItem('accessToken');
-  const role = localStorage.getItem('userRole') || 'Superuser';
-  const userId = localStorage.getItem('userId') || '1';
-  const headers = {
-    'Content-Type': 'application/json',
-    'x-role': role,
-    'x-user-id': String(userId),
-  };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  return headers;
-}
-
-function unwrapData(json) {
-  if (!json) return null;
-  if (Array.isArray(json)) return json;
-  if (typeof json === 'object' && 'data' in json) return json.data;
-  return json;
 }

@@ -14,7 +14,7 @@ export const LANDING_URL = '/login';
  * These roles have no localStorage: their session lives in the Redux store (see
  * app/store.js), so a page refresh signs them out. The other roles are not converted yet.
  */
-const MEMORY_ONLY_ROLES = ['Farmer', 'Worker', 'Supervisor', 'SupervisorVerificationAdmin', 'TechnicalAdmin', 'OperationsAdmin'];
+const MEMORY_ONLY_ROLES = ['Farmer', 'Worker', 'Supervisor', 'SupervisorVerificationAdmin', 'TechnicalAdmin', 'OperationsAdmin', 'Superuser'];
 let memory = null;
 
 export const isMemoryOnlyRole = (role) => MEMORY_ONLY_ROLES.includes(role);

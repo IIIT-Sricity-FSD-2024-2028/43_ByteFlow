@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './AuditLogs.css';
+import { clearSession, getSession } from '../../services/storage';
 
 // ---- static log entries, verbatim from legacy index.html ----
 const LOGS = [
@@ -253,8 +254,8 @@ IP Address: ${modalLog.ip}`;
 
   function handleLogout() {
     if (window.confirm('Logout?')) {
-      localStorage.clear();
-      window.location.assign('/select-role'); // full reload so no stale auth context survives
+      clearSession();
+      window.location.assign('/login'); // full reload so no stale auth context survives
     }
   }
 

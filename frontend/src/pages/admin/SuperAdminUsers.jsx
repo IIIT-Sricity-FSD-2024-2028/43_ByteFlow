@@ -1,5 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useMemo, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../features/auth/useAuth';
+import { withSecrets } from '../../features/auth/secrets';
+import { modalClosed } from '../../features/superAdmin/lifecycle';
+import { Toast, useLogout, useModalKeys, usePage, useWrite } from '../../features/superAdmin/pages';
+import { selectUi, selectUsers } from '../../features/superAdmin/selectors';
+import { fetchUserDirectory, removeUser, saveUser, submitNewUser } from '../../features/superAdmin/slices/usersSlice';
+import { openModal, setFilter, setFormError, setFormField, showToast } from '../../features/superAdmin/slices/uiSlice';
 import './SuperAdminUsers.css';
 import './superAdminShared.css';
 
@@ -17,87 +25,44 @@ const ROLE_OPTIONS = [
 const CREATE_ROLE_OPTIONS = ROLE_OPTIONS.filter((r) => r.value !== 'Superuser');
 const STATUS_OPTIONS = ['active', 'pending', 'disabled', 'blocked'];
 
+const reload = (dispatch) => dispatch(fetchUserDirectory());
+
+// All data on this page is read with useSelector and changed by thunks.
 export default function SuperAdminUsers() {
-  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const logout = useLogout();
+  const write = useWrite();
+  const { user: me } = useAuth();
+  const createPasswordRef = useRef(null); // passwords must not be readable from the store
+  const editPasswordRef = useRef(null);
+  const { items: users, status, error } = useSelector(selectUsers);
+  const { filters, modal: openForm, form, saving: submitting, formError: createError } = useSelector(selectUi);
+  const { search, role: roleFilter, status: statusFilter } = filters.users;
+  usePage('users', reload);
+  useModalKeys();
 
-  const [userName, setUserName] = useState('Super Admin');
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-
-  const [modal, setModal] = useState(null); // 'create' | 'edit' | 'view'
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [editingUser, setEditingUser] = useState(null);
-  const [createError, setCreateError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [toast, setToast] = useState(null);
-  const [createFormKey, setCreateFormKey] = useState(0);
-
-  useEffect(() => {
-    const role = localStorage.getItem('userRole');
-    if (role !== 'Superuser' && role !== 'Admin') {
-      showToast('Access denied.', 'error');
-      setTimeout(() => navigate('/admin-role-select'), 1500);
-      return;
-    }
-    setUserName(localStorage.getItem('userName') || 'Super Admin');
-    loadUsers();
-  }, [navigate]);
-
-  useEffect(() => {
-    function onKeyDown(e) {
-      if (e.key === 'Escape') setModal(null);
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  useEffect(() => {
-    document.body.style.overflow = modal ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [modal]);
-
-  function showToast(message, type = 'info') {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  }
-
-  async function loadUsers() {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await fetch('/api/admin/users/search?limit=1000', {
-        headers: getAuthHeaders(),
-      });
-      if (!response.ok) throw new Error(`API returned ${response.status}`);
-      const json = await response.json();
-      const data = unwrapData(json);
-      const list = data && data.users ? data.users : [];
-      setUsers(Array.isArray(list) ? list : []);
-    } catch (e) {
-      setError(e.message || 'Unknown error');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const userName = me?.name || 'Super Admin';
+  const loading = status === 'idle' || status === 'loading';
+  const loadError = status === 'error' ? error : null;
+  const modal = openForm?.type || null;
+  const selectedUser = modal === 'view' ? openForm.record : null;
+  const editingUser = modal === 'edit' ? openForm.record : null;
+  // The Super Admin and the signed-in user's own account cannot be deleted or have
+  // their role/status changed (the API enforces this too).
+  const isProtectedUser = (u) => Boolean(u) && (u.role === 'Superuser' || String(u.id) === String(me?.id));
+  const setFilterValue = (name) => (e) => dispatch(setFilter({ page: 'users', name, value: e.target.value }));
+  const field = (name) => ({
+    value: form[name],
+    onChange: (e) => dispatch(setFormField({ name, value: e.target.value })),
+  });
+  const setModal = () => dispatch(modalClosed());
+  const loadUsers = () => reload(dispatch);
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return users.filter((u) => {
-      const matchQ =
-        !q ||
-        (u.name || '').toLowerCase().includes(q) ||
-        (u.email || '').toLowerCase().includes(q) ||
-        String(u.phone || '').includes(q);
-      const matchR = !roleFilter || u.role === roleFilter;
-      const matchS = !statusFilter || u.status === statusFilter;
-      return matchQ && matchR && matchS;
+      const matchQ = !q || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q) || String(u.phone || '').includes(q);
+      return matchQ && (!roleFilter || u.role === roleFilter) && (!statusFilter || u.status === statusFilter);
     });
   }, [users, search, roleFilter, statusFilter]);
 
@@ -108,152 +73,65 @@ export default function SuperAdminUsers() {
     });
     return counts;
   }, [users]);
-
   const inactiveCount = users.filter((u) => u.status !== 'active').length;
 
-  function openCreateModal() {
-    setCreateFormKey((k) => k + 1);
-    setCreateError('');
-    setModal('create');
-  }
+  const openCreateModal = () => dispatch(openModal({ type: 'create' }));
+  const viewUser = (u) => dispatch(openModal({ type: 'view', record: u }));
+  const editUser = (u) =>
+    dispatch(openModal({
+      type: 'edit',
+      record: u,
+      form: { id: u.id, name: u.name || '', email: u.email || '', phone: u.phone || '', role: u.role || 'Farmer', status: u.status || 'active' },
+    }));
 
-  function viewUser(user) {
-    if (!user) {
-      showToast('User not found', 'error');
-      return;
-    }
-    setSelectedUser(user);
-    setModal('view');
-  }
-
-  function editUser(user) {
-    if (!user) {
-      showToast('User not found', 'error');
-      return;
-    }
-    setEditingUser(user);
-    setModal('edit');
-  }
-
-  async function handleCreateUser(e) {
+  function handleCreateUser(e) {
     e.preventDefault();
-    const form = e.target;
-    const fd = new FormData(form);
-    const firstName = String(fd.get('firstName') || '').trim();
-    const lastName = String(fd.get('lastName') || '').trim();
-    const email = String(fd.get('email') || '').trim();
-    const phone = String(fd.get('phone') || '').trim();
-    const password = fd.get('password');
-    const role = fd.get('role');
-    const status = fd.get('status') || 'active';
+    const firstName = form.firstName.trim();
+    const lastName = form.lastName.trim();
+    const email = form.email.trim();
+    const phone = form.phone.trim();
+    const password = createPasswordRef.current?.value || '';
+    const { role } = form;
 
-    // Validate here (noValidate on the form): the browser's own "Please fill
-    // in this field" bubble was easy to miss, so Create User looked dead.
+    // Validate here (noValidate on the form): the browser's own bubble was easy to miss.
     const problems = [];
     if (!firstName) problems.push('First name is required');
     if (!email) problems.push('Email is required');
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problems.push('Enter a valid email address');
     if (!password) problems.push('Password is required');
-    else if (String(password).length < 6) problems.push('Password must be at least 6 characters');
+    else if (password.length < 6) problems.push('Password must be at least 6 characters');
     if (!role) problems.push('Select a role');
     if (phone && !/^\d{10,15}$/.test(phone.replace(/[\s+-]/g, ''))) problems.push('Phone must be 10–15 digits');
     if (problems.length) {
-      setCreateError(problems.join('. '));
+      dispatch(setFormError(problems.join('. ')));
       return;
     }
-    setCreateError('');
-
-    setSubmitting(true);
-    try {
-      const res = await fetch('/api/users', {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          firstName,
-          lastName,
-          name: `${firstName} ${lastName}`.trim(),
-          email,
-          phone: phone || undefined,
-          password,
-          role,
-          status,
-        }),
-      });
-      if (!res.ok) throw new Error(await readError(res));
-      setCreateError('');
-      showToast('User created successfully!', 'success');
-      setModal(null);
-      form.reset();
-      await loadUsers();
-    } catch (err) {
-      // Shown inside the popup (e.g. "Email already exists"), not just a corner toast.
-      setCreateError(err.message || 'Failed to create user');
-    } finally {
-      setSubmitting(false);
-    }
+    const user = { firstName, lastName, name: `${firstName} ${lastName}`.trim(), email, phone: phone || undefined, role, status: form.status || 'active' };
+    write(submitNewUser(withSecrets(user, { password })), 'User created successfully!', reload);
   }
 
-  async function handleEditUser(e) {
+  function handleEditUser(e) {
     e.preventDefault();
-    const fd = new FormData(e.target);
-    const id = fd.get('id');
-    const name = String(fd.get('name') || '').trim();
-    const email = String(fd.get('email') || '').trim();
-    const phone = String(fd.get('phone') || '').trim();
-    const role = fd.get('role');
-    const status = fd.get('status');
-    const password = fd.get('password');
-
-    if (!name || !email || !role) {
-      showToast('Please fill required fields', 'error');
+    const name = form.name.trim();
+    const email = form.email.trim();
+    const phone = form.phone.trim();
+    const password = editPasswordRef.current?.value || '';
+    if (!name || !email || !form.role) {
+      dispatch(showToast({ message: 'Please fill required fields', type: 'error' }));
       return;
     }
-
-    // Disabled selects aren't submitted; keep the stored values for protected accounts.
-    const body = isProtectedUser(editingUser)
-      ? { name, email }
-      : { name, email, role, status };
-    if (phone) body.phone = phone;
-    if (password) body.password = password;
-
-    setSubmitting(true);
-    try {
-      const res = await fetch(`/api/users/${id}`, {
-        method: 'PUT',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error(await readError(res));
-      showToast('User updated successfully!', 'success');
-      setModal(null);
-      await loadUsers();
-    } catch (err) {
-      showToast(err.message || 'Failed to update user', 'error');
-    } finally {
-      setSubmitting(false);
-    }
+    // Protected accounts keep their stored role and status.
+    const changes = isProtectedUser(editingUser)
+      ? { id: form.id, name, email }
+      : { id: form.id, name, email, role: form.role, status: form.status };
+    if (phone) changes.phone = phone;
+    write(saveUser(password ? withSecrets(changes, { password }) : changes), 'User updated successfully!', reload);
   }
 
-  async function deleteUser(user) {
-    if (isProtectedUser(user)) return;
-    if (
-      !window.confirm(
-        `Are you sure you want to permanently delete the user "${user.name || user.email || ''}"?\n\nThis action cannot be undone.`
-      )
-    ) {
-      return;
-    }
-    try {
-      const res = await fetch(`/api/users/${user.id}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders(),
-      });
-      if (!res.ok) throw new Error(await readError(res));
-      showToast('User deleted successfully', 'success');
-      await loadUsers();
-    } catch (err) {
-      showToast(err.message || 'Failed to delete user', 'error');
-    }
+  function deleteUser(u) {
+    if (isProtectedUser(u)) return;
+    if (!window.confirm(`Are you sure you want to permanently delete the user "${u.name || u.email || ''}"?\n\nThis action cannot be undone.`)) return;
+    write(removeUser(u.id), 'User deleted successfully', reload);
   }
 
   function handleOverlayClick(e, closeFn) {
@@ -345,11 +223,11 @@ export default function SuperAdminUsers() {
 
           {loading ? (
             <div className="loading">Loading users...</div>
-          ) : error ? (
+          ) : loadError ? (
             <div className="empty-state">
               <div className="empty-state-icon">⚠️</div>
               <h3>Failed to load users</h3>
-              <p>{error}</p>
+              <p>{loadError}</p>
               <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={loadUsers}>
                 Retry
               </button>
@@ -370,12 +248,12 @@ export default function SuperAdminUsers() {
                     className="search-input"
                     placeholder="Search by name, email or phone..."
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={setFilterValue('search')}
                   />
                   <select
                     className="filter-select"
                     value={roleFilter}
-                    onChange={(e) => setRoleFilter(e.target.value)}
+                    onChange={setFilterValue('role')}
                   >
                     <option value="">All Roles</option>
                     {ROLE_OPTIONS.map((r) => (
@@ -387,7 +265,7 @@ export default function SuperAdminUsers() {
                   <select
                     className="filter-select"
                     value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
+                    onChange={setFilterValue('status')}
                   >
                     <option value="">All Status</option>
                     {STATUS_OPTIONS.map((s) => (
@@ -464,44 +342,44 @@ export default function SuperAdminUsers() {
       {/* Create User Modal */}
       <div
         className={`modal ${modal === 'create' ? 'active' : ''}`}
-        onClick={(e) => handleOverlayClick(e, () => setModal(null))}
+        onClick={(e) => handleOverlayClick(e, setModal)}
       >
         <div className="modal-content">
           <div className="modal-header">
             <h2>Create New User</h2>
-            <button className="modal-close" onClick={() => setModal(null)}>
+            <button className="modal-close" onClick={setModal}>
               &times;
             </button>
           </div>
-          <form id="createUserForm" key={`create-${createFormKey}`} className="modal-form" onSubmit={handleCreateUser} noValidate>
+          <form id="createUserForm" className="modal-form" onSubmit={handleCreateUser} noValidate>
             <div className="form-row">
               <div className="form-group">
                 <label>First Name *</label>
-                <input type="text" name="firstName" placeholder="First name" required />
+                <input type="text" name="firstName" placeholder="First name" required {...field('firstName')} />
               </div>
               <div className="form-group">
                 <label>Last Name</label>
-                <input type="text" name="lastName" placeholder="Last name" />
+                <input type="text" name="lastName" placeholder="Last name" {...field('lastName')} />
               </div>
             </div>
             <div className="form-row">
               <div className="form-group">
                 <label>Email *</label>
-                <input type="email" name="email" placeholder="user@example.com" required />
+                <input type="email" name="email" placeholder="user@example.com" required {...field('email')} />
               </div>
               <div className="form-group">
                 <label>Phone</label>
-                <input type="tel" name="phone" placeholder="10-digit phone" />
+                <input type="tel" name="phone" placeholder="10-digit phone" {...field('phone')} />
               </div>
             </div>
             <div className="form-row">
               <div className="form-group">
                 <label>Password *</label>
-                <input type="password" name="password" placeholder="Min 6 characters" minLength={6} required />
+                <input type="password" name="password" placeholder="Min 6 characters" minLength={6} required ref={createPasswordRef} />
               </div>
               <div className="form-group">
                 <label>Role *</label>
-                <select name="role" required defaultValue="">
+                <select name="role" required {...field('role')}>
                   <option value="">Select role...</option>
                   {CREATE_ROLE_OPTIONS.map((r) => (
                     <option key={r.value} value={r.value}>
@@ -515,22 +393,22 @@ export default function SuperAdminUsers() {
               <label>Status</label>
               <div className="radio-group">
                 <label className="radio-label">
-                  <input type="radio" name="status" value="active" defaultChecked />
+                  <input type="radio" name="status" value="active" checked={form.status === 'active'} onChange={() => dispatch(setFormField({ name: 'status', value: 'active' }))} />
                   <span>Active</span>
                 </label>
                 <label className="radio-label">
-                  <input type="radio" name="status" value="pending" />
+                  <input type="radio" name="status" value="pending" checked={form.status === 'pending'} onChange={() => dispatch(setFormField({ name: 'status', value: 'pending' }))} />
                   <span>Pending</span>
                 </label>
               </div>
             </div>
             {createError && (
-              <div className="form-error" role="alert" style={{ margin: '0 0 12px', padding: '10px 12px', borderRadius: 8, background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', fontSize: 13 }}>
+              <div className="form-error" role="alert">
                 {createError}
               </div>
             )}
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setModal(null)}>
+              <button type="button" className="btn btn-secondary" onClick={setModal}>
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary" disabled={submitting}>
@@ -544,42 +422,41 @@ export default function SuperAdminUsers() {
       {/* Edit User Modal */}
       <div
         className={`modal ${modal === 'edit' ? 'active' : ''}`}
-        onClick={(e) => handleOverlayClick(e, () => setModal(null))}
+        onClick={(e) => handleOverlayClick(e, setModal)}
       >
         <div className="modal-content">
           <div className="modal-header">
             <h2>Edit User</h2>
-            <button className="modal-close" onClick={() => setModal(null)}>
+            <button className="modal-close" onClick={setModal}>
               &times;
             </button>
           </div>
           <form
             id="editUserForm"
-            key={`edit-${editingUser ? editingUser.id : 'none'}`}
             className="modal-form"
             onSubmit={handleEditUser}
           >
-            <input type="hidden" name="id" value={editingUser ? editingUser.id : ''} readOnly />
+            <input type="hidden" name="id" value={form.id} readOnly />
             <div className="form-row">
               <div className="form-group">
                 <label>Full Name *</label>
-                <input type="text" name="name" defaultValue={editingUser ? editingUser.name || '' : ''} required />
+                <input type="text" name="name" required {...field('name')} />
               </div>
               <div className="form-group">
                 <label>Email *</label>
-                <input type="email" name="email" defaultValue={editingUser ? editingUser.email || '' : ''} required />
+                <input type="email" name="email" required {...field('email')} />
               </div>
             </div>
             <div className="form-row">
               <div className="form-group">
                 <label>Phone</label>
-                <input type="tel" name="phone" defaultValue={editingUser ? editingUser.phone || '' : ''} />
+                <input type="tel" name="phone" {...field('phone')} />
               </div>
               <div className="form-group">
                 <label>Role *</label>
                 <select
                   name="role"
-                  defaultValue={editingUser ? editingUser.role || 'Farmer' : 'Farmer'}
+                  {...field('role')}
                   disabled={isProtectedUser(editingUser)}
                   required
                 >
@@ -596,7 +473,7 @@ export default function SuperAdminUsers() {
                 <label>Status</label>
                 <select
                   name="status"
-                  defaultValue={editingUser ? editingUser.status || 'active' : 'active'}
+                  {...field('status')}
                   disabled={isProtectedUser(editingUser)}
                 >
                   {STATUS_OPTIONS.map((s) => (
@@ -608,11 +485,11 @@ export default function SuperAdminUsers() {
               </div>
               <div className="form-group">
                 <label>New Password</label>
-                <input type="password" name="password" placeholder="Leave blank to keep current" />
+                <input type="password" name="password" placeholder="Leave blank to keep current" ref={editPasswordRef} />
               </div>
             </div>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setModal(null)}>
+              <button type="button" className="btn btn-secondary" onClick={setModal}>
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary" disabled={submitting}>
@@ -626,12 +503,12 @@ export default function SuperAdminUsers() {
       {/* View User Modal */}
       <div
         className={`modal ${modal === 'view' ? 'active' : ''}`}
-        onClick={(e) => handleOverlayClick(e, () => setModal(null))}
+        onClick={(e) => handleOverlayClick(e, setModal)}
       >
         <div className="modal-content modal-narrow">
           <div className="modal-header">
             <h2>User Details</h2>
-            <button className="modal-close" onClick={() => setModal(null)}>
+            <button className="modal-close" onClick={setModal}>
               &times;
             </button>
           </div>
@@ -680,38 +557,17 @@ export default function SuperAdminUsers() {
             </div>
           )}
           <div className="modal-actions" style={{ padding: '0 20px 20px' }}>
-            <button className="btn btn-secondary" onClick={() => setModal(null)}>
+            <button className="btn btn-secondary" onClick={setModal}>
               Close
             </button>
           </div>
         </div>
       </div>
 
-      {toast && (
-        <div
-          className={`toast toast-${toast.type}`}
-          style={{
-            position: 'fixed',
-            bottom: 20,
-            right: 20,
-            padding: '12px 24px',
-            borderRadius: 8,
-            fontSize: 14,
-            zIndex: 1000,
-            background: toast.type === 'error' ? '#DC2626' : toast.type === 'success' ? '#059669' : '#3B82F6',
-            color: 'white',
-          }}
-        >
-          {toast.message}
-        </div>
-      )}
+      <Toast />
     </div>
   );
 
-  function logout() {
-    localStorage.clear();
-    window.location.assign('/select-role');
-  }
 }
 
 function formatRole(role) {
@@ -746,36 +602,4 @@ function formatDate(d) {
     hour: '2-digit',
     minute: '2-digit',
   });
-}
-
-function getAuthHeaders() {
-  const token = localStorage.getItem('accessToken');
-  const headers = { 'Content-Type': 'application/json' };
-  const role = localStorage.getItem('userRole');
-  const userId = localStorage.getItem('userId');
-  if (role) headers['x-role'] = role;
-  if (userId) headers['x-user-id'] = userId;
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  return headers;
-}
-
-function unwrapData(json) {
-  if (json && typeof json === 'object' && 'data' in json) return json.data;
-  return json;
-}
-
-async function readError(res) {
-  try {
-    const json = await res.json();
-    return (json && (json.message || json.error)) || `API returned ${res.status}`;
-  } catch (e) {
-    return `API returned ${res.status}`;
-  }
-}
-
-// The Super Admin account and the signed-in user's own account can't be
-// deleted or have their role/status changed (the API enforces this too).
-function isProtectedUser(user) {
-  if (!user) return false;
-  return user.role === 'Superuser' || String(user.id) === localStorage.getItem('userId');
 }

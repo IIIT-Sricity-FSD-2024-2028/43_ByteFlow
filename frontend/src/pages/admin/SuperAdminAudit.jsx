@@ -1,178 +1,41 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+import { Toast, useLogout, usePage } from '../../features/superAdmin/pages';
+import { selectAuditLogs, selectUi } from '../../features/superAdmin/selectors';
+import { fetchAuditLogs } from '../../features/superAdmin/slices/auditLogsSlice';
+import { resetFilters, setFilter } from '../../features/superAdmin/slices/uiSlice';
 import './SuperAdminAudit.css';
 import './superAdminShared.css';
 
-const API_BASE = '/api';
-const PAGE_SIZE = 50;
+const SEARCH_DELAY_MS = 300;
 
+// All data on this page is read with useSelector and loaded by thunks.
 export default function SuperAdminAudit() {
-  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const logout = useLogout();
+  const { items: logs, total, status, loadingMore } = useSelector(selectAuditLogs);
+  const { search, appliedSearch, action: actionFilter, result: resultFilter } = useSelector(selectUi).filters.audit;
+  usePage('audit', (d) => d(fetchAuditLogs()));
 
-  const [entries, setEntries] = useState([]); // [{ log, visible }]
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [countFiltered, setCountFiltered] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
-  const [offset, setOffset] = useState(0);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [search, setSearch] = useState('');
-  const [actionFilter, setActionFilter] = useState('');
-  const [resultFilter, setResultFilter] = useState('');
-  const [toast, setToast] = useState(null);
-
-  const searchTimer = useRef(null);
-  // Mirror of the current filter values so timers always read the latest
-  // values (legacy filterLogs always read the live DOM inputs).
-  const filtersRef = useRef({ search: '', action: '', result: '' });
-
+  // Typing is applied after a short pause; the dropdowns apply at once.
   useEffect(() => {
-    const userRole = localStorage.getItem('userRole');
-    const allowedRoles = ['Superuser', 'Admin'];
+    const timer = setTimeout(() => dispatch(setFilter({ page: 'audit', name: 'appliedSearch', value: search.trim().toLowerCase() })), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [dispatch, search]);
 
-    if (!allowedRoles.includes(userRole)) {
-      navigate('/admin-role-select');
-      return;
-    }
-
-    loadInitialLogs();
-  }, [navigate]);
-
-  useEffect(() => {
-    return () => {
-      if (searchTimer.current) clearTimeout(searchTimer.current);
-    };
-  }, []);
-
-  async function loadInitialLogs() {
-    setLoading(true);
-    setLoadError(false);
-    setEntries([]);
-    setHasMore(false);
-    setCountFiltered(false);
-
-    try {
-      const response = await fetch(`${API_BASE}/admin/audit-logs?limit=${PAGE_SIZE}&offset=0`, { headers: getAuthHeaders() });
-      if (!response.ok) throw new Error('Failed to load');
-      const json = await response.json();
-      const data = unwrapData(json) || {};
-      const newLogs = data.logs || [];
-      const total = data.total || 0;
-
-      setEntries(newLogs.map((log) => ({ log, visible: true })));
-      setOffset(newLogs.length);
-      setHasMore(total > newLogs.length);
-    } catch (error) {
-      console.error('Failed to load audit logs:', error);
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const loading = status === 'idle' || status === 'loading';
+  const loadError = status === 'error';
+  const refreshing = loading && logs.length > 0;
+  const hasMore = logs.length < total;
+  const set = (name) => (e) => dispatch(setFilter({ page: 'audit', name, value: e.target.value }));
 
   async function handleRefresh() {
-    if (refreshing) return;
-    setRefreshing(true);
-    setSearch('');
-    setActionFilter('');
-    setResultFilter('');
-    filtersRef.current = { search: '', action: '', result: '' };
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    await loadInitialLogs();
-    setRefreshing(false);
+    dispatch(resetFilters('audit'));
+    await dispatch(fetchAuditLogs());
   }
 
-  async function handleLoadMore() {
-    if (loadingMore || !hasMore) return;
-    setLoadingMore(true);
-
-    try {
-      const response = await fetch(`${API_BASE}/admin/audit-logs?limit=${PAGE_SIZE}&offset=${offset}`, { headers: getAuthHeaders() });
-      if (!response.ok) throw new Error('Failed to load more');
-      const json = await response.json();
-      const data = unwrapData(json) || {};
-      const newLogs = data.logs || [];
-
-      setEntries((prev) => [...prev, ...newLogs.map((log) => ({ log, visible: true }))]);
-      const newOffset = offset + newLogs.length;
-      setOffset(newOffset);
-      setHasMore(newOffset < (data.total || 0));
-      // Legacy updateLogCount() resets the footer to the total count after
-      // appending a page, even when filters are active.
-      setCountFiltered(false);
-    } catch (error) {
-      console.error('Failed to load more logs:', error);
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
-  function rowTextOf(log) {
-    // Mirrors legacy row.textContent (table cells concatenated without separators)
-    return (
-      formatDate(log.timestamp) +
-      (log.action || 'N/A') +
-      (log.actorEmail || 'System') +
-      (log.actorRole || 'N/A') +
-      targetText(log) +
-      (log.result || 'N/A')
-    );
-  }
-
-  function applyFilters() {
-    const { search: searchTerm, action: actionValue, result: resultValue } = filtersRef.current;
-
-    setEntries((prev) =>
-      prev.map((entry) => {
-        const textContent = rowTextOf(entry.log).toLowerCase();
-        const action = entry.log.action || 'N/A';
-        const badgeText = entry.log.result || 'N/A';
-
-        const matchesSearch = !searchTerm || textContent.includes(searchTerm);
-        const matchesAction = !actionValue || action === actionValue;
-        const matchesResult = !resultValue || badgeText === resultValue;
-
-        return {
-          ...entry,
-          visible: matchesSearch && matchesAction && matchesResult,
-        };
-      })
-    );
-    setCountFiltered(true);
-  }
-
-  function handleSearchChange(e) {
-    const value = e.target.value;
-    setSearch(value);
-    filtersRef.current.search = value;
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(applyFilters, 300);
-  }
-
-  function handleActionFilterChange(e) {
-    const value = e.target.value;
-    setActionFilter(value);
-    filtersRef.current.action = value;
-    applyFilters();
-  }
-
-  function handleResultFilterChange(e) {
-    const value = e.target.value;
-    setResultFilter(value);
-    filtersRef.current.result = value;
-    applyFilters();
-  }
-
-  function showToast(message, type = 'info') {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  }
-
-  function logout() {
-    localStorage.clear();
-    window.location.assign('/select-role');
-  }
+  const handleLoadMore = () => !loadingMore && hasMore && dispatch(fetchAuditLogs({ more: true }));
 
   function targetText(log) {
     return `${log.targetType || '-'}${log.targetId ? ' #' + log.targetId : ''}`;
@@ -189,14 +52,20 @@ export default function SuperAdminAudit() {
     return 'pending';
   }
 
-  const actions = [...new Set(entries.map((entry) => entry.log.action).filter(Boolean))].sort();
-  const visibleCount = entries.filter((entry) => entry.visible).length;
+  const actions = [...new Set(logs.map((log) => log.action).filter(Boolean))].sort();
+  const rowText = (log) =>
+    `${formatDate(log.timestamp)}${log.action || 'N/A'}${log.actorEmail || 'System'}${log.actorRole || 'N/A'}${targetText(log)}${log.result || 'N/A'}`.toLowerCase();
+  const visible = logs.filter((log) =>
+    (!appliedSearch || rowText(log).includes(appliedSearch)) &&
+    (!actionFilter || (log.action || 'N/A') === actionFilter) &&
+    (!resultFilter || (log.result || 'N/A') === resultFilter));
+  const filtered = Boolean(appliedSearch || actionFilter || resultFilter);
   const countText =
     loading || loadError
       ? 'Loading...'
-      : countFiltered
-        ? `Showing ${visibleCount} of ${entries.length} entries`
-        : `Showing ${entries.length} entries`;
+      : filtered
+        ? `Showing ${visible.length} of ${logs.length} entries`
+        : `Showing ${logs.length} entries`;
 
   return (
     <div className="super-admin-audit-page sa-page">
@@ -243,14 +112,14 @@ export default function SuperAdminAudit() {
                 <h2 className="card-title">Audit Logs</h2>
               </div>
               <div className="filters-bar">
-                <input type="text" className="search-input" placeholder="Search logs..." value={search} onChange={handleSearchChange} />
-                <select className="filter-select" value={actionFilter} onChange={handleActionFilterChange}>
+                <input type="text" className="search-input" placeholder="Search logs..." value={search} onChange={set('search')} />
+                <select className="filter-select" value={actionFilter} onChange={set('action')}>
                   <option value="">All Actions</option>
                   {actions.map((action) => (
                     <option key={action} value={action}>{action}</option>
                   ))}
                 </select>
-                <select className="filter-select" value={resultFilter} onChange={handleResultFilterChange}>
+                <select className="filter-select" value={resultFilter} onChange={set('result')}>
                   <option value="">All Results</option>
                   <option value="SUCCESS">Success</option>
                   <option value="DENIED">Denied</option>
@@ -273,24 +142,21 @@ export default function SuperAdminAudit() {
                     </tr>
                   </thead>
                   <tbody>
-                    {loading ? (
+                    {loading && logs.length === 0 ? (
                       <tr><td colSpan={6} className="loading">Loading...</td></tr>
                     ) : loadError ? (
                       <tr><td colSpan={6} className="empty-state">Failed to load audit logs</td></tr>
                     ) : (
-                      entries.map((entry, index) => (
-                        <tr
-                          key={entry.log.id !== undefined ? entry.log.id : index}
-                          style={{ animation: 'fadeIn 0.5s ease', display: entry.visible ? '' : 'none' }}
-                        >
-                          <td><span className="timestamp">{formatDate(entry.log.timestamp)}</span></td>
-                          <td><strong>{entry.log.action || 'N/A'}</strong></td>
-                          <td>{entry.log.actorEmail || 'System'}</td>
-                          <td>{entry.log.actorRole || 'N/A'}</td>
-                          <td>{targetText(entry.log)}</td>
+                      visible.map((log, index) => (
+                        <tr key={log.id !== undefined ? log.id : index} style={{ animation: 'fadeIn 0.5s ease' }}>
+                          <td><span className="timestamp">{formatDate(log.timestamp)}</span></td>
+                          <td><strong>{log.action || 'N/A'}</strong></td>
+                          <td>{log.actorEmail || 'System'}</td>
+                          <td>{log.actorRole || 'N/A'}</td>
+                          <td>{targetText(log)}</td>
                           <td>
-                            <span className={`badge ${badgeClass(entry.log.result)}`}>
-                              {entry.log.result || 'N/A'}
+                            <span className={`badge ${badgeClass(log.result)}`}>
+                              {log.result || 'N/A'}
                             </span>
                           </td>
                         </tr>
@@ -315,45 +181,7 @@ export default function SuperAdminAudit() {
         </main>
       </div>
 
-      {toast && (
-        <div
-          className={`toast toast-${toast.type}`}
-          style={{
-            position: 'fixed',
-            bottom: '20px',
-            right: '20px',
-            padding: '12px 24px',
-            borderRadius: '8px',
-            fontSize: '14px',
-            zIndex: '1000',
-            animation: 'slideIn 0.3s ease',
-            background: toast.type === 'error' ? '#DC2626' : toast.type === 'success' ? '#059669' : '#3B82F6',
-            color: 'white',
-          }}
-        >
-          {toast.message}
-        </div>
-      )}
+      <Toast />
     </div>
   );
-}
-
-function getAuthHeaders() {
-  const token = localStorage.getItem('accessToken');
-  const role = localStorage.getItem('userRole') || 'Superuser';
-  const userId = localStorage.getItem('userId') || '1';
-  const headers = {
-    'Content-Type': 'application/json',
-    'x-role': role,
-    'x-user-id': String(userId),
-  };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  return headers;
-}
-
-function unwrapData(json) {
-  if (!json) return null;
-  if (Array.isArray(json)) return json;
-  if (typeof json === 'object' && 'data' in json) return json.data;
-  return json;
 }

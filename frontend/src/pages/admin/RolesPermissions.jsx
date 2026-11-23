@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './RolesPermissions.css';
+import { clearSession, getSession } from '../../services/storage';
 
 // Mirrors legacy api-client.js _doRequest() header set
 async function fetchJson(url, options = {}) {
-  const token = localStorage.getItem('accessToken');
+  const token = getSession().token;
   const res = await fetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      'x-role': localStorage.getItem('userRole') || 'Worker',
-      'x-user-id': localStorage.getItem('userId') || '',
+      'x-role': getSession().role || 'Worker',
+      'x-user-id': getSession().userId || '',
       ...(token && { Authorization: `Bearer ${token}` }),
       ...(options.headers || {}),
     },
@@ -254,8 +255,8 @@ export default function RolesPermissions() {
 
   function handleLogout() {
     if (window.confirm('Logout?')) {
-      localStorage.clear();
-      window.location.assign('/select-role');
+      clearSession();
+      window.location.assign('/login');
     }
   }
 

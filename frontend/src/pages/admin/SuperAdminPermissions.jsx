@@ -1,12 +1,22 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+import { Toast, useLogout, usePage } from '../../features/superAdmin/pages';
+import { selectPermissions, selectUi } from '../../features/superAdmin/selectors';
+import {
+  ACCESS_LEVELS,
+  ALL_MODULES,
+  ROLES,
+  cyclePermission,
+  fetchPermissions,
+  savePermissions,
+} from '../../features/superAdmin/slices/permissionsSlice';
+import { setFilter, showToast } from '../../features/superAdmin/slices/uiSlice';
 import './SuperAdminPermissions.css';
 import './superAdminShared.css';
 
 // ── Permission Levels ──────────────────────────────────────────
 // Access levels: none, view, create, edit, delete, full
-
-const ACCESS_LEVELS = ['none', 'view', 'create', 'edit', 'delete', 'full'];
 
 const ACCESS_LABELS = {
   none:   { label: 'No Access', color: '#E5E7EB', textColor: '#9CA3AF', icon: '—' },
@@ -17,72 +27,24 @@ const ACCESS_LABELS = {
   full:   { label: 'Full',      color: '#D1FAE5', textColor: '#065F46', icon: '✅' },
 };
 
-// ── Modules ────────────────────────────────────────────────────
+// The Super Admin always has full access (fixed); the API rejects changes to that row.
+const isLocked = (role) => role === 'Superuser';
 
-const ALL_MODULES = [
-  'user_management',
-  'task_management',
-  'crop_management',
-  'issue_management',
-  'inspection_management',
-  'finance_management',
-  'payment_management',
-  'resource_management',
-  'attendance_management',
-  'leave_management',
-  'wage_management',
-  'supervision_management',
-  'message_management',
-  'reports_analytics',
-  'agribazaar',
-  'onboarding',
-  'verification',
-  'plans',
-  'audit_logs',
-  'system_settings',
-];
-
-// ── Roles (editable) ───────────────────────────────────────────
-
-// Super Admin is not listed: its access is fixed (full) and can't be edited.
-const ROLES = ['OperationsAdmin', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'Supervisor', 'Farmer', 'Worker'];
-
-// The Super Admin always has full access; the API rejects changes to this row,
-// because editing it could lock every administrator out.
-const LOCKED_ROLES = ['Superuser'];
-const isLocked = (role) => LOCKED_ROLES.includes(role);
-
-const ALL_ACTIONS = ['view','edit','create','delete','export','configure','reset','filter','approve','reject','assign','manage'];
-
+// All data on this page is read with useSelector and changed by thunks.
 export default function SuperAdminPermissions() {
-  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const logout = useLogout();
+  const { matrix, pending: pendingChanges, status, error, saving } = useSelector(selectPermissions);
+  const { module: moduleFilter, role: roleFilter } = useSelector(selectUi).filters.permissions;
+  usePage('permissions', (d) => d(fetchPermissions()));
+  const loading = status === 'idle' || status === 'loading';
+  const loadError = status === 'error' ? error : null;
+  const denied = false;
+  const loadData = () => dispatch(fetchPermissions());
+  const setModuleFilter = (value) => dispatch(setFilter({ page: 'permissions', name: 'module', value }));
+  const setRoleFilter = (value) => dispatch(setFilter({ page: 'permissions', name: 'role', value }));
 
-  const [matrix, setMatrix] = useState({});
-  const [pendingChanges, setPendingChanges] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [denied, setDenied] = useState(false);
-  const [moduleFilter, setModuleFilter] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
-  const [toast, setToast] = useState(null);
-
-  // ── Init (role guard) ────────────────────────────────────────
-
-  useEffect(() => {
-    const role = localStorage.getItem('userRole');
-    if (role !== 'Superuser' && role !== 'Admin') {
-      showToast('Access denied.', 'error');
-      setDenied(true);
-      setTimeout(() => navigate('/admin-role-select'), 1500);
-      return;
-    }
-    loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate]);
-
-  // ── Warn on unload ───────────────────────────────────────────
-
+  // Warn before closing the tab with unsaved changes.
   useEffect(() => {
     function handler(e) {
       if (pendingChanges.length > 0) {
@@ -94,133 +56,22 @@ export default function SuperAdminPermissions() {
     return () => window.removeEventListener('beforeunload', handler);
   }, [pendingChanges]);
 
-  function showToast(message, type = 'info') {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
+  function cyclePerm(role, module) {
+    if (!isLocked(role)) dispatch(cyclePermission({ role, module }));
   }
-
-  function logout() {
-    localStorage.clear();
-    window.location.assign('/select-role');
-  }
-
-  // ── Load ─────────────────────────────────────────────────────
-
-  async function loadData() {
-    setLoading(true);
-    setError(null);
-
-    try {
-      // Try loading from backend, fall back to defaults
-      // Show the real server state or an error; silently falling back to
-      // built-in defaults made made-up values look like saved permissions.
-      const res = await fetch('/api/permissions/matrix', { headers: getAuthHeaders() });
-      if (!res.ok) throw new Error(`Could not load permissions (HTTP ${res.status})`);
-      const serverMatrix = unwrapData(await res.json());
-
-      // Build current matrix from server or defaults
-      const built = {};
-      ROLES.forEach((role) => {
-        built[role] = {};
-        ALL_MODULES.forEach((mod) => {
-          if (isLocked(role)) {
-            built[role][mod] = 'full';
-          } else if (serverMatrix && serverMatrix[role] && serverMatrix[role][mod]) {
-            // Extract highest access level from the actions map
-            const actions = serverMatrix[role][mod];
-            built[role][mod] = extractAccessLevel(actions);
-          } else {
-            built[role][mod] = 'none';
-          }
-        });
-      });
-
-      setMatrix(built);
-      setPendingChanges([]);
-    } catch (e) {
-      setError((e && e.message) || 'Unknown error');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // ── Cycle Permission ─────────────────────────────────────────
-
-  function cyclePerm(role, mod) {
-    if (isLocked(role)) return;
-    const current = (matrix[role] && matrix[role][mod]) || 'none';
-    const idx = ACCESS_LEVELS.indexOf(current);
-    const nextIdx = (idx + 1) % ACCESS_LEVELS.length;
-    const next = ACCESS_LEVELS[nextIdx];
-
-    // Update state
-    setMatrix((prev) => ({
-      ...prev,
-      [role]: { ...prev[role], [mod]: next },
-    }));
-
-    // Track change
-    setPendingChanges((prev) => {
-      const key = role + '|' + mod;
-      const found = prev.some((c) => c.key === key);
-      if (found) {
-        return prev.map((c) => (c.key === key ? { ...c, level: next } : c));
-      }
-      return [...prev, { key, role, module: mod, level: next }];
-    });
-  }
-
-  // ── Save ─────────────────────────────────────────────────────
 
   async function saveAllChanges() {
     if (pendingChanges.length === 0) {
-      showToast('No changes to save', 'info');
+      dispatch(showToast({ message: 'No changes to save', type: 'info' }));
       return;
     }
-
-    setSaving(true);
-
-    // Convert each change to API calls; keep the ones that fail so they can be retried
-    const failed = [];
-    for (let i = 0; i < pendingChanges.length; i++) {
-      const c = pendingChanges[i];
-      try {
-        // Build the actions map for this module
-        const actions = levelToActions(c.level);
-        const res = await fetch('/api/permissions/role/bulk', {
-          method: 'POST',
-          headers: getAuthHeaders(),
-          body: JSON.stringify({
-            role: c.role,
-            permissions: Object.keys(actions).map((a) => ({
-              module: c.module,
-              action: a,
-              enabled: actions[a],
-            })),
-          }),
-        });
-        if (!res.ok) throw new Error(`API returned ${res.status}`);
-      } catch (e) {
-        console.error('Failed to save:', c.role, c.module, e);
-        failed.push(c);
-      }
-    }
-
-    setPendingChanges(failed);
-
-    if (failed.length > 0) {
-      showToast(failed.length + ' change(s) failed to save and are still pending', 'error');
-    } else {
-      showToast('All permissions saved successfully!', 'success');
-    }
-
-    setSaving(false);
+    const { payload } = await dispatch(savePermissions());
+    dispatch(showToast(payload?.failed
+      ? { message: `${payload.failed} change(s) failed to save and are still pending`, type: 'error' }
+      : { message: 'All permissions saved successfully!', type: 'success' }));
   }
 
-  function discardChanges() {
-    setPendingChanges([]);
-    loadData();
-  }
+  const discardChanges = loadData;
 
   // ── Derived values ───────────────────────────────────────────
 
@@ -274,11 +125,11 @@ export default function SuperAdminPermissions() {
           <div className="content-area">
             {!denied && loading ? (
               <div className="loading">Loading permissions...</div>
-            ) : !denied && error ? (
+            ) : !denied && loadError ? (
               <div className="empty-state">
                 <div className="empty-state-icon">⚠️</div>
                 <h3>Failed to load permissions</h3>
-                <p>{error}</p>
+                <p>{loadError}</p>
                 <button className="btn btn-primary" style={{ marginTop: '12px' }} onClick={loadData}>Retry</button>
               </div>
             ) : !denied && hasMatrix ? (
@@ -407,24 +258,7 @@ export default function SuperAdminPermissions() {
         </main>
       </div>
 
-      {toast && (
-        <div
-          className={`toast toast-${toast.type}`}
-          style={{
-            position: 'fixed',
-            bottom: 20,
-            right: 20,
-            padding: '12px 24px',
-            borderRadius: 8,
-            fontSize: 14,
-            zIndex: 1000,
-            background: toast.type === 'error' ? '#DC2626' : toast.type === 'success' ? '#059669' : '#3B82F6',
-            color: 'white',
-          }}
-        >
-          {toast.message}
-        </div>
-      )}
+      <Toast />
     </div>
   );
 }
@@ -470,65 +304,4 @@ function formatModule(mod) {
   };
   if (labels[mod]) return labels[mod];
   return mod.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function extractAccessLevel(actions) {
-  if (!actions || typeof actions !== 'object') return 'none';
-  const has = {};
-  Object.keys(actions).forEach((a) => {
-    const v = actions[a];
-    if (v && (v.enabled === true || v === true)) has[a.toLowerCase()] = true;
-  });
-  if (has.delete) return 'delete';
-  if (has.edit) return 'edit';
-  if (has.create) return 'create';
-  if (has.view) return 'view';
-  return 'none';
-}
-
-function levelToActions(level) {
-  const base = {};
-  ALL_ACTIONS.forEach((a) => { base[a] = false; });
-  switch (level) {
-    case 'none':
-      break;
-    case 'view':
-      base.view = true;
-      break;
-    case 'create':
-      base.view = true; base.create = true;
-      break;
-    case 'edit':
-      base.view = true; base.edit = true;
-      break;
-    case 'delete':
-      base.view = true; base.edit = true; base.delete = true;
-      break;
-    case 'full':
-      ALL_ACTIONS.forEach((a) => { base[a] = true; });
-      break;
-    default:
-      break;
-  }
-  return base;
-}
-
-function getAuthHeaders() {
-  const token = localStorage.getItem('accessToken');
-  const role = localStorage.getItem('userRole') || 'Superuser';
-  const userId = localStorage.getItem('userId') || '1';
-  const headers = {
-    'Content-Type': 'application/json',
-    'x-role': role,
-    'x-user-id': String(userId),
-  };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  return headers;
-}
-
-function unwrapData(json) {
-  if (!json) return null;
-  if (Array.isArray(json)) return json;
-  if (typeof json === 'object' && 'data' in json) return json.data;
-  return json;
 }

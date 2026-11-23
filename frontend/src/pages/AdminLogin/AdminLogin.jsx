@@ -55,6 +55,7 @@ export default function AdminLogin({ onNavigate }) {
           TechnicalAdmin: 'technical-dashboard',
           OperationsAdmin: 'operations-dashboard',
           SupervisorVerificationAdmin: 'verification-dashboard',
+          Superuser: 'admin-dashboard',
         };
         onNavigate(dashboards[user.role]);
         return;

@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Admin3Dashboard.css';
+import { clearSession, getSession } from '../../services/storage';
 
 // Mirrors legacy api-client.js _doRequest() header set
 async function fetchJson(url, options = {}) {
-  const token = localStorage.getItem('accessToken');
+  const token = getSession().token;
   const res = await fetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      'x-role': localStorage.getItem('userRole') || 'Worker',
-      'x-user-id': localStorage.getItem('userId') || '',
+      'x-role': getSession().role || 'Worker',
+      'x-user-id': getSession().userId || '',
       ...(token && { Authorization: `Bearer ${token}` }),
       ...(options.headers || {}),
     },
@@ -136,8 +137,8 @@ export default function Admin3Dashboard() {
 
   const [toast, setToast] = useState(null);
 
-  const headerName = localStorage.getItem('userName') || 'Admin3';
-  const headerRole = formatRoleForDisplay(localStorage.getItem('userRole') || 'Admin3');
+  const headerName = getSession().name || 'Admin3';
+  const headerRole = formatRoleForDisplay(getSession().role || 'Admin3');
 
   // ---- legacy loadUsers() ----
   async function loadUsers() {
@@ -276,8 +277,8 @@ export default function Admin3Dashboard() {
 
   // ---- legacy doLogout() ----
   function doLogout() {
-    localStorage.clear();
-    window.location.assign('/select-role'); // full reload so no stale auth context survives
+    clearSession();
+    window.location.assign('/login'); // full reload so no stale auth context survives
   }
 
   return (

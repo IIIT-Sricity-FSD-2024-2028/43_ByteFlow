@@ -1,114 +1,36 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { usePage } from '../../features/superAdmin/pages';
+import { selectTransactions } from '../../features/superAdmin/selectors';
+import { fetchTransaction } from '../../features/superAdmin/slices/transactionsSlice';
 import './SuperAdminTransactionDetails.css';
 import './superAdminShared.css';
 
 export default function SuperAdminTransactionDetails() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const txnId = searchParams.get('id');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [data, setData] = useState(null);
-  const [txnStatus, setTxnStatus] = useState({ paid: false, label: 'Loading...' });
-
+  const txState = useSelector(selectTransactions);
+  usePage('transaction');
   useEffect(() => {
-    if (!txnId) {
-      setError('Transaction Not Specified');
-      setTxnStatus({ paid: false, label: 'Transaction Not Specified' });
-      setLoading(false);
-      return;
-    }
+    if (txnId) dispatch(fetchTransaction(txnId));
+  }, [dispatch, txnId]);
 
-    loadTransaction(txnId);
-  }, [txnId]);
+  const data = txState.current;
+  const loading = Boolean(txnId) && !data && !txState.detailError;
+  const error = !txnId ? 'Transaction Not Specified' : txState.detailError;
 
-  async function loadTransaction(id) {
-    setLoading(true);
-    setError(null);
-
-    try {
-      let transaction = null;
-
-      try {
-        const res = await fetch(`/api/payments/transactions/${id}`, { headers: getAuthHeaders() });
-        if (res.ok) {
-          const json = await res.json();
-          transaction = (json.data || json) || null;
-        }
-      } catch (e) {
-        console.warn('Primary fetch failed:', e);
-      }
-
-      if (!transaction) {
-        // Fallback: search within all transactions
-        try {
-          const allRes = await fetch('/api/payments/transactions', { headers: getAuthHeaders() });
-          if (allRes.ok) {
-            const json = await allRes.json();
-            const all = (json.data || json) || [];
-            transaction = all.find((t) => String(t.id) === String(id) || String(t.txnId).toLowerCase() === String(id).toLowerCase());
-          }
-        } catch (e) {
-          console.warn('Fallback fetch failed:', e);
-        }
-      }
-
-      if (!transaction) {
-        setError(`No payment record matching "${id}" was found in the system.`);
-        setTxnStatus({ paid: false, label: 'Transaction Not Found' });
-        setLoading(false);
-        return;
-      }
-
-      setData(transaction);
-      const gross = Number(transaction.grossAmount || transaction.amount || 0);
-      const org = Number(transaction.organizationAmount !== undefined ? transaction.organizationAmount : Math.round(gross * 0.10 * 100) / 100);
-      const sup = Number(transaction.supervisorAmount !== undefined ? transaction.supervisorAmount : Math.round((gross - org) * 100) / 100);
-      const isPaid = transaction.status === 'paid' || transaction.status === 'completed';
-      const dateStr = transaction.paidAt || transaction.createdAt || '';
-      const formattedDate = dateStr ? new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent';
-
-      setTxnStatus({
-        paid: isPaid,
-        label: isPaid ? '✓ Completed' : '⏳ Pending',
-      });
-
-      // We store breakout in data for template usage
-      transaction.__computed = { gross, org, sup, formattedDate };
-    } catch (err) {
-      console.error('Failed to load transaction details:', err);
-      setError(err.message || 'The requested transaction was not found.');
-      setTxnStatus({ paid: false, label: 'Error' });
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function getAuthHeaders() {
-    const token = localStorage.getItem('accessToken');
-    const role = localStorage.getItem('userRole') || 'Superuser';
-    const userId = localStorage.getItem('userId') || '1';
-    const headers = {
-      'Content-Type': 'application/json',
-      'x-role': role,
-      'x-user-id': String(userId),
-    };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    return headers;
-  }
-
-  function escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
-
-  const { gross, org, sup, formattedDate } = (data && data.__computed) || { gross: 0, org: 0, sup: 0, formattedDate: 'Recent' };
-  const isPaid = txnStatus.paid;
+  const gross = Number(data?.grossAmount || data?.amount || 0);
+  const org = Number(data?.organizationAmount !== undefined ? data.organizationAmount : Math.round(gross * 0.10 * 100) / 100);
+  const sup = Number(data?.supervisorAmount !== undefined ? data.supervisorAmount : Math.round((gross - org) * 100) / 100);
+  const isPaid = data?.status === 'paid' || data?.status === 'completed';
+  const dateStr = data?.paidAt || data?.createdAt || '';
+  const formattedDate = dateStr
+    ? new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : 'Recent';
+  const statusLabel = error ? (txnId ? 'Transaction Not Found' : 'Transaction Not Specified') : loading ? 'Loading...' : isPaid ? '✓ Completed' : '⏳ Pending';
 
   return (
     <div className="transaction-details-wrapper sa-transaction-details-page sa-page">
@@ -127,11 +49,11 @@ export default function SuperAdminTransactionDetails() {
           </div>
           <div className="header-title-group">
             <h1>Transaction Details</h1>
-            <p id="headerTxnId">{txnId ? `Transaction Ref: ${escapeHtml(txnId)}` : 'Loading transaction...'}</p>
+            <p id="headerTxnId">{txnId ? `Transaction Ref: ${(txnId)}` : 'Loading transaction...'}</p>
           </div>
         </div>
         <div className="header-actions">
-          <span className={`status-pill ${isPaid ? 'paid' : 'pending'}`}>{txnStatus.label}</span>
+          <span className={`status-pill ${isPaid ? 'paid' : 'pending'}`}>{statusLabel}</span>
         </div>
       </header>
 
@@ -144,9 +66,9 @@ export default function SuperAdminTransactionDetails() {
         ) : error ? (
           <div className="error-container">
             <div className="error-icon">⚠️</div>
-            <h2>{escapeHtml(error)}</h2>
-            <p>{escapeHtml(error)}</p>
-            <button className="back-btn-primary" onClick={() => window.location.href = '/admin/super/payment-records'}>← Back to Dashboard</button>
+            <h2>{txnId ? 'Transaction Not Found' : 'Transaction Not Specified'}</h2>
+            <p>{error}</p>
+            <button className="back-btn-primary" onClick={() => navigate('/admin/super/payment-records')}>← Back to Dashboard</button>
           </div>
         ) : !data ? null : (
           <div className="transaction-details-grid">
@@ -215,13 +137,13 @@ export default function SuperAdminTransactionDetails() {
                 <div className="details-table">
                   <div className="detail-row">
                     <span className="row-label">Transaction ID</span>
-                    <span className="row-value font-mono">{escapeHtml(data.txnId || `#${data.id}`)}</span>
+                    <span className="row-value font-mono">{(data.txnId || `#${data.id}`)}</span>
                   </div>
 
                   <div className="detail-row">
                     <span className="row-label">Farmer / Partner</span>
                     <span className="row-value font-bold">
-                      {escapeHtml(data.farmerName || `Farmer #${data.farmerId}`)}
+                      {(data.farmerName || `Farmer #${data.farmerId}`)}
                       <span className="id-tag">ID: #{data.farmerId}</span>
                     </span>
                   </div>
@@ -229,14 +151,14 @@ export default function SuperAdminTransactionDetails() {
                   {data.farmerEmail ? (
                     <div className="detail-row">
                       <span className="row-label">Farmer Email</span>
-                      <span className="row-value">{escapeHtml(data.farmerEmail)}</span>
+                      <span className="row-value">{(data.farmerEmail)}</span>
                     </div>
                   ) : null}
 
                   <div className="detail-row">
                     <span className="row-label">Supervisor</span>
                     <span className="row-value font-bold text-sup-name">
-                      {escapeHtml(data.supervisorName || `Supervisor #${data.supervisorId}`)}
+                      {(data.supervisorName || `Supervisor #${data.supervisorId}`)}
                       <span className="id-tag">ID: #{data.supervisorId}</span>
                     </span>
                   </div>
@@ -244,13 +166,13 @@ export default function SuperAdminTransactionDetails() {
                   {data.supervisorEmail ? (
                     <div className="detail-row">
                       <span className="row-label">Supervisor Email</span>
-                      <span className="row-value">{escapeHtml(data.supervisorEmail)}</span>
+                      <span className="row-value">{(data.supervisorEmail)}</span>
                     </div>
                   ) : null}
 
                   <div className="detail-row">
                     <span className="row-label">Supervision Plan</span>
-                    <span className="row-value">{escapeHtml(data.planTitle || 'Supervision Plan')}</span>
+                    <span className="row-value">{(data.planTitle || 'Supervision Plan')}</span>
                   </div>
 
                   <div className="detail-row">
@@ -277,12 +199,12 @@ export default function SuperAdminTransactionDetails() {
 
                   <div className="detail-row">
                     <span className="row-label">Payment Date</span>
-                    <span className="row-value">{escapeHtml(formattedDate)}</span>
+                    <span className="row-value">{(formattedDate)}</span>
                   </div>
 
                   <div className="detail-row">
                     <span className="row-label">Currency</span>
-                    <span className="row-value">{escapeHtml(data.currency || 'INR')} (₹)</span>
+                    <span className="row-value">{(data.currency || 'INR')} (₹)</span>
                   </div>
                 </div>
               </div>

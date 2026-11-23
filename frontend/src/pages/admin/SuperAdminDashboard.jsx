@@ -1,205 +1,54 @@
-import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../features/auth/useAuth';
+import { Toast, useLogout, usePage } from '../../features/superAdmin/pages';
+import { selectOverview, selectTransactions, selectUi, selectUsers } from '../../features/superAdmin/selectors';
+import { fetchOverview } from '../../features/superAdmin/slices/overviewSlice';
+import { fetchAllUsers } from '../../features/superAdmin/slices/usersSlice';
+import { fetchTransactions } from '../../features/superAdmin/slices/transactionsSlice';
+import { setConfirmLogout, togglePayments } from '../../features/superAdmin/slices/uiSlice';
 import './SuperAdminDashboard.css';
 import './superAdminShared.css';
 
+const ADMIN_ROLE_KEYS = ['Superuser', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'OperationsAdmin', 'Admin', 'Admin1', 'Admin2', 'Admin3'];
+const orgShare = (t, g) => Number(t.organizationAmount !== undefined ? t.organizationAmount : Math.round(g * 0.10 * 100) / 100);
+
+// All data on this page is read with useSelector and loaded by thunks.
 export default function SuperAdminDashboard() {
+  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const [userName, setUserName] = useState('');
-  const [userRole, setUserRole] = useState('');
-  const [overview, setOverview] = useState(null);
-  const [users, setUsers] = useState([]);
-  const [transactions, setTransactions] = useState([]);
-  const [loadingOverview, setLoadingOverview] = useState(true);
-  const [loadingPayments, setLoadingPayments] = useState(false);
-  const [txError, setTxError] = useState(null);
-  const [expandedCard, setExpandedCard] = useState(null);
+  const { user } = useAuth();
+  const logout = useLogout();
+  const stats = useSelector(selectOverview);
+  const userState = useSelector(selectUsers);
+  const txState = useSelector(selectTransactions);
+  const { paymentsOpen, confirmLogout } = useSelector(selectUi);
+  usePage('dashboard', (d) => {
+    d(fetchOverview());
+    d(fetchAllUsers());
+  });
 
-  useEffect(() => {
-    const role = localStorage.getItem('userRole');
-    const validAdminRoles = [
-      'Superuser', 'Admin', 'TechnicalAdmin',
-      'SupervisorVerificationAdmin', 'OperationsAdmin', 'Admin1', 'Admin2', 'Admin3',
-    ];
+  const userName = user?.name || 'Admin';
+  const users = userState.items;
+  const ov = stats.data || {};
+  const overview = stats.status === 'ready' || userState.status === 'ready' ? {
+    totalUsers: users.length || ov.totalUsers || 0,
+    totalFarmers: users.length ? users.filter((u) => u.role === 'Farmer').length : ov.usersByRole?.Farmer || 0,
+    totalSupervisors: users.length ? users.filter((u) => u.role === 'Supervisor').length : ov.usersByRole?.Supervisor || 0,
+    totalAdmins: users.length
+      ? users.filter((u) => ADMIN_ROLE_KEYS.includes(u.role)).length
+      : ADMIN_ROLE_KEYS.reduce((sum, key) => sum + (ov.usersByRole?.[key] || 0), 0),
+    totalFarms: ov.totalFarms || 0,
+    orgRevenue: ov.financials?.totalOrgShare || 0,
+  } : null;
 
-    if (!validAdminRoles.includes(role)) {
-      showToast('Access denied. Super Admin only.', 'error');
-      setTimeout(() => navigate('/admin-role-select'), 2000);
-      return;
-    }
-
-    setUserRole(role);
-    setUserName(localStorage.getItem('userName') || 'Admin');
-    loadOverviewStats();
-  }, [navigate]);
-
-  async function loadOverviewStats() {
-    setLoadingOverview(true);
-    let stats = { totalUsers: 0, usersByRole: {}, openIssues: 0, pendingVerifications: 0, totalFarms: 0 };
-    let users = [];
-
-    try {
-      const overviewRes = await fetch('/api/admin/overview', { headers: getAuthHeaders() });
-      if (overviewRes.ok) {
-        const json = await overviewRes.json();
-        stats = { ...stats, ...(unwrapData(json) || {}) };
-      }
-    } catch (e) {
-      console.warn('Overview stats request failed:', e);
-    }
-
-    try {
-      const usersRes = await fetch('/api/users', { headers: getAuthHeaders() });
-      if (usersRes.ok) {
-        const json = await usersRes.json();
-        users = unwrapData(json) || [];
-      }
-    } catch (e) {
-      console.warn('Users request failed:', e);
-    }
-
-    try {
-      setUsers(users);
-
-      const adminRoleKeys = ['Superuser', 'TechnicalAdmin', 'SupervisorVerificationAdmin', 'OperationsAdmin', 'Admin', 'Admin1', 'Admin2', 'Admin3'];
-
-      const totalUsers = users.length || stats.totalUsers || 0;
-      const totalFarmers = users.length
-        ? users.filter((u) => u.role === 'Farmer').length
-        : stats.usersByRole?.['Farmer'] || 0;
-      const totalSupervisors = users.length
-        ? users.filter((u) => u.role === 'Supervisor').length
-        : stats.usersByRole?.['Supervisor'] || 0;
-      const totalAdmins = users.length
-        ? users.filter((u) => adminRoleKeys.includes(u.role)).length
-        : adminRoleKeys.reduce((sum, key) => sum + (stats.usersByRole?.[key] || 0), 0);
-
-      setOverview({
-        totalUsers,
-        totalFarmers,
-        totalSupervisors,
-        totalAdmins,
-        totalFarms: stats.totalFarms || 0,
-        orgRevenue: stats.financials?.totalOrgShare || 0,
-      });
-    } catch (error) {
-      console.error('Failed to load overview stats:', error);
-    } finally {
-      setLoadingOverview(false);
-    }
-  }
-
-  async function loadPaymentTransactions() {
-    if (loadingPayments) return;
-    setLoadingPayments(true);
-    setTxError(null);
-
-    try {
-      let transactions = null;
-      let lastError = null;
-
-      // 1. Try /api/payments/transactions
-      try {
-        const res = await fetch('/api/payments/transactions', { headers: getAuthHeaders() });
-        if (res.ok) {
-          const json = await res.json();
-          const data = unwrapData(json);
-          if (Array.isArray(data)) {
-            transactions = data;
-          } else if (data && typeof data === 'object') {
-            transactions = data.transactions || data.payments || data.result || [];
-          }
-        } else {
-          lastError = new Error(`API returned ${res.status}`);
-        }
-      } catch (e) {
-        lastError = e;
-      }
-
-      // 2. Fallback to /api/admin/transactions
-      if (!transactions || !Array.isArray(transactions)) {
-        try {
-          const res = await fetch('/api/admin/transactions', { headers: getAuthHeaders() });
-          if (res.ok) {
-            const json = await res.json();
-            const data = unwrapData(json);
-            if (Array.isArray(data)) {
-              transactions = data;
-            } else if (data && typeof data === 'object') {
-              transactions = data.transactions || data.payments || data.result || [];
-            }
-          } else {
-            lastError = lastError || new Error(`API returned ${res.status}`);
-          }
-        } catch (e) {
-          if (!lastError) lastError = e;
-        }
-      }
-
-      // 3. Fallback to api client
-      if ((!transactions || !Array.isArray(transactions)) && typeof window.api !== 'undefined') {
-        try {
-          const data = await window.api.getAdminPaymentTransactions();
-          if (Array.isArray(data)) {
-            transactions = data;
-          } else if (data && typeof data === 'object') {
-            transactions = data.transactions || data.payments || data.result || [];
-          }
-        } catch (e) {
-          if (!lastError) lastError = e;
-        }
-      }
-
-      if (!transactions || !Array.isArray(transactions)) {
-        throw lastError || new Error('Unable to retrieve payment transaction data from backend.');
-      }
-
-      setTransactions(transactions);
-    } catch (error) {
-      console.error('Failed to load transactions:', error);
-      setTxError(error.message || 'An unexpected network error occurred.');
-    } finally {
-      setLoadingPayments(false);
-    }
-  }
-
-  function toggleCard(cardId) {
-    setExpandedCard((prev) => (prev === cardId ? null : cardId));
-  }
-
-  function logout() {
-    const modal = document.getElementById('logoutModal');
-    if (modal) {
-      modal.classList.add('active');
-      document.body.style.overflow = 'hidden';
-    }
-  }
-
-  function closeLogoutModal() {
-    const modal = document.getElementById('logoutModal');
-    if (modal) {
-      modal.classList.remove('active');
-      document.body.style.overflow = '';
-    }
-  }
-
-  function doLogout() {
-    localStorage.clear();
-    window.location.assign('/select-role'); // full reload so no stale auth context survives
-  }
-
-  useEffect(() => {
-    document.getElementById('cancelLogout')?.addEventListener('click', closeLogoutModal);
-    document.getElementById('confirmLogout')?.addEventListener('click', doLogout);
-    return () => {
-      document.getElementById('cancelLogout')?.removeEventListener('click', closeLogoutModal);
-      document.getElementById('confirmLogout')?.removeEventListener('click', doLogout);
-    };
-  }, []);
-
-  function escapeHtml(str) {
-    if (!str) return '';
-    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  const transactions = txState.items;
+  const loadingPayments = txState.status === 'loading';
+  const txError = txState.status === 'error' ? txState.error : null;
+  // The old page never called its payments loader, so the card was always empty.
+  function toggleCard() {
+    if (!paymentsOpen && txState.status === 'idle') dispatch(fetchTransactions());
+    dispatch(togglePayments());
   }
 
   function formatCurrency(amount) {
@@ -207,17 +56,13 @@ export default function SuperAdminDashboard() {
   }
 
   const gross = transactions.reduce((sum, t) => sum + Number(t.grossAmount || t.amount || 0), 0);
-  const org = transactions.reduce((sum, t) => {
-    const g = Number(t.grossAmount || t.amount || 0);
-    return sum + (Number(t.organizationAmount !== undefined ? t.organizationAmount : Math.round(g * 0.10 * 100) / 100));
-  }, 0);
+  const org = transactions.reduce((sum, t) => sum + orgShare(t, Number(t.grossAmount || t.amount || 0)), 0);
   const sup = transactions.reduce((sum, t) => {
     const g = Number(t.grossAmount || t.amount || 0);
-    const o = Number(t.organizationAmount !== undefined ? t.organizationAmount : Math.round(g * 0.10 * 100) / 100);
-    return sum + (Number(t.supervisorAmount !== undefined ? t.supervisorAmount : Math.round((g - o) * 100) / 100));
+    return sum + Number(t.supervisorAmount !== undefined ? t.supervisorAmount : Math.round((g - orgShare(t, g)) * 100) / 100);
   }, 0);
 
-  const isExpanded = expandedCard === 'payments';
+  const isExpanded = paymentsOpen;
 
   return (
     <div className="dashboard-wrapper sa-dashboard-page sa-page">
@@ -235,7 +80,7 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
         <div className="header-actions">
-          <button className="sa-logout-btn" onClick={logout}>
+          <button className="sa-logout-btn" onClick={() => dispatch(setConfirmLogout(true))}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
@@ -414,7 +259,7 @@ export default function SuperAdminDashboard() {
             </div>
             <button className="action-button primary-btn">View Escalations</button>
           </Link>
-          <div className={`action-card option-card ${isExpanded ? 'expanded' : ''}`} onClick={() => setExpandedCard(isExpanded ? null : 'payments')}>
+          <div className={`action-card option-card ${isExpanded ? 'expanded' : ''}`} onClick={toggleCard}>
             <div className="action-header">
               <div className="action-icon payment-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -430,7 +275,7 @@ export default function SuperAdminDashboard() {
             <button
               className="action-button primary-btn"
               style={{ background: isExpanded ? '#1B5E20' : '#266210' }}
-              onClick={(e) => { e.stopPropagation(); window.location.href = '/admin/super/payment-records'; }}
+              onClick={(e) => { e.stopPropagation(); navigate('/admin/super/payment-records'); }}
             >
               {isExpanded ? 'Close Payments' : 'View Payments'}
             </button>
@@ -446,8 +291,8 @@ export default function SuperAdminDashboard() {
                 <div className="empty-transactions error-state">
                   <div className="empty-txn-icon">⚠️</div>
                   <h4>Could Not Load Transactions</h4>
-                  <p>{escapeHtml(txError)}</p>
-                  <button className="retry-btn" onClick={() => loadPaymentTransactions()}>Retry Loading</button>
+                  <p>{txError}</p>
+                  <button className="retry-btn" onClick={(e) => { e.stopPropagation(); dispatch(fetchTransactions()); }}>Retry Loading</button>
                 </div>
               ) : transactions.length === 0 ? (
                 <div className="empty-transactions">
@@ -471,16 +316,16 @@ export default function SuperAdminDashboard() {
                         key={txnIdentifier}
                         className="transaction-card-row"
                         style={{ cursor: 'pointer' }}
-                        onClick={() => window.location.href = `/admin/super/transaction-details?id=${encodeURIComponent(String(txnIdentifier))}`}
+                        onClick={() => navigate(`/admin/super/transaction-details?id=${encodeURIComponent(String(txnIdentifier))}`)}
                         title="Click to view detailed transaction breakdown"
                       >
                         <div className="txn-party-col">
                           <div className="txn-route">
-                            <span className="farmer-pill">👨‍🌾 {escapeHtml(t.farmerName || `Farmer #${t.farmerId}`)}</span>
+                            <span className="farmer-pill">👨‍🌾 {(t.farmerName || `Farmer #${t.farmerId}`)}</span>
                             <span className="arrow-sep">→</span>
-                            <span className="supervisor-pill">👨‍💼 {escapeHtml(t.supervisorName || `Supervisor #${t.supervisorId}`)}</span>
+                            <span className="supervisor-pill">👨‍💼 {(t.supervisorName || `Supervisor #${t.supervisorId}`)}</span>
                           </div>
-                          <div className="txn-plan-sub">{escapeHtml(t.planTitle || 'Supervision Plan')} • {formattedDate}</div>
+                          <div className="txn-plan-sub">{(t.planTitle || 'Supervision Plan')} • {formattedDate}</div>
                         </div>
 
                         <div className="txn-financials-col">
@@ -497,7 +342,7 @@ export default function SuperAdminDashboard() {
                         <div className="txn-ref-col">
                           <div className="txn-id-pill" title="Transaction ID">
                             <span className="txn-id-label">ID:</span>
-                            <span className="txn-id-code">{escapeHtml(t.txnId || `#${t.id}`)}</span>
+                            <span className="txn-id-code">{(t.txnId || `#${t.id}`)}</span>
                           </div>
                           <span className={`txn-status-badge ${isPaid ? 'paid' : 'pending'}`}>
                             {isPaid ? '✓ Paid' : '⏳ Pending'}
@@ -529,7 +374,7 @@ export default function SuperAdminDashboard() {
         <p>© 2024 FarmOps. All rights reserved.</p>
       </footer>
 
-      <div id="logoutModal" className="modal-overlay">
+      <div id="logoutModal" className={`modal-overlay ${confirmLogout ? 'active' : ''}`}>
         <div className="modal-content">
           <div className="modal-icon">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -541,54 +386,12 @@ export default function SuperAdminDashboard() {
           <h3 className="modal-title">Logout</h3>
           <p className="modal-desc">Are you sure you want to logout from your account?</p>
           <div className="modal-actions">
-            <button className="modal-btn modal-btn-cancel" id="cancelLogout">Cancel</button>
-            <button className="modal-btn modal-btn-confirm" id="confirmLogout">Logout</button>
+            <button className="modal-btn modal-btn-cancel" id="cancelLogout" onClick={() => dispatch(setConfirmLogout(false))}>Cancel</button>
+            <button className="modal-btn modal-btn-confirm" id="confirmLogout" onClick={logout}>Logout</button>
           </div>
         </div>
       </div>
+      <Toast />
     </div>
   );
-}
-
-function getAuthHeaders() {
-  const token = localStorage.getItem('accessToken');
-  const role = localStorage.getItem('userRole') || 'Superuser';
-  const userId = localStorage.getItem('userId') || '1';
-  const headers = {
-    'Content-Type': 'application/json',
-    'x-role': role,
-    'x-user-id': String(userId),
-  };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  return headers;
-}
-
-function unwrapData(json) {
-  if (!json) return null;
-  if (Array.isArray(json)) return json;
-  if (typeof json === 'object' && 'data' in json) return json.data;
-  return json;
-}
-
-function showToast(message, type = 'info') {
-  const toast = document.createElement('div');
-  toast.className = `toast toast-${type}`;
-  toast.textContent = message;
-  toast.style.cssText = `
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    padding: 12px 24px;
-    border-radius: 8px;
-    font-size: 14px;
-    z-index: 1000;
-    animation: slideIn 0.3s ease;
-    background: ${type === 'error' ? '#DC2626' : type === 'success' ? '#059669' : '#3B82F6'};
-    color: white;
-  `;
-  document.body.appendChild(toast);
-  setTimeout(() => {
-    toast.style.animation = 'slideOut 0.3s ease';
-    setTimeout(() => toast.remove(), 300);
-  }, 3000);
 }

@@ -19,6 +19,7 @@ import { farmerWorkersReducer } from '../features/farmerWorkers/farmerWorkersSli
 import verificationAdminReducer from '../features/verificationAdmin/reducer';
 import technicalAdminReducer from '../features/technicalAdmin/reducer';
 import operationsAdminReducer from '../features/operationsAdmin/reducer';
+import superAdminReducer from '../features/superAdmin/reducer';
 import notificationsReducer from '../features/notifications/notificationsSlice';
 import authReducer from '../features/auth/reducer';
 import { readAccount, sessionEnded, updateAccount } from '../features/auth/slices/accountSlice';
@@ -44,6 +45,7 @@ const appReducer = combineReducers({
   verificationAdmin: verificationAdminReducer,
   technicalAdmin: technicalAdminReducer,
   operationsAdmin: operationsAdminReducer,
+  superAdmin: superAdminReducer,
   notifications: notificationsReducer,
   auth: authReducer,
 });

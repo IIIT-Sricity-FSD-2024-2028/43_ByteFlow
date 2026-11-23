@@ -1,122 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
+import { useLogout, usePage } from '../../features/superAdmin/pages';
+import { selectTransactions } from '../../features/superAdmin/selectors';
+import { fetchTransactions } from '../../features/superAdmin/slices/transactionsSlice';
 import './SuperAdminPaymentRecords.css';
 import './superAdminShared.css';
 
+const split = (t) => {
+  const grossAmt = Number(t.grossAmount || t.amount || 0);
+  const orgAmt = Number(t.organizationAmount !== undefined ? t.organizationAmount : Math.round(grossAmt * 0.10 * 100) / 100);
+  return { grossAmt, orgAmt, supAmt: grossAmt - orgAmt };
+};
+
 export default function SuperAdminPaymentRecords() {
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [gross, setGross] = useState(0);
-  const [org, setOrg] = useState(0);
-  const [sup, setSup] = useState(0);
-  const [retryLoading, setRetryLoading] = useState(false);
+  const dispatch = useDispatch();
+  const logout = useLogout();
+  const { items: transactions, status, error } = useSelector(selectTransactions);
+  usePage('payments', (d) => d(fetchTransactions()));
 
-  useEffect(() => {
-    loadPaymentRecords();
-  }, []);
-
-  async function loadPaymentRecords(retry = false) {
-    if (!retry) setRetryLoading(false);
-    setLoading(true);
-    setError(null);
-
-    try {
-      let result = null;
-      let lastError = null;
-
-      // Try /api/payments/transactions
-      try {
-        const res = await fetch('/api/payments/transactions', { headers: getAuthHeaders() });
-        if (res.ok) {
-          const json = await res.json();
-          const data = unwrapData(json);
-          if (Array.isArray(data)) {
-            result = data;
-          } else if (data && typeof data === 'object') {
-            result = data.transactions || data.payments || data.result || [];
-          }
-        } else {
-          lastError = `API returned ${res.status}`;
-        }
-      } catch (e) {
-        lastError = e.message;
-      }
-
-      // Fallback to /api/admin/transactions
-      if (!result || !Array.isArray(result)) {
-        try {
-          const res = await fetch('/api/admin/transactions', { headers: getAuthHeaders() });
-          if (res.ok) {
-            const json = await res.json();
-            const data = unwrapData(json);
-            if (Array.isArray(data)) {
-              result = data;
-            } else if (data && typeof data === 'object') {
-              result = data.transactions || data.payments || data.result || [];
-            }
-          } else {
-            lastError = `API returned ${res.status}`;
-          }
-        } catch (e) {
-          console.warn('Fallback failed:', e);
-        }
-      }
-
-      if (!result || !Array.isArray(result)) {
-        throw new Error(lastError || 'Unable to load payment records');
-      }
-
-      const txns = result;
-      setTransactions(txns);
-
-      let totalGross = 0;
-      let totalOrg = 0;
-      let totalSup = 0;
-
-      txns.forEach((t) => {
-        const grossAmt = Number(t.grossAmount || t.amount || 0);
-        const orgAmt = Number(t.organizationAmount !== undefined ? t.organizationAmount : Math.round(grossAmt * 0.10 * 100) / 100);
-        const supAmt = grossAmt - orgAmt;
-        totalGross += grossAmt;
-        totalOrg += orgAmt;
-        totalSup += supAmt;
-      });
-
-      setGross(totalGross);
-      setOrg(totalOrg);
-      setSup(totalSup);
-    } catch (err) {
-      console.error('Failed to load payment records:', err);
-      setError(err.message || 'An unexpected network error occurred.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function retry() {
-    loadPaymentRecords(true);
-  }
-
-  function getAuthHeaders() {
-    const token = localStorage.getItem('accessToken');
-    const role = localStorage.getItem('userRole') || 'Superuser';
-    const userId = localStorage.getItem('userId') || '1';
-    const headers = {
-      'Content-Type': 'application/json',
-      'x-role': role,
-      'x-user-id': String(userId),
-    };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    return headers;
-  }
-
-  function unwrapData(json) {
-    if (!json) return null;
-    if (Array.isArray(json)) return json;
-    if (typeof json === 'object' && 'data' in json) return json.data;
-    return json;
-  }
+  const isLoading = status === 'idle' || status === 'loading';
+  const failed = status === 'error' ? error : null;
+  const totals = transactions.map(split).reduce(
+    (sum, t) => ({ gross: sum.gross + t.grossAmt, org: sum.org + t.orgAmt, sup: sum.sup + t.supAmt }),
+    { gross: 0, org: 0, sup: 0 },
+  );
+  const { gross, org, sup } = totals;
+  const retry = () => dispatch(fetchTransactions());
 
   function formatCurrency(amount) {
     return '₹' + Number(amount || 0).toLocaleString('en-IN');
@@ -124,24 +33,8 @@ export default function SuperAdminPaymentRecords() {
 
   function formatDate(dateStr) {
     if (!dateStr) return 'N/A';
-    return new Date(dateStr).toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+    return new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
-
-  function escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
-
-  const isLoading = loading || retryLoading;
 
   return (
     <div className="dashboard-wrapper sa-payment-records-page sa-page">
@@ -164,10 +57,7 @@ export default function SuperAdminPaymentRecords() {
           </div>
         </div>
         <div className="header-actions">
-          <button className="sa-logout-btn" onClick={() => {
-            localStorage.clear();
-            window.location.assign('/select-role');
-          }}>
+          <button className="sa-logout-btn" onClick={logout}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
@@ -242,11 +132,11 @@ export default function SuperAdminPaymentRecords() {
           <div className="table-container">
             {isLoading ? (
               <div className="loading-state">Loading payment records...</div>
-            ) : error ? (
+            ) : failed ? (
               <div className="error-state">
                 <div className="error-icon">⚠️</div>
                 <h4>Failed to Load Records</h4>
-                <p>{escapeHtml(error)}</p>
+                <p>{failed}</p>
                 <button className="retry-btn" onClick={retry}>Retry</button>
               </div>
             ) : transactions.length === 0 ? (
@@ -272,9 +162,7 @@ export default function SuperAdminPaymentRecords() {
                 </thead>
                 <tbody>
                   {transactions.map((t) => {
-                    const grossAmt = Number(t.grossAmount || t.amount || 0);
-                    const orgAmt = Number(t.organizationAmount !== undefined ? t.organizationAmount : Math.round(grossAmt * 0.10 * 100) / 100);
-                    const supAmt = grossAmt - orgAmt;
+                    const { grossAmt, orgAmt, supAmt } = split(t);
                     const isPaid = t.status === 'paid' || t.status === 'completed';
                     const txnId = t.txnId || `#${t.id}`;
                     const farmerName = t.farmerName || `Farmer #${t.farmerId}`;
@@ -284,10 +172,10 @@ export default function SuperAdminPaymentRecords() {
 
                     return (
                       <tr key={txnId}>
-                        <td className="txn-id">{escapeHtml(String(txnId))}</td>
-                        <td>{escapeHtml(farmerName)}</td>
-                        <td>{escapeHtml(supervisorName)}</td>
-                        <td>{escapeHtml(planTitle)}</td>
+                        <td className="txn-id">{(String(txnId))}</td>
+                        <td>{(farmerName)}</td>
+                        <td>{(supervisorName)}</td>
+                        <td>{(planTitle)}</td>
                         <td className="amount gross">{formatCurrency(grossAmt)}</td>
                         <td className="amount org">{formatCurrency(orgAmt)}</td>
                         <td className="amount sup">{formatCurrency(supAmt)}</td>

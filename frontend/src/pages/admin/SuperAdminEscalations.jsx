@@ -1,87 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+import { Toast, useLogout, usePage, useWrite } from '../../features/superAdmin/pages';
+import { selectEscalations, selectOverview, selectUsers } from '../../features/superAdmin/selectors';
+import { fetchEscalations, resolveEscalation as resolveThunk } from '../../features/superAdmin/slices/escalationsSlice';
+import { fetchOverview } from '../../features/superAdmin/slices/overviewSlice';
+import { fetchAllUsers } from '../../features/superAdmin/slices/usersSlice';
 import './SuperAdminEscalations.css';
 import './superAdminShared.css';
 
+const load = (dispatch) => Promise.all([dispatch(fetchEscalations()), dispatch(fetchOverview()), dispatch(fetchAllUsers())]);
+
+// All data on this page is read with useSelector and changed by thunks.
 export default function SuperAdminEscalations() {
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [escalations, setEscalations] = useState([]);
-  const [overview, setOverview] = useState({});
-  const [users, setUsers] = useState([]);
-  const [toast, setToast] = useState(null);
-  const toastTimerRef = useRef(null);
-  const toastOutTimerRef = useRef(null);
+  const logout = useLogout();
+  const write = useWrite();
+  const escalationState = useSelector(selectEscalations);
+  const overviewState = useSelector(selectOverview);
+  const userState = useSelector(selectUsers);
+  usePage('escalations', load);
 
-  useEffect(() => {
-    if (localStorage.getItem('userRole') !== 'Superuser') {
-      navigate('/admin-role-select');
-      return;
-    }
-    loadData();
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-      if (toastOutTimerRef.current) clearTimeout(toastOutTimerRef.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate]);
+  const slices = [escalationState, overviewState, userState];
+  const loading = slices.some((x) => x.status === 'idle' || x.status === 'loading');
+  const error = escalationState.status === 'error';
+  const escalations = escalationState.items;
+  const overview = overviewState.data || {};
+  const users = userState.items;
 
-  async function loadData() {
-    setLoading(true);
-    setError(false);
-    try {
-      const [esRes, overviewRes, usersRes] = await Promise.all([
-        fetch('/api/admin/escalations', { headers: getAuthHeaders() }),
-        fetch('/api/admin/overview', { headers: getAuthHeaders() }),
-        fetch('/api/users', { headers: getAuthHeaders() }),
-      ]);
-
-      const esJson = esRes.ok ? await esRes.json() : {};
-      const esData = unwrapData(esJson) || {};
-      setEscalations(esData.escalations || []);
-
-      setOverview(overviewRes.ok ? (unwrapData(await overviewRes.json()) || {}) : {});
-      setUsers(usersRes.ok ? (unwrapData(await usersRes.json()) || []) : []);
-    } catch (err) {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function showToast(message, type = 'info') {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    if (toastOutTimerRef.current) clearTimeout(toastOutTimerRef.current);
-    setToast({ message, type, anim: 'slideIn' });
-    toastTimerRef.current = setTimeout(() => {
-      setToast((prev) => (prev ? { ...prev, anim: 'slideOut' } : null));
-      toastOutTimerRef.current = setTimeout(() => setToast(null), 300);
-    }, 3000);
-  }
-
-  async function resolveEscalation(id) {
+  function resolveEscalation(id) {
     if (!window.confirm('Mark this escalation as resolved?')) return;
-    try {
-      const response = await fetch(`/api/admin/escalations/${id}/resolve`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ resolution: 'Resolved by Super Admin' }),
-      });
-      if (response.ok) {
-        showToast('Escalation resolved', 'success');
-        loadData();
-      } else {
-        throw new Error('Failed');
-      }
-    } catch (err) {
-      showToast('Failed to resolve escalation', 'error');
-    }
-  }
-
-  function logout() {
-    localStorage.clear();
-    window.location.assign('/select-role');
+    write(resolveThunk({ id, resolution: 'Resolved by Super Admin' }), 'Escalation resolved', load);
   }
 
   const roleCounts = {};
@@ -226,51 +173,13 @@ export default function SuperAdminEscalations() {
         </main>
       </div>
 
-      {toast && (
-        <div
-          className={`toast toast-${toast.type}`}
-          style={{
-            position: 'fixed',
-            bottom: 20,
-            right: 20,
-            padding: '12px 24px',
-            borderRadius: 8,
-            fontSize: 14,
-            zIndex: 1000,
-            animation: `${toast.anim} 0.3s ease`,
-            background: toast.type === 'error' ? '#DC2626' : toast.type === 'success' ? '#059669' : '#3B82F6',
-            color: 'white',
-          }}
-        >
-          {toast.message}
-        </div>
-      )}
+      <Toast />
       <style>{`
         @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
         @keyframes slideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(20px); } }
       `}</style>
     </div>
   );
-}
-
-function getAuthHeaders() {
-  const token = localStorage.getItem('accessToken');
-  const role = localStorage.getItem('userRole') || 'Superuser';
-  const userId = localStorage.getItem('userId') || '1';
-  const headers = {
-    'Content-Type': 'application/json',
-    'x-role': role,
-    'x-user-id': String(userId),
-  };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  return headers;
-}
-
-function unwrapData(json) {
-  if (!json) return null;
-  if (Array.isArray(json)) return json;
-  if (typeof json === 'object' && 'data' in json) return json.data;
-  return json;
 }
 
 function formatRole(role) {
