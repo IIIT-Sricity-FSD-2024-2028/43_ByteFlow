@@ -57,6 +57,7 @@ describe("Bcrypt Cross-PC Password Verification (database)", () => {
         sendPasswordResetCode: jest.fn().mockResolvedValue(false),
       } as any,
       userRepository,
+      { endSessions: jest.fn() } as any,
     );
     await usersService.createUser({
       firstName: "Verify",

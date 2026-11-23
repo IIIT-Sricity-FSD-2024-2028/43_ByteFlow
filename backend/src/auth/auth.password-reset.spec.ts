@@ -61,6 +61,7 @@ describe("AuthService — password reset & change (Features 1 & 2, database)", (
       { logAudit: jest.fn().mockResolvedValue(undefined) } as any,
       mail as any,
       userRepository,
+      { endSessions: jest.fn() } as any,
     );
     const created = await usersRepo.create({
       firstName: "Test",

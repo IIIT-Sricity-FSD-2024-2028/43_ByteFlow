@@ -130,8 +130,11 @@ export async function ensureSeedAccounts(ds: any) {
         account.password,
         existing.password || "",
       );
+      // A raised session version means the password was changed or reset in
+      // the app; restoring the demo password would undo that on every restart.
+      const passwordChangedInApp = Number(existing.tokenVersion || 0) > 1;
       let needsSave = false;
-      if (!passwordMatches) {
+      if (!passwordMatches && !passwordChangedInApp) {
         existing.password = await bcrypt.hash(account.password, 10);
         needsSave = true;
       }

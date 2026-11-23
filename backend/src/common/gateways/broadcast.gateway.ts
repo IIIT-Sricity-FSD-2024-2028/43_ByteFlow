@@ -9,6 +9,10 @@ import {
 } from "@nestjs/websockets";
 import { Server, Socket } from "socket.io";
 import * as jwt from "jsonwebtoken";
+import { SessionService } from "../sessions/session.service";
+import { tokenUserId } from "../../auth/session-version";
+
+type SocketIdentity = { userId?: number; role?: string };
 
 /**
  * Resolve the socket's identity from the signed JWT it connects with.
@@ -16,24 +20,16 @@ import * as jwt from "jsonwebtoken";
  * decide which user room a socket joins — otherwise any client could join
  * `user:<id>` and receive another account's messages/notifications.
  */
-function identityFromSocket(client: Socket): {
-  userId?: number;
-  role?: string;
-} {
+function tokenFromSocket(client: Socket): any {
   const token =
     (client.handshake.auth as any)?.token ||
     (client.handshake.query?.token as string) ||
     undefined;
-  if (!token || typeof token !== "string") return {};
+  if (!token || typeof token !== "string") return null;
   try {
-    const payload: any = jwt.verify(token, process.env.JWT_SECRET as string);
-    const userId = Number(payload?.sub);
-    return {
-      userId: Number.isFinite(userId) ? userId : undefined,
-      role: payload?.role ? String(payload.role) : undefined,
-    };
+    return jwt.verify(token, process.env.JWT_SECRET as string);
   } catch {
-    return {};
+    return null;
   }
 }
 
@@ -53,17 +49,39 @@ export class BroadcastGateway
     { role: string; userId?: number }
   >();
 
+  constructor(private readonly sessions: SessionService) {}
+
   handleConnection(client: Socket) {
-    // Only the signed token decides identity; the query string is ignored.
-    const identity = identityFromSocket(client);
-    const role = identity.role || "";
-    const userId = identity.userId;
-    (client.data as any).auth = identity;
-    this.connectedClients.set(client.id, { role, userId });
-    if (userId !== undefined) {
-      this.server.emit("presence:online", { role, userId });
+    // Only a signed and still-current token decides identity; the query string is ignored.
+    const payload = tokenFromSocket(client);
+    const userId = tokenUserId(payload?.sub) ?? undefined;
+    (client.data as any).userId = userId; // known at once, so endSessions() can find it
+    (client.data as any).auth = this.verifyIdentity(client, payload, userId);
+  }
+
+  private async verifyIdentity(
+    client: Socket,
+    payload: any,
+    userId?: number,
+  ): Promise<SocketIdentity> {
+    if (!payload || !userId || !payload.role) return {};
+    const current = await this.sessions.isCurrent(payload).catch(() => false);
+    if (!current || !client.connected) {
+      client.disconnect(true);
+      return {};
     }
-    console.log(`Client connected: ${client.id} (role: ${role || "unknown"})`);
+    const role = String(payload.role);
+    this.connectedClients.set(client.id, { role, userId });
+    this.server.emit("presence:online", { role, userId });
+    console.log(`Client connected: ${client.id} (role: ${role})`);
+    return { userId, role };
+  }
+
+  /** Close every live socket of this account (after a password change or reset). */
+  endSessions(userId: number) {
+    this.server?.sockets?.sockets?.forEach((client) => {
+      if ((client.data as any)?.userId === Number(userId)) client.disconnect(true);
+    });
   }
 
   handleDisconnect(client: Socket) {
@@ -79,14 +97,14 @@ export class BroadcastGateway
   }
 
   @SubscribeMessage("register")
-  handleRegister(
+  async handleRegister(
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { role: string; userId?: number },
   ) {
-    const auth = (client.data as any).auth || identityFromSocket(client);
+    const auth: SocketIdentity = (await (client.data as any).auth) || {};
     const userId = auth.userId;
     const role = auth.role || "";
-    if (!userId || !role) {
+    if (!userId || !role || !client.connected) {
       // Unauthenticated socket: join nothing, so no user/role room leaks data.
       this.connectedClients.set(client.id, { role: "", userId: undefined });
       return { event: "registered", data: { role: "", authenticated: false } };

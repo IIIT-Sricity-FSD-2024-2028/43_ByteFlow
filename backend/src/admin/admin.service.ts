@@ -25,6 +25,7 @@ import { TechnicalError } from "../technical-errors/entities/technical-error.ent
 import { OperationalIncident } from "../operations/entities/operational-incident.entity";
 import { OperationalAlert } from "../operations/entities/operational-alert.entity";
 import { SystemError } from "../operations/entities/system-error.entity";
+import { nextSessionVersion } from "../auth/session-version";
 
 const ADMIN_ROLES = [
   UserRole.SUPERUSER,
@@ -189,10 +190,14 @@ export class AdminService {
 
     if (data.name) admin.name = data.name;
     if (data.email) admin.email = data.email;
-    if (data.password) admin.password = await bcrypt.hash(data.password, 10);
+    if (data.password) {
+      admin.password = await bcrypt.hash(data.password, 10);
+      admin.tokenVersion = nextSessionVersion(admin.tokenVersion);
+    }
     if (data.role) admin.role = data.role;
     if (data.status) admin.status = data.status;
     const saved = await this.users.save(admin);
+    if (data.password) this.broadcastGateway.endSessions(adminId);
 
     await this.logAudit({
       actorId: updatedBy,

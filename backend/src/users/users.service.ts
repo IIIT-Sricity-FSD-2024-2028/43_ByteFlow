@@ -31,6 +31,7 @@ import { NotificationsService } from "../notifications/notifications.service";
 
 import { buildDisplayName } from "./name.utils";
 import { prepareFarmerProfileUpdate } from "./farmer-profile.utils";
+import { nextSessionVersion } from "../auth/session-version";
 
 function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
   const normalized = { ...user };
@@ -194,6 +195,7 @@ export class UsersService {
   ): Promise<User> {
     const normalizedDto = normalizeUserInput(dto);
     const user = await this.usersRepository.update(id, normalizedDto);
+    if (dto.password) this.broadcastGateway.endSessions(id);
     this.broadcastGateway.broadcastUserChange("updated", user);
     return user;
   }
@@ -620,7 +622,7 @@ export class UsersService {
       user.assignedSupervisorId = null;
       user.isActive = false;
       user.password = hashedPassword;
-      user.tokenVersion = Number(user.tokenVersion || 1) + 1;
+      user.tokenVersion = nextSessionVersion(user.tokenVersion);
       await users.save(user);
       await manager.getRepository(FarmLocation).delete({ farmerId: userId });
 
@@ -652,6 +654,7 @@ export class UsersService {
       } as any);
     });
 
+    this.broadcastGateway.endSessions(userId);
     return {
       message: "Your account has been deleted and personal data anonymised.",
       anonymized: [

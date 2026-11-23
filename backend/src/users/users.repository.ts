@@ -8,6 +8,7 @@ import { UserRole } from "../common/enums/role.enum";
 import * as bcrypt from "bcryptjs";
 import { buildDisplayName } from "./name.utils";
 import { sanitizeUser } from "./user-sanitize.utils";
+import { nextSessionVersion } from "../auth/session-version";
 import { Supervision } from "../supervisions/entities/supervision.entity";
 
 const FULL_ADMIN_ROLES = [
@@ -296,6 +297,8 @@ export class UsersRepository {
     const updateData: any = { ...dto };
     if (dto.password) {
       updateData.password = await bcrypt.hash(dto.password, 10);
+      // A new password signs out every existing session of this account.
+      updateData.tokenVersion = nextSessionVersion(user.tokenVersion);
     } else {
       delete updateData.password;
     }

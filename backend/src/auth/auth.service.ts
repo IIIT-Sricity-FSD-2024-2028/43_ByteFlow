@@ -17,6 +17,8 @@ import * as jwt from "jsonwebtoken";
 import * as crypto from "crypto";
 import { jwtSecret } from "./jwt.config";
 import { MailService } from "./mail.service";
+import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
+import { nextSessionVersion, sessionVersion } from "./session-version";
 import { InjectRepository } from "@nestjs/typeorm";
 import { LessThan, Repository } from "typeorm";
 
@@ -39,6 +41,8 @@ export class AuthService {
     private readonly mailService: MailService,
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    @Inject(forwardRef(() => BroadcastGateway))
+    private readonly broadcastGateway: BroadcastGateway,
   ) {}
 
   async validateUser(emailOrPhone: string, password: string): Promise<User> {
@@ -105,7 +109,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
-      tv: Number((user as any).tokenVersion || 1),
+      tv: sessionVersion((user as any).tokenVersion),
     };
 
     const accessToken = jwt.sign(payload, jwtSecret(), {
@@ -167,7 +171,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
-      tv: Number((user as any).tokenVersion || 1),
+      tv: sessionVersion((user as any).tokenVersion),
     };
 
     const accessToken = jwt.sign(payload, jwtSecret(), {
@@ -477,8 +481,9 @@ export class AuthService {
     user.password = await bcrypt.hash(newPassword, 10);
     user.updatedAt = new Date();
     // Revoke other sessions: tokens minted before this point carry the old tv.
-    user.tokenVersion = Number(user.tokenVersion || 1) + 1;
+    user.tokenVersion = nextSessionVersion(user.tokenVersion);
     await this.usersRepository.save(user);
+    this.broadcastGateway.endSessions(user.id);
     return { message: "Password updated successfully" };
   }
 
@@ -556,8 +561,9 @@ export class AuthService {
     stored.resetAttempts = 0;
     stored.resetSentAt = null;
     // Revoke every session issued before the reset.
-    stored.tokenVersion = Number(stored.tokenVersion || 1) + 1;
+    stored.tokenVersion = nextSessionVersion(stored.tokenVersion);
     await this.usersRepository.save(stored);
+    this.broadcastGateway.endSessions(stored.id);
 
     return { message: "Password has been reset successfully" };
   }
