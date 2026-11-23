@@ -27,6 +27,22 @@ export function formatMonthDay(md: string): string {
   return `${d} ${MONTHS[m - 1]}`;
 }
 
+const FULL_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const lastDay = (month: number) => [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+
+/** '10-01'..'12-31' -> 'October – December'; other windows -> '15 Jun – 31 Jul'. */
+export function formatWindow(start: string, end: string): string {
+  const [sm, sd] = start.split("-").map(Number);
+  const [em, ed] = end.split("-").map(Number);
+  if (sd === 1 && ed === lastDay(em)) {
+    return sm === em ? FULL_MONTHS[sm - 1] : `${FULL_MONTHS[sm - 1]} – ${FULL_MONTHS[em - 1]}`;
+  }
+  return `${formatMonthDay(start)} – ${formatMonthDay(end)}`;
+}
+
 export function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;

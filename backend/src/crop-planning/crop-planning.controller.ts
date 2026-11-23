@@ -60,7 +60,7 @@ export class CropPlanningController {
 
   @Get("reference/crops/:id/calendars")
   @Roles(FARMER, SUPERVISOR)
-  @ApiOperation({ summary: "Every regional calendar row of a crop" })
+  @ApiOperation({ summary: "Every crop-calendar row (season and sowing window) of a crop" })
   calendars(@Param("id") id: string) {
     return this.reference.calendars(id);
   }

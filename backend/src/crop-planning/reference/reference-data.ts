@@ -1,14 +1,17 @@
+import { parseCsv } from "./csv-import";
+
 /**
  * Agricultural reference dataset (seed source for the ref_* tables).
  *
- * Every value here comes from a cited page that was read on VERIFIED_ON.
- * Nothing is estimated. Where no source was found the field is null and the
+ * The crop list and sowing calendar are the project's 50-crop India calendar
+ * (CROP_CALENDAR_CSV below, kept exactly as provided). Durations, water needs
+ * and growth stages come from FAO and are cited. Nothing is estimated. Where no source was found the field is null and the
  * app shows "no data" instead of guessing. Add rows with the CSV importer
  * (scripts/import-crop-reference.ts) or by editing this file and bumping
  * DATASET_VERSION; the loader replaces the reference tables on the next start.
  */
 
-export const DATASET_VERSION = "2026.11-1";
+export const DATASET_VERSION = "2026.11-2";
 const VERIFIED_ON = "2026-11-23";
 
 export interface Source {
@@ -30,21 +33,21 @@ export const SOURCES = {
     title: "TNAU Agritech Portal, 'Rating Chart for Soil Test Data'",
     url: "https://agritech.tnau.ac.in/agriculture/agri_soil_rating.html",
   },
-  tnauRice: {
-    title: "TNAU Agritech Portal, Rice: season and varieties",
-    url: "https://agritech.tnau.ac.in/agriculture/agri_seasonandvarieties_rice.html",
+  tnauCropSelect: {
+    title: "TNAU Agritech Portal, 'Criteria to select crops in sequence for rotational cropping'",
+    url: "https://agritech.tnau.ac.in/agriculture/agri_cropselect.html",
   },
-  tnauRagi: {
-    title: "TNAU Agritech Portal, Ragi: season and varieties",
-    url: "https://agritech.tnau.ac.in/agriculture/agri_seasonandvarieties_ragi.html",
+  tnauDrylandRotation: {
+    title: "TNAU Agritech Portal, Dryland agriculture: 'Crop rotation'",
+    url: "https://agritech.tnau.ac.in/agriculture/agri_majorareas_dryland_agromeasures_croprotation.html",
   },
-  tnauCotton: {
-    title: "TNAU Agritech Portal, Cotton: season and varieties",
-    url: "https://agritech.tnau.ac.in/agriculture/agri_seasonandvarieties_cotton.html",
+  soilgrids: {
+    title: "ISRIC SoilGrids 2.0 (250 m global soil map, CC BY 4.0), topsoil 0–15 cm",
+    url: "https://soilgrids.org",
   },
-  tnauSugarcane: {
-    title: "TNAU Agritech Portal, Sugarcane: season and varieties",
-    url: "https://agritech.tnau.ac.in/agriculture/agri_seasonandvarieties_sugarcane.html",
+  cropCalendar: {
+    title: "ByteFlow India crop sowing calendar (50 crops, provided by the project team)",
+    url: "",
   },
 } satisfies Record<string, Source>;
 
@@ -122,75 +125,113 @@ const crop = (
 const CEREAL_STAGES = [s(120, 15, 25, 50, 30), s(150, 15, 30, 65, 40)];
 const MILLET = fao("Millet", [105, 140], [450, 650, "low"], [s(105, 15, 25, 40, 25), s(140, 20, 30, 55, 35)]);
 
+/**
+ * The 50 crops of the project's crop calendar, numbered as in the CSV.
+ * Ids of crops that existed before are kept so saved plans still resolve.
+ * FAO data is attached only where FAO lists the crop; otherwise it is null
+ * and the timeline shows key dates only.
+ */
 export const REF_CROPS: RefCropSeed[] = [
-  crop("rice", "Rice", ["Paddy"], "Poaceae", "clemson", fao("Rice", [90, 150], [450, 700, "high"]),
+  crop("rice", "Rice (Paddy)", ["Paddy", "Dhan", "Nel"], "Poaceae", "clemson", fao("Rice", [90, 150], [450, 700, "high"]),
     "FAO gives no stage split for rice; the timeline shows key dates only."),
   crop("wheat", "Wheat", ["Gehun"], "Poaceae", "clemson", fao("Barley/Oats/Wheat", [120, 150], [450, 650, "low-medium"], CEREAL_STAGES)),
-  crop("barley", "Barley", ["Jau"], "Poaceae", "clemson", fao("Barley/Oats/Wheat", [120, 150], [450, 650, "low-medium"], CEREAL_STAGES)),
-  crop("maize", "Maize", ["Corn", "Makka"], "Poaceae", "clemson",
+  crop("maize", "Maize (Corn)", ["Corn", "Makka"], "Poaceae", "clemson",
     fao("Maize, grain", [125, 180], [500, 800, "medium-high"], [s(125, 20, 35, 40, 30), s(180, 30, 50, 60, 40)])),
-  crop("sweet-corn", "Sweet corn", ["Sweet maize"], "Poaceae", "clemson",
-    fao("Maize, sweet", [80, 110], [500, 800, "medium-high"], [s(80, 20, 25, 25, 10), s(110, 20, 30, 50, 10)])),
-  crop("sorghum", "Sorghum", ["Jowar", "Cholam"], "Poaceae", "botany",
+  crop("bajra", "Bajra (Pearl Millet)", ["Pearl millet", "Kambu"], "Poaceae", "botany", MILLET,
+    "FAO lists 'Millet' without naming the species."),
+  crop("sorghum", "Jowar (Sorghum)", ["Sorghum", "Cholam"], "Poaceae", "botany",
     fao("Sorghum", [120, 130], [450, 650, "low"], [s(120, 20, 30, 40, 30), s(130, 20, 35, 45, 30)])),
-  crop("ragi", "Finger millet", ["Ragi", "Nachni", "Kezhvaragu"], "Poaceae", "botany", MILLET,
+  crop("ragi", "Ragi (Finger Millet)", ["Finger millet", "Nachni", "Kezhvaragu"], "Poaceae", "botany", MILLET,
     "FAO lists 'Millet' without naming the species."),
-  crop("bajra", "Pearl millet", ["Bajra", "Kambu"], "Poaceae", "botany", MILLET,
+  crop("barley", "Barley", ["Jau"], "Poaceae", "clemson", fao("Barley/Oats/Wheat", [120, 150], [450, 650, "low-medium"], CEREAL_STAGES)),
+  crop("oats", "Oats", ["Jai"], "Poaceae", "botany", fao("Barley/Oats/Wheat", [120, 150], [450, 650, "low-medium"], CEREAL_STAGES)),
+  crop("foxtail-millet", "Foxtail Millet", ["Kangni", "Thinai"], "Poaceae", "botany", MILLET,
     "FAO lists 'Millet' without naming the species."),
-  crop("sugarcane", "Sugarcane", ["Ganna", "Karumbu"], "Poaceae", "clemson", fao("Sugarcane", [270, 365], [1500, 2500, "high"]),
-    "FAO gives no stage split for sugarcane; the timeline shows key dates only."),
-  crop("cotton", "Cotton", ["Kapas"], "Malvaceae", "clemson",
-    fao("Cotton/Flax", [180, 195], [700, 1300, "low"], [s(180, 30, 50, 55, 45), s(195, 30, 50, 65, 50)])),
-  crop("groundnut", "Groundnut", ["Peanut", "Moongphali"], "Leguminosae", "clemson",
+  crop("little-millet", "Little Millet", ["Kutki", "Samai"], "Poaceae", "botany", MILLET,
+    "FAO lists 'Millet' without naming the species."),
+  crop("chickpea", "Gram (Chickpea)", ["Chana", "Bengal gram", "Kadalai"], "Leguminosae", "botany", none,
+    "FAO lists no duration for chickpea; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("pigeon-pea", "Pigeon Pea (Arhar/Tur)", ["Arhar", "Tur", "Red gram", "Thuvarai"], "Leguminosae", "botany", none,
+    "FAO lists no duration for pigeon pea; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("green-gram", "Green Gram (Moong)", ["Moong", "Pasipayaru"], "Leguminosae", "botany", none,
+    "FAO lists no duration for green gram; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("black-gram", "Black Gram (Urad)", ["Urad", "Ulundhu"], "Leguminosae", "botany", none,
+    "FAO lists no duration for black gram; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("lentil", "Lentil (Masoor)", ["Masoor"], "Leguminosae", "botany",
+    fao("Lentil", [150, 170], null, [s(150, 20, 30, 60, 40), s(170, 25, 35, 70, 40)])),
+  crop("pea", "Field Pea", ["Pea", "Matar"], "Leguminosae", "clemson",
+    fao("Pea", [90, 100], [350, 500, "medium-high"], [s(90, 15, 25, 35, 15), s(100, 20, 30, 35, 15)])),
+  crop("cowpea", "Cowpea (Lobia)", ["Lobia", "Karamani"], "Leguminosae", "botany", none,
+    "FAO lists no duration for cowpea; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("horse-gram", "Horse Gram (Kulthi)", ["Kulthi", "Kollu"], "Leguminosae", "botany", none,
+    "FAO lists no duration for horse gram; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("dry-bean", "Kidney Beans (Rajma)", ["Rajma", "Kidney bean", "Dry bean"], "Leguminosae", "clemson",
+    fao("Bean/dry", [95, 110], [300, 500, "medium-high"], [s(95, 15, 25, 35, 20), s(110, 20, 30, 40, 20)])),
+  crop("moth-bean", "Moth Bean", ["Matki", "Moth"], "Leguminosae", "botany", none,
+    "FAO lists no duration for moth bean; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("groundnut", "Groundnut (Peanut)", ["Peanut", "Moongphali"], "Leguminosae", "clemson",
     fao("Peanut/Groundnut", [130, 140], [500, 700, "low-medium"], [s(130, 25, 35, 45, 25), s(140, 30, 40, 45, 25)])),
+  crop("mustard", "Mustard", ["Sarson", "Rai", "Kadugu"], "Brassicaceae", "botany", none,
+    "FAO lists no duration for mustard; the timeline shows key dates only and the supervisor sets the harvest date."),
   crop("soybean", "Soybean", ["Soya"], "Leguminosae", "clemson",
     fao("Soybean", [135, 150], [450, 700, "low-medium"], [s(135, 20, 30, 60, 25), s(150, 20, 30, 70, 30)])),
-  crop("green-bean", "French bean (green)", ["Beans", "Green bean"], "Leguminosae", "clemson",
-    fao("Bean/green", [75, 90], [300, 500, "medium-high"], [s(75, 15, 25, 25, 10), s(90, 20, 30, 30, 10)])),
-  crop("dry-bean", "Dry bean", ["Rajma", "Kidney bean"], "Leguminosae", "clemson",
-    fao("Bean/dry", [95, 110], [300, 500, "medium-high"], [s(95, 15, 25, 35, 20), s(110, 20, 30, 40, 20)])),
-  crop("pea", "Pea", ["Matar"], "Leguminosae", "clemson",
-    fao("Pea", [90, 100], [350, 500, "medium-high"], [s(90, 15, 25, 35, 15), s(100, 20, 30, 35, 15)])),
-  crop("lentil", "Lentil", ["Masoor"], "Leguminosae", "botany",
-    fao("Lentil", [150, 170], null, [s(150, 20, 30, 60, 40), s(170, 25, 35, 70, 40)])),
+  crop("sunflower", "Sunflower", ["Surajmukhi"], "Asteraceae", "clemson",
+    fao("Sunflower", [125, 130], [600, 1000, "low-medium"], [s(125, 20, 35, 45, 25), s(130, 25, 35, 45, 25)])),
+  crop("sesame", "Sesame (Til)", ["Til", "Gingelly", "Ellu"], "Pedaliaceae", "botany", none,
+    "FAO lists no duration for sesame; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("safflower", "Safflower", ["Kusum"], "Asteraceae", "botany", none,
+    "FAO lists no duration for safflower; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("linseed", "Linseed (Flaxseed)", ["Flaxseed", "Alsi"], "Linaceae", "botany",
+    fao("Cotton/Flax", [180, 195], null, [s(180, 30, 50, 55, 45), s(195, 30, 50, 65, 50)]),
+    "FAO gives one row for cotton and flax; linseed uses it."),
+  crop("castor", "Castor", ["Arandi", "Amanakku"], "Euphorbiaceae", "botany", none,
+    "FAO lists no duration for castor; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("niger", "Niger Seed", ["Ramtil", "Niger"], "Asteraceae", "botany", none,
+    "FAO lists no duration for niger; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("cotton", "Cotton", ["Kapas"], "Malvaceae", "clemson",
+    fao("Cotton/Flax", [180, 195], [700, 1300, "low"], [s(180, 30, 50, 55, 45), s(195, 30, 50, 65, 50)])),
+  crop("sugarcane", "Sugarcane", ["Ganna", "Karumbu"], "Poaceae", "clemson", fao("Sugarcane", [270, 365], [1500, 2500, "high"]),
+    "FAO gives no stage split for sugarcane; the timeline shows key dates only."),
+  crop("jute", "Jute", ["Pat", "Patsan"], "Malvaceae", "botany", none,
+    "FAO lists no duration for jute; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("tobacco", "Tobacco", [], "Solanaceae", "clemson", fao("Tobacco", [130, 160], null)),
+  crop("potato", "Potato", ["Aloo"], "Solanaceae", "clemson",
+    fao("Potato", [105, 145], [500, 700, "high"], [s(105, 25, 30, 30, 20), s(145, 30, 35, 50, 30)])),
+  crop("onion", "Onion", ["Pyaz", "Vengayam"], "Amaryllidaceae", "clemson",
+    fao("Onion/dry", [150, 210], [350, 550, "medium-high"], [s(150, 15, 25, 70, 40), s(210, 20, 35, 110, 45)])),
+  crop("tomato", "Tomato", ["Tamatar", "Thakkali"], "Solanaceae", "clemson",
+    fao("Tomato", [135, 180], [400, 800, "medium-high"], [s(135, 30, 40, 40, 25), s(180, 35, 45, 70, 30)]),
+    "FAO notes the initial stage is shorter when seedlings are transplanted."),
+  crop("brinjal", "Brinjal (Eggplant)", ["Eggplant", "Baingan", "Kathirikai"], "Solanaceae", "clemson",
+    fao("Eggplant", [130, 140], null, [s(130, 30, 40, 40, 20), s(140, 30, 40, 45, 25)])),
+  crop("okra", "Okra (Bhindi)", ["Bhindi", "Lady's finger", "Vendakkai"], "Malvaceae", "botany", none,
+    "FAO lists no duration for okra; the timeline shows key dates only and the supervisor sets the harvest date."),
   crop("cabbage", "Cabbage", ["Patta gobi"], "Brassicaceae", "clemson",
     fao("Cabbage", [120, 140], [350, 500, "medium-high"], [s(120, 20, 25, 60, 15), s(140, 25, 30, 65, 20)])),
+  crop("cauliflower", "Cauliflower", ["Phool gobi"], "Brassicaceae", "botany", none,
+    "FAO lists no duration for cauliflower; the timeline shows key dates only and the supervisor sets the harvest date."),
   crop("carrot", "Carrot", ["Gajar"], "Apiaceae", "clemson",
     fao("Carrot", [100, 150], null, [s(100, 20, 30, 30, 20), s(150, 25, 35, 70, 20)])),
   crop("radish", "Radish", ["Mooli"], "Brassicaceae", "clemson",
     fao("Radish", [35, 45], null, [s(35, 5, 10, 15, 5), s(40, 10, 10, 15, 5)])),
   crop("cucumber", "Cucumber", ["Kheera"], "Cucurbitaceae", "clemson",
     fao("Cucumber", [105, 130], null, [s(105, 20, 30, 40, 15), s(130, 25, 35, 50, 20)])),
-  crop("melon", "Muskmelon", ["Melon", "Cantaloupe", "Kharbuja"], "Cucurbitaceae", "clemson",
+  crop("watermelon", "Watermelon", ["Tarbooz"], "Cucurbitaceae", "botany", none,
+    "FAO lists no duration for watermelon; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("melon", "Muskmelon", ["Melon", "Kharbuja"], "Cucurbitaceae", "clemson",
     fao("Melon", [120, 160], [400, 600, "medium-high"], [s(120, 25, 35, 40, 20), s(160, 30, 45, 65, 20)])),
-  crop("pumpkin", "Pumpkin / squash", ["Squash", "Zucchini", "Kaddu"], "Cucurbitaceae", "clemson",
-    fao("Squash", [95, 120], null, [s(95, 20, 30, 30, 15), s(120, 25, 35, 35, 25)])),
-  crop("brinjal", "Brinjal", ["Eggplant", "Baingan", "Kathirikai"], "Solanaceae", "clemson",
-    fao("Eggplant", [130, 140], null, [s(130, 30, 40, 40, 20), s(140, 30, 40, 45, 25)])),
-  crop("tomato", "Tomato", ["Tamatar", "Thakkali"], "Solanaceae", "clemson",
-    fao("Tomato", [135, 180], [400, 800, "medium-high"], [s(135, 30, 40, 40, 25), s(180, 35, 45, 70, 30)]),
-    "FAO notes the initial stage is shorter when seedlings are transplanted."),
-  crop("chilli", "Chilli / capsicum", ["Chili", "Capsicum", "Pepper", "Mirchi", "Milagai"], "Solanaceae", "clemson",
+  crop("pumpkin", "Pumpkin", ["Kaddu", "Squash"], "Cucurbitaceae", "clemson",
+    fao("Squash", [95, 120], null, [s(95, 20, 30, 30, 15), s(120, 25, 35, 35, 25)]),
+    "FAO's 'Squash' row is used for pumpkin."),
+  crop("bitter-gourd", "Bitter Gourd", ["Karela", "Pavakkai"], "Cucurbitaceae", "botany", none,
+    "FAO lists no duration for bitter gourd; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("bottle-gourd", "Bottle Gourd", ["Lauki", "Sorakkai"], "Cucurbitaceae", "botany", none,
+    "FAO lists no duration for bottle gourd; the timeline shows key dates only and the supervisor sets the harvest date."),
+  crop("chilli", "Chilli", ["Chili", "Mirchi", "Milagai", "Capsicum"], "Solanaceae", "clemson",
     fao("Pepper", [120, 210], [600, 900, "medium-high"], [s(120, 25, 35, 40, 20), s(210, 30, 40, 110, 30)]),
-    "FAO's 'Pepper' row covers Capsicum; chilli and capsicum share it."),
-  crop("potato", "Potato", ["Aloo"], "Solanaceae", "clemson",
-    fao("Potato", [105, 145], [500, 700, "high"], [s(105, 25, 30, 30, 20), s(145, 30, 35, 50, 30)])),
-  crop("tobacco", "Tobacco", [], "Solanaceae", "clemson", fao("Tobacco", [130, 160], null)),
-  crop("onion", "Onion", ["Pyaz", "Vengayam"], "Amaryllidaceae", "clemson",
-    fao("Onion/dry", [150, 210], [350, 550, "medium-high"], [s(150, 15, 25, 70, 40), s(210, 20, 35, 110, 45)])),
-  crop("spring-onion", "Spring onion", ["Green onion"], "Amaryllidaceae", "clemson",
-    fao("Onion/green", [70, 95], [350, 550, "medium-high"], [s(70, 25, 30, 10, 5), s(95, 25, 40, 20, 10)])),
-  crop("spinach", "Spinach", ["Palak"], "Amaranthaceae", "clemson",
-    fao("Spinach", [60, 100], null, [s(60, 20, 20, 15, 5), s(100, 20, 30, 40, 10)])),
-  crop("lettuce", "Lettuce", [], "Asteraceae", "clemson",
-    fao("Lettuce", [75, 140], null, [s(75, 20, 30, 15, 10), s(140, 35, 50, 45, 10)])),
-  crop("sunflower", "Sunflower", ["Surajmukhi"], "Asteraceae", "clemson",
-    fao("Sunflower", [125, 130], [600, 1000, "low-medium"], [s(125, 20, 35, 45, 25), s(130, 25, 35, 45, 25)])),
-  crop("sugarbeet", "Sugar beet", [], "Amaranthaceae", "clemson",
-    fao("Sugarbeet", [160, 230], [550, 750, "low-medium"], [s(160, 25, 35, 60, 40), s(230, 45, 65, 80, 40)])),
-  crop("banana", "Banana", ["Kela", "Vazhai"], "Musaceae", "botany", fao("Banana", [300, 365], [1200, 2200, "high"])),
+    "FAO's 'Pepper' row covers Capsicum, which includes chilli."),
   crop("turmeric", "Turmeric", ["Haldi", "Manjal"], "Zingiberaceae", "botany", none,
-    "No verified duration, water or season data found yet; a supervisor must verify every turmeric plan."),
+    "FAO lists no duration for turmeric; the timeline shows key dates only and the supervisor sets the harvest date."),
 ];
 
 export interface RefCalendarSeed {
@@ -210,101 +251,138 @@ export interface RefCalendarSeed {
   source: keyof typeof SOURCES;
 }
 
-const TN = "Tamil Nadu";
-const cal = (
-  cropId: string,
-  season: string,
-  sowStart: string,
-  sowEnd: string,
-  districts: string[],
-  source: keyof typeof SOURCES,
-  extra: Partial<RefCalendarSeed> = {},
-): RefCalendarSeed => ({
-  cropId,
-  level: districts.length ? "district" : "state",
-  state: TN,
-  districts,
-  excludeDistricts: [],
-  season,
-  sowStart,
-  sowEnd,
-  durationText: null,
-  waterRegime: null,
-  variety: null,
-  provisional: false,
-  note: null,
-  source,
-  ...extra,
-});
+/**
+ * The project's India crop sowing calendar, exactly as provided.
+ * "No" is the crop's number in REF_CROPS (same order).
+ */
+export const CROP_CALENDAR_CSV = `No,Crop,Season,Sowing Start Month,Sowing End Month
+1,Rice (Paddy),Kharif,June,July
+1,Rice (Paddy),Rabi,November,December
+1,Rice (Paddy),Zaid,February,April
+2,Wheat,Rabi,October,December
+3,Maize (Corn),Kharif,June,July
+3,Maize (Corn),Rabi,October,November
+3,Maize (Corn),Zaid,February,March
+4,Bajra (Pearl Millet),Kharif,June,July
+4,Bajra (Pearl Millet),Zaid,February,March
+5,Jowar (Sorghum),Kharif,June,July
+5,Jowar (Sorghum),Rabi,September,October
+6,Ragi (Finger Millet),Kharif,June,August
+6,Ragi (Finger Millet),Rabi,September,November
+7,Barley,Rabi,October,November
+8,Oats,Rabi,October,November
+9,Foxtail Millet,Kharif,June,July
+10,Little Millet,Kharif,June,July
+11,Gram (Chickpea),Rabi,October,November
+12,Pigeon Pea (Arhar/Tur),Kharif,June,July
+13,Green Gram (Moong),Kharif,June,July
+13,Green Gram (Moong),Zaid,March,April
+14,Black Gram (Urad),Kharif,June,July
+14,Black Gram (Urad),Rabi,September,November
+14,Black Gram (Urad),Zaid,March,April
+15,Lentil (Masoor),Rabi,October,November
+16,Field Pea,Rabi,October,November
+17,Cowpea (Lobia),Kharif,June,July
+17,Cowpea (Lobia),Zaid,February,April
+18,Horse Gram (Kulthi),Kharif,June,August
+18,Horse Gram (Kulthi),Rabi,September,November
+19,Kidney Beans (Rajma),Kharif,May,July
+19,Kidney Beans (Rajma),Rabi,October,November
+20,Moth Bean,Kharif,June,July
+21,Groundnut (Peanut),Kharif,June,July
+21,Groundnut (Peanut),Rabi,October,November
+21,Groundnut (Peanut),Zaid,January,March
+22,Mustard,Rabi,October,November
+23,Soybean,Kharif,June,July
+24,Sunflower,Kharif,June,July
+24,Sunflower,Rabi,October,November
+24,Sunflower,Zaid,January,March
+25,Sesame (Til),Kharif,June,July
+25,Sesame (Til),Rabi,September,November
+25,Sesame (Til),Zaid,February,March
+26,Safflower,Rabi,September,November
+27,Linseed (Flaxseed),Rabi,October,November
+28,Castor,Kharif,July,August
+29,Niger Seed,Kharif,June,August
+30,Cotton,Kharif,April,July
+31,Sugarcane,Spring,February,March
+31,Sugarcane,Autumn,September,October
+31,Sugarcane,Adsali,July,August
+31,Sugarcane,Suru,January,February
+32,Jute,Kharif,March,May
+33,Tobacco,Kharif,June,August
+33,Tobacco,Rabi,October,December
+34,Potato,Rabi,October,November
+34,Potato,Zaid,January,March
+35,Onion,Kharif,May,July
+35,Onion,Rabi,October,December
+36,Tomato,Kharif,June,August
+36,Tomato,Rabi,October,November
+36,Tomato,Zaid,January,March
+37,Brinjal (Eggplant),Kharif,June,August
+37,Brinjal (Eggplant),Rabi,September,November
+37,Brinjal (Eggplant),Zaid,January,March
+38,Okra (Bhindi),Kharif,June,July
+38,Okra (Bhindi),Zaid,February,March
+39,Cabbage,Rabi,September,November
+40,Cauliflower,Rabi,September,November
+41,Carrot,Rabi,October,December
+42,Radish,Rabi,September,December
+42,Radish,Zaid,February,April
+43,Cucumber,Kharif,June,July
+43,Cucumber,Zaid,February,April
+44,Watermelon,Zaid,January,March
+45,Muskmelon,Zaid,February,March
+46,Pumpkin,Kharif,June,July
+46,Pumpkin,Zaid,January,March
+47,Bitter Gourd,Kharif,June,July
+47,Bitter Gourd,Zaid,January,March
+48,Bottle Gourd,Kharif,June,July
+48,Bottle Gourd,Zaid,January,March
+49,Chilli,Kharif,June,July
+49,Chilli,Rabi,September,November
+50,Turmeric,Kharif,April,June
+`;
 
-export const REF_CALENDARS: RefCalendarSeed[] = [
-  // Rice: TNAU "Month of sowing / Season / Duration / Districts" table.
-  cal("rice", "Navarai", "12-01", "01-31", [
-    "Tiruvallur", "Vellore", "Tiruvannamalai", "Cuddalore", "Villupuram", "Tiruchirapalli", "Perambalur", "Karur",
-    "Nagapattinam", "Madurai", "Theni", "Salem", "Namakkal", "Dindigul", "Dharmapuri", "Coimbatore", "Erode", "Pudukkottai",
-  ], "tnauRice", { durationText: "< 120 days" }),
-  cal("rice", "Sornavari", "04-01", "05-31", [
-    "Tiruvallur", "Vellore", "Tiruvannamalai", "Cuddalore", "Villupuram", "Namakkal", "Dharmapuri",
-  ], "tnauRice", { durationText: "< 120 days" }),
-  cal("rice", "Kar", "05-01", "06-30", [
-    "Tirunelveli", "Kanyakumari", "Thoothukudi", "Erode", "Coimbatore", "Madurai", "Theni", "Dindigul", "Salem", "Namakkal", "Dharmapuri",
-  ], "tnauRice", {
-    durationText: "< 120 days",
-    note: "Months taken from TNAU's zone-wise sowing list (Kar: May-June); the district table pairs Early Kar / Kar loosely.",
-  }),
-  cal("rice", "Kuruvai", "06-01", "07-31", [
-    "Tiruchirapalli", "Perambalur", "Karur", "Thanjavur", "Nagapattinam", "Tiruvarur", "Pudukkottai", "Erode",
-  ], "tnauRice", { durationText: "< 120 days" }),
-  cal("rice", "Samba", "08-01", "08-31", [
-    "Thanjavur", "Tiruvarur", "Nagapattinam", "Mayiladuthurai", "Tiruchirapalli", "Cuddalore", "Pudukkottai", "Ariyalur", "Villupuram", "Kanyakumari",
-  ], "tnauRice", { durationText: "> 145 days" }),
-  cal("rice", "Late Samba / Thaladi / Pishanam", "09-01", "10-31", [], "tnauRice", {
-    durationText: "130 - 135 days",
-    note: "TNAU: all rice growing districts of Tamil Nadu.",
-  }),
-  cal("rice", "Late Thaladi / Late Pishanam", "10-01", "11-30", [
-    "Thanjavur", "Tiruvarur", "Nagapattinam", "Mayiladuthurai", "Tiruchirapalli", "Ariyalur", "Perambalur", "Cuddalore", "Karur",
-    "Madurai", "Theni", "Dindigul", "Kanyakumari", "Tirunelveli", "Thoothukudi",
-  ], "tnauRice", { durationText: "120 - 140 days" }),
-
-  // Ragi: all districts except Kanyakumari and the Nilgiris.
-  ...([
-    ["Marghazipattam", "12-01", "01-31", "irrigated"],
-    ["Chithiraipattam", "04-01", "05-31", "irrigated"],
-    ["Adipattam", "06-01", "07-31", "rainfed"],
-    ["Puratasipattam", "09-01", "10-31", "rainfed"],
-  ] as const).map(([season, start, end, water]) =>
-    cal("ragi", season, start, end, [], "tnauRagi", { waterRegime: water, excludeDistricts: ["Kanyakumari", "Nilgiris"] }),
-  ),
-
-  // Cotton.
-  cal("cotton", "Winter irrigated", "08-01", "09-30", [
-    "Coimbatore", "Erode", "Tiruppur", "Namakkal", "Salem", "Dharmapuri", "Krishnagiri", "Madurai", "Dindigul", "Theni",
-    "Cuddalore", "Villupuram", "Tiruchirapalli", "Kallakurichi",
-  ], "tnauCotton", { waterRegime: "irrigated", durationText: "150 - 160 days" }),
-  cal("cotton", "Winter rainfed", "08-01", "09-30", ["Ariyalur", "Perambalur", "Salem", "Namakkal", "Kallakurichi"], "tnauCotton", {
-    waterRegime: "rainfed",
-    durationText: "140 - 150 days",
-  }),
-  cal("cotton", "Winter rainfed", "09-01", "10-31", [
-    "Thoothukudi", "Tenkasi", "Madurai", "Ramanathapuram", "Virudhunagar", "Sivagangai",
-  ], "tnauCotton", { waterRegime: "rainfed", durationText: "140 - 150 days" }),
-  cal("cotton", "Summer irrigated", "02-01", "03-31", [
-    "Erode", "Ramanathapuram", "Sivagangai", "Theni", "Salem", "Thoothukudi", "Virudhunagar", "Tirunelveli", "Tenkasi",
-    "Madurai", "Dindigul", "Thanjavur", "Tiruchirapalli", "Tiruvarur",
-  ], "tnauCotton", { waterRegime: "irrigated", durationText: "150 - 160 days" }),
-  cal("cotton", "Rice fallow", "02-01", "03-31", [
-    "Thanjavur", "Tiruvarur", "Nagapattinam", "Tiruchirapalli", "Perambalur", "Karur", "Cuddalore", "Villupuram",
-  ], "tnauCotton", { durationText: "125 - 135 days", note: "TNAU: parts of Tiruchirappalli, Perambalur, Karur, Cuddalore and Villupuram." }),
-
-  // Sugarcane: main season (three planting periods) across the state, special season in some districts.
-  cal("sugarcane", "Main season (early)", "12-01", "01-31", [], "tnauSugarcane"),
-  cal("sugarcane", "Main season (mid)", "02-15", "03-31", [], "tnauSugarcane"),
-  cal("sugarcane", "Main season (late)", "04-15", "05-31", [], "tnauSugarcane"),
-  cal("sugarcane", "Special season", "06-01", "07-31", [
-    "Tiruchirapalli", "Perambalur", "Karur", "Salem", "Namakkal", "Coimbatore",
-  ], "tnauSugarcane", { note: "TNAU's intro text says June - September; its season list says June - July. The shorter window is used." }),
+const MONTH_NAMES = [
+  "january", "february", "march", "april", "may", "june",
+  "july", "august", "september", "october", "november", "december",
 ];
+// February ends on the 29th; windowOccurrences() uses the 28th in other years.
+const MONTH_LAST_DAY = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+function monthNumber(name: string): number {
+  const index = MONTH_NAMES.indexOf(name.trim().toLowerCase());
+  if (index < 0) throw new Error(`Crop calendar: unknown month "${name}"`);
+  return index + 1;
+}
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** One national calendar row per CSV line: the start month's 1st day to the end month's last day. */
+export const REF_CALENDARS: RefCalendarSeed[] = parseCsv(CROP_CALENDAR_CSV).map((line) => {
+  const crop = REF_CROPS[Number(line.no) - 1];
+  if (!crop || crop.name !== line.crop) {
+    throw new Error(`Crop calendar row ${line.no} (${line.crop}) does not match the crop list`);
+  }
+  const start = monthNumber(line.sowing_start_month);
+  const end = monthNumber(line.sowing_end_month);
+  return {
+    cropId: crop.id,
+    level: "national",
+    state: null,
+    districts: [],
+    excludeDistricts: [],
+    season: line.season.trim(),
+    sowStart: `${pad(start)}-01`,
+    sowEnd: `${pad(end)}-${pad(MONTH_LAST_DAY[end - 1])}`,
+    durationText: null,
+    waterRegime: null,
+    variety: null,
+    provisional: false,
+    note: null,
+    source: "cropCalendar",
+  };
+});
 
 export interface RefRotationSeed {
   kind: "same_family" | "after_legume";

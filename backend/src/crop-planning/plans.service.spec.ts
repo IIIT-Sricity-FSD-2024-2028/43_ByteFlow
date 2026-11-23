@@ -15,7 +15,7 @@ import {
   FarmPlot,
   SoilTest,
 } from "./entities/plan.entities";
-import { RefCultivationCost } from "./entities/reference.entities";
+import { RefCrop, RefCultivationCost } from "./entities/reference.entities";
 import { addDays, todayIst } from "./logic/dates";
 import { PlansService } from "./plans.service";
 import { PlotsService } from "./plots.service";
@@ -43,7 +43,8 @@ describe("Crop planning (database)", () => {
 
   const farmerCaller = () => ({ id: farmer.id, role: "Farmer" });
   const supervisorCaller = () => ({ id: supervisor.id, role: "Supervisor" });
-  const kuruvai = () => ({ cropId: "rice", area: 2, budget: 40000, sowingDate: next("06-15"), season: "Kuruvai" });
+  // The farmer gives only the sowing date; 15 June is in rice's Kharif window.
+  const kharifRice = () => ({ cropId: "rice", area: 2, budget: 40000, sowingDate: next("06-15") });
 
   beforeAll(async () => {
     ds = createTestDataSource();
@@ -129,29 +130,51 @@ describe("Crop planning (database)", () => {
       expect(await plots.list(farmer.id)).toHaveLength(1);
     });
 
-    it("detects the farmer's regional seasons", async () => {
-      const result = await assessment.assess(farmer.id, { cropId: "rice" });
-      expect(result.seasons.options.map((o) => o.season)).toContain("Kuruvai");
-      expect(result.seasons.options.map((o) => o.season)).not.toContain("Navarai");
-      expect(result.season).toBeNull();
+    it("works out the season from the sowing date", async () => {
+      const noDate = await assessment.assess(farmer.id, { cropId: "rice" });
+      expect(noDate.seasons.options.map((o) => o.season)).toEqual(["Zaid", "Kharif", "Rabi"]);
+      expect(noDate.season).toBeNull();
+      const kharif = await assessment.assess(farmer.id, kharifRice());
+      expect(kharif).toMatchObject({ season: "Kharif", seasonVerified: true, sowing: { status: "within" } });
+      expect(kharif.seasons.matching).toEqual(["Kharif"]);
+      const zaid = await assessment.assess(farmer.id, { ...kharifRice(), sowingDate: next("03-10") });
+      expect(zaid.season).toBe("Zaid");
       const cotton = await assessment.assess(otherFarmer.id, { cropId: "cotton" });
-      expect(cotton.seasons.options.map((o) => o.season)).toEqual(["Summer irrigated", "Winter irrigated", "Winter rainfed"]);
+      expect(cotton.seasons.options.map((o) => o.season)).toEqual(["Kharif"]);
+      expect(cotton.seasons.locked).toBe(true);
+    });
+
+    it("warns when wheat is sown in February", async () => {
+      const result = await assessment.assess(farmer.id, { cropId: "wheat", area: 2, budget: 40000, sowingDate: next("02-15") });
+      expect(result.season).toBe("Rabi");
+      expect(result.sowing?.status).toBe("late");
+      const warning = result.warnings.find((w) => w.code === "SOWING_OUTSIDE_WINDOW")!;
+      expect(warning.title).toBe("Wrong sowing date for Wheat");
+      expect(warning.message).toMatch(/^Wheat is sown only in Rabi \(October – December\)\./);
+      expect(warning.requiresReason).toBe(true);
     });
 
     it("flags an out-of-window date without changing it", async () => {
-      const date = next("03-10");
-      const result = await assessment.assess(farmer.id, { ...kuruvai(), sowingDate: date });
-      expect(result.sowing?.status).toBe("early");
+      const date = next("09-10");
+      const result = await assessment.assess(farmer.id, { ...kharifRice(), sowingDate: date });
+      expect(result.sowing?.status).toBe("late");
       expect(result.warnings.find((w) => w.code === "SOWING_OUTSIDE_WINDOW")?.requiresReason).toBe(true);
       expect(result.needsVerification).toBe(true);
     });
 
-    it("rejects a season that does not apply to the farm", async () => {
-      await expect(assessment.assess(farmer.id, { cropId: "rice", season: "Navarai" })).rejects.toThrow(/not a season/);
+    it("ignores a season the sowing date is not in", async () => {
+      const result = await assessment.assess(farmer.id, { ...kharifRice(), season: "Rabi" });
+      expect(result.season).toBe("Kharif");
     });
 
     it("requires supervisor verification where no calendar exists", async () => {
-      const result = await assessment.assess(farmer.id, { cropId: "turmeric", season: "Kharif", sowingDate: next("05-10") });
+      // An imported crop without calendar rows (every crop of the 50-crop calendar has some).
+      await ds.getRepository(RefCrop).save({
+        id: "spec-crop", name: "Spec crop", aliases: [], family: null, nitrogenFixing: null, durationMin: null, durationMax: null,
+        waterNeedMin: null, waterNeedMax: null, droughtSensitivity: null, stages: [], faoName: null,
+        notes: "No reference data.", sources: [], datasetVersion: "spec",
+      } as any);
+      const result = await assessment.assess(farmer.id, { cropId: "spec-crop", season: "Kharif", sowingDate: next("05-10") });
       expect(result.seasons.options).toHaveLength(0);
       expect(result.warnings.map((w) => w.code)).toEqual(expect.arrayContaining(["SEASON_UNVERIFIED", "CROP_LIMITED_DATA"]));
       expect(result.needsVerification).toBe(true);
@@ -175,27 +198,102 @@ describe("Crop planning (database)", () => {
         cropId: "rice", state: "Tamil Nadu", costYear: "test", perHectare: 100000, components: { seed: 10000 },
         sourceTitle: "Spec source", sourceUrl: "https://example.test", datasetVersion: "spec",
       } as any);
-      const result = await assessment.assess(farmer.id, { ...kuruvai(), budget: 1000 });
+      const result = await assessment.assess(farmer.id, { ...kharifRice(), budget: 1000 });
       expect(result.budget?.status).toBe("shortfall");
-      const none = await assessment.assess(farmer.id, { ...kuruvai(), cropId: "cotton", season: undefined });
+      const none = await assessment.assess(farmer.id, { ...kharifRice(), cropId: "cotton", season: undefined });
       expect(none.budget?.status).toBe("unavailable");
     });
 
-    it("recommends only crops with a regional calendar, scored on checks with data", async () => {
+    it("recommends only crops whose calendar window holds the date, scored on checks with data", async () => {
       const result = await assessment.recommend(farmer.id, { sowingDate: next("06-15"), area: 2, budget: 50000 });
+      expect(result.recommendations.length).toBeGreaterThanOrEqual(3);
+      expect(result.recommendations.length).toBeLessThanOrEqual(5);
       const ids = result.recommendations.map((r) => r.crop.id);
-      expect(ids).toContain("rice");
-      expect(ids).not.toContain("tomato");
-      const rice = result.recommendations.find((r) => r.crop.id === "rice")!;
-      expect(rice.score).toMatch(/of \d checks passed/);
-      expect(rice.expectedYield).toBeNull();
+      expect(ids).not.toContain("wheat"); // Rabi only
+      for (const r of result.recommendations) {
+        expect(r.checks.find((c) => c.key === "season")?.result).toBe("pass");
+        expect(r.score).toMatch(/of \d checks passed/);
+        expect(r.expectedYield).toBeNull();
+      }
+      const winter = await assessment.recommend(farmer.id, { sowingDate: next("11-01") });
+      expect(winter.recommendations.map((r) => r.season)).not.toContain("Kharif");
+    });
+  });
+
+  describe("soil at the farm's location", () => {
+    // A stand-in for the SoilGrids lookup: no network in tests.
+    const withSoil = (organicCarbon: number | null) =>
+      new AssessmentService(reference, plots, ds.getRepository(User), ds.getRepository(CropHistory), {
+        forFarmer: async () =>
+          organicCarbon === null
+            ? { status: "no_data", values: null, message: "The global soil map has no value at your farm's position." }
+            : {
+                status: "ok",
+                values: { ph: 7.6, organicCarbon, totalNitrogen: 0.6, latitude: 10.8, longitude: 79.1, precision: "village", fetchedAt: "2026-11-23" },
+              },
+      } as any);
+
+    it("warns about a non-legume on low soil and suggests legumes now and after the harvest", async () => {
+      const result = await withSoil(0.35).assess(farmer.id, { cropId: "maize", area: 2, budget: 40000, sowingDate: next("06-15") });
+      expect(result.soil).toMatchObject({ source: "location", status: "rated" });
+      expect(result.nutrients.status).toBe("drain");
+      const warning = result.warnings.find((w) => w.code === "SOIL_NUTRIENT_DRAIN")!;
+      expect(warning.requiresReason).toBe(true);
+      expect(result.needsVerification).toBe(true);
+
+      const instead = result.soilAlternatives!.instead.map((c) => c.id);
+      expect(instead).toEqual(expect.arrayContaining(["green-gram", "black-gram", "pigeon-pea"]));
+      expect(instead).not.toContain("chickpea"); // Rabi only: not sown in June
+      // Maize: FAO 125–180 days, so the next crops start after sowing + 180 days.
+      const after = result.soilAlternatives!.next;
+      expect(after.after).toBe(addDays(next("06-15"), 180));
+      expect(after.crops.length).toBeGreaterThan(0);
+      for (const c of after.crops) expect(c.start >= after.after!).toBe(true);
+    });
+
+    it("does not warn for a legume, or when the soil is not low", async () => {
+      const legume = await withSoil(0.35).assess(farmer.id, { cropId: "green-gram", area: 2, budget: 40000, sowingDate: next("06-15") });
+      expect(legume.nutrients.status).toBe("ok");
+      expect(legume.soilAlternatives).toBeNull();
+      const good = await withSoil(0.9).assess(farmer.id, { cropId: "maize", area: 2, budget: 40000, sowingDate: next("06-15") });
+      expect(good.nutrients.status).toBe("ok");
+    });
+
+    it("prefers the plot's soil test over the location estimate", async () => {
+      const [plot] = await plots.list(farmer.id);
+      await plots.createTest(farmer.id, plot.id, { testedOn: "2026-01-01", organicCarbon: 0.9, nitrogen: 300 });
+      const result = await withSoil(0.35).assess(farmer.id, { cropId: "maize", area: 2, budget: 40000, sowingDate: next("06-15") });
+      expect(result.soil.source).toBe("test");
+      expect(result.nutrients.status).toBe("ok");
+    });
+
+    it("says why soil is unknown when the map has no value", async () => {
+      const result = await withSoil(null).assess(farmer.id, { cropId: "maize", area: 2, budget: 40000, sowingDate: next("06-15") });
+      expect(result.nutrients.status).toBe("unknown");
+      expect(result.warnings.find((w) => w.code === "SOIL_UNKNOWN")!.message).toMatch(/global soil map has no value/);
+    });
+
+    it("scores soil nutrients in the crop suggestions", async () => {
+      const result = await withSoil(0.35).recommend(farmer.id, { sowingDate: next("06-15") });
+      for (const r of result.recommendations) {
+        const check = r.checks.find((c) => c.key === "nutrients")!;
+        expect(check.result).toBe(r.crop.nitrogenFixing ? "pass" : "fail");
+      }
+      expect(result.recommendations[0].crop.nitrogenFixing).toBe(true);
+    });
+
+    it("gives each season the next open sowing window for the date picker", async () => {
+      const result = await assessment.assess(farmer.id, { cropId: "wheat" });
+      const rabi = result.seasons.options[0];
+      expect(rabi.next!.start >= todayIst()).toBe(true);
+      expect(rabi.next!.end.slice(5)).toBe("12-31");
     });
   });
 
   describe("plan workflow", () => {
     it("saves a draft with a generated timeline and submits it to the supervisor", async () => {
-      const draft = await plans.create(farmer.id, kuruvai());
-      expect(draft).toMatchObject({ status: "draft", supervisorId: supervisor.id, season: "Kuruvai", seasonVerified: true });
+      const draft = await plans.create(farmer.id, kharifRice());
+      expect(draft).toMatchObject({ status: "draft", supervisorId: supervisor.id, season: "Kharif", seasonVerified: true });
       expect(draft.versions).toHaveLength(1);
       expect(draft.versions[0].kind).toBe("generated");
       expect(draft.assessment.datasetVersion).toBeTruthy();
@@ -207,7 +305,7 @@ describe("Crop planning (database)", () => {
     });
 
     it("needs a reason for every warning that asks for one", async () => {
-      const plan = await plans.create(farmer.id, { ...kuruvai(), sowingDate: next("03-10") });
+      const plan = await plans.create(farmer.id, { ...kharifRice(), sowingDate: next("09-10") });
       expect(plan.needsVerification).toBe(true);
       await expect(plans.submit(farmer.id, plan.id)).rejects.toThrow(/Give a reason/);
       const sent = await plans.submit(farmer.id, plan.id, { overrides: { SOWING_OUTSIDE_WINDOW: "Canal water arrives early this year" } });
@@ -216,12 +314,12 @@ describe("Crop planning (database)", () => {
     });
 
     it("needs a supervisor to submit", async () => {
-      const plan = await plans.create(otherFarmer.id, { cropId: "ragi", area: 1, budget: 1000, sowingDate: next("06-15"), season: "Adipattam" });
+      const plan = await plans.create(otherFarmer.id, { cropId: "ragi", area: 1, budget: 1000, sowingDate: next("06-15") });
       await expect(plans.submit(otherFarmer.id, plan.id)).rejects.toThrow(/no supervisor/);
     });
 
     it("keeps other people out", async () => {
-      const plan = await plans.create(farmer.id, kuruvai());
+      const plan = await plans.create(farmer.id, kharifRice());
       await plans.submit(farmer.id, plan.id);
       await expect(plans.detail({ id: otherFarmer.id, role: "Farmer" }, plan.id)).rejects.toThrow(/another farmer/);
       await expect(plans.detail({ id: stranger.id, role: "Supervisor" }, plan.id)).rejects.toThrow(/assigned supervisor/);
@@ -231,7 +329,7 @@ describe("Crop planning (database)", () => {
     });
 
     it("runs the full approval and revision loop and keeps every version", async () => {
-      const plan = await plans.create(farmer.id, kuruvai(), );
+      const plan = await plans.create(farmer.id, kharifRice(), );
       await plans.submit(farmer.id, plan.id);
 
       // Supervisor sends it back; farmer edits and resubmits.
@@ -266,14 +364,14 @@ describe("Crop planning (database)", () => {
 
       // The active plan becomes a crop on the existing pages.
       const crop = await ds.getRepository(Crop).findOneByOrFail({ id: active.cropId! });
-      expect(crop).toMatchObject({ name: "Rice", planId: plan.id, createdBy: farmer.id, timelineStatus: "confirmed" });
+      expect(crop).toMatchObject({ name: "Rice (Paddy)", planId: plan.id, createdBy: farmer.id, timelineStatus: "confirmed" });
       expect(active.events.map((e: any) => e.action)).toEqual([
         "created", "submitted", "changes_requested", "edited", "resubmitted", "edited_and_sent", "revision_requested", "edited_and_sent", "accepted",
       ]);
     });
 
     it("rejects a broken edited timeline", async () => {
-      const plan = await plans.create(farmer.id, kuruvai());
+      const plan = await plans.create(farmer.id, kharifRice());
       await plans.submit(farmer.id, plan.id);
       await expect(
         plans.approve(supervisor.id, plan.id, { activities: [{ id: "x", title: "X", start: "2027-02-02", end: "2027-01-01" }] }),
@@ -282,7 +380,7 @@ describe("Crop planning (database)", () => {
     });
 
     it("tracks progress, completes the cycle and records history once", async () => {
-      const plan = await plans.create(farmer.id, kuruvai());
+      const plan = await plans.create(farmer.id, kharifRice());
       await plans.submit(farmer.id, plan.id);
       await plans.approve(supervisor.id, plan.id, {});
       await plans.accept(farmer.id, plan.id);
@@ -298,7 +396,7 @@ describe("Crop planning (database)", () => {
       await expect(plans.complete(farmer.id, plan.id, { harvestDate: today })).rejects.toThrow(/cannot be done/);
       const history = await plans.history(farmerCaller(), {});
       expect(history).toHaveLength(1);
-      expect(history[0]).toMatchObject({ cropName: "Rice", family: "Poaceae", actualCost: 4200, actualYield: 40, source: "plan", sowingDate: today });
+      expect(history[0]).toMatchObject({ cropName: "Rice (Paddy)", family: "Poaceae", actualCost: 4200, actualYield: 40, source: "plan", sowingDate: today });
       const crop = await ds.getRepository(Crop).findOneByOrFail({ id: done.cropId! });
       expect(crop.status).toBe("harvested");
 
@@ -308,13 +406,13 @@ describe("Crop planning (database)", () => {
     });
 
     it("lets either side cancel with a reason, and only drafts can be deleted", async () => {
-      const plan = await plans.create(farmer.id, kuruvai());
+      const plan = await plans.create(farmer.id, kharifRice());
       await plans.submit(farmer.id, plan.id);
       await expect(plans.remove(farmer.id, plan.id)).rejects.toThrow(/Only a draft/);
       await expect(plans.cancel(supervisorCaller(), plan.id, {})).rejects.toThrow(/reason/);
       const cancelled = await plans.cancel(supervisorCaller(), plan.id, { reason: "Farmer changed crop" });
       expect(cancelled.status).toBe("cancelled");
-      const draft = await plans.create(farmer.id, kuruvai());
+      const draft = await plans.create(farmer.id, kharifRice());
       await plans.remove(farmer.id, draft.id);
       expect(await ds.getRepository(CropPlan).countBy({ id: draft.id })).toBe(0);
     });
@@ -324,7 +422,7 @@ describe("Crop planning (database)", () => {
     it("returns the farmer's plans, versions, soil tests and history", async () => {
       const [plot] = await plots.list(farmer.id);
       await plots.createTest(farmer.id, plot.id, { testedOn: "2026-01-01", ph: 6.5 });
-      const plan = await plans.create(farmer.id, kuruvai());
+      const plan = await plans.create(farmer.id, kharifRice());
       await plans.submit(farmer.id, plan.id);
       const report = await plans.farmerReport(supervisor.id, farmer.id);
       expect(report.plans).toHaveLength(1);

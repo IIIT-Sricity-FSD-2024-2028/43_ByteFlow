@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { numericTransformer } from "../../database/column-helpers";
+import { FarmSoilEstimate } from "./soil-estimate.entity";
 
 /** Farmer records. Kept apart from the ref_* tables. */
 
@@ -367,4 +368,4 @@ export class CropHistory {
   createdAt: Date;
 }
 
-export const PLAN_ENTITIES = [FarmPlot, SoilTest, CropPlan, CropPlanVersion, CropPlanEvent, CropPlanProgress, CropHistory];
+export const PLAN_ENTITIES = [FarmPlot, SoilTest, CropPlan, CropPlanVersion, CropPlanEvent, CropPlanProgress, CropHistory, FarmSoilEstimate];

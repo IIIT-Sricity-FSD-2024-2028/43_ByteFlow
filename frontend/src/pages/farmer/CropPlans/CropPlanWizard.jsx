@@ -1,17 +1,20 @@
 // Add Crop: the farmer enters crop, area, budget and sowing date; the system works out the rest.
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AssessmentSummary,
+  CropPicker,
   ErrorBox,
   Loading,
   PageShell,
+  SoilAdvice,
+  SowingCalendar,
   TimelineTable,
   WarningList,
 } from '../../../features/cropPlanning/components';
-import { money } from '../../../features/cropPlanning/labels';
-import { checkSowingDate, todayIst, validateSowingDate, addDays } from '../../../features/cropPlanning/logic/sowing';
+import { cropIcon, money } from '../../../features/cropPlanning/labels';
+import { addDays, formatDate, nextOccurrence, seasonForDate, todayIst, validateSowingDate } from '../../../features/cropPlanning/logic/sowing';
 import {
   createPlan,
   fetchPlanDetail,
@@ -28,7 +31,7 @@ import {
 } from '../../../features/cropPlanning/slices';
 import { useCropPlanningPage } from '../../../features/cropPlanning/useCropPlanningPage';
 
-const STEPS = ['Crop and farm', 'Season and sowing date', 'Checks', 'Timeline preview'];
+const STEPS = ['Crop and sowing', 'Checks', 'Timeline preview'];
 const MIN_REASON = 5;
 
 export default function CropPlanWizard() {
@@ -45,10 +48,9 @@ export default function CropPlanWizard() {
   const crops = cp.refCrops.items;
   const plots = cp.plots.items;
   const editing = cp.plans.current && String(cp.plans.current.id) === String(planId) ? cp.plans.current : null;
-  const { step, search, busy: saving, error: saveError, notice: formError } = cp.ui;
+  const { step, search, pickerOpen, pickerIndex, calendarMonth, busy: saving, error: saveError, notice: formError } = cp.ui;
   const setUi = (patch) => dispatch(uiActions.setUi(patch));
   const setStep = (value) => setUi({ step: value });
-  const setSearch = (value) => setUi({ search: value });
   const setSaving = (value) => setUi({ busy: value });
   const setSaveError = (value) => setUi({ error: value });
   const setFormError = (value) => setUi({ notice: value });
@@ -91,17 +93,62 @@ export default function CropPlanWizard() {
   const plot = plots.find((p) => String(p.id) === String(form.plotId));
   const selectedCrop = crops.find((c) => c.id === form.cropId);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return crops;
-    return crops.filter((c) => c.name.toLowerCase().includes(q) || (c.aliases || []).some((a) => a.toLowerCase().includes(q)));
-  }, [crops, search]);
-
-  // Instant date feedback in the browser; the backend checks again.
-  const seasonOption = data?.seasons?.options?.find((o) => o.season === form.season);
-  const localCheck = form.sowingDate
-    ? checkSowingDate(form.sowingDate, seasonOption ? seasonOption.windows.map((w) => ({ start: w.start, end: w.end })) : [])
+  // The season comes from the sowing date (crop calendar). Instant feedback in
+  // the browser; the backend works it out again on every check and on save.
+  const calendar = data?.seasons?.options || [];
+  const hasCalendar = calendar.length > 0;
+  const pick = form.sowingDate && hasCalendar
+    ? seasonForDate(
+        form.sowingDate,
+        calendar.map((o) => ({ season: o.season, windows: o.windows.map((w) => ({ start: w.start, end: w.end })) })),
+        form.season,
+      )
     : null;
+  const wrongDate = pick && (pick.check.status === 'early' || pick.check.status === 'late');
+
+  // Season: auto-detected as the crop's season whose sowing window is open now
+  // or opens next (crop calendar). The date picker allows only that window.
+  // Each season's upcoming window (from today) is worked out here, so only
+  // that one occurrence (this year's or next year's) can be chosen.
+  const today = todayIst();
+  const calendarFor = (data?.crop?.id === form.cropId ? calendar : []).map((o) => ({
+    ...o,
+    next: nextOccurrence(today, o.windows.map((w) => ({ start: w.start, end: w.end }))),
+  }));
+  const seasonOption = calendarFor.find((o) => o.season === form.season && o.next) || null;
+  const autoSeason = calendarFor.filter((o) => o.next).sort((a, b) => a.next.start.localeCompare(b.next.start))[0] || null;
+  const autoName = autoSeason?.season;
+  const autoStart = autoSeason?.next.start;
+  const autoEnd = autoSeason?.next.end;
+  const seasonSet = Boolean(seasonOption);
+  useEffect(() => {
+    if (!autoName || seasonSet) return;
+    dispatch(wizardActions.setField({ name: 'season', value: autoName }));
+    if (!form.sowingDate || form.sowingDate < autoStart || form.sowingDate > autoEnd) {
+      dispatch(wizardActions.setField({ name: 'sowingDate', value: autoStart }));
+    }
+    setUi({ calendarMonth: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoName, autoStart, autoEnd, seasonSet, form.sowingDate, dispatch]);
+
+  const chooseCrop = (id) => {
+    if (id === form.cropId) return;
+    setUi({ calendarMonth: null });
+    dispatch(wizardActions.setField({ name: 'cropId', value: id }));
+    dispatch(wizardActions.setField({ name: 'season', value: '' }));
+    dispatch(wizardActions.setField({ name: 'sowingDate', value: '' }));
+  };
+  const chooseSeason = (season) => {
+    const option = calendarFor.find((o) => o.season === season);
+    dispatch(wizardActions.setField({ name: 'season', value: season }));
+    if (option?.next) dispatch(wizardActions.setField({ name: 'sowingDate', value: option.next.start }));
+    setUi({ calendarMonth: null });
+  };
+  // Crops without a calendar (imported ones) can be sown any day in the next year.
+  const calendarLoaded = data?.crop?.id === form.cropId;
+  const noCalendar = calendarLoaded && !calendarFor.length;
+  const dateMin = seasonOption?.next?.start || (noCalendar ? today : null);
+  const dateMax = seasonOption?.next?.end || (noCalendar ? addDays(today, 365) : null);
 
   const needReason = (data?.warnings || []).filter((w) => w.requiresReason);
   const missingReasons = needReason.filter((w) => (overrides[w.code] || '').trim().length < MIN_REASON);
@@ -113,21 +160,21 @@ export default function CropPlanWizard() {
     if (form.budget === '' || !(Number(form.budget) >= 0)) return 'Enter your available budget.';
     const dateError = validateSowingDate(form.sowingDate);
     if (dateError) return dateError;
-    if (!form.season) return 'Choose a season.';
+    if (data && !hasCalendar && !form.season) return 'This crop has no sowing calendar: choose a season.';
     return null;
   }
 
   function goTo(next) {
-    if (next >= 2) {
+    if (next >= 1) {
       const problem = validateInputs();
       if (problem) {
         setFormError(problem);
-        setStep(problem.includes('season') || problem.includes('sowing') ? 1 : 0);
+        setStep(0);
         return;
       }
     }
     setFormError(null);
-    if (next === 3) dispatch(runPreview(form));
+    if (next === 2) dispatch(runPreview(form));
     setStep(next);
   }
 
@@ -135,7 +182,7 @@ export default function CropPlanWizard() {
     const problem = validateInputs();
     if (problem) return setFormError(problem);
     if (submit && missingReasons.length) {
-      setStep(2);
+      setStep(1);
       return setFormError(`Give a reason for: ${missingReasons.map((w) => w.title).join('; ')}.`);
     }
     setSaving(true);
@@ -164,13 +211,21 @@ export default function CropPlanWizard() {
   return (
     <PageShell
       title={cp.wizard.planId ? 'Edit crop plan' : 'Add crop'}
-      subtitle="Enter the crop, area, budget and sowing date. Season, sowing window, rotation, soil and budget checks are worked out for your farm."
+      icon={selectedCrop ? cropIcon(selectedCrop.id) : '🌱'}
+      subtitle="Choose the crop and area. The season and sowing window come from the crop calendar; soil, rotation, water and budget are checked for your farm."
       backTo={cp.wizard.planId ? `/farmer/crop-plans/${cp.wizard.planId}` : '/farmer/crop-plans'}
     >
       <nav className="cp-steps" aria-label="Steps">
         {STEPS.map((label, i) => (
-          <button key={label} type="button" className={`cp-step ${i === step ? 'is-active' : ''}`} onClick={() => goTo(i)}>
-            {i + 1}. {label}
+          <button
+            key={label}
+            type="button"
+            className={`cp-step ${i === step ? 'is-active' : ''} ${i < step ? 'is-done' : ''}`}
+            aria-current={i === step ? 'step' : undefined}
+            onClick={() => goTo(i)}
+          >
+            <span className="cp-step-num">{i < step ? '✓' : i + 1}</span>
+            {label}
           </button>
         ))}
       </nav>
@@ -180,40 +235,108 @@ export default function CropPlanWizard() {
         <div>
           {step === 0 && (
             <section className="cp-card">
-              <h2>Crop and farm</h2>
+              <h2>Crop and sowing</h2>
               <div className="cp-form-grid">
-                <label className="cp-field">
-                  <span>Search crops</span>
-                  <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="e.g. paddy, ragi, tomato" />
-                </label>
-                <label className="cp-field">
-                  <span>Crop *</span>
-                  <select value={form.cropId} onChange={set('cropId')}>
-                    <option value="">{cp.refCrops.status === 'loading' ? 'Loading…' : 'Choose a crop'}</option>
-                    {filtered.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                        {c.aliases?.length ? ` (${c.aliases.slice(0, 2).join(', ')})` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="cp-field">
-                  <span>Plot</span>
-                  <select value={form.plotId} onChange={set('plotId')}>
-                    {plots.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                        {p.area ? ` · ${p.area} ${p.areaUnit}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="cp-hint">Plots and soil tests are in Profile → Farm plots & soil tests.</span>
-                </label>
+                <div className="cp-field" style={{ gridColumn: '1 / -1' }}>
+                  <span>Crop name *</span>
+                  <CropPicker
+                    crops={crops}
+                    value={form.cropId}
+                    onChange={chooseCrop}
+                    query={search}
+                    open={pickerOpen}
+                    index={pickerIndex}
+                    setUi={setUi}
+                    loading={cp.refCrops.status === 'loading'}
+                  />
+                  {selectedCrop && (
+                    <span className="cp-hint">
+                      {selectedCrop.family || 'family unknown'}
+                      {selectedCrop.nitrogenFixing ? ' · legume (fixes nitrogen)' : ''}
+                      {selectedCrop.durationMin ? ` · ${selectedCrop.durationMin}–${selectedCrop.durationMax} days (FAO)` : ''}
+                    </span>
+                  )}
+                </div>
                 <label className="cp-field">
                   <span>Cultivation area ({plot?.areaUnit || 'Acres'}) *</span>
-                  <input type="number" min="0" step="0.1" value={form.area} onChange={set('area')} />
+                  <input type="number" min="0" step="0.1" value={form.area} onChange={set('area')} placeholder={plot?.area ? `up to ${plot.area}` : ''} />
+                  {plots.length > 1 && (
+                    <select value={form.plotId} onChange={set('plotId')} aria-label="Plot">
+                      {plots.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                          {p.area ? ` · ${p.area} ${p.areaUnit}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {plot && plots.length <= 1 && (
+                    <span className="cp-hint">
+                      {plot.name}
+                      {plot.area ? ` · ${plot.area} ${plot.areaUnit}` : ''}
+                    </span>
+                  )}
                 </label>
+                <label className="cp-field">
+                  <span>Season</span>
+                  {!form.cropId ? (
+                    <input readOnly value="" placeholder="Choose a crop first" />
+                  ) : assessment.status === 'loading' && !calendarFor.length ? (
+                    <input readOnly value="" placeholder="Reading the crop calendar…" />
+                  ) : calendarFor.length > 1 ? (
+                    <select value={form.season} onChange={(e) => chooseSeason(e.target.value)}>
+                      {calendarFor.map((o) => (
+                        <option key={o.season} value={o.season}>
+                          {o.season} ({o.windows.map((w) => w.label).join(' or ')})
+                        </option>
+                      ))}
+                    </select>
+                  ) : calendarFor.length === 1 ? (
+                    <input readOnly aria-readonly="true" value={`${calendarFor[0].season} (${calendarFor[0].windows.map((w) => w.label).join(' or ')})`} />
+                  ) : data ? (
+                    <select value={form.season} onChange={set('season')}>
+                      <option value="">Choose a season (unverified)</option>
+                      {data.seasons.unverifiedChoices.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input readOnly value="" />
+                  )}
+                  {calendarFor.length > 0 && (
+                    <span className="cp-hint">
+                      {seasonOption && autoSeason && seasonOption.season === autoSeason.season
+                        ? 'Detected from the crop calendar: the next sowing window.'
+                        : 'From the crop calendar.'}
+                    </span>
+                  )}
+                </label>
+                <div className="cp-field" style={{ gridColumn: '1 / -1' }}>
+                  <span>Sowing date *</span>
+                  {!form.cropId ? (
+                    <span className="cp-hint">Choose a crop first.</span>
+                  ) : !dateMin ? (
+                    <span className="cp-hint">Reading the crop calendar…</span>
+                  ) : (
+                    <>
+                      <span className="cp-date-value">
+                        {form.sowingDate ? formatDate(form.sowingDate) : 'Pick a day in the calendar'}
+                        {seasonOption ? <span className="cp-small"> · {seasonOption.season}</span> : null}
+                      </span>
+                      <SowingCalendar
+                        start={dateMin}
+                        end={dateMax}
+                        value={form.sowingDate}
+                        today={today}
+                        month={calendarMonth}
+                        setMonth={(value) => setUi({ calendarMonth: value })}
+                        onChange={(value) => dispatch(wizardActions.setField({ name: 'sowingDate', value }))}
+                      />
+                    </>
+                  )}
+                </div>
                 <label className="cp-field">
                   <span>Available budget (₹) *</span>
                   <input type="number" min="0" step="100" value={form.budget} onChange={set('budget')} />
@@ -223,105 +346,39 @@ export default function CropPlanWizard() {
                   <input value={form.variety} onChange={set('variety')} maxLength={120} />
                 </label>
               </div>
-              {selectedCrop && (
-                <p className="cp-muted" style={{ marginTop: 12 }}>
-                  {selectedCrop.name}: {selectedCrop.family || 'family unknown'}
-                  {selectedCrop.durationMin ? ` · ${selectedCrop.durationMin}–${selectedCrop.durationMax} days (FAO)` : ''}
-                  {selectedCrop.notes ? ` · ${selectedCrop.notes}` : ''}
-                </p>
+              {pick && pick.check.status === 'invalid' && <p className="cp-check cp-check-invalid">{pick.check.message}</p>}
+              {wrongDate && (
+                <div className="cp-check cp-check-late" role="alert">
+                  <strong>Wrong sowing date for {selectedCrop?.name || 'this crop'}.</strong> {pick.check.message} You can keep this date,
+                  but you must give a reason and your supervisor will check it.
+                </div>
+              )}
+              {data?.crop?.id === form.cropId && (
+                <SoilAdvice assessment={data} cropName={selectedCrop?.name} onPick={chooseCrop} />
               )}
               <div className="cp-actions">
                 <button type="button" className="cp-btn cp-primary" onClick={() => goTo(1)} disabled={!form.cropId}>
-                  Next
+                  Next: checks
                 </button>
               </div>
             </section>
           )}
 
           {step === 1 && (
-            <section className="cp-card">
-              <h2>Season and sowing date</h2>
-              {assessment.status === 'loading' && !data && <Loading text="Finding seasons for your farm…" />}
-              <ErrorBox message={assessment.error} />
-              {data && (
-                <>
-                  <p className="cp-muted">
-                    {data.place?.district ? `${data.place.district}, ` : ''}
-                    {data.place?.state || 'No location in your profile'} ·{' '}
-                    {data.seasons.level === 'none' ? 'no regional calendar' : `${data.seasons.level}-level calendar`}
-                  </p>
-                  {data.seasons.note && <p className="cp-check cp-check-caution">{data.seasons.note}</p>}
-                  <div className="cp-form-grid">
-                    <label className="cp-field">
-                      <span>Season *</span>
-                      {data.seasons.locked ? (
-                        <input readOnly value={data.seasons.options[0].season} aria-readonly="true" />
-                      ) : data.seasons.options.length ? (
-                        <select value={form.season} onChange={set('season')}>
-                          <option value="">Choose a season</option>
-                          {data.seasons.options.map((o) => (
-                            <option key={o.season} value={o.season}>
-                              {o.season} ({o.windows.map((w) => w.label).join(' or ')})
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <select value={form.season} onChange={set('season')}>
-                          <option value="">Choose a season (unverified)</option>
-                          {data.seasons.unverifiedChoices.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      {data.seasons.locked && <span className="cp-hint">Only one season applies to your area, so it is set for you.</span>}
-                    </label>
-                    <label className="cp-field">
-                      <span>Intended sowing date *</span>
-                      <input type="date" min={todayIst()} max={addDays(todayIst(), 365)} value={form.sowingDate} onChange={set('sowingDate')} />
-                    </label>
-                  </div>
-                  {seasonOption && (
-                    <div style={{ marginTop: 12 }}>
-                      {seasonOption.windows.map((w) => (
-                        <p key={`${w.start}${w.end}`} className="cp-muted">
-                          Recommended sowing: <strong>{w.label}</strong>
-                          {w.durationText ? ` · duration ${w.durationText}` : ''}
-                          {w.waterRegime ? ` · ${w.waterRegime}` : ''}
-                          {w.note ? ` · ${w.note}` : ''}
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                  {localCheck && <p className={`cp-check cp-check-${localCheck.status}`}>{localCheck.message}</p>}
-                  {data.sowing?.risks?.length > 0 && (
-                    <ul className="cp-details">
-                      {data.sowing.risks.map((r) => (
-                        <li key={r}>{r}</li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-              <div className="cp-actions">
-                <button type="button" className="cp-btn" onClick={() => setStep(0)}>
-                  Back
-                </button>
-                <button type="button" className="cp-btn cp-primary" onClick={() => goTo(2)}>
-                  Next
-                </button>
-              </div>
-            </section>
-          )}
-
-          {step === 2 && (
             <>
               {assessment.status === 'loading' && <Loading text="Checking…" />}
               <ErrorBox message={assessment.error} />
               {data && (
                 <>
                   <AssessmentSummary assessment={data} />
+                  <SoilAdvice
+                    assessment={data}
+                    cropName={selectedCrop?.name}
+                    onPick={(id) => {
+                      chooseCrop(id);
+                      setStep(0);
+                    }}
+                  />
                   <section className="cp-card">
                     <h2>Warnings</h2>
                     <WarningList
@@ -335,7 +392,7 @@ export default function CropPlanWizard() {
                         {data.alternatives.map((a, i) => (
                           <span key={a.id}>
                             {i > 0 && ', '}
-                            <button type="button" className="cp-link" onClick={() => dispatch(wizardActions.setField({ name: 'cropId', value: a.id }))}>
+                            <button type="button" className="cp-link" onClick={() => { chooseCrop(a.id); setStep(0); }}>
                               {a.name}
                             </button>
                           </span>
@@ -351,17 +408,17 @@ export default function CropPlanWizard() {
                 </>
               )}
               <div className="cp-actions">
-                <button type="button" className="cp-btn" onClick={() => setStep(1)}>
+                <button type="button" className="cp-btn" onClick={() => setStep(0)}>
                   Back
                 </button>
-                <button type="button" className="cp-btn cp-primary" onClick={() => goTo(3)}>
+                <button type="button" className="cp-btn cp-primary" onClick={() => goTo(2)}>
                   Build timeline
                 </button>
               </div>
             </>
           )}
 
-          {step === 3 && (
+          {step === 2 && (
             <section className="cp-card">
               <h2>Timeline preview</h2>
               {preview.status === 'loading' && <Loading text="Building the timeline…" />}
@@ -383,7 +440,7 @@ export default function CropPlanWizard() {
               )}
               <ErrorBox message={saveError} />
               <div className="cp-actions">
-                <button type="button" className="cp-btn" onClick={() => setStep(2)} disabled={saving}>
+                <button type="button" className="cp-btn" onClick={() => setStep(1)} disabled={saving}>
                   Back
                 </button>
                 <button type="button" className="cp-btn" onClick={() => save(false)} disabled={saving}>
@@ -410,7 +467,15 @@ export default function CropPlanWizard() {
                 {recommendations.data.note && <p className="cp-check cp-check-caution">{recommendations.data.note}</p>}
                 {recommendations.data.recommendations.map((r) => (
                   <div key={r.crop.id} className="cp-rec">
-                    <h4>{r.crop.name}</h4>
+                    <h4>
+                      <span aria-hidden="true">{cropIcon(r.crop.id)}</span>
+                      {r.crop.name}
+                    </h4>
+                    {r.known > 0 && (
+                      <div className="cp-bar" style={{ margin: '4px 0 8px' }} aria-hidden="true">
+                        <span style={{ width: `${Math.round((r.passed / r.known) * 100)}%` }} />
+                      </div>
+                    )}
                     <div>
                       <strong>{r.score}</strong> · {r.season}: {r.window?.label}
                     </div>
@@ -429,7 +494,7 @@ export default function CropPlanWizard() {
                       type="button"
                       className="cp-link"
                       onClick={() => {
-                        dispatch(wizardActions.setField({ name: 'cropId', value: r.crop.id }));
+                        chooseCrop(r.crop.id);
                         setStep(0);
                       }}
                     >

@@ -1,7 +1,8 @@
-import { REF_CALENDARS, REF_CROPS, REF_ROTATION, REF_SOIL_RANGES, SOURCES } from "../reference/reference-data";
+import { CROP_CALENDAR_CSV, REF_CALENDARS, REF_CROPS, REF_ROTATION, REF_SOIL_RANGES, SOURCES } from "../reference/reference-data";
+import { formatWindow } from "./dates";
 import { checkBudget, checkRotation, checkWater, rateSoil, toHectares } from "./checks";
 import { CalendarRow, lookupSeasons } from "./season";
-import { checkSowingDate, validateSowingDate } from "./sowing";
+import { checkSowingDate, seasonForDate, validateSowingDate } from "./sowing";
 import { durationFromText, generateTimeline, validateActivities } from "./timeline";
 import { TRANSITIONS, nextStatus } from "./transitions";
 
@@ -16,60 +17,88 @@ const rules = REF_ROTATION.map(({ source, ...r }) => ({ ...r, sourceTitle: SOURC
 const ranges = REF_SOIL_RANGES.map(({ source, ...r }) => ({ ...r, sourceTitle: SOURCES[source].title, sourceUrl: SOURCES[source].url }));
 const TODAY = "2026-11-23";
 
-describe("Location-based season detection", () => {
-  it("shows only the rice seasons of a Thanjavur farm", () => {
-    const result = lookupSeasons(rowsOf("rice"), { state: "Tamil Nadu", district: "Thanjavur" });
-    expect(result.seasons.map((s) => s.season)).toEqual([
-      "Kuruvai",
-      "Samba",
-      "Late Samba / Thaladi / Pishanam",
-      "Late Thaladi / Late Pishanam",
-    ]);
-    expect(result.level).toBe("district");
-    expect(result.locked).toBe(false);
+const seasonsOf = (cropId: string) =>
+  lookupSeasons(rowsOf(cropId), { state: "Punjab", district: "Ludhiana" }).seasons.map((o) => ({
+    season: o.season,
+    windows: o.rows.map((r) => ({ start: r.sowStart, end: r.sowEnd })),
+  }));
+
+describe("Crop calendar (the 50-crop CSV)", () => {
+  it("loads every crop and every row of the CSV", () => {
+    const lines = CROP_CALENDAR_CSV.trim().split("\n").length - 1;
+    expect(REF_CROPS).toHaveLength(50);
+    expect(REF_CALENDARS).toHaveLength(lines);
+    expect(new Set(REF_CALENDARS.map((r) => r.cropId)).size).toBe(50);
   });
 
-  it("gives a different list for another district", () => {
-    const result = lookupSeasons(rowsOf("rice"), { state: "Tamil Nadu", district: "Tiruvallur" });
-    expect(result.seasons.map((s) => s.season)).toEqual(["Sornavari", "Late Samba / Thaladi / Pishanam", "Navarai"]);
+  it("turns months into whole-month windows", () => {
+    const wheat = rowsOf("wheat");
+    expect(wheat).toHaveLength(1);
+    expect(wheat[0]).toMatchObject({ season: "Rabi", sowStart: "10-01", sowEnd: "12-31", provisional: false });
+    expect(rowsOf("sugarcane").find((r) => r.season === "Suru")).toMatchObject({ sowStart: "01-01", sowEnd: "02-29" });
+    expect(formatWindow("10-01", "12-31")).toBe("October – December");
   });
 
-  it("matches district spellings and common names", () => {
-    const a = lookupSeasons(rowsOf("rice"), { state: "tamil nadu", district: "Trichy" });
-    const b = lookupSeasons(rowsOf("rice"), { state: "Tamil Nadu", district: "Tiruchirappalli" });
-    expect(a.seasons.map((s) => s.season)).toContain("Kuruvai");
-    expect(b.seasons.map((s) => s.season)).toEqual(a.seasons.map((s) => s.season));
+  it("applies the same calendar in every state", () => {
+    const punjab = lookupSeasons(rowsOf("rice"), { state: "Punjab", district: "Ludhiana" });
+    const tn = lookupSeasons(rowsOf("rice"), { state: "Tamil Nadu", district: "Thanjavur" });
+    expect(punjab.seasons.map((s) => s.season)).toEqual(["Zaid", "Kharif", "Rabi"]);
+    expect(tn.seasons.map((s) => s.season)).toEqual(punjab.seasons.map((s) => s.season));
+    expect(punjab.seasons.every((s) => !s.provisional)).toBe(true);
+    expect(punjab.note).toBeNull();
   });
 
-  it("locks the season when only one applies", () => {
-    const result = lookupSeasons(rowsOf("cotton"), { state: "Tamil Nadu", district: "Krishnagiri" });
-    expect(result.seasons.map((s) => s.season)).toEqual(["Winter irrigated"]);
-    expect(result.locked).toBe(true);
-  });
-
-  it("honours excluded districts", () => {
-    expect(lookupSeasons(rowsOf("ragi"), { state: "Tamil Nadu", district: "Nilgiris" }).seasons).toHaveLength(0);
-    expect(lookupSeasons(rowsOf("ragi"), { state: "Tamil Nadu", district: "Salem" }).seasons).toHaveLength(4);
-  });
-
-  it("asks for the district when only state-wide rows can be matched", () => {
-    const result = lookupSeasons(rowsOf("rice"), { state: "Tamil Nadu", district: "" });
-    expect(result.seasons.map((s) => s.season)).toEqual(["Late Samba / Thaladi / Pishanam"]);
-    expect(result.note).toMatch(/district/);
-  });
-
-  it("does not copy one state's calendar to another state", () => {
-    const result = lookupSeasons(rowsOf("rice"), { state: "Punjab", district: "Ludhiana" });
-    expect(result.seasons).toHaveLength(0);
-    expect(result.level).toBe("none");
-    expect(result.note).toMatch(/supervisor must verify/);
-  });
-
-  it("marks a national-only calendar as provisional", () => {
-    const national: CalendarRow = { ...rowsOf("rice")[0], level: "national", state: null, districts: [], season: "Kharif" };
-    const result = lookupSeasons([national], { state: "Punjab", district: "Ludhiana" });
-    expect(result.level).toBe("national");
+  it("still marks provisional rows for supervisor verification", () => {
+    const provisional: CalendarRow = { ...rowsOf("rice")[0], provisional: true };
+    const result = lookupSeasons([provisional], { state: "Punjab" });
     expect(result.seasons[0].provisional).toBe(true);
+    expect(result.note).toMatch(/provisional/);
+  });
+});
+
+describe("Season from the sowing date", () => {
+  it("works out Rabi for wheat sown in November", () => {
+    const pick = seasonForDate("2026-11-25", seasonsOf("wheat"), null, TODAY);
+    expect(pick).toMatchObject({ season: "Rabi", matching: ["Rabi"], check: { status: "within" } });
+  });
+
+  it("warns when wheat is sown in January or February", () => {
+    const jan = seasonForDate("2027-01-20", seasonsOf("wheat"), null, TODAY);
+    expect(jan).toMatchObject({ season: "Rabi", matching: [], check: { status: "late", daysOff: 20 } });
+    expect(jan.check.message).toMatch(/outside every sowing window/);
+    const feb = seasonForDate("2027-02-15", seasonsOf("wheat"), null, TODAY);
+    expect(feb.check.status).toBe("late");
+    expect(feb.check.daysOff).toBe(46);
+  });
+
+  it("picks the season from the date for crops with several seasons", () => {
+    expect(seasonForDate("2027-06-20", seasonsOf("rice"), null, TODAY).season).toBe("Kharif");
+    expect(seasonForDate("2026-12-10", seasonsOf("rice"), null, TODAY).season).toBe("Rabi");
+    expect(seasonForDate("2027-03-10", seasonsOf("rice"), null, TODAY).season).toBe("Zaid");
+  });
+
+  it("reports the nearest window when the date fits no season", () => {
+    const pick = seasonForDate("2027-09-10", seasonsOf("rice"), null, TODAY);
+    expect(pick.season).toBe("Kharif");
+    expect(pick.check).toMatchObject({ status: "late", daysOff: 41 });
+  });
+
+  it("lets the farmer choose only where two windows overlap", () => {
+    const both = seasonForDate("2027-02-10", seasonsOf("sugarcane"), null, TODAY);
+    expect(both.matching.sort()).toEqual(["Spring", "Suru"]);
+    expect(seasonForDate("2027-02-10", seasonsOf("sugarcane"), "Spring", TODAY).season).toBe("Spring");
+    // A preferred season that does not contain the date is ignored.
+    expect(seasonForDate("2027-07-10", seasonsOf("sugarcane"), "Spring", TODAY).season).toBe("Adsali");
+  });
+
+  it("handles the end of February in leap and other years", () => {
+    expect(seasonForDate("2027-02-28", seasonsOf("sugarcane"), "Suru", TODAY).season).toBe("Suru");
+    expect(seasonForDate("2027-03-01", seasonsOf("sugarcane"), null, TODAY).season).toBe("Spring");
+    expect(seasonForDate("2027-03-05", seasonsOf("watermelon"), null, TODAY).check.status).toBe("within");
+  });
+
+  it("rejects past dates", () => {
+    expect(seasonForDate("2026-01-01", seasonsOf("wheat"), null, TODAY).check.status).toBe("invalid");
   });
 });
 
@@ -109,11 +138,10 @@ describe("Sowing date validation", () => {
     expect(checkSowingDate("2027-06-15", [], TODAY).status).toBe("unknown");
   });
 
-  it("changes with the selected season", () => {
-    const options = lookupSeasons(rowsOf("rice"), { state: "Tamil Nadu", district: "Thanjavur" }).seasons;
-    const windowsOf = (name: string) => options.find((o) => o.season === name)!.rows.map((r) => ({ start: r.sowStart, end: r.sowEnd }));
-    expect(checkSowingDate("2027-08-10", windowsOf("Kuruvai"), TODAY).status).toBe("late");
-    expect(checkSowingDate("2027-08-10", windowsOf("Samba"), TODAY).status).toBe("within");
+  it("changes with the season", () => {
+    const windowsOf = (name: string) => seasonsOf("rice").find((o) => o.season === name)!.windows;
+    expect(checkSowingDate("2027-08-10", windowsOf("Kharif"), TODAY).status).toBe("late");
+    expect(checkSowingDate("2026-12-10", windowsOf("Rabi"), TODAY).status).toBe("within");
   });
 });
 
@@ -269,12 +297,8 @@ describe("Plan status transitions", () => {
 });
 
 describe("Reference dataset", () => {
-  it("cites a source for every calendar row and soil range", () => {
-    for (const row of REF_CALENDARS) expect(SOURCES[row.source].url).toMatch(/^https:\/\//);
+  it("names the source of every calendar row and soil range", () => {
+    for (const row of REF_CALENDARS) expect(SOURCES[row.source].title).toMatch(/crop sowing calendar/);
     for (const range of REF_SOIL_RANGES) expect(SOURCES[range.source].url).toMatch(/^https:\/\//);
-  });
-
-  it("has no national dates copied into states", () => {
-    expect(REF_CALENDARS.every((r) => r.level !== "national")).toBe(true);
   });
 });

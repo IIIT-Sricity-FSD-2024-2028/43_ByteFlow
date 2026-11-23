@@ -269,6 +269,9 @@ const report = createSlice({
 const uiInitial = {
   step: 0,
   search: '',
+  pickerOpen: false,
+  pickerIndex: 0,
+  calendarMonth: null,
   busy: false,
   error: null,
   notice: null,

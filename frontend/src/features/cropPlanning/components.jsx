@@ -2,10 +2,10 @@
 import { useNavigate } from 'react-router-dom';
 import { diffActivities } from './logic/diff';
 import { formatDate } from './logic/sowing';
-import { EVENT_LABEL, STATUS_LABEL, STATUS_TONE, VERSION_KIND, money } from './labels';
+import { EVENT_LABEL, STATUS_LABEL, STATUS_TONE, VERSION_KIND, cropIcon, money } from './labels';
 import './cropPlanning.css';
 
-export function PageShell({ title, subtitle, backTo, actions, children }) {
+export function PageShell({ title, subtitle, backTo, actions, icon = '🌱', children }) {
   const navigate = useNavigate();
   return (
     <div className="cp-page">
@@ -18,6 +18,9 @@ export function PageShell({ title, subtitle, backTo, actions, children }) {
               </svg>
             </button>
           )}
+          <div className="cp-header-icon" aria-hidden="true">
+            {icon}
+          </div>
           <div className="cp-header-text">
             <h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
@@ -115,8 +118,9 @@ export function AssessmentSummary({ assessment }) {
           {place?.state || 'Location not set'}
         </p>
         <p>
-          Season: <strong>{season || 'not chosen'}</strong>{' '}
-          {season && (seasonVerified ? <span className="cp-tag cp-tone-good">regional calendar</span> : <span className="cp-tag cp-tone-warn">needs verification</span>)}
+          Season: <strong>{season || 'not set'}</strong>{' '}
+          {season && (seasonVerified ? <span className="cp-tag cp-tone-good">crop calendar</span> : <span className="cp-tag cp-tone-warn">needs verification</span>)}
+          {season && <span className="cp-small"> · from the sowing date</span>}
         </p>
         {seasons?.options?.map((o) =>
           o.season === season
@@ -154,7 +158,13 @@ export function AssessmentSummary({ assessment }) {
           <p className="cp-check cp-check-unknown">Soil Nutrient Status Unknown</p>
         ) : (
           <>
-            <p className="cp-muted">Soil test of {formatDate(soil?.testedOn)}</p>
+            {soil?.source === 'location' ? (
+              <p className="cp-muted">
+                Estimated for your farm's location <span className="cp-tag cp-tone-info">soil map</span>
+              </p>
+            ) : (
+              <p className="cp-muted">Soil test of {formatDate(soil?.testedOn)}</p>
+            )}
             <table className="cp-mini">
               <tbody>
                 {soil?.ratings?.map((r) => (
@@ -168,7 +178,16 @@ export function AssessmentSummary({ assessment }) {
                 ))}
               </tbody>
             </table>
+            {soil?.source === 'location' && (
+              <p className="cp-small" style={{ marginTop: 6 }}>
+                Total nitrogen {soil.estimate?.totalNitrogen ?? '—'} g/kg (not rated: soil tests report available nitrogen).{' '}
+                <SourceLink source={{ title: soil.estimate?.sourceTitle, url: soil.estimate?.sourceUrl }} />
+              </p>
+            )}
           </>
+        )}
+        {assessment.nutrients && assessment.nutrients.status !== 'unknown' && (
+          <p className={`cp-check cp-check-${assessment.nutrients.status === 'drain' ? 'late' : 'within'}`}>{assessment.nutrients.summary}</p>
         )}
       </section>
       <section className="cp-card">
@@ -428,6 +447,252 @@ export function ReasonDialog({ title, label, confirmText, onCancel, onConfirm, b
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+/**
+ * Crop name: type to search, pick from the list. Search text and open state
+ * live in the Redux ui slice like the rest of the wizard.
+ */
+export function CropPicker({ crops, value, onChange, query, open, index, setUi, loading }) {
+  const selected = crops.find((c) => c.id === value);
+  const q = query.trim().toLowerCase();
+  // Names starting with the text first, then names containing it, then local names (aliases).
+  const rank = (c) => {
+    const name = c.name.toLowerCase();
+    if (name.startsWith(q) || name.split(/[\s(]+/).some((w) => w.startsWith(q))) return 0;
+    if (name.includes(q)) return 1;
+    return (c.aliases || []).some((a) => a.toLowerCase().includes(q)) ? 2 : 3;
+  };
+  const matches = q
+    ? crops
+        .map((c) => [c, rank(c)])
+        .filter(([, r]) => r < 3)
+        .sort((x, y) => x[1] - y[1] || x[0].name.localeCompare(y[0].name))
+        .map(([c]) => c)
+    : crops;
+  const choose = (crop) => {
+    onChange(crop.id);
+    setUi({ pickerOpen: false, search: '', pickerIndex: 0 });
+  };
+  const onKey = (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setUi({ pickerOpen: true, pickerIndex: Math.max(0, Math.min(matches.length - 1, index + step)) });
+    } else if (e.key === 'Enter' && open && matches[index]) {
+      e.preventDefault();
+      choose(matches[index]);
+    } else if (e.key === 'Escape') {
+      setUi({ pickerOpen: false, search: '' });
+    }
+  };
+  return (
+    <div className="cp-picker">
+      <div className="cp-picker-input">
+        <span className="cp-picker-icon" aria-hidden="true">
+          {selected && !open ? cropIcon(selected.id) : '🔍'}
+        </span>
+        <input
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="cp-crop-list"
+          aria-autocomplete="list"
+          placeholder={loading ? 'Loading crops…' : 'Search a crop, e.g. paddy, wheat, tomato'}
+          value={open ? query : selected?.name || ''}
+          onFocus={() => setUi({ pickerOpen: true, pickerIndex: 0 })}
+          onBlur={() => setUi({ pickerOpen: false, search: '' })}
+          onChange={(e) => setUi({ search: e.target.value, pickerOpen: true, pickerIndex: 0 })}
+          onKeyDown={onKey}
+        />
+        <span className="cp-picker-caret" aria-hidden="true">
+          ▾
+        </span>
+      </div>
+      {open && (
+        <ul id="cp-crop-list" className="cp-picker-list" role="listbox">
+          {!matches.length && <li className="cp-picker-empty">No crop matches “{query}”.</li>}
+          {matches.map((c, i) => {
+            const extra = (c.aliases || []).filter((a) => !c.name.toLowerCase().includes(a.toLowerCase())).slice(0, 2);
+            return (
+              <li
+                key={c.id}
+                role="option"
+                aria-selected={c.id === value}
+                className={`${i === index ? 'is-active' : ''} ${c.id === value ? 'is-selected' : ''}`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(c);
+                }}
+              >
+                <span className="cp-picker-icon" aria-hidden="true">
+                  {cropIcon(c.id)}
+                </span>
+                <span>
+                  <strong>{c.name}</strong>
+                  {extra.length > 0 && <span className="cp-small"> · {extra.join(', ')}</span>}
+                </span>
+                {c.nitrogenFixing && <span className="cp-tag cp-tone-good">legume</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Low soil + a crop that is not a legume: legumes to grow instead (same date),
+ * and, if the farmer keeps this crop, legumes to grow after it.
+ */
+export function SoilAdvice({ assessment, onPick, cropName }) {
+  const nutrients = assessment?.nutrients;
+  const options = assessment?.soilAlternatives;
+  if (!nutrients || nutrients.status !== 'drain' || !options) return null;
+  const warning = assessment.warnings?.find((w) => w.code === 'SOIL_NUTRIENT_DRAIN');
+  const next = options.next;
+  return (
+    <section className="cp-advice" role="region" aria-label="Soil advice">
+      <div className="cp-advice-head">
+        <span className="cp-advice-icon" aria-hidden="true">
+          ⚠️
+        </span>
+        <div>
+          <h3>{warning?.title || 'This crop uses up soil nutrients'}</h3>
+          <p>{warning?.message}</p>
+          <SourceLink source={warning?.source} />
+        </div>
+      </div>
+      <div className="cp-advice-block">
+        <h4>Grow a legume instead (same sowing date)</h4>
+        {options.instead.length ? (
+          <div className="cp-chips">
+            {options.instead.map((c) =>
+              onPick ? (
+                <button key={c.id} type="button" className="cp-chip" onClick={() => onPick(c.id)}>
+                  <span aria-hidden="true">{cropIcon(c.id)}</span> {c.name}
+                  <span className="cp-small">{c.season}</span>
+                </button>
+              ) : (
+                <span key={c.id} className="cp-chip">
+                  <span aria-hidden="true">{cropIcon(c.id)}</span> {c.name}
+                  <span className="cp-small">{c.season}</span>
+                </span>
+              ),
+            )}
+          </div>
+        ) : (
+          <p className="cp-muted">No legume in the crop calendar can be sown on this date.</p>
+        )}
+      </div>
+      <div className="cp-advice-block">
+        <h4>If you continue with {cropName || 'this crop'}, grow one of these next</h4>
+        <p className="cp-small">
+          Legumes put nitrogen back. Windows start after {next.after ? formatDate(next.after) : '—'} ({next.afterBasis}).
+        </p>
+        {next.crops.length ? (
+          <ol className="cp-next">
+            {next.crops.map((c) => (
+              <li key={c.id}>
+                <span aria-hidden="true">{cropIcon(c.id)}</span>
+                <strong>{c.name}</strong>
+                <span className="cp-muted">
+                  {c.season} · sow {formatDate(c.start)} – {formatDate(c.end)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="cp-muted">No legume window opens within a year after that date.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const pad2 = (n) => String(n).padStart(2, '0');
+const monthOf = (iso) => iso.slice(0, 7);
+function monthsBetween(start, end) {
+  const out = [];
+  let [y, m] = start.split('-').map(Number);
+  const [ey, em] = end.split('-').map(Number);
+  while (y < ey || (y === ey && m <= em)) {
+    out.push(`${y}-${pad2(m)}`);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * Sowing date calendar. Only the months of one window occurrence (the
+ * upcoming one) are shown, and only days inside the window can be picked,
+ * so no other year can be chosen. The shown month lives in the Redux ui slice.
+ */
+export function SowingCalendar({ start, end, value, onChange, month, setMonth, today }) {
+  if (!start || !end) return null;
+  const months = monthsBetween(start, end);
+  const shown = months.includes(month) ? month : value && value >= start && value <= end ? monthOf(value) : months[0];
+  const at = months.indexOf(shown);
+  const [y, m] = shown.split('-').map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const firstWeekday = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // Monday first
+  const cells = [...Array(firstWeekday).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => `${shown}-${pad2(i + 1)}`)];
+  while (cells.length % 7) cells.push(null);
+
+  return (
+    <div className="cp-cal" role="group" aria-label="Choose the sowing date">
+      <div className="cp-cal-head">
+        <button type="button" className="cp-cal-nav" onClick={() => setMonth(months[at - 1])} disabled={at <= 0} aria-label="Previous month">
+          ‹
+        </button>
+        <strong>
+          {MONTH_NAMES[m - 1]} {y}
+        </strong>
+        <button
+          type="button"
+          className="cp-cal-nav"
+          onClick={() => setMonth(months[at + 1])}
+          disabled={at >= months.length - 1}
+          aria-label="Next month"
+        >
+          ›
+        </button>
+      </div>
+      <div className="cp-cal-grid">
+        {WEEKDAYS.map((d) => (
+          <span key={d} className="cp-cal-dow">
+            {d}
+          </span>
+        ))}
+        {cells.map((iso, i) =>
+          iso ? (
+            <button
+              key={iso}
+              type="button"
+              className={`cp-cal-day ${iso === value ? 'is-selected' : ''} ${iso === today ? 'is-today' : ''}`}
+              disabled={iso < start || iso > end}
+              aria-pressed={iso === value}
+              aria-label={formatDate(iso)}
+              onClick={() => onChange(iso)}
+            >
+              {Number(iso.slice(8))}
+            </button>
+          ) : (
+            <span key={`blank-${i}`} />
+          ),
+        )}
+      </div>
+      <div className="cp-cal-foot">
+        Sowing window {formatDate(start)} – {formatDate(end)}. Other dates can't be chosen.
+      </div>
     </div>
   );
 }

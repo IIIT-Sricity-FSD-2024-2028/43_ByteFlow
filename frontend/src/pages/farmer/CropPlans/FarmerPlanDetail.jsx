@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AssessmentSummary,
+  SoilAdvice,
   ErrorBox,
   EventList,
   Loading,
@@ -15,7 +16,7 @@ import {
   VersionHistory,
   WarningList,
 } from '../../../features/cropPlanning/components';
-import { money } from '../../../features/cropPlanning/labels';
+import { cropIcon, money } from '../../../features/cropPlanning/labels';
 import { changedFields } from '../../../features/cropPlanning/logic/diff';
 import { formatDate, todayIst } from '../../../features/cropPlanning/logic/sowing';
 import {
@@ -93,6 +94,7 @@ export default function FarmerPlanDetail() {
       title={`${plan.cropName} · ${plan.season}`}
       subtitle={`Sowing ${formatDate(plan.sowingDate)} · ${plan.area} ${plan.areaUnit} · budget ${money(plan.budget)} · plot ${plan.plot?.name || ''}`}
       backTo="/farmer/crop-plans"
+      icon={cropIcon(plan.refCropId || plan.cropName)}
       actions={<StatusBadge status={plan.status} />}
     >
       {notice && <div className="cp-success">{notice}</div>}
@@ -225,6 +227,7 @@ export default function FarmerPlanDetail() {
       </div>
 
       <AssessmentSummary assessment={plan.assessment} />
+      <SoilAdvice assessment={plan.assessment} cropName={plan.cropName} />
       <section className="cp-card">
         <h2>Warnings</h2>
         <WarningList warnings={plan.assessment?.warnings} readOnlyReasons={plan.overrides} />

@@ -92,7 +92,7 @@ export function lookupSeasons(rows: CalendarRow[], place: FarmPlace): SeasonLook
     const option = bySeason.get(row.season) ?? { season: row.season, level: row.level, provisional: false, rows: [] };
     option.rows.push(row);
     if (LEVEL_RANK[row.level] < LEVEL_RANK[option.level]) option.level = row.level;
-    option.provisional = option.provisional || row.provisional || row.level === "national";
+    option.provisional = option.provisional || row.provisional;
     bySeason.set(row.season, option);
   }
   const seasons = [...bySeason.values()].sort(
@@ -107,8 +107,8 @@ export function lookupSeasons(rows: CalendarRow[], place: FarmPlace): SeasonLook
     note = !hasState
       ? "Add your farm's state and district in your profile to see regional seasons."
       : "No verified crop calendar for this crop in your area yet. Your supervisor must verify the season and sowing date.";
-  } else if (level === "national") {
-    note = "Only a national calendar is available. It is provisional and needs supervisor verification.";
+  } else if (seasons.some((s) => s.provisional)) {
+    note = "Some of these sowing windows are provisional and need supervisor verification.";
   } else if (!hasDistrict && rows.some((row) => row.districts.length && samePlace(row.state, place.state))) {
     note = "Add your district in your profile: some seasons for this crop apply only to certain districts.";
   }

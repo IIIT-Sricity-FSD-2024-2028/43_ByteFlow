@@ -30,5 +30,6 @@ import { WeatherMonitorService } from "./weather-monitor.service";
     OfficialAlertsFeed,
     CycloneFeed,
   ],
+  exports: [FarmLocationService],
 })
 export class FarmWeatherModule {}

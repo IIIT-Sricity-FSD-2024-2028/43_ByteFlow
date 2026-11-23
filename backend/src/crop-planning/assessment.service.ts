@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { User } from "../users/entities/user.entity";
@@ -13,9 +13,12 @@ import {
   checkWater,
   rateSoil,
 } from "./logic/checks";
-import { formatMonthDay, todayIst, isIsoDate, addDays } from "./logic/dates";
+import { formatWindow, todayIst, isIsoDate, addDays } from "./logic/dates";
 import { CalendarRow, SeasonOption, lookupSeasons, placeKey } from "./logic/season";
-import { SowingCheck, checkSowingDate, sowingRisks } from "./logic/sowing";
+import { NutrientCheck, SoilSummary, checkNutrientDrain, rateSoilEstimate } from "./logic/nutrients";
+import { SowingCheck, checkSowingDate, nextOccurrence, seasonForDate, sowingRisks } from "./logic/sowing";
+import { SOURCES } from "./reference/reference-data";
+import { SoilEstimateService } from "./soil/soil-estimate.service";
 import { generateTimeline } from "./logic/timeline";
 import { PlotsService } from "./plots.service";
 import { ReferenceService } from "./reference.service";
@@ -26,6 +29,7 @@ export interface AssessInput {
   area?: number;
   budget?: number;
   sowingDate?: string;
+  /** Only used where two seasons' windows both contain the sowing date. */
   season?: string;
 }
 
@@ -52,10 +56,12 @@ const publicSeason = (s: SeasonOption) => ({
   season: s.season,
   level: s.level,
   provisional: s.provisional,
+  /** The next time this season's window is open, from today: the sowing date picker allows only this range. */
+  next: nextOccurrence(todayIst(), s.rows.map((r) => ({ start: r.sowStart, end: r.sowEnd }))),
   windows: s.rows.map((r) => ({
     start: r.sowStart,
     end: r.sowEnd,
-    label: `${formatMonthDay(r.sowStart)} – ${formatMonthDay(r.sowEnd)}`,
+    label: formatWindow(r.sowStart, r.sowEnd),
     durationText: r.durationText,
     waterRegime: r.waterRegime,
     variety: r.variety,
@@ -67,6 +73,12 @@ const publicSeason = (s: SeasonOption) => ({
 
 const toRow = (r: RefCropCalendar): CalendarRow => ({ ...r });
 
+const windowsOf = (s: SeasonOption) => s.rows.map((r) => ({ start: r.sowStart, end: r.sowEnd }));
+
+/** "Rabi (October – December)" or "Kharif (June – July), Rabi (October – November)". */
+const seasonList = (seasons: SeasonOption[]) =>
+  seasons.map((s) => `${s.season} (${s.rows.map((r) => formatWindow(r.sowStart, r.sowEnd)).join(" or ")})`).join(", ");
+
 @Injectable()
 export class AssessmentService {
   constructor(
@@ -74,7 +86,67 @@ export class AssessmentService {
     private readonly plots: PlotsService,
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(CropHistory) private readonly history: Repository<CropHistory>,
+    @Optional() private readonly soilEstimates?: SoilEstimateService,
   ) {}
+
+  /** The plot's latest soil test; without one, an estimate for the farm's location. */
+  async soilFor(farmer: User, latestTest: any, ranges: any[]): Promise<SoilSummary> {
+    if (latestTest) return { ...rateSoil(latestTest, ranges), source: "test", estimate: null };
+    const unknown = (extra?: string): SoilSummary => {
+      const base = rateSoil(null, ranges);
+      if (extra) base.warnings = base.warnings.map((w) => (w.code === "SOIL_UNKNOWN" ? { ...w, message: `${w.message} ${extra}` } : w));
+      return { ...base, source: null, estimate: null };
+    };
+    if (!this.soilEstimates) return unknown();
+    const found = await this.soilEstimates.forFarmer(farmer);
+    if (found.status !== "ok") return unknown(found.message);
+    return rateSoilEstimate(found.values, ranges, SOURCES.soilgrids);
+  }
+
+  /**
+   * Legumes for this farm: ones that can be sown instead on the same date, and
+   * ones to sow after this crop is harvested (TNAU: non-legumes should be
+   * followed by legumes). Only crops with a crop-calendar window are listed.
+   */
+  async legumeOptions(crop: RefCrop, crops: RefCrop[], place: { state: string | null; district: string | null }, sowingDate: string | null, windowEnd: string | null) {
+    const all = await this.reference.calendars();
+    const legumes = crops.filter((c) => c.nitrogenFixing === true && c.id !== crop.id);
+    const today = todayIst();
+    const seasonsOf = (c: RefCrop) =>
+      lookupSeasons(all.filter((r) => r.cropId === c.id).map(toRow), place).seasons.map((o) => ({
+        season: o.season,
+        windows: windowsOf(o),
+      }));
+
+    const instead = [];
+    for (const c of legumes) {
+      const seasons = seasonsOf(c);
+      if (!seasons.length) continue;
+      if (sowingDate) {
+        const pick = seasonForDate(sowingDate, seasons, null, today);
+        if (pick.check.status !== "within") continue;
+        const s = seasons.find((o) => o.season === pick.season)!;
+        instead.push({ id: c.id, name: c.name, season: pick.season, window: s.windows.map((w) => formatWindow(w.start, w.end)).join(" or ") });
+      }
+    }
+
+    // After the harvest: the FAO growing period when known, else the end of this crop's sowing window.
+    const after = sowingDate && crop.durationMax ? addDays(sowingDate, crop.durationMax) : windowEnd ?? sowingDate;
+    const afterBasis = sowingDate && crop.durationMax ? "expected harvest (FAO growing period)" : "end of the sowing window (harvest date not known)";
+    const nextCrops = [];
+    if (after) {
+      for (const c of legumes) {
+        let best: { season: string; start: string; end: string } | null = null;
+        for (const s of seasonsOf(c)) {
+          const occ = nextOccurrence(after, s.windows);
+          if (occ && occ.start <= addDays(after, 365) && (!best || occ.start < best.start)) best = { season: s.season, ...occ };
+        }
+        if (best) nextCrops.push({ id: c.id, name: c.name, ...best, durationMin: c.durationMin, durationMax: c.durationMax });
+      }
+      nextCrops.sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
+    }
+    return { instead, next: { after, afterBasis, crops: nextCrops.slice(0, 5) } };
+  }
 
   async place(farmerId: number) {
     const farmer = await this.users.findOne({ where: { id: farmerId } });
@@ -145,18 +217,37 @@ export class AssessmentService {
     const warnings: PlanWarning[] = [];
     const verification: string[] = [];
 
-    // Season
+    // Season and sowing date. The farmer gives only the date; the season is
+    // the crop-calendar season whose sowing window contains it.
     const lookup = lookupSeasons(calendars.map(toRow), place);
     let selected: SeasonOption | null = null;
     let season: string | null = null;
     let seasonVerified = false;
+    let matching: string[] = [];
+    let sowing: (SowingCheck & { risks: string[] }) | null = null;
     if (lookup.seasons.length) {
-      if (input.season) {
-        selected = lookup.seasons.find((s) => s.season === input.season) ?? null;
-        if (!selected) {
-          throw new BadRequestException(
-            `"${input.season}" is not a season for ${crop.name} in your area. Choose: ${lookup.seasons.map((s) => s.season).join(", ")}.`,
-          );
+      if (input.sowingDate) {
+        const pick = seasonForDate(
+          input.sowingDate,
+          lookup.seasons.map((o) => ({ season: o.season, windows: windowsOf(o) })),
+          input.season,
+        );
+        if (pick.check.status === "invalid") throw new BadRequestException(pick.check.message);
+        selected = lookup.seasons.find((o) => o.season === pick.season) ?? null;
+        matching = pick.matching;
+        sowing = { ...pick.check, risks: sowingRisks(pick.check.status) };
+        if (pick.check.status === "early" || pick.check.status === "late") {
+          const only = lookup.seasons.length === 1 ? "only " : "";
+          warnings.push({
+            code: "SOWING_OUTSIDE_WINDOW",
+            level: "warning",
+            title: `Wrong sowing date for ${crop.name}`,
+            message: `${crop.name} is sown ${only}in ${seasonList(lookup.seasons)}. ${pick.check.message}`,
+            details: sowing.risks,
+            requiresReason: true,
+            source: selected ? { title: selected.rows[0].sourceTitle, url: selected.rows[0].sourceUrl } : null,
+          });
+          verification.push("Sowing date is outside every sowing window of the crop calendar.");
         }
       } else if (lookup.locked) selected = lookup.seasons[0];
       season = selected?.season ?? null;
@@ -170,35 +261,21 @@ export class AssessmentService {
       warnings.push({
         code: "SEASON_UNVERIFIED",
         level: "warning",
-        title: "No regional calendar",
-        message: lookup.note ?? "No verified crop calendar for your area.",
+        title: "No crop calendar",
+        message: lookup.note ?? "This crop has no sowing calendar.",
         requiresReason: false,
       });
-      verification.push("No verified regional calendar for this crop and location.");
+      verification.push("No crop calendar for this crop.");
+      if (input.sowingDate) {
+        const check = checkSowingDate(input.sowingDate, []);
+        if (check.status === "invalid") throw new BadRequestException(check.message);
+        sowing = { ...check, risks: [] };
+      }
     }
     if (lookup.note && lookup.seasons.length) {
       warnings.push({ code: "SEASON_NOTE", level: "info", title: "About the season list", message: lookup.note, requiresReason: false });
     }
 
-    // Sowing date
-    let sowing: (SowingCheck & { risks: string[] }) | null = null;
-    if (input.sowingDate) {
-      const check = checkSowingDate(input.sowingDate, selected ? selected.rows.map((r) => ({ start: r.sowStart, end: r.sowEnd })) : []);
-      sowing = { ...check, risks: sowingRisks(check.status) };
-      if (check.status === "invalid") throw new BadRequestException(check.message);
-      if (check.status === "early" || check.status === "late") {
-        warnings.push({
-          code: "SOWING_OUTSIDE_WINDOW",
-          level: "warning",
-          title: "Sowing date is outside the recommended window",
-          message: check.message,
-          details: sowing.risks,
-          requiresReason: true,
-          source: selected ? { title: selected.rows[0].sourceTitle, url: selected.rows[0].sourceUrl } : null,
-        });
-        verification.push("Sowing date is outside the regional window.");
-      }
-    }
     const windowRow =
       selected && sowing?.window
         ? selected.rows.find((r) => sowing!.window!.start.endsWith(r.sowStart)) ?? selected.rows[0]
@@ -210,9 +287,18 @@ export class AssessmentService {
     warnings.push(...rotation.warnings);
     if (rotation.status === "caution") verification.push("Crop rotation warning.");
 
-    // Soil, water, budget
-    const soil = rateSoil(latestTest, ranges);
+    // Soil (test, else an estimate for the farm's location) and nutrients
+    const soil = await this.soilFor(farmer, latestTest, ranges);
     warnings.push(...soil.warnings);
+    const nutrients: NutrientCheck = checkNutrientDrain(crop, soil, SOURCES.tnauCropSelect);
+    warnings.push(...nutrients.warnings);
+    let legumes: Awaited<ReturnType<AssessmentService["legumeOptions"]>> | null = null;
+    if (nutrients.status === "drain") {
+      verification.push("Crop draws down nutrients the soil is low in.");
+      legumes = await this.legumeOptions(crop, crops, place, input.sowingDate ?? null, sowing?.window?.end ?? null);
+    }
+
+    // Water, budget
     const water = checkWater(crop, plot.irrigation, windowRow?.waterRegime ?? null);
     warnings.push(...water.warnings);
     if (water.status === "caution") verification.push("Water availability warning.");
@@ -254,6 +340,8 @@ export class AssessmentService {
       seasons: {
         level: lookup.level,
         locked: lookup.locked,
+        /** Seasons whose window contains the sowing date; the farmer may choose only when there are two. */
+        matching,
         note: lookup.note,
         options: lookup.seasons.map(publicSeason),
         unverifiedChoices: lookup.seasons.length ? [] : UNVERIFIED_SEASONS,
@@ -266,6 +354,9 @@ export class AssessmentService {
       sowing,
       rotation,
       soil,
+      nutrients,
+      /** Legumes to sow instead (same date) and after this crop's harvest; only when the soil is low and the crop is not a legume. */
+      soilAlternatives: legumes,
       water,
       budget: budgetResult,
       warnings,
@@ -307,12 +398,15 @@ export class AssessmentService {
     const { farmer, place } = await this.place(farmerId);
     const plot = await this.plotFor(farmerId, input.plotId);
     const date = input.sowingDate && isIsoDate(input.sowingDate) ? input.sowingDate : null;
-    const [crops, calendars, rules, version] = await Promise.all([
+    const [crops, calendars, rules, version, ranges, latestTest] = await Promise.all([
       this.reference.crops(),
       this.reference.calendars(),
       this.reference.rotationRules(),
       this.reference.version(),
+      this.reference.soilRanges(),
+      this.plots.latestTest(plot.id),
     ]);
+    const soil = await this.soilFor(farmer, latestTest, ranges);
     const past = await this.pastCrops(farmer, plot, crops);
     const area = Number(input.area);
     const budget = Number(input.budget);
@@ -322,7 +416,7 @@ export class AssessmentService {
     let withoutCalendar = 0;
     for (const crop of crops) {
       const lookup = lookupSeasons(calendars.filter((r) => r.cropId === crop.id).map(toRow), place);
-      if (!lookup.seasons.length || lookup.level === "national") {
+      if (!lookup.seasons.length) {
         withoutCalendar++;
         continue;
       }
@@ -344,8 +438,12 @@ export class AssessmentService {
           break;
         }
       }
-      if (!seasonPass) seasonDetail = `${date ? "Your date is" : "Today is"} outside every ${crop.name} window here`;
-      checks.push({ key: "season", label: "Regional sowing window", result: seasonPass ? "pass" : "fail", detail: seasonDetail });
+      if (!seasonPass) {
+        seasonDetail = date
+          ? `Your date is outside every ${crop.name} sowing window`
+          : `No ${crop.name} sowing window is open now or opens in the next 60 days`;
+      }
+      checks.push({ key: "season", label: "Sowing window (crop calendar)", result: seasonPass ? "pass" : "fail", detail: seasonDetail });
 
       const rotation = checkRotation(crop, past, rules, date ?? today);
       checks.push({
@@ -379,6 +477,13 @@ export class AssessmentService {
         result: !cost || cost.status === "unavailable" ? "unknown" : cost.status === "ok" ? "pass" : "fail",
         detail: !cost ? "Enter area and budget to check" : cost.status === "unavailable" ? "No sourced cost data" : cost.warnings[0]?.message ?? "Budget covers the estimate",
       });
+      const nutrients = checkNutrientDrain(crop, soil, SOURCES.tnauCropSelect);
+      checks.push({
+        key: "nutrients",
+        label: "Soil nutrients",
+        result: nutrients.status === "drain" ? "fail" : nutrients.status === "unknown" ? "unknown" : nutrients.low.length ? "pass" : "unknown",
+        detail: nutrients.summary,
+      });
       checks.push({ key: "soil", label: "Soil pH suitability", result: "unknown", detail: "No sourced crop pH ranges yet" });
 
       const known = checks.filter((c) => c.result !== "unknown");
@@ -395,7 +500,7 @@ export class AssessmentService {
         duration: crop.durationMin !== null ? `${crop.durationMin}–${crop.durationMax} days` : row.durationText,
         estimatedCost: cost?.estimate ?? null,
         expectedYield: null,
-        risks: [...rotation.warnings, ...water.warnings, ...(cost?.warnings ?? [])].filter((w) => w.level === "warning").map((w) => w.title),
+        risks: [...rotation.warnings, ...water.warnings, ...nutrients.warnings, ...(cost?.warnings ?? [])].filter((w) => w.level === "warning").map((w) => w.title),
         seasonPass,
       });
     }
@@ -409,20 +514,21 @@ export class AssessmentService {
     const top = scored.filter((s) => s.seasonPass).slice(0, 5);
     let note: string | null = null;
     if (!place.state) note = "Add your farm's state and district in your profile to get recommendations.";
-    else if (!scored.length) note = `No crop in the reference data has a verified calendar for ${place.district || place.state} yet.`;
+    else if (!scored.length) note = "No crop in the reference data has a sowing calendar yet.";
     else if (top.length < 3) {
-      note = `Only ${top.length} crop${top.length === 1 ? "" : "s"} with a verified calendar for your area can be sown ${date ? "on that date" : "in the next 60 days"}.`;
+      note = `Only ${top.length} crop${top.length === 1 ? "" : "s"} in the crop calendar can be sown ${date ? "on that date" : "in the next 60 days"}.`;
     }
     return {
       datasetVersion: version,
       place,
+      soil: { source: soil.source, status: soil.status, ratings: soil.ratings },
       plot: { id: plot.id, name: plot.name, irrigation: plot.irrigation },
       recommendations: top.map(({ seasonPass: _s, ...rest }) => rest),
       considered: scored.length,
       withoutCalendar,
       note,
       basis:
-        "Crops are listed only when a verified regional calendar exists. Each one is scored on the checks that have data; checks without data are shown but not counted. Yield and profit are not shown: there is no sourced data for them yet.",
+        "Crops are listed only when the crop calendar has a sowing window for the date (or the next 60 days). Each one is scored on the checks that have data; checks without data are shown but not counted. Yield and profit are not shown: there is no sourced data for them yet.",
       generatedFor: date ?? `${today} to ${addDays(today, 60)}`,
     };
   }

@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { Crop } from "../crops/entities/crop.entity";
+import { FarmLocation } from "../farm-weather/entities/farm-location.entity";
+import { FarmWeatherModule } from "../farm-weather/farm-weather.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { OnboardingModule } from "../onboarding/onboarding.module";
 import { Supervision } from "../supervisions/entities/supervision.entity";
@@ -12,11 +14,18 @@ import { REFERENCE_ENTITIES } from "./entities/reference.entities";
 import { PlansService } from "./plans.service";
 import { PlotsService } from "./plots.service";
 import { ReferenceService } from "./reference.service";
+import { SoilEstimateService } from "./soil/soil-estimate.service";
+import { SoilGridsClient } from "./soil/soilgrids.client";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Supervision, Crop, ...REFERENCE_ENTITIES, ...PLAN_ENTITIES]), NotificationsModule, OnboardingModule],
+  imports: [
+    TypeOrmModule.forFeature([User, Supervision, Crop, FarmLocation, ...REFERENCE_ENTITIES, ...PLAN_ENTITIES]),
+    NotificationsModule,
+    OnboardingModule,
+    FarmWeatherModule,
+  ],
   controllers: [CropPlanningController],
-  providers: [ReferenceService, PlotsService, AssessmentService, PlansService],
+  providers: [ReferenceService, PlotsService, AssessmentService, PlansService, SoilEstimateService, SoilGridsClient],
   exports: [ReferenceService],
 })
 export class CropPlanningModule {}

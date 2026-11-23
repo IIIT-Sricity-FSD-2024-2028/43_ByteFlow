@@ -43,3 +43,32 @@ export const VERSION_KIND = {
 export const AREA_UNITS = ['Acres', 'Hectares', 'Gunta', 'Cents', 'Bigha'];
 
 export const money = (n) => (n === null || n === undefined || n === '' ? '—' : `₹${Number(n).toLocaleString('en-IN')}`);
+
+// Icon tile for a crop, matched on the crop's id or name (the 50-crop calendar).
+const CROP_ICONS = [
+  [/rice|paddy|wheat|barley|oats|millet|bajra|ragi|jowar|sorghum/, '🌾'],
+  [/maize|corn/, '🌽'],
+  [/groundnut|peanut/, '🥜'],
+  [/gram|pea|bean|lentil|chickpea|cowpea|soybean|moth/, '🫘'],
+  [/sunflower/, '🌻'],
+  [/mustard|safflower|niger|sesame|linseed|castor/, '🌼'],
+  [/cotton|jute|tobacco/, '🌿'],
+  [/sugarcane/, '🎋'],
+  [/potato/, '🥔'],
+  [/onion/, '🧅'],
+  [/tomato/, '🍅'],
+  [/brinjal|eggplant/, '🍆'],
+  [/cabbage|cauliflower/, '🥬'],
+  [/carrot|radish/, '🥕'],
+  [/cucumber|gourd|okra/, '🥒'],
+  [/watermelon/, '🍉'],
+  [/muskmelon|melon/, '🍈'],
+  [/pumpkin/, '🎃'],
+  [/chilli|chili/, '🌶️'],
+  [/turmeric/, '🫚'],
+];
+
+export function cropIcon(idOrName) {
+  const key = String(idOrName || '').toLowerCase();
+  return CROP_ICONS.find(([pattern]) => pattern.test(key))?.[1] || '🌱';
+}

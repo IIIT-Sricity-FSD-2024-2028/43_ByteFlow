@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { ErrorBox, EventList, Loading, StatusBadge, VersionDiff } from './components';
 import { money } from './labels';
-import { formatDate } from './logic/sowing';
+import { formatDate, formatWindow } from './logic/sowing';
 import { fetchFarmerReport, fetchSupervisedFarmers, reportActions, selectCropPlanning } from './slices';
 import { useCropPlanningPage } from './useCropPlanningPage';
 import './cropPlanning.css';
@@ -49,8 +49,8 @@ export default function CropPlanningHistoryReport({ supervisorId }) {
                 </summary>
                 <div className="cp-grid" style={{ marginTop: 10 }}>
                   <div>
-                    <div className="cp-muted">Regional window</div>
-                    {p.assessment?.window ? `${p.assessment.window.start} – ${p.assessment.window.end} (MM-DD)` : 'No verified window'}
+                    <div className="cp-muted">Season and sowing window</div>
+                    {p.season}: {p.assessment?.window ? formatWindow(p.assessment.window.start, p.assessment.window.end) : 'no calendar window'}
                     <div className="cp-small">{p.assessment?.sowing?.message}</div>
                   </div>
                   <div>
