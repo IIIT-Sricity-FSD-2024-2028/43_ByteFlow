@@ -500,3 +500,53 @@ border-top-color: #FECACA;
 .operations-admin-page a { text-decoration: none; color: inherit; }
 .operations-admin-page button { cursor: pointer; font-family: inherit; }
 .operations-admin-page input, .operations-admin-page textarea, .operations-admin-page select { font-family: inherit; }
+
+/* Load and save errors, notes and message boxes (previously inline HTML strings) */
+.operations-admin-page .ops-load-error {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.operations-admin-page .ops-note-item {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #E5E7EB;
+  background: #F9FAFB;
+}
+
+.operations-admin-page .ops-note-text {
+  font-size: 13px;
+  color: #111827;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.operations-admin-page .ops-note-meta {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #6B7280;
+}
+
+.operations-admin-page .ops-message-box {
+  padding: 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  background: #F9FAFB;
+  font-size: 13px;
+  color: #111827;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.operations-admin-page .ops-stack-box {
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: #1F2937;
+  color: #D1D5DB;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

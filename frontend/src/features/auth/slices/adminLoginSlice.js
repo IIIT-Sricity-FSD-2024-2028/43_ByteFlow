@@ -1,4 +1,4 @@
-// Admin login pages (Verification Admin, Technical Admin). The session itself is accountSlice.
+// Admin login pages (Verification, Technical and Operations Admin). The session itself is accountSlice.
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { adminLogin } from '../../../services/endpoints';
 import { withSecrets } from '../secrets';
