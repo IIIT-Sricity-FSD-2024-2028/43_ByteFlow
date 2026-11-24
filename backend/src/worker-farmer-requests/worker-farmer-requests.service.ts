@@ -47,6 +47,25 @@ export class WorkerFarmerRequestsService {
       : user?.field || null;
   }
 
+  /**
+   * The partial unique index worker_farmer_requests_active_uq is the real guard.
+   * Two concurrent clicks pass the pre-checks above, so surface its violation
+   * as a readable 400 instead of a 500.
+   */
+  private async saveRequest(
+    request: any,
+    duplicateMessage: string,
+  ) {
+    try {
+      return await this.repository.save(request);
+    } catch (error) {
+      if ((error as any)?.code === "23505") {
+        throw new BadRequestException(duplicateMessage);
+      }
+      throw error;
+    }
+  }
+
   async workerRequestsToFarmer(
     workerId: number,
     dto: CreateWorkerFarmerRequestDto,
@@ -61,22 +80,30 @@ export class WorkerFarmerRequestsService {
     });
     if (!farmer) throw new NotFoundException("Farmer not found");
 
-    if (worker.assignedFarmerId) {
-      if (Number(worker.assignedFarmerId) === Number(dto.farmerId)) {
-        throw new BadRequestException("You are already assigned to this farmer");
-      }
-      throw new BadRequestException("You are already assigned to another farmer");
+    if (Number(worker.assignedFarmerId) === Number(dto.farmerId)) {
+      throw new BadRequestException("You are already working with this farmer");
     }
 
-    const existingRequest = await this.repository.findOne({
+    // Workers can join several farmers; only a second active request with the
+    // same farmer is a duplicate (worker_farmer_requests_pair_uq backs this).
+    const activeRequest = await this.repository.findOne({
       where: [
-        { workerId, farmerId: dto.farmerId, status: "pending" as any },
-        { workerId, farmerId: dto.farmerId, status: "accepted" as any },
+        {
+          workerId,
+          farmerId: Number(dto.farmerId),
+          status: "pending" as any,
+        },
+        {
+          workerId,
+          farmerId: Number(dto.farmerId),
+          status: "accepted" as any,
+        },
       ],
+      order: { createdAt: "DESC" },
     });
-    if (existingRequest) {
+    if (activeRequest) {
       throw new BadRequestException(
-        existingRequest.status === "accepted"
+        activeRequest.status === "accepted"
           ? "You already have an active relationship with this farmer"
           : "You already have a pending request with this farmer",
       );
@@ -93,7 +120,10 @@ export class WorkerFarmerRequestsService {
       status: "pending",
       type: "worker_request",
     } as any);
-    const saved = await this.repository.save(request);
+    const saved = await this.saveRequest(
+      request,
+      "You already have an active request with this farmer.",
+    );
     this.broadcastGateway.broadcastWorkerFarmerRequestChange("created", saved);
     return saved;
   }
@@ -139,28 +169,22 @@ export class WorkerFarmerRequestsService {
       );
     }
 
-    if (worker.assignedFarmerId) {
-      if (Number(worker.assignedFarmerId) === Number(farmerId)) {
-        throw new BadRequestException(
-          "This worker is already assigned to your farm",
-        );
-      }
+    if (Number(worker.assignedFarmerId) === Number(farmerId)) {
       throw new BadRequestException(
-        "This worker is already assigned to another farmer",
+        "This worker is already assigned to your farm",
       );
     }
 
     const existingRequest = await this.repository.findOne({
       where: [
-        { farmerId, workerId: worker.id, status: "pending" as any },
-        { farmerId, workerId: worker.id, status: "accepted" as any },
+        { workerId: worker.id, farmerId, status: "pending" as any },
+        { workerId: worker.id, farmerId, status: "accepted" as any },
       ],
+      order: { createdAt: "DESC" },
     });
     if (existingRequest) {
       throw new BadRequestException(
-        existingRequest.status === "accepted"
-          ? "This worker is already assigned to your farm"
-          : "You already have a pending invitation/request with this worker",
+        "You already have a pending invitation/request with this worker",
       );
     }
 
@@ -176,7 +200,10 @@ export class WorkerFarmerRequestsService {
       type: "farmer_invitation",
       dailyWageRate,
     } as any);
-    const saved = await this.repository.save(request);
+    const saved = await this.saveRequest(
+      request,
+      "This worker already has an active request with a farmer",
+    );
     this.broadcastGateway.broadcastWorkerFarmerRequestChange("created", saved);
     return saved;
   }
@@ -245,15 +272,14 @@ export class WorkerFarmerRequestsService {
         const users = manager.getRepository(User);
         const worker = await users.findOne({ where: { id: workerId } });
         if (dto.status === "accepted") {
-          if (worker?.assignedFarmerId) {
-            throw new BadRequestException(
-              "You are already assigned to a farmer",
-            );
-          }
           request.status = "accepted";
+          // The first farmer stays the worker's primary; extra accepted links
+          // are tracked by their own request rows.
           if (worker) {
-            worker.assignedFarmerId = Number(request.farmerId);
-            worker.createdBy = Number(request.farmerId);
+            if (!worker.assignedFarmerId) {
+              worker.assignedFarmerId = Number(request.farmerId);
+            }
+            if (!worker.createdBy) worker.createdBy = Number(request.farmerId);
             if (Number(request.dailyWageRate) > 0) worker.dailyWageRate = Number(request.dailyWageRate);
             await users.save(worker);
           }
@@ -295,15 +321,12 @@ export class WorkerFarmerRequestsService {
         const users = manager.getRepository(User);
         const worker = await users.findOne({ where: { id: request.workerId } });
         if (dto.status === "accepted") {
-          if (worker?.assignedFarmerId) {
-            throw new BadRequestException(
-              "This worker is already assigned to a farmer",
-            );
-          }
           request.status = "accepted";
           if (worker) {
-            worker.assignedFarmerId = Number(farmerId);
-            worker.createdBy = Number(farmerId);
+            if (!worker.assignedFarmerId) {
+              worker.assignedFarmerId = Number(farmerId);
+            }
+            if (!worker.createdBy) worker.createdBy = Number(farmerId);
             await users.save(worker);
           }
         } else {
@@ -317,6 +340,59 @@ export class WorkerFarmerRequestsService {
     this.broadcastGateway.broadcastWorkerFarmerRequestChange("updated", request);
     if (worker) this.broadcastGateway.broadcastUserChange("updated", worker);
     return request;
+  }
+
+  /** Worker leaves a farmer: the pair is closed, other farmers are untouched. */
+  async leaveFarmer(workerId: number, farmerId: number) {
+    const { worker, request } = await this.dataSource.transaction(
+      async (manager) => {
+        const repo = manager.getRepository(WorkerFarmerRequest);
+        const users = manager.getRepository(User);
+        const worker = await users.findOne({
+          where: { id: workerId, role: UserRole.WORKER as any },
+        });
+        if (!worker) throw new NotFoundException("Worker not found");
+
+        const link = await repo.findOne({
+          where: {
+            workerId,
+            farmerId,
+            status: "accepted" as any,
+          },
+          lock: { mode: "pessimistic_write" },
+        });
+        const isPrimary = Number(worker.assignedFarmerId) === Number(farmerId);
+        if (!link && !isPrimary) {
+          throw new BadRequestException("You are not working with this farmer");
+        }
+
+        if (link) {
+          link.status = "ended" as any;
+          link.cancelledReason = "Left by worker";
+          await repo.save(link);
+        }
+
+        if (isPrimary) {
+          const other = await repo.findOne({
+            where: { workerId, status: "accepted" as any },
+            order: { createdAt: "DESC" },
+          });
+          worker.assignedFarmerId = other ? Number(other.farmerId) : null;
+          await users.save(worker);
+        }
+
+        return { worker, request: link };
+      },
+    );
+
+    if (request) {
+      this.broadcastGateway.broadcastWorkerFarmerRequestChange(
+        "updated",
+        request,
+      );
+    }
+    this.broadcastGateway.broadcastUserChange("updated", worker);
+    return { success: true };
   }
 
   async cancelRequest(requestId: number, userId: number, userRole: string) {

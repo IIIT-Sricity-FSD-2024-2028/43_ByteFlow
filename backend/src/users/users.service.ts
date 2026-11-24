@@ -10,7 +10,7 @@ import {
 import * as bcrypt from "bcryptjs";
 import * as crypto from "crypto";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
+import { DataSource, Not, Repository } from "typeorm";
 import { UsersRepository } from "./users.repository";
 import { User, UserRole } from "./entities/user.entity";
 import { CreateUserDto } from "./dto/create-user.dto";
@@ -32,6 +32,7 @@ import { NotificationsService } from "../notifications/notifications.service";
 import { buildDisplayName } from "./name.utils";
 import { prepareFarmerProfileUpdate } from "./farmer-profile.utils";
 import { nextSessionVersion } from "../auth/session-version";
+import { isWorkerOfFarmer } from "../worker-farmer-requests/farmer-worker-ids";
 
 function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
   const normalized = { ...user };
@@ -200,15 +201,33 @@ export class UsersService {
     return user;
   }
 
+  /** Whether a worker currently works for a farmer (accepted link or primary). */
+  async isFarmerWorker(farmerId: number, workerId: number): Promise<boolean> {
+    return isWorkerOfFarmer(this.dataSource.manager, farmerId, workerId);
+  }
+
+  /** The next accepted farmer to fall back to when the primary link ends. */
+  private async nextFarmerForWorker(
+    workerId: number,
+    exceptFarmerId: number,
+  ): Promise<number | null> {
+    const next = await this.workerRequestsRepository.findOne({
+      where: {
+        workerId,
+        farmerId: Not(exceptFarmerId),
+        status: "accepted" as any,
+      },
+      order: { createdAt: "DESC" },
+    });
+    return next ? Number(next.farmerId) : null;
+  }
+
   async unassignWorker(workerId: number, farmerId: number): Promise<User> {
     const worker = await this.usersRepository.findById(workerId);
     if (!worker || worker.role !== UserRole.WORKER) {
       throw new NotFoundException(`Worker #${workerId} not found`);
     }
-    if (
-      Number(worker.assignedFarmerId) !== Number(farmerId) &&
-      Number(worker.createdBy) !== Number(farmerId)
-    ) {
+    if (!(await isWorkerOfFarmer(this.dataSource.manager, farmerId, workerId))) {
       throw new ForbiddenException("You can only unassign your own workers");
     }
     const active = await this.dataSource.query(
@@ -226,7 +245,9 @@ export class UsersService {
       );
     }
     const updated = await this.usersRepository.update(workerId, {
-      assignedFarmerId: null,
+      assignedFarmerId: Number(worker.assignedFarmerId) === Number(farmerId)
+        ? await this.nextFarmerForWorker(workerId, farmerId)
+        : worker.assignedFarmerId ?? null,
     } as any);
     await this.workerRequestsRepository
       .update(

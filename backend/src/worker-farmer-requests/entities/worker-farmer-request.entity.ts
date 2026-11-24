@@ -47,7 +47,7 @@ export class WorkerFarmerRequest {
   dailyWageRate?: number;
 
   @Column({ type: "varchar", length: 20, default: "pending" })
-  status: "pending" | "accepted" | "rejected" | "cancelled";
+  status: "pending" | "accepted" | "rejected" | "cancelled" | "ended";
 
   @Column({ type: "varchar", length: 30, default: "worker_request" })
   type: "worker_request" | "farmer_invitation";

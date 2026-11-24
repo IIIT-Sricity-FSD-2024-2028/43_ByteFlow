@@ -31,6 +31,7 @@ import { User } from "../users/entities/user.entity";
 import { ClockService } from "../common/clock/clock.service";
 import { checkedInWorkerIds } from "./worker-presence";
 import { blockingIssues, holdMessage } from "./task-issues";
+import { farmerWorkerIds } from "../worker-farmer-requests/farmer-worker-ids";
 
 function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
   const normalized: any = { ...task };
@@ -185,17 +186,9 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       where: { id: In(requestedIds), role: UserRole.WORKER },
     });
     const authorizedIds = new Set(
-      workers
-        .filter((worker) =>
-          Number(worker.assignedFarmerId) === Number(farmerId)
-          || (
-            worker.assignedFarmerId == null &&
-            Number(worker.createdBy) === Number(farmerId)
-          ),
-        )
-        .map((worker) => Number(worker.id)),
+      await farmerWorkerIds(this.users.manager, farmerId),
     );
-    if (requestedIds.some((id) => !authorizedIds.has(id))) {
+    if (requestedIds.some((id) => !authorizedIds.has(Number(id)))) {
       throw new ForbiddenException("You can only assign tasks to your own workers.");
     }
 

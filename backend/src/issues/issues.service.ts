@@ -17,6 +17,7 @@ import { Repository } from "typeorm";
 import { User } from "../users/entities/user.entity";
 import { UploadService } from "../upload/upload.service";
 import { NotificationsService } from "../notifications/notifications.service";
+import { isWorkerOfFarmer } from "../worker-farmer-requests/farmer-worker-ids";
 
 @Injectable()
 export class IssuesService {
@@ -149,14 +150,7 @@ export class IssuesService {
     if (!userId) return false;
     if (Number(issue.reporterId) === Number(userId)) return true;
     if (role !== UserRole.FARMER) return false;
-    const reporter = await this.users.findOne({
-      where: { id: Number(issue.reporterId) },
-    });
-    return (
-      reporter?.role === "Worker" &&
-      (Number(reporter.assignedFarmerId) === Number(userId) ||
-        Number(reporter.createdBy) === Number(userId))
-    );
+    return isWorkerOfFarmer(this.users.manager, userId, issue.reporterId);
   }
 
   async getById(id: number, userId?: number, role?: UserRole): Promise<Issue> {

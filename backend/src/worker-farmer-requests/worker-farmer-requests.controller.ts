@@ -149,6 +149,21 @@ export class WorkerFarmerRequestsController {
     return this.service.farmerRespondToRequest(requestId, farmerId, dto);
   }
 
+  @Delete("worker/farmers/:farmerId")
+  @Roles(UserRole.WORKER)
+  @ApiOperation({ summary: "Worker leaves a farmer they are working for" })
+  async leaveFarmer(
+    @Request() req: any,
+    @Param("farmerId") farmerIdStr: string,
+  ) {
+    const workerId = Number(req.user.id || req.user.sub);
+    const farmerId = parseInt(farmerIdStr, 10);
+    if (!workerId) {
+      throw new BadRequestException("Authenticated user identity is missing.");
+    }
+    return this.service.leaveFarmer(workerId, farmerId);
+  }
+
   @Delete(":id")
   @Roles(UserRole.WORKER, UserRole.FARMER)
   @ApiOperation({ summary: "Cancel a pending request" })

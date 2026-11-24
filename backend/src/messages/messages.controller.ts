@@ -32,6 +32,7 @@ import { MessagesService } from "./messages.service";
 import { CreateMessageDto } from "./dto/create-message.dto";
 import { UpdateMessageDto } from "./dto/update-message.dto";
 import { Message } from "./entities/message.entity";
+import { isWorkerOfFarmer } from "../worker-farmer-requests/farmer-worker-ids";
 
 @ApiTags("Messages")
 @ApiBearerAuth("x-role")
@@ -260,7 +261,10 @@ export class MessagesController {
       where: { id: Number(createMessageDto.receiverId) },
     });
     if (receiver?.role === UserRole.WORKER && callerRole !== UserRole.SUPERUSER) {
-      if (callerRole !== UserRole.FARMER || Number(receiver.assignedFarmerId) !== caller) {
+      if (
+        callerRole !== UserRole.FARMER ||
+        !(await isWorkerOfFarmer(this.users.manager, caller, receiver.id))
+      ) {
         throw new ForbiddenException("You can only message workers assigned to your farm.");
       }
     }

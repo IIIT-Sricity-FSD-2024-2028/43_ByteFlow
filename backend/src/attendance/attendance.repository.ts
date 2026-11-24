@@ -10,6 +10,7 @@ import { Attendance } from "./entities/attendance.entity";
 import { User } from "../users/entities/user.entity";
 import { ClockService } from "../common/clock/clock.service";
 import { evaluateAttendanceLocation } from "./location.util";
+import { farmerWorkerIds } from "../worker-farmer-requests/farmer-worker-ids";
 
 export interface MarkAttendanceDto {
   userId?: number;
@@ -256,14 +257,7 @@ export class AttendanceRepository {
     date: string,
     farmerId: number,
   ): Promise<Attendance[]> {
-    const workers = await this.users.find({
-      where: [
-        { role: "Worker" as any, assignedFarmerId: farmerId },
-        { role: "Worker" as any, createdBy: farmerId },
-      ],
-      select: { id: true },
-    });
-    const workerIds = workers.map((worker) => Number(worker.id));
+    const workerIds = await farmerWorkerIds(this.users.manager, farmerId);
     const where: any[] = [{ date, farmerId }];
     if (workerIds.length) {
       where.push({ date, farmerId: IsNull(), userId: In(workerIds) });
@@ -284,14 +278,8 @@ export class AttendanceRepository {
       return;
     }
 
-    const worker = await this.users.findOne({
-      where: [
-        { id: record.userId, assignedFarmerId: farmerId },
-        { id: record.userId, createdBy: farmerId },
-      ],
-      select: { id: true },
-    });
-    if (!worker) {
+    const workerIds = await farmerWorkerIds(this.users.manager, farmerId);
+    if (!workerIds.includes(Number(record.userId))) {
       throw new ForbiddenException(
         "You can only manage attendance for your own workers.",
       );

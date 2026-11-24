@@ -27,6 +27,7 @@ import { MarkAttendanceDto } from "./dto/mark-attendance.dto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { User } from "../users/entities/user.entity";
+import { isWorkerOfFarmer } from "../worker-farmer-requests/farmer-worker-ids";
 
 @ApiTags("Attendance")
 @Controller("attendance")
@@ -230,14 +231,9 @@ export class AttendanceController {
       );
     }
     if (requesterRole === UserRole.FARMER) {
-      const worker = await this.users.findOne({
-        where: [
-          { id: targetUserId, role: UserRole.WORKER, assignedFarmerId: requesterId },
-          { id: targetUserId, role: UserRole.WORKER, createdBy: requesterId },
-        ],
-        select: { id: true },
-      });
-      if (!worker) {
+      if (
+        !(await isWorkerOfFarmer(this.users.manager, requesterId, targetUserId))
+      ) {
         throw new ForbiddenException(
           "You can only view attendance for your own workers.",
         );

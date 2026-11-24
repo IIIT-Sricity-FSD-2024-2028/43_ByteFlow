@@ -11,8 +11,7 @@
   border-bottom: none;
 }
 
-/* The month stats and the leave list sit side by side under the calendar so
-   the whole page stays one card of the same size as the other worker pages. */
+/* The month stats sit below the calendar, separated from it by a divider. */
 .attendance-summary {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -20,6 +19,16 @@
   margin-top: 24px;
   padding-top: 24px;
   border-top: 1px solid var(--color-border);
+}
+
+/* The leave list now lives in its own tab, so the month stats span the card. */
+.attendance-summary--stats {
+  display: block;
+}
+
+.leave-form-card .panel-head {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .attendance-summary h3 {

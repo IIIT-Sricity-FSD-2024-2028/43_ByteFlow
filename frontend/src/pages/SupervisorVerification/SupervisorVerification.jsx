@@ -5,12 +5,21 @@
  * storage keys, and literal out-of-scope redirects exactly.
  */
 import { useEffect, useRef, useState } from 'react';
-import { request as apiRequest } from '../../services/apiClient';
+import { request as apiRequest, upload as apiUpload } from '../../services/apiClient';
 import { LANDING_URL, clearSession, getSession, patchSessionUser } from '../../services/storage';
 import styles from './SupervisorVerification.module.css';
 import { goTo } from '../../services/navigation';
 
-const MAX_FILE_SIZE = 15 * 1024 * 1024;
+// Documents go through POST /api/upload (5 MB cap, png/jpg/pdf) and are stored
+// by URL, so the verification JSON stays far below the 10 MB body limit. Sending
+// base64 in the JSON body used to fail with "Internal server error".
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+function uploadFile(file) {
+  const form = new FormData();
+  form.append('file', file);
+  return apiUpload('/upload', form);
+}
 
 const DOC_TYPE_OPTIONS = [
   { value: 'government_id', label: 'Government-issued ID (Aadhaar / PAN / Passport / Driving License)' },
@@ -70,6 +79,7 @@ export default function SupervisorVerification({ onNavigate }) {
   const [docType, setDocType] = useState('government_id');
   const [certificationsData, setCertificationsData] = useState(DEFAULT_CERTIFICATIONS);
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [isResubmit, setIsResubmit] = useState(false);
 
   const [highestQualification, setHighestQualification] = useState('');
@@ -160,27 +170,31 @@ export default function SupervisorVerification({ onNavigate }) {
     return DOC_TYPE_OPTIONS.find((o) => o.value === value)?.label || value;
   }
 
-  function handleAddDocument() {
+  async function handleAddDocument() {
     const file = docFileRef.current?.files?.[0];
     if (!file) {
       dialogWarning('Please choose a file to upload.', { title: 'Required' });
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      dialogWarning(`The selected file "${file.name}" is too large (${(file.size / (1024 * 1024)).toFixed(1)}MB). Please choose a file smaller than 15MB.`, { title: 'File Too Large' });
+      dialogWarning(`The selected file "${file.name}" is too large (${(file.size / (1024 * 1024)).toFixed(1)}MB). Please choose a file smaller than 5MB.`, { title: 'File Too Large' });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (e) => {
+    setUploading(true);
+    try {
+      const stored = await uploadFile(file);
       setUploadedDocuments((docs) => [...docs, {
         name: file.name,
         type: docType,
         typeLabel: docTypeLabel(docType),
-        url: e.target.result,
+        url: stored.url,
       }]);
       if (docFileRef.current) docFileRef.current.value = '';
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      await dialogError(err.message || 'Failed to upload the document. Please try again.', { title: 'Upload Failed' });
+    } finally {
+      setUploading(false);
+    }
   }
 
   function handleRemoveDocument(index) {
@@ -204,17 +218,21 @@ export default function SupervisorVerification({ onNavigate }) {
     updateCert(index, { documentName: '', documentUrl: '' });
   }
 
-  function handleCertFile(index, file) {
+  async function handleCertFile(index, file) {
     if (!file) return;
     if (file.size > MAX_FILE_SIZE) {
-      dialogWarning(`The selected file "${file.name}" is too large. Please choose a file under 15MB.`, { title: 'File Too Large' });
+      dialogWarning(`The selected file "${file.name}" is too large. Please choose a file under 5MB.`, { title: 'File Too Large' });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      updateCert(index, { documentName: file.name, documentUrl: evt.target.result });
-    };
-    reader.readAsDataURL(file);
+    setUploading(true);
+    try {
+      const stored = await uploadFile(file);
+      updateCert(index, { documentName: file.name, documentUrl: stored.url });
+    } catch (err) {
+      await dialogError(err.message || 'Failed to upload the certificate. Please try again.', { title: 'Upload Failed' });
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function handleSubmit(e) {
@@ -359,7 +377,7 @@ export default function SupervisorVerification({ onNavigate }) {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
                 1. Verification Documents
               </h3>
-              <p className={styles['section-desc']}>Upload supporting documents (Government ID, Educational Certificates, Experience Certificates, or additional organizational documents).</p>
+              <p className={styles['section-desc']}>Upload supporting documents (Government ID, Educational Certificates, Experience Certificates, or additional organizational documents). PDF, PNG or JPG, up to 5MB per file.</p>
 
               <div className={styles['doc-upload-controls']}>
                 <div className={styles['form-group']}>
@@ -371,10 +389,10 @@ export default function SupervisorVerification({ onNavigate }) {
                 <div className={styles['form-group']}>
                   <label htmlFor="docFile">Choose File <span className={styles.required}>*</span></label>
                   <div className={styles['file-input-wrapper']}>
-                    <input type="file" id="docFile" ref={docFileRef} className={styles['file-input']} accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" />
-                    <button type="button" id="addDocBtn" className={styles['btn-secondary']} onClick={handleAddDocument}>
+                    <input type="file" id="docFile" ref={docFileRef} className={styles['file-input']} accept=".pdf,.png,.jpg,.jpeg" />
+                    <button type="button" id="addDocBtn" className={styles['btn-secondary']} onClick={handleAddDocument} disabled={uploading}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-                      Add Document
+                      {uploading ? 'Uploading...' : 'Add Document'}
                     </button>
                   </div>
                 </div>
@@ -479,7 +497,7 @@ export default function SupervisorVerification({ onNavigate }) {
                         </div>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                          <input type="file" className={`${styles['file-input']} cert-file-input`} accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" style={{ flex: 1, minWidth: 200 }} onChange={(e) => handleCertFile(idx, e.target.files[0])} />
+                          <input type="file" className={`${styles['file-input']} cert-file-input`} accept=".pdf,.png,.jpg,.jpeg" style={{ flex: 1, minWidth: 200 }} onChange={(e) => handleCertFile(idx, e.target.files[0])} />
                           {cert.documentName ? (
                             <div className={styles['cert-file-attached']}>
                               <span>📎 <strong>{cert.documentName}</strong></span>
@@ -530,12 +548,12 @@ export default function SupervisorVerification({ onNavigate }) {
               {submitting ? (
                 <button type="submit" id="submitBtn" className={styles['btn-primary']} disabled>Submitting...</button>
               ) : isResubmit ? (
-                <button type="submit" id="submitBtn" className={styles['btn-primary']}>
+                <button type="submit" id="submitBtn" className={styles['btn-primary']} disabled={uploading}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" /></svg>
                   Update & Resubmit Verification Request
                 </button>
               ) : (
-                <button type="submit" id="submitBtn" className={styles['btn-primary']}>
+                <button type="submit" id="submitBtn" className={styles['btn-primary']} disabled={uploading}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
                   Submit Verification Request
                 </button>

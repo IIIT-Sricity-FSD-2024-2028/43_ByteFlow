@@ -69,6 +69,10 @@ export default function SupportHome({ roleBase = '/farmer' }) {
 
   return (
     <div className={styles.page}>
+      <Link className={styles.backLink} to={links.dashboard}>
+        <span aria-hidden="true">←</span> Back to dashboard
+      </Link>
+
       <section className={styles.hero} aria-labelledby="support-home-title">
         <div>
           <p className={styles.heroEyebrow}>{roleLabel(user?.role)} · Help &amp; Support</p>

@@ -48,7 +48,7 @@ describe("PostgreSQL schema constraints (database)", () => {
         "attendance_active_session_uq",
         "worker_payments_period_uq",
         "supervisions_accepted_farmer_uq",
-        "worker_farmer_requests_active_uq",
+        "worker_farmer_requests_pair_uq",
       ]),
     );
 

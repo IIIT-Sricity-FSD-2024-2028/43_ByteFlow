@@ -12,18 +12,85 @@ export const LANDING_URL = '/login';
 
 /*
  * These roles have no localStorage: their session lives in the Redux store (see
- * app/store.js), so a page refresh signs them out. The other roles are not converted yet.
+ * app/store.js). A copy is kept in sessionStorage so a page refresh can restore
+ * the store instead of signing the user out. The other roles are not converted yet.
  */
 const MEMORY_ONLY_ROLES = ['Farmer', 'Worker', 'Supervisor', 'SupervisorVerificationAdmin', 'TechnicalAdmin', 'OperationsAdmin', 'Superuser'];
+const MEMORY_SESSION_KEY = 'memorySession';
 let memory = null;
 
 export const isMemoryOnlyRole = (role) => MEMORY_ONLY_ROLES.includes(role);
 
+function isTokenUsable(token) {
+  const parts = (token || '').split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return !payload.exp || payload.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function readPersistedSession() {
+  try {
+    const raw = sessionStorage.getItem(MEMORY_SESSION_KEY);
+    if (!raw) return null;
+    const session = JSON.parse(raw);
+    if (!session?.accessToken || !session?.user || !isTokenUsable(session.accessToken)) {
+      sessionStorage.removeItem(MEMORY_SESSION_KEY);
+      return null;
+    }
+    return session;
+  } catch {
+    sessionStorage.removeItem(MEMORY_SESSION_KEY);
+    return null;
+  }
+}
+
+function writePersistedSession(session) {
+  try {
+    sessionStorage.setItem(MEMORY_SESSION_KEY, JSON.stringify(session));
+  } catch {
+    /* storage unavailable: the session still lives in memory */
+  }
+}
+
+function removePersistedSession() {
+  try {
+    sessionStorage.removeItem(MEMORY_SESSION_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function connectMemorySession(connection) {
-  memory = connection;
+  // Mirror every memory-session change into sessionStorage so a refresh restores it.
+  memory = {
+    read: connection.read,
+    testDate: connection.testDate,
+    start: (session) => {
+      writePersistedSession(session);
+      connection.start(session);
+    },
+    update: (user) => {
+      const current = connection.read();
+      if (current?.token && Number(current.user?.id) === Number(user.id)) {
+        writePersistedSession({ accessToken: current.token, user: { ...current.user, ...user } });
+      }
+      connection.update(user);
+    },
+    end: () => {
+      removePersistedSession();
+      connection.end();
+    },
+  };
   // Remove what older builds saved.
   ['registrationUser', 'testDate'].forEach((key) => sessionStorage.removeItem(key));
   if (isMemoryOnlyRole(localStorage.getItem(KEYS.role))) clearStoredSession();
+
+  const restored = readPersistedSession();
+  if (restored) connection.start(restored);
 }
 
 function clearStoredSession() {
@@ -111,14 +178,7 @@ export function setSessionUser(user, extra = {}) {
 // logged out instead of letting pages load and fail with 401s.
 export function hasValidToken() {
   const { token } = getSession();
-  const parts = (token || '').split('.');
-  if (parts.length !== 3) return false;
-  try {
-    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return !payload.exp || payload.exp * 1000 > Date.now();
-  } catch {
-    return false;
-  }
+  return isTokenUsable(token);
 }
 
 export function isAuthenticated() {

@@ -11,14 +11,16 @@ export default function FindFarmer() {
   const { requests, reload: reloadRequests } = useWorkerRequests();
   const [query, setQuery] = useState('');
 
-  const { requestFarmer, submitting } = useFarmerLinking(async () => {
-    showToast('Request sent to farmer');
+  const { requestFarmer, leaveFarmer, submitting } = useFarmerLinking(async (_result, action) => {
+    showToast(action === 'leave' ? 'You left the farmer' : 'Request sent to farmer');
     await Promise.all([reloadFarmers(), reloadRequests()]);
   });
 
   const requestByFarmer = useMemo(() => {
     const map = new Map();
-    requests.forEach((request) => map.set(Number(request.farmerId), request.status));
+    requests
+      .filter((request) => request.status === 'accepted' || request.status === 'pending')
+      .forEach((request) => map.set(Number(request.farmerId), request.status));
     return map;
   }, [requests]);
 
@@ -35,6 +37,15 @@ export default function FindFarmer() {
       await requestFarmer(farmer.id);
     } catch (err) {
       showToast(err?.message || 'Could not send the request', 'error');
+    }
+  }
+
+  async function handleLeave(farmer) {
+    if (!window.confirm(`Leave ${farmer.name}? Your tasks, attendance and wage history stays with you.`)) return;
+    try {
+      await leaveFarmer(farmer.id);
+    } catch (err) {
+      showToast(err?.message || 'Could not leave the farmer', 'error');
     }
   }
 
@@ -78,14 +89,20 @@ export default function FindFarmer() {
                   </div>
                 </div>
 
-                {status ? (
-                  <span
-                    className={`badge ${
-                      status === 'accepted' ? 'badge-success' : status === 'rejected' ? 'badge-danger' : 'badge-warning'
-                    }`}
-                  >
-                    {status}
-                  </span>
+                {status === 'accepted' ? (
+                  <div className="list-row-actions">
+                    <span className="badge badge-success">joined</span>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-small"
+                      disabled={submitting}
+                      onClick={() => handleLeave(farmer)}
+                    >
+                      Leave
+                    </button>
+                  </div>
+                ) : status === 'pending' ? (
+                  <span className="badge badge-warning">pending</span>
                 ) : (
                   <button
                     type="button"

@@ -10,6 +10,7 @@ import { buildDisplayName } from "./name.utils";
 import { sanitizeUser } from "./user-sanitize.utils";
 import { nextSessionVersion } from "../auth/session-version";
 import { Supervision } from "../supervisions/entities/supervision.entity";
+import { farmerWorkerIds } from "../worker-farmer-requests/farmer-worker-ids";
 
 const FULL_ADMIN_ROLES = [
   UserRole.SUPERUSER,
@@ -54,13 +55,13 @@ export class UsersRepository {
         order: { id: "ASC" },
       });
     } else if (role === UserRole.FARMER && userId) {
-      users = await this.repository.find({
-        where: [
-          { assignedFarmerId: userId, role: UserRole.WORKER },
-          { createdBy: userId, role: UserRole.WORKER },
-        ],
-        order: { id: "ASC" },
-      });
+      const workerIds = await farmerWorkerIds(this.repository.manager, userId);
+      users = workerIds.length
+        ? await this.repository.find({
+            where: { id: In(workerIds) },
+            order: { id: "ASC" },
+          })
+        : [];
     } else {
       users = [];
     }
@@ -102,10 +103,9 @@ export class UsersRepository {
         { userId, farmerRole: UserRole.FARMER },
       );
     } else if (role === UserRole.FARMER && userId) {
-      qb.where(
-        "u.role = :workerRole AND (u.assigned_farmer_id = :userId OR u.created_by = :userId)",
-        { workerRole: UserRole.WORKER, userId },
-      );
+      const workerIds = await farmerWorkerIds(this.repository.manager, userId);
+      if (!workerIds.length) return { items: [], total: 0 };
+      qb.where("u.id IN (:...workerIds)", { workerIds });
     } else if (!role || FULL_ADMIN_ROLES.includes(role)) {
       // unrestricted within the admin console
     } else {
@@ -168,13 +168,13 @@ export class UsersRepository {
         });
       }
     } else if (roleType === UserRole.FARMER && userId) {
-      users = await this.repository.find({
-        where: [
-          { role: role as any, assignedFarmerId: userId },
-          { role: role as any, createdBy: userId },
-        ],
-        order: { id: "ASC" },
-      });
+      const workerIds = await farmerWorkerIds(this.repository.manager, userId);
+      users = workerIds.length
+        ? await this.repository.find({
+            where: { id: In(workerIds), role: role as any },
+            order: { id: "ASC" },
+          })
+        : [];
     } else if (userId) {
       users = await this.repository.find({
         where: [

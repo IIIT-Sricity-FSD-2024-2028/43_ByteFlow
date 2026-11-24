@@ -65,6 +65,7 @@ export default function AppLayout() {
   const bare = PAGES_WITH_OWN_CHROME.has(path);
   const fullBleedMain = PAGES_WITH_FULL_BLEED_MAIN.has(path);
   const isFarmerPage = path.startsWith('/farmer/');
+  const isWorkerSchedule = path === '/worker/schedule';
   const initials = (user?.name || 'User')
     .split(' ')
     .map((part) => part[0])
@@ -78,7 +79,7 @@ export default function AppLayout() {
   }
 
   return (
-    <div className={`app-shell${bare ? ' app-shell-bare' : ''}`}>
+    <div className={`app-shell${bare ? ' app-shell-bare' : ''}${isWorkerSchedule ? ' app-shell--worker-schedule' : ''}`}>
       <TestDateBar />
       {!bare && (
         <header className={`app-header${PHOTO_PAGES.has(path) ? ' app-header--over-photo' : ''}`}>

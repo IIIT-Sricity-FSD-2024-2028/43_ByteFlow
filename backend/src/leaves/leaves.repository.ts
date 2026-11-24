@@ -7,7 +7,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import { Leave } from "./entities/leave.entity";
 import { User } from "../users/entities/user.entity";
-import { UserRole } from "../common/enums/role.enum";
+import { farmerWorkerIds } from "../worker-farmer-requests/farmer-worker-ids";
 
 export interface ApplyLeaveDto {
   userId: number;
@@ -41,14 +41,7 @@ export class LeavesRepository {
   }
 
   async findPendingForFarmer(farmerId: number): Promise<Leave[]> {
-    const workers = await this.users.find({
-      where: [
-        { role: UserRole.WORKER, assignedFarmerId: farmerId },
-        { role: UserRole.WORKER, createdBy: farmerId },
-      ],
-      select: { id: true },
-    });
-    const workerIds = workers.map((worker) => Number(worker.id));
+    const workerIds = await farmerWorkerIds(this.users.manager, farmerId);
     if (!workerIds.length) return [];
     return this.repository.find({
       where: { status: "pending", userId: In(workerIds) },
@@ -60,14 +53,8 @@ export class LeavesRepository {
     workerId: number,
     farmerId: number,
   ): Promise<void> {
-    const worker = await this.users.findOne({
-      where: [
-        { id: workerId, role: UserRole.WORKER, assignedFarmerId: farmerId },
-        { id: workerId, role: UserRole.WORKER, createdBy: farmerId },
-      ],
-      select: { id: true },
-    });
-    if (!worker) {
+    const workerIds = await farmerWorkerIds(this.users.manager, farmerId);
+    if (!workerIds.includes(Number(workerId))) {
       throw new ForbiddenException("You can only manage leave for your own workers.");
     }
   }

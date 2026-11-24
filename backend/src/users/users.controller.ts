@@ -207,8 +207,7 @@ export class UsersController {
       role === UserRole.FARMER &&
       !(
         target.role === UserRole.WORKER &&
-        (Number(target.assignedFarmerId) === requesterId ||
-          Number(target.createdBy) === requesterId)
+        (await this.usersService.isFarmerWorker(requesterId, target.id))
       )
     ) {
       throw new ForbiddenException("You can only view your own workers.");

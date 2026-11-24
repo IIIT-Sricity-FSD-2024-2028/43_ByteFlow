@@ -26,6 +26,7 @@ import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { LeavesService } from "./leaves.service";
 import { ApplyLeaveDto } from "./dto/apply-leave.dto";
 import { User } from "../users/entities/user.entity";
+import { isWorkerOfFarmer } from "../worker-farmer-requests/farmer-worker-ids";
 
 @ApiTags("Leaves")
 @Controller("leaves")
@@ -62,14 +63,13 @@ export class LeavesController {
       throw new ForbiddenException("Workers can only view their own leave requests.");
     }
     if (req.user.role === UserRole.FARMER) {
-      const worker = await this.users.findOne({
-        where: [
-          { id: targetId, role: UserRole.WORKER, assignedFarmerId: requesterId },
-          { id: targetId, role: UserRole.WORKER, createdBy: requesterId },
-        ],
-        select: { id: true },
-      });
-      if (!worker) {
+      if (
+        !(await isWorkerOfFarmer(
+          this.users.manager,
+          requesterId,
+          targetId,
+        ))
+      ) {
         throw new ForbiddenException("You can only view leave requests for your workers.");
       }
     }

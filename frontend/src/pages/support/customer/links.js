@@ -10,6 +10,7 @@ export function supportLinks(roleBase) {
   return {
     base,
     home: base,
+    dashboard: `${safeBase}/dashboard`,
     create: `${base}/new`,
     createWithCategory: (categoryId) =>
       categoryId ? `${base}/new?categoryId=${encodeURIComponent(String(categoryId))}` : `${base}/new`,

@@ -4,6 +4,7 @@ import {
   fetchFarmers,
   fetchWorkerInvitations,
   fetchWorkerRequests,
+  leaveFarmer,
   respondToInvitation,
   sendFarmerRequest,
 } from './api';
@@ -39,7 +40,11 @@ export function useFarmerLinking(onDone) {
       setError(null);
       try {
         const result =
-          action === 'request' ? await sendFarmerRequest(args[0]) : await respondToInvitation(...args);
+          action === 'request'
+            ? await sendFarmerRequest(args[0])
+            : action === 'leave'
+              ? await leaveFarmer(args[0])
+              : await respondToInvitation(...args);
         await onDone?.(result, action);
         return result;
       } catch (err) {
@@ -54,6 +59,7 @@ export function useFarmerLinking(onDone) {
 
   return {
     requestFarmer: useCallback((farmerId) => run('request', farmerId), [run]),
+    leaveFarmer: useCallback((farmerId) => run('leave', farmerId), [run]),
     respond: useCallback((requestId, status, reason) => run('respond', requestId, status, reason), [run]),
     submitting,
     error,

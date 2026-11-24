@@ -24,6 +24,7 @@ import { Wage } from "../wages/entities/wage.entity";
 import { Attendance } from "../attendance/entities/attendance.entity";
 import { NotificationsService } from "../notifications/notifications.service";
 import { TaskTip } from "../tasks/entities/task-tip.entity";
+import { isWorkerOfFarmer } from "../worker-farmer-requests/farmer-worker-ids";
 
 interface UnpaidTip {
   id: number;
@@ -84,13 +85,8 @@ export class WorkerPaymentsService {
   async calculatePayment(dto: CalculatePaymentDto, farmerId: number): Promise<any> {
     const worker = await this.users.findOne({ where: { id: dto.workerId, role: "Worker" as any } });
     if (!worker) throw new NotFoundException("Worker not found");
-    if (
-      Number(worker.assignedFarmerId) !== Number(farmerId) &&
-      !(
-        worker.assignedFarmerId == null &&
-        Number(worker.createdBy) === Number(farmerId)
-      )
-    ) {
+    const authorized = await isWorkerOfFarmer(this.users.manager, farmerId, dto.workerId);
+    if (!authorized) {
       throw new ForbiddenException("This worker is not assigned to you");
     }
 
@@ -366,7 +362,7 @@ export class WorkerPaymentsService {
       throw new NotFoundException("Worker not found");
     }
 
-    if (Number(worker.assignedFarmerId) !== Number(farmerId)) {
+    if (!(await isWorkerOfFarmer(this.users.manager, farmerId, workerId))) {
       throw new ForbiddenException("This worker is not assigned to you");
     }
 

@@ -187,6 +187,7 @@ export const api = {
   getWorkerRequests: () => request(`/worker-farmer-requests/worker/my-requests?t=${Date.now()}`),
   getWorkerInvitations: () => request(`/worker-farmer-requests/worker/my-invitations?t=${Date.now()}`),
   requestFarmer: (farmerId) => request('/worker-farmer-requests/worker/request-farmer', { method: 'POST', body: { farmerId } }),
+  leaveFarmer: (farmerId) => request(`/worker-farmer-requests/worker/farmers/${farmerId}`, { method: 'DELETE' }),
   respondToInvitation: (requestId, status, rejectionReason) =>
     request(`/worker-farmer-requests/worker/invitations/${requestId}/respond`, {
       method: 'PATCH',

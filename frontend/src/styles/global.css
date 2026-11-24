@@ -501,6 +501,12 @@ textarea.input {
   margin-top: 2px;
 }
 
+.list-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* States */
 .loading-state,
 .empty-state {
@@ -544,6 +550,129 @@ textarea.input {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: #fff;
+}
+
+/* Top-level page tabs used by unified pages (Attendance/Leave, Issues). */
+.page-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  margin-bottom: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.page-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.page-tab {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: none;
+  border-radius: calc(var(--radius-md) - 3px);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.page-tab:hover {
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.page-tab.active {
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.65);
+}
+
+.page-tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.page-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.page-tab.active .page-tab-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.tab-panel {
+  animation: tabPanelIn 0.24s ease;
+}
+
+@keyframes tabPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel-head {
+  margin-bottom: 20px;
+}
+
+.panel-head h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.panel-head .muted {
+  margin-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .page-tabs {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .page-tab {
+    flex: 1 1 0;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-panel {
+    animation: none;
+  }
+
+  .page-tab {
+    transition: none;
+  }
 }
 
 /* Calendar */

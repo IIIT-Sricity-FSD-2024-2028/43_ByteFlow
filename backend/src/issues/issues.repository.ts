@@ -6,6 +6,7 @@ import { UserRole } from "../common/enums/role.enum";
 import { CreateIssueDto } from "./dto/create-issue.dto";
 import { UpdateIssueDto } from "./dto/update-issue.dto";
 import { User } from "../users/entities/user.entity";
+import { farmerWorkerIds } from "../worker-farmer-requests/farmer-worker-ids";
 
 @Injectable()
 export class IssuesRepository {
@@ -69,14 +70,7 @@ export class IssuesRepository {
   }
 
   private async farmerWorkerIds(farmerId: number): Promise<number[]> {
-    const workers = await this.users.find({
-      where: [
-        { assignedFarmerId: farmerId, role: UserRole.WORKER },
-        { createdBy: farmerId, role: UserRole.WORKER },
-      ],
-      select: ["id"],
-    });
-    return workers.map((w) => Number(w.id));
+    return farmerWorkerIds(this.users.manager, farmerId);
   }
 
   async findAll(userId?: number, role?: UserRole): Promise<Issue[]> {
