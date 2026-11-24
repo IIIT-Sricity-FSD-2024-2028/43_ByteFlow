@@ -933,9 +933,11 @@
     text-decoration: none;
     padding: 4px 10px;
     background: #F5F3FF;
+    border: none;
     border-radius: 6px;
     transition: all 0.2s;
     cursor: pointer;
+    font-family: inherit;
 }
 
 .view-all-link:hover {

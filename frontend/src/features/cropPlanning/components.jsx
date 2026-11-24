@@ -1,9 +1,30 @@
 // Building blocks shared by the farmer and supervisor crop-plan pages.
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { diffActivities } from './logic/diff';
 import { formatDate } from './logic/sowing';
 import { EVENT_LABEL, STATUS_LABEL, STATUS_TONE, VERSION_KIND, cropIcon, money } from './labels';
 import './cropPlanning.css';
+
+export function CropWorkspaceTabs({ active }) {
+  return (
+    <nav className="cp-embed cp-workspace-tabs" aria-label="Crop workspace">
+      <Link
+        to="/farmer/crops"
+        className={`cp-workspace-tab${active === 'records' ? ' is-active' : ''}`}
+        aria-current={active === 'records' ? 'page' : undefined}
+      >
+        Crop records
+      </Link>
+      <Link
+        to="/farmer/crop-plans"
+        className={`cp-workspace-tab${active === 'plans' ? ' is-active' : ''}`}
+        aria-current={active === 'plans' ? 'page' : undefined}
+      >
+        Crop plans
+      </Link>
+    </nav>
+  );
+}
 
 export function PageShell({ title, subtitle, backTo, actions, icon = '🌱', children }) {
   const navigate = useNavigate();
@@ -106,122 +127,145 @@ export function WarningList({ warnings = [], reasons, onReason, readOnlyReasons 
 }
 
 /** The checks behind a plan: season, sowing date, rotation, soil, water, budget. */
-export function AssessmentSummary({ assessment }) {
+export function AssessmentSummary({ assessment, sowingDate }) {
   if (!assessment) return null;
-  const { seasons, season, seasonVerified, sowing, rotation, soil, water, budget, crop, place } = assessment;
+  const { season, seasonVerified, sowing, rotation, soil, water, budget, crop, place } = assessment;
   return (
-    <div className="cp-grid">
-      <section className="cp-card">
-        <h3>Region and season</h3>
-        <p>
-          {place?.district ? `${place.district}, ` : ''}
-          {place?.state || 'Location not set'}
-        </p>
-        <p>
-          Season: <strong>{season || 'not set'}</strong>{' '}
-          {season && (seasonVerified ? <span className="cp-tag cp-tone-good">crop calendar</span> : <span className="cp-tag cp-tone-warn">needs verification</span>)}
-          {season && <span className="cp-small"> · from the sowing date</span>}
-        </p>
-        {seasons?.options?.map((o) =>
-          o.season === season
-            ? o.windows.map((w) => (
-                <p key={`${w.start}-${w.end}`} className="cp-muted">
-                  Sowing window {w.label}
-                  {w.durationText ? ` · ${w.durationText}` : ''}
-                  {w.waterRegime ? ` · ${w.waterRegime}` : ''} <SourceLink source={w.source} />
-                </p>
-              ))
-            : null,
-        )}
-        {sowing && <p className={`cp-check cp-check-${sowing.status}`}>{sowing.message}</p>}
-      </section>
-      <section className="cp-card">
-        <h3>Crop rotation</h3>
-        <p>
-          Previous crop: <strong>{rotation?.previous ? `${rotation.previous.cropName}${rotation.previous.family ? ` (${rotation.previous.family})` : ''}` : 'none recorded'}</strong>
-        </p>
-        <p>
-          {crop?.name}: {crop?.family || 'family unknown'}
-        </p>
-        <p className={`cp-check cp-check-${rotation?.status}`}>
-          {rotation?.status === 'caution' ? 'Same family grown recently' : rotation?.status === 'ok' ? 'Compatible rotation' : 'Cannot be checked'}
-        </p>
-        {rotation?.notes?.map((n) => (
-          <p key={n} className="cp-muted">
-            {n}
+    <section className="cp-card cp-assessment" aria-labelledby="farm-checks-title">
+      <header className="cp-assessment-header">
+        <div>
+          <h2 id="farm-checks-title">Farm checks</h2>
+          <p className="cp-muted">Review the growing conditions and resources considered for this crop.</p>
+        </div>
+        <span className="cp-assessment-count">4 areas checked</span>
+      </header>
+      <div className="cp-assessment-grid">
+        <section className="cp-assessment-item">
+          <div className="cp-assessment-item-heading">
+            <span className="cp-assessment-index">01</span>
+            <h3>Location and season</h3>
+          </div>
+          <div className="cp-assessment-place">
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+              <path d="M16 8.3c0 4.2-6 9.2-6 9.2S4 12.5 4 8.3a6 6 0 1 1 12 0Z" />
+              <circle cx="10" cy="8" r="2" />
+            </svg>
+            <span>{[place?.district, place?.state].filter(Boolean).join(', ') || 'Location not set'}</span>
+          </div>
+          <div className="cp-assessment-season">
+            <div>
+              <span className="cp-assessment-field-label">Growing season</span>
+              <strong>{season || 'Not set'}</strong>
+            </div>
+            {season && (
+              <span className={`cp-tag ${seasonVerified ? 'cp-tone-good' : 'cp-tone-warn'}`}>
+                {seasonVerified ? 'Calendar verified' : 'Needs verification'}
+              </span>
+            )}
+          </div>
+          <div className="cp-assessment-sowing-date">
+            <span className="cp-assessment-field-label">Chosen sowing date</span>
+            <strong>{formatDate(sowingDate)}</strong>
+          </div>
+          {sowing && <p className={`cp-check cp-check-${sowing.status}`}>{sowing.message}</p>}
+        </section>
+        <section className="cp-assessment-item">
+          <div className="cp-assessment-item-heading">
+            <span className="cp-assessment-index">02</span>
+            <h3>Crop rotation</h3>
+          </div>
+          <p>
+            Previous crop: <strong>{rotation?.previous ? `${rotation.previous.cropName}${rotation.previous.family ? ` (${rotation.previous.family})` : ''}` : 'none recorded'}</strong>
           </p>
-        ))}
-      </section>
-      <section className="cp-card">
-        <h3>Soil nutrients</h3>
-        {soil?.status === 'unknown' ? (
-          <p className="cp-check cp-check-unknown">Soil Nutrient Status Unknown</p>
-        ) : (
-          <>
-            {soil?.source === 'location' ? (
-              <p className="cp-muted">
-                Estimated for your farm's location <span className="cp-tag cp-tone-info">soil map</span>
-              </p>
-            ) : (
-              <p className="cp-muted">Soil test of {formatDate(soil?.testedOn)}</p>
-            )}
-            <table className="cp-mini">
-              <tbody>
-                {soil?.ratings?.map((r) => (
-                  <tr key={r.parameter}>
-                    <td>{r.label}</td>
-                    <td>
-                      {r.value} {r.unit}
-                    </td>
-                    <td>{r.rating || <span className="cp-muted">{r.note}</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {soil?.source === 'location' && (
-              <p className="cp-small" style={{ marginTop: 6 }}>
-                Total nitrogen {soil.estimate?.totalNitrogen ?? '—'} g/kg (not rated: soil tests report available nitrogen).{' '}
-                <SourceLink source={{ title: soil.estimate?.sourceTitle, url: soil.estimate?.sourceUrl }} />
-              </p>
-            )}
-          </>
-        )}
-        {assessment.nutrients && assessment.nutrients.status !== 'unknown' && (
-          <p className={`cp-check cp-check-${assessment.nutrients.status === 'drain' ? 'late' : 'within'}`}>{assessment.nutrients.summary}</p>
-        )}
-      </section>
-      <section className="cp-card">
-        <h3>Water and budget</h3>
-        <p>{water?.summary}</p>
-        {budget ? (
-          <>
-            <p>
-              Budget {money(budget.budget)} · Estimate {budget.estimate === null ? 'unavailable' : `about ${money(budget.estimate)}`}
+          <p>
+            {crop?.name}: {crop?.family || 'family unknown'}
+          </p>
+          <p className={`cp-check cp-check-${rotation?.status}`}>
+            {rotation?.status === 'caution' ? 'Same family grown recently' : rotation?.status === 'ok' ? 'Compatible rotation' : 'Cannot be checked'}
+          </p>
+          {rotation?.notes?.map((n) => (
+            <p key={n} className="cp-muted">
+              {n}
             </p>
-            {budget.difference !== null && (
-              <p className={`cp-check cp-check-${budget.status === 'ok' ? 'within' : 'late'}`}>
-                {budget.difference >= 0 ? `Surplus about ${money(budget.difference)}` : `Shortfall about ${money(-budget.difference)}`}
-              </p>
-            )}
-            {budget.breakdown?.length > 0 && (
+          ))}
+        </section>
+        <section className="cp-assessment-item">
+          <div className="cp-assessment-item-heading">
+            <span className="cp-assessment-index">03</span>
+            <h3>Soil nutrients</h3>
+          </div>
+          {soil?.status === 'unknown' ? (
+            <p className="cp-check cp-check-unknown">Soil Nutrient Status Unknown</p>
+          ) : (
+            <>
+              {soil?.source === 'location' ? (
+                <p className="cp-muted">
+                  Estimated for your farm's location <span className="cp-tag cp-tone-info">soil map</span>
+                </p>
+              ) : (
+                <p className="cp-muted">Soil test of {formatDate(soil?.testedOn)}</p>
+              )}
               <table className="cp-mini">
                 <tbody>
-                  {budget.breakdown.map((b) => (
-                    <tr key={b.component}>
-                      <td>{b.component}</td>
-                      <td>{money(b.amount)}</td>
+                  {soil?.ratings?.map((r) => (
+                    <tr key={r.parameter}>
+                      <td>{r.label}</td>
+                      <td>
+                        {r.value} {r.unit}
+                      </td>
+                      <td>{r.rating || <span className="cp-muted">{r.note}</span>}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            )}
-            <p className="cp-muted">{budget.basis}</p>
-          </>
-        ) : (
-          <p className="cp-muted">Enter area and budget to check costs.</p>
-        )}
-      </section>
-    </div>
+              {soil?.source === 'location' && (
+                <p className="cp-small" style={{ marginTop: 6 }}>
+                  Total nitrogen {soil.estimate?.totalNitrogen ?? '—'} g/kg (not rated: soil tests report available nitrogen).{' '}
+                  <SourceLink source={{ title: soil.estimate?.sourceTitle, url: soil.estimate?.sourceUrl }} />
+                </p>
+              )}
+            </>
+          )}
+          {assessment.nutrients && assessment.nutrients.status !== 'unknown' && (
+            <p className={`cp-check cp-check-${assessment.nutrients.status === 'drain' ? 'late' : 'within'}`}>{assessment.nutrients.summary}</p>
+          )}
+        </section>
+        <section className="cp-assessment-item">
+          <div className="cp-assessment-item-heading">
+            <span className="cp-assessment-index">04</span>
+            <h3>Water and budget</h3>
+          </div>
+          <p>{water?.summary}</p>
+          {budget ? (
+            <>
+              <p>
+                Budget {money(budget.budget)} · Estimate {budget.estimate === null ? 'unavailable' : `about ${money(budget.estimate)}`}
+              </p>
+              {budget.difference !== null && (
+                <p className={`cp-check cp-check-${budget.status === 'ok' ? 'within' : 'late'}`}>
+                  {budget.difference >= 0 ? `Surplus about ${money(budget.difference)}` : `Shortfall about ${money(-budget.difference)}`}
+                </p>
+              )}
+              {budget.breakdown?.length > 0 && (
+                <table className="cp-mini">
+                  <tbody>
+                    {budget.breakdown.map((b) => (
+                      <tr key={b.component}>
+                        <td>{b.component}</td>
+                        <td>{money(b.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <p className="cp-muted">{budget.basis}</p>
+            </>
+          ) : (
+            <p className="cp-muted">Enter area and budget to check costs.</p>
+          )}
+        </section>
+      </div>
+    </section>
   );
 }
 

@@ -63,6 +63,7 @@ export default function FarmerPlanDetail() {
 
   const current = versions.find((v) => v.id === plan.currentVersionId) ?? versions[versions.length - 1];
   const shown = versions.find((v) => v.id === selectedVersionId) ?? current;
+  const isInitialGeneratedVersion = shown?.versionNo === 1 && shown.kind === 'generated';
   const previous = shown ? versions.find((v) => v.versionNo === shown.versionNo - 1) : null;
   const accepted = versions.find((v) => v.id === plan.acceptedVersionId);
   const timeline = plan.status === 'active' || plan.status === 'completed' ? accepted ?? shown : shown;
@@ -226,13 +227,17 @@ export default function FarmerPlanDetail() {
         </aside>
       </div>
 
-      <AssessmentSummary assessment={plan.assessment} />
-      <SoilAdvice assessment={plan.assessment} cropName={plan.cropName} />
-      <section className="cp-card">
-        <h2>Warnings</h2>
-        <WarningList warnings={plan.assessment?.warnings} readOnlyReasons={plan.overrides} />
-        <p className="cp-small">Reference dataset {plan.datasetVersion}.</p>
-      </section>
+      {!isInitialGeneratedVersion && (
+        <>
+          <AssessmentSummary assessment={plan.assessment} />
+          <SoilAdvice assessment={plan.assessment} cropName={plan.cropName} />
+          <section className="cp-card">
+            <h2>Warnings</h2>
+            <WarningList warnings={plan.assessment?.warnings} readOnlyReasons={plan.overrides} />
+            <p className="cp-small">Reference dataset {plan.datasetVersion}.</p>
+          </section>
+        </>
+      )}
 
       {dialog === 'revision' && (
         <ReasonDialog

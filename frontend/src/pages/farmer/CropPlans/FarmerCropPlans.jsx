@@ -1,7 +1,7 @@
 // The farmer's crop plans and their status.
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { ErrorBox, Loading, PageShell, StatusBadge } from '../../../features/cropPlanning/components';
+import { CropWorkspaceTabs, ErrorBox, Loading, PageShell, StatusBadge } from '../../../features/cropPlanning/components';
 import { cropIcon, money } from '../../../features/cropPlanning/labels';
 import { formatDate } from '../../../features/cropPlanning/logic/sowing';
 import { fetchHistory, fetchPlans, selectCropPlanning } from '../../../features/cropPlanning/slices';
@@ -24,16 +24,16 @@ export default function FarmerCropPlans() {
 
   return (
     <PageShell
-      title="Crop plans"
-      subtitle="Plan a crop, send it to your supervisor, and follow it through to harvest."
+      title="Crops"
+      subtitle="Plan crop cycles, track their progress, and review completed harvests."
       icon="🌾"
-      backTo="/farmer/crops"
       actions={
         <button type="button" className="cp-btn cp-primary" onClick={() => navigate('/farmer/crop-plans/new')}>
-          + Add crop
+          + Plan a crop
         </button>
       }
     >
+      <CropWorkspaceTabs active="plans" />
       <ErrorBox message={plans.status === 'error' ? plans.error : null} onRetry={() => dispatch(fetchPlans())} />
       {plans.status === 'loading' && <Loading />}
       {plans.status === 'ready' && plans.items.length > 0 && (

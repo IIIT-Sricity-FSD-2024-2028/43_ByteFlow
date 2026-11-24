@@ -4,12 +4,16 @@
  * timers, and out-of-scope literal redirects exactly.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import * as api from '../../services/endpoints';
 import { invalidateCacheFor } from '../../services/apiClient';
 import { LANDING_URL, clearSession, getSession } from '../../services/storage';
 import { registerSocket, on, off } from '../../services/socket';
 import WeatherAlertsButton from '../../features/farmWeather/WeatherAlertsButton';
 import { formatArea } from '../../features/farmWeather/constants';
+import { fetchPlans, selectCropPlanning } from '../../features/cropPlanning/slices';
+import { useCropPlanningPage } from '../../features/cropPlanning/useCropPlanningPage';
+import { formatDate } from '../../features/cropPlanning/logic/sowing';
 import { taskDeadlineLimits } from '../../utils/dateLimits';
 import NotificationBell from '../../components/layout/NotificationBell';
 import { usePolling } from '../../hooks/usePolling';
@@ -59,6 +63,9 @@ function parseSeasonPlan(message = '') {
 export default function SupervisorDashboard({ onNavigate }) {
   const supervisorIdRef = useRef(Number(getSession().userId));
   const supervisorId = supervisorIdRef.current;
+  const cropPlanningDispatch = useCropPlanningPage((dispatch) => dispatch(fetchPlans()));
+  const { plans: cropPlanList } = useSelector(selectCropPlanning);
+  const cropPlanRequests = cropPlanList.items.filter((plan) => ['pending_supervisor', 'revision_requested'].includes(plan.status));
 
   const [overview, setOverview] = useState(null);
   const [overviewState, setOverviewState] = useState('loading'); // loading | ready | error
@@ -943,6 +950,57 @@ export default function SupervisorDashboard({ onNavigate }) {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+
+            <div className={`${styles['todo-section']} ${styles['crop-timeline-requests-section']}`}>
+              <div className={styles['section-header']}>
+                <div>
+                  <h3 className={styles['section-title']}>Crop Plans to Verify</h3>
+                  <p className={styles['section-subtitle']}>Farmer submissions awaiting your timeline review</p>
+                </div>
+                <a className={styles['view-all-link']} onClick={(e) => { e.preventDefault(); onNavigate('crop-plans'); }}>Open</a>
+              </div>
+              <div className={styles['todo-list']}>
+                {(cropPlanList.status === 'idle' || cropPlanList.status === 'loading') && (
+                  <div className={styles.loading}>Loading crop plan requests...</div>
+                )}
+                {cropPlanList.status === 'error' && (
+                  <div className={styles['no-data']} role="alert">
+                    {cropPlanList.error || 'Could not load crop plan requests.'}
+                    <button type="button" className={styles['view-all-link']} onClick={() => cropPlanningDispatch(fetchPlans())}>
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {cropPlanList.status === 'ready' && cropPlanRequests.length === 0 && (
+                  <div className={styles['no-data']}>No crop plans are waiting for your review.</div>
+                )}
+                {cropPlanList.status === 'ready' &&
+                  cropPlanRequests.slice(0, 3).map((plan) => {
+                    const revisionRequested = plan.status === 'revision_requested';
+                    return (
+                      <div key={plan.id} className={`${styles['timeline-request-item']} ${styles['timeline-request-highlight']}`}>
+                        <div className={styles['todo-content']}>
+                          <h4>{plan.cropName} · {plan.season}</h4>
+                          <span className={styles['todo-time']}>
+                            {plan.farmerName || 'Farmer'} · Sowing {formatDate(plan.sowingDate)} · {plan.area} {plan.areaUnit}
+                          </span>
+                        </div>
+                        <span className={`${styles['todo-tag']} ${styles['badge-requested']}`}>
+                          {revisionRequested ? 'Revision requested' : 'Needs review'}
+                        </span>
+                        <button className={`${styles['todo-action-btn']} ${styles['timeline-action-btn']}`} onClick={() => onNavigate('crop-plans')}>
+                          Review
+                        </button>
+                      </div>
+                    );
+                  })}
+                {cropPlanList.status === 'ready' && cropPlanRequests.length > 3 && (
+                  <button type="button" className={styles['view-all-link']} onClick={() => onNavigate('crop-plans')}>
+                    View all {cropPlanRequests.length} requests
+                  </button>
+                )}
               </div>
             </div>
 

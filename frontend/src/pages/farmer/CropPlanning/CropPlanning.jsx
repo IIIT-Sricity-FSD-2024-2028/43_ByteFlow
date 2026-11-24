@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
 import { goTo } from '../../../services/navigation';
+import { CropWorkspaceTabs } from '../../../features/cropPlanning/components';
 import { IRRIGATION_TYPES, SOIL_TYPES } from '../../../features/farmWeather/constants';
 import { allowSaved, harvestLimits, sowingLimits } from '../../../utils/dateLimits';
 import './CropPlanning.css';
@@ -148,21 +149,17 @@ export default function CropPlanning({ onBack, onNavigate }) {
                 <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
             </button>
-            <h1 className="page-title">Crop Planning</h1>
+            <h1 className="page-title">Crops</h1>
           </div>
-          {/* Add Crop now runs the smart crop-planning flow (season, sowing window,
-              rotation, soil and budget checks, then supervisor verification).
-              The edit form below still edits existing crops. */}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button className="add-crop-btn" style={{ background: '#fff', color: '#166534', border: '1px solid #bbf7d0' }} onClick={() => goTo('/farmer/crop-plans')}>
-              Crop plans
-            </button>
+          <div>
             <button className="add-crop-btn" onClick={() => goTo('/farmer/crop-plans/new')}>
-              <img src="/assets/farmer/add.png" alt="Add" style={{ width: 14, height: 14 }} />
-              Add Crop
+              <img src="/assets/farmer/add.png" alt="" style={{ width: 14, height: 14 }} />
+              Plan a crop
             </button>
           </div>
         </header>
+
+        <CropWorkspaceTabs active="records" />
 
         {/* Stats Row */}
         <div className="stats-row">

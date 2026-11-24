@@ -91,6 +91,7 @@ export default function CropPlanWizard() {
   const set = (name) => (e) => dispatch(wizardActions.setField({ name, value: e.target.value }));
   const data = assessment.data;
   const plot = plots.find((p) => String(p.id) === String(form.plotId));
+  const exceedsPlotArea = Boolean(plot?.area && Number(form.area) > Number(plot.area));
   const selectedCrop = crops.find((c) => c.id === form.cropId);
 
   // The season comes from the sowing date (crop calendar). Instant feedback in
@@ -156,7 +157,7 @@ export default function CropPlanWizard() {
   function validateInputs() {
     if (!form.cropId) return 'Choose a crop.';
     if (!(Number(form.area) > 0)) return 'Enter the cultivation area.';
-    if (plot?.area && Number(form.area) > Number(plot.area)) return `The plot "${plot.name}" is only ${plot.area} ${plot.areaUnit}.`;
+    if (exceedsPlotArea) return `The plot "${plot.name}" is only ${plot.area} ${plot.areaUnit}.`;
     if (form.budget === '' || !(Number(form.budget) >= 0)) return 'Enter your available budget.';
     const dateError = validateSowingDate(form.sowingDate);
     if (dateError) return dateError;
@@ -259,7 +260,27 @@ export default function CropPlanWizard() {
                 </div>
                 <label className="cp-field">
                   <span>Cultivation area ({plot?.areaUnit || 'Acres'}) *</span>
-                  <input type="number" min="0" step="0.1" value={form.area} onChange={set('area')} placeholder={plot?.area ? `up to ${plot.area}` : ''} />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={form.area}
+                    onChange={set('area')}
+                    placeholder={plot?.area ? `up to ${plot.area}` : ''}
+                    aria-invalid={exceedsPlotArea}
+                    aria-describedby={exceedsPlotArea ? 'cultivation-area-warning' : undefined}
+                  />
+                  {exceedsPlotArea && (
+                    <span className="cp-area-limit-warning" id="cultivation-area-warning" role="status">
+                      <svg aria-hidden="true" viewBox="0 0 20 20">
+                        <path d="M10 2.5 18 17H2L10 2.5Z" />
+                        <path d="M10 7v4m0 2.5h.01" />
+                      </svg>
+                      <span>
+                        Area entered exceeds {plot.name}&apos;s limit of {plot.area} {plot.areaUnit}.
+                      </span>
+                    </span>
+                  )}
                   {plots.length > 1 && (
                     <select value={form.plotId} onChange={set('plotId')} aria-label="Plot">
                       {plots.map((p) => (
@@ -370,7 +391,7 @@ export default function CropPlanWizard() {
               <ErrorBox message={assessment.error} />
               {data && (
                 <>
-                  <AssessmentSummary assessment={data} />
+                  <AssessmentSummary assessment={data} sowingDate={form.sowingDate} />
                   <SoilAdvice
                     assessment={data}
                     cropName={selectedCrop?.name}
