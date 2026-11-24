@@ -57,6 +57,14 @@ export default function TaskCard({ task, onStartTask, onViewDetails }) {
               <span className="review-badge approved">Approved</span>
             )}
           </div>
+          {task.blockingIssue && (
+            <p className="task-hold-banner" role="status">
+              <strong>On hold:</strong>{' '}
+              {task.blockingIssue.status === 'resolved'
+                ? `your farmer resolved “${task.blockingIssue.title}”. Confirm the fix in My Issues to continue.`
+                : `issue “${task.blockingIssue.title}” is open. You can continue once it is resolved and you confirm it.`}
+            </p>
+          )}
           {task.status === 'in-progress' && task.completionReport?.decision === 'sent-back' && (
             <p className="review-sent-back">
               <strong>Sent back by farmer:</strong> {task.completionReport.reviewReason}
@@ -126,14 +134,14 @@ export default function TaskCard({ task, onStartTask, onViewDetails }) {
             <button
               className="btn-action btn-start-task"
               onClick={() => onStartTask?.(task.id)}
-              disabled={Boolean(awaitingAcceptance)}
+              disabled={Boolean(awaitingAcceptance) || Boolean(task.blockingIssue)}
             >
-              {awaitingAcceptance ? 'Awaiting response' : 'Start Task'}
+              {task.blockingIssue ? 'On hold' : awaitingAcceptance ? 'Awaiting response' : 'Start Task'}
             </button>
           )}
           {task.status === 'in-progress' && (
-            <button className="btn-action btn-update-progress" onClick={() => onViewDetails?.(task.id)}>
-              Update Progress
+            <button className="btn-action btn-update-progress" onClick={() => onViewDetails?.(task.id)} disabled={Boolean(task.blockingIssue)}>
+              {task.blockingIssue ? 'On hold' : 'Update Progress'}
             </button>
           )}
           <button className="btn-action btn-view-details" onClick={() => onViewDetails?.(task.id)}>

@@ -22,6 +22,7 @@ import operationsAdminReducer from '../features/operationsAdmin/reducer';
 import superAdminReducer from '../features/superAdmin/reducer';
 import notificationsReducer from '../features/notifications/notificationsSlice';
 import cropPlanningReducer from '../features/cropPlanning/reducer';
+import taskBoardReducer from '../features/taskBoard/reducer';
 import authReducer from '../features/auth/reducer';
 import { readAccount, sessionEnded, updateAccount } from '../features/auth/slices/accountSlice';
 import { createSessionMiddleware, isAccountChange } from '../features/auth/sessionMiddleware';
@@ -49,6 +50,7 @@ const appReducer = combineReducers({
   superAdmin: superAdminReducer,
   notifications: notificationsReducer,
   cropPlanning: cropPlanningReducer,
+  taskBoard: taskBoardReducer,
   auth: authReducer,
 });
 

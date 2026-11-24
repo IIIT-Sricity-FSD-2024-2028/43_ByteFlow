@@ -30,7 +30,41 @@ export class IssuesService {
     private readonly users: Repository<User>,
   ) {}
 
+  /**
+   * Rules for an issue raised about a task: the farmer resolves it, then only
+   * the worker who reported it can confirm the fix (close it). Closing it is
+   * what lets the worker continue the task.
+   */
+  private assertTaskIssueStatus(issue: Issue, next: IssueStatus | undefined, userId?: number) {
+    if (!issue.taskId || !next || next === issue.status) return;
+    const isReporter = Number(issue.reporterId) === Number(userId);
+    if (next === IssueStatus.CLOSED) {
+      if (!isReporter) {
+        throw new BadRequestException("The worker who reported this task issue confirms the fix; resolve it instead.");
+      }
+      if (issue.status !== IssueStatus.RESOLVED) {
+        throw new BadRequestException("You can confirm the fix after your farmer marks the issue resolved.");
+      }
+    }
+    if (next === IssueStatus.RESOLVED && isReporter) {
+      throw new BadRequestException("Your farmer resolves this task issue; then you confirm the fix.");
+    }
+  }
+
   async create(dto: CreateIssueDto, reporterId: number): Promise<Issue> {
+    if (dto.taskId) {
+      // Only a worker on the task can raise an issue that puts it on hold.
+      const [task] = await this.users.query(
+        `SELECT t."id", t."status" FROM "tasks" t
+           JOIN "task_workers" tw ON tw."task_id" = t."id" AND tw."worker_id" = $2
+          WHERE t."id" = $1`,
+        [dto.taskId, reporterId],
+      );
+      if (!task) throw new BadRequestException("You can only report an issue about a task assigned to you.");
+      if (["completed", "cancelled"].includes(task.status)) {
+        throw new BadRequestException("This task is already finished.");
+      }
+    }
     const issue = await this.repository.create(dto, reporterId);
     this.broadcastGateway.broadcastIssueChange("created", issue);
 
@@ -174,9 +208,25 @@ export class IssuesService {
     if (!(await this.canManageIssue(existingIssue, userId, role))) {
       throw new ForbiddenException("You can only update your own or your workers' issues");
     }
+    // The task link is set when the issue is reported and cannot be moved.
+    delete (dto as any).taskId;
+    this.assertTaskIssueStatus(existingIssue, dto.status, userId);
 
     const issue = await this.repository.update(id, dto, userName || "Admin");
     this.broadcastGateway.broadcastIssueChange("updated", issue);
+    // A task issue the farmer resolved needs the worker's confirmation.
+    if (issue.taskId && dto.status && dto.status !== existingIssue.status && Number(issue.reporterId) !== Number(userId)) {
+      await this.notifications.createForUsers([Number(issue.reporterId)], {
+        type: "issue_status_changed",
+        title: dto.status === IssueStatus.RESOLVED ? `Issue resolved: ${issue.title}` : `Complaint updated: ${issue.title}`,
+        body:
+          dto.status === IssueStatus.RESOLVED
+            ? "Check it and confirm the fix in My Issues to continue your task."
+            : `Status is now ${dto.status}.`,
+        link: "/worker/issues",
+        dedupeKey: `issue:${issue.id}:update:${dto.status}:${(issue.history || []).length}`,
+      });
+    }
     return issue;
   }
 
@@ -194,6 +244,7 @@ export class IssuesService {
     if (!(await this.canManageIssue(existingIssue, userId, role))) {
       throw new ForbiddenException("You can only update your own or your workers' issues");
     }
+    this.assertTaskIssueStatus(existingIssue, status, userId);
 
     const issue = await this.repository.updateStatus(id, status, user, notes);
     this.broadcastGateway.broadcastIssueChange("updated", issue);

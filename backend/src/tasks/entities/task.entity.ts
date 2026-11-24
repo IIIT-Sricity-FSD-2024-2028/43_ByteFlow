@@ -83,6 +83,20 @@ export class Task {
   @Column({ type: "int", default: 0 })
   progress: number;
 
+  /** direct = the farmer picked the workers; open = announced to all their workers, first to claim gets it. */
+  @Column({ name: "assignment_mode", type: "varchar", length: 10, default: "direct" })
+  assignmentMode: "direct" | "open";
+
+  @Column({ name: "announced_at", type: "timestamptz", nullable: true })
+  announcedAt?: Date | null;
+
+  /** Worker who claimed an open task first; null while it is still open. */
+  @Column({ name: "claimed_by", type: "int", nullable: true })
+  claimedBy?: number | null;
+
+  @Column({ name: "claimed_at", type: "timestamptz", nullable: true })
+  claimedAt?: Date | null;
+
   /**
    * Virtual: hydrated from the task_workers join table by TasksRepository.
    * Not a database column — the join table gives us referential integrity.

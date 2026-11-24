@@ -82,6 +82,8 @@ export default function ReportIssue() {
         priority: form.priority,
         location: form.location.trim() || undefined,
         description: form.description.trim(),
+        // Links the issue to the task: the task is on hold until the issue is closed.
+        ...(taskId && /^\d+$/.test(taskId) ? { taskId: Number(taskId) } : {}),
       });
     } catch (err) {
       showToast(err?.message || 'Could not report the issue', 'error');
@@ -95,6 +97,12 @@ export default function ReportIssue() {
         <h1>Report an Issue</h1>
       </div>
 
+      {taskId && (
+        <div className="task-hold-panel" role="note">
+          <strong>This issue is about task #{taskId}{taskTitle ? ` (${taskTitle})` : ''}.</strong>
+          The task will be on hold until your farmer resolves the issue and you confirm the fix in My Issues.
+        </div>
+      )}
       <form className="card" onSubmit={handleSubmit}>
         {(validation || error) && <div className="error-banner">{validation || error}</div>}
 

@@ -51,7 +51,6 @@ import { SecurityEventsModule } from "./security-events/security-events.module";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { ApiMetricsInterceptor } from "./common/interceptors/api-metrics.interceptor";
 import { ValidationExceptionFilter } from "./common/filters/validation-exception.filter";
-import { BroadcastGateway } from "./common/gateways/broadcast.gateway";
 import { RequestLoggingMiddleware } from "./common/middleware/request-logger.middleware";
 import { UsersController } from "./users/users.controller";
 import { TasksController } from "./tasks/tasks.controller";
@@ -119,7 +118,6 @@ import { SupportModule } from "./support/support.module";
   ],
   providers: [
     RequestLoggingMiddleware,
-    BroadcastGateway,
     SystemErrorsRepository,
     {
       provide: APP_INTERCEPTOR,

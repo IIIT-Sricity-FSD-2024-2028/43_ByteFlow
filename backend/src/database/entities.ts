@@ -4,6 +4,7 @@ import { User } from "../users/entities/user.entity";
 import { Farmer } from "../farmers/entities/farmer.entity";
 import { Crop } from "../crops/entities/crop.entity";
 import { Task, TaskWorker } from "../tasks/entities/task.entity";
+import { TaskTip } from "../tasks/entities/task-tip.entity";
 import { Attendance } from "../attendance/entities/attendance.entity";
 import { Wage } from "../wages/entities/wage.entity";
 import { Leave } from "../leaves/entities/leave.entity";
@@ -59,6 +60,7 @@ export const ALL_ENTITIES = [
   Crop,
   Task,
   TaskWorker,
+  TaskTip,
   Attendance,
   Wage,
   Leave,

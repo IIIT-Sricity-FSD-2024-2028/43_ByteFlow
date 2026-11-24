@@ -22,6 +22,17 @@ export default function MyIssues() {
   const { issues, loading, error, reload } = useMyIssues(user?.id);
   const [actionModal, setActionModal] = useState(null);
 
+  // Task issues: the farmer resolves, then the worker confirms the fix, which lets the task continue.
+  async function handleConfirm(issue) {
+    try {
+      await api.updateIssueStatus(issue.id, 'closed', 'Fix confirmed by the worker');
+      showToast(issue.taskId ? 'Fix confirmed — you can continue the task' : 'Fix confirmed');
+      await reload();
+    } catch (err) {
+      showToast(err?.message || 'Could not confirm the fix', 'error');
+    }
+  }
+
   async function handleResolve(issue) {
     try {
       await api.updateIssueStatus(issue.id, 'resolved', 'Marked resolved by the worker');
@@ -60,8 +71,20 @@ export default function MyIssues() {
                 {issue.category} · {issue.location || 'No location'} ·{' '}
                 {issue.createdAt ? new Date(issue.createdAt).toLocaleDateString() : '—'}
               </div>
+              {issue.taskId && (
+                <div className={`issue-task-link ${issue.status === 'closed' ? 'is-done' : ''}`}>
+                  {issue.status === 'closed'
+                    ? `Task #${issue.taskId}: fix confirmed, you can continue the task.`
+                    : issue.status === 'resolved'
+                      ? `Task #${issue.taskId} is on hold: your farmer resolved this. Confirm the fix to continue.`
+                      : `Task #${issue.taskId} is on hold until your farmer resolves this and you confirm.`}
+                  <button type="button" className="btn-link" onClick={() => navigate(`/worker/tasks/${issue.taskId}`)}>
+                    Open task
+                  </button>
+                </div>
+              )}
               <IssueAttachments issueId={issue.id} attachments={issue.attachments} />
-              {!['resolved', 'closed', 'escalated'].includes(issue.status) && (
+              {!issue.taskId && !['resolved', 'closed', 'escalated'].includes(issue.status) && (
                 <div style={{ marginTop: '8px' }}>
                   <button
                     type="button"
@@ -73,7 +96,12 @@ export default function MyIssues() {
                 </div>
               )}
               {['resolved', 'closed'].includes(issue.status) && (
-                <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
+                  {issue.taskId && issue.status === 'resolved' && (
+                    <button type="button" className="btn-primary btn-small" onClick={() => handleConfirm(issue)}>
+                      Yes, it’s fixed — confirm
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn-secondary btn-small"

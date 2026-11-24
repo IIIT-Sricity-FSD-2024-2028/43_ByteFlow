@@ -83,6 +83,10 @@ export class Issue {
   @Column({ type: "jsonb", default: () => "'[]'::jsonb" })
   attachments?: IssueAttachment[];
 
+  /** The task this issue is about; the task is on hold until the issue is closed. */
+  @Column({ name: "task_id", type: "int", nullable: true })
+  taskId?: number | null;
+
   @Column({ name: "reopen_count", type: "int", default: 0 })
   reopenCount?: number;
 

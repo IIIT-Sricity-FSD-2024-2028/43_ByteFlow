@@ -162,6 +162,20 @@ export default function TaskDetails() {
             </div>
           )}
 
+          {task.blockingIssue && (
+            <div className="task-hold-panel" role="status">
+              <strong>This task is on hold.</strong>{' '}
+              {task.blockingIssue.status === 'resolved'
+                ? `Your farmer resolved the issue “${task.blockingIssue.title}”. Check it and confirm the fix to continue.`
+                : `You reported “${task.blockingIssue.title}”. You can continue after your farmer resolves it and you confirm the fix.`}
+              <div>
+                <button type="button" className="btn-primary btn-small" onClick={() => navigate('/worker/issues')}>
+                  {task.blockingIssue.status === 'resolved' ? 'Confirm the fix in My Issues' : 'View in My Issues'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {task.status === 'in-progress' && (
             <div className="section-block">
               <h3>Progress</h3>
@@ -202,7 +216,7 @@ export default function TaskDetails() {
             )}
             {task.acceptanceStatus === 'expired' && <p className="error-banner">This assignment expired. Your farmer may assign it to another worker.</p>}
             {task.status === 'pending' && (
-              <button type="button" className="btn-primary" onClick={() => update('in-progress')} disabled={busy || task.acceptanceStatus === 'awaiting'}>
+              <button type="button" className="btn-primary" onClick={() => update('in-progress')} disabled={busy || task.acceptanceStatus === 'awaiting' || Boolean(task.blockingIssue)}>
                 Start Task
               </button>
             )}
@@ -212,11 +226,11 @@ export default function TaskDetails() {
                   type="button"
                   className="btn-secondary"
                   onClick={() => update('in-progress', { progress })}
-                  disabled={busy}
+                  disabled={busy || Boolean(task.blockingIssue)}
                 >
                   Save progress
                 </button>
-                <button type="button" className="btn-primary" onClick={() => setReviewOpen(true)} disabled={busy}>
+                <button type="button" className="btn-primary" onClick={() => setReviewOpen(true)} disabled={busy || Boolean(task.blockingIssue)}>
                   Mark as done
                 </button>
               </>
@@ -231,11 +245,14 @@ export default function TaskDetails() {
                 Completed
               </button>
             )}
-            {task.status !== 'cancelled' && (
+            {task.status !== 'cancelled' && !task.blockingIssue && (
               <button type="button" className="btn-secondary" onClick={reportIssue}>
                 Report an issue
               </button>
             )}
+            <button type="button" className="btn-secondary" onClick={() => navigate('/worker/issues')}>
+              My Issues
+            </button>
           </div>
         </div>
       )}

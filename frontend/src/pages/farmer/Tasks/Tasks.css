@@ -515,3 +515,38 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Task board: announce a created task to all workers */
+.farmer-tasks-page .announce-banner {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+.farmer-tasks-page .announce-banner.taken {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+.farmer-tasks-page .announce-banner.idle {
+  background: #f8fafc;
+  color: #475569;
+  border-color: #e2e8f0;
+  font-weight: 500;
+}
+.farmer-tasks-page .action-btn.announce {
+  background: #266210;
+  border-color: #266210;
+  color: #fff;
+}
+.farmer-tasks-page .action-btn.announce:hover:not(:disabled) {
+  background: #1b4b0a;
+}
+.farmer-tasks-page .action-btn.announce:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

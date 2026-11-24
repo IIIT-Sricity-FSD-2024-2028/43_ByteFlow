@@ -17,6 +17,7 @@ import useSocketEvent from '../../hooks/useSocketEvent';
 import { api } from '../../services/apiClient';
 import { markMessageAsRead } from '../../services/endpoints';
 import './WorkerDashboard.css';
+import WorkerTaskBoard from '../../features/taskBoard/WorkerTaskBoard';
 
 const ACTIVE_STATUSES = ['present', 'approved', 'pending_checkout'];
 import { getTestDate } from '../../services/storage';
@@ -345,6 +346,9 @@ export default function WorkerDashboard() {
           >
             {today?.checkOut ? 'Checked Out' : 'Check Out'}
           </button>
+          <button type="button" className="wd-btn wd-btn-soft" onClick={() => navigate('/worker/issues')}>
+            My Issues
+          </button>
           <NotificationBell />
           <button type="button" className="wd-icon-btn" title="Settings" aria-label="Settings" onClick={() => goTo('/worker/settings')}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -361,6 +365,8 @@ export default function WorkerDashboard() {
           </button>
         </div>
       </header>
+
+      {hasFarmer && <WorkerTaskBoard />}
 
       <section className="stats-section">
         <div className="stat-card fade-in">

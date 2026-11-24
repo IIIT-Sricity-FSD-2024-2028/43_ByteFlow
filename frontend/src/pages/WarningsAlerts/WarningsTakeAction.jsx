@@ -45,6 +45,9 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
   const [errors, setErrors] = useState({});
   const [showSuccess, setShowSuccess] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  // A resolved issue drops out of the warning list; keep showing it here after
+  // "Completed" so the farmer sees the result instead of "Warning not found".
+  const [resolvedWarning, setResolvedWarning] = useState(null);
   const saving = issuesState.mutationStatus === 'saving';
 
   const loadWarnings = useCallback(() => {
@@ -56,10 +59,12 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
   }, [issuesState.status, loadWarnings, resourcesState.status]);
   useSocketEvent(['issues:change', 'resources:change'], loadWarnings);
 
-  const warningData = useMemo(
+  const liveWarning = useMemo(
     () => warnings.find((item) => String(item.id) === String(warningId)) || null,
     [warnings, warningId],
   );
+  const warningData = liveWarning || (resolvedWarning && String(resolvedWarning.id) === String(warningId) ? resolvedWarning : null);
+  const isResolved = !liveWarning && Boolean(warningData);
 
   const actionOptions = useMemo(() => {
     if (warningData?.actions?.length) return warningData.actions;
@@ -83,6 +88,7 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
       setErrors({});
       setShowSuccess(false);
       setSubmitError('');
+      setResolvedWarning(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [warningId]);
@@ -140,17 +146,22 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
       // warnings are informational and keep the acknowledgement locally.
       if (warningData.source === 'issue') {
         const nextStatus = status === 'completed' ? 'resolved' : 'in-progress';
+        // The issue API stores priority as "Low" / "Medium" / "High".
+        const issuePriority = priority ? priority.charAt(0).toUpperCase() + priority.slice(1) : undefined;
+        if (nextStatus === 'resolved') setResolvedWarning(warningData);
         await dispatch(issuesSlice.updateItem({
           id: warningData.sourceId,
-          changes: { status: nextStatus, resolutionNotes: actionSummary || undefined },
+          changes: { status: nextStatus, priority: issuePriority, resolutionNotes: actionSummary || undefined },
         })).unwrap();
+        if (nextStatus !== 'resolved') setTimeout(() => setShowSuccess(false), 3000);
       } else {
         dispatch(warningsPageSlice.toggleCompletedWarning(warningData.id));
+        setTimeout(() => setShowSuccess(false), 3000);
       }
       setShowSuccess(true);
       setErrors({});
-      setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
+      setResolvedWarning(null);
       setSubmitError(err?.message || (typeof err === 'string' ? err : 'Could not record this action. Please try again.'));
     }
   };
@@ -235,6 +246,14 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
           <h2 className="warning-title">{warningData.title}</h2>
         </div>
 
+        {isResolved ? (
+          <div className="success-message show" role="status">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p>Action recorded and the issue is marked resolved. The worker who reported it can see the update.</p>
+          </div>
+        ) : (
         <div className="action-form">
           <div className={`form-section ${errors.actions ? 'has-error' : ''}`}>
             <h3>Select Actions Taken <span className="required">*</span></h3>
@@ -333,22 +352,31 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
             )}
           </div>
         </div>
+        )}
 
         <div className="action-buttons">
-          <button className="btn-submit" onClick={handleSubmit} disabled={saving}>
-            {saving ? 'Saving…' : 'Submit Action'}
-          </button>
-          <button className="btn-clear" onClick={handleClear} disabled={saving}>
-            Clear
-          </button>
-          <button className="btn-back-details" onClick={handleBack}>
-            View Details
-          </button>
+          {isResolved ? (
+            <button type="button" className="btn-submit" onClick={handleBackToList}>
+              Back to Alerts
+            </button>
+          ) : (
+            <>
+              <button type="button" className="btn-submit" onClick={handleSubmit} disabled={saving}>
+                {saving ? 'Saving…' : 'Submit Action'}
+              </button>
+              <button type="button" className="btn-clear" onClick={handleClear} disabled={saving}>
+                Clear
+              </button>
+              <button type="button" className="btn-back-details" onClick={handleBack}>
+                View Details
+              </button>
+            </>
+          )}
         </div>
 
         {submitError && <div className="field-error show">{submitError}</div>}
 
-        <div className={`success-message ${showSuccess ? 'show' : ''}`}>
+        <div className={`success-message ${showSuccess && !isResolved ? 'show' : ''}`} role="status">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>

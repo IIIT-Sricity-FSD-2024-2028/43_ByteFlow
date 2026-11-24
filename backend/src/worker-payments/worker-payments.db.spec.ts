@@ -7,6 +7,7 @@ import { User } from "../users/entities/user.entity";
 import { Wage } from "../wages/entities/wage.entity";
 import { Attendance } from "../attendance/entities/attendance.entity";
 import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
+import { TaskTip } from "../tasks/entities/task-tip.entity";
 
 describe("WorkerPaymentsService (database)", () => {
   let ds: DataSource;
@@ -34,6 +35,7 @@ describe("WorkerPaymentsService (database)", () => {
       ds.getRepository(Wage),
       attendance,
       { create: jest.fn(async () => ({})), createForUsers: notifications.createForUsers, createForRole: jest.fn(async () => []) } as any,
+      ds.getRepository(TaskTip),
     );
   });
 

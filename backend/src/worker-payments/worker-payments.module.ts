@@ -1,3 +1,4 @@
+import { TaskTip } from "../tasks/entities/task-tip.entity";
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { WorkerPaymentsController } from "./worker-payments.controller";
@@ -12,7 +13,7 @@ import { PdfModule } from "../common/pdf/pdf.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([WorkerPayment, User, Wage, Attendance]), OnboardingModule, PdfModule, NotificationsModule],
+  imports: [TypeOrmModule.forFeature([WorkerPayment, User, Wage, Attendance, TaskTip]), OnboardingModule, PdfModule, NotificationsModule],
   controllers: [WorkerPaymentsController],
   providers: [WorkerPaymentsService, WorkerPaymentsRepository],
   exports: [WorkerPaymentsService, WorkerPaymentsRepository],

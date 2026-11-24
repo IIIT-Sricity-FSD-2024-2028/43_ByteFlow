@@ -152,3 +152,15 @@
   color: #991b1b;
   font-size: 13px;
 }
+
+/* Issue raised about this task: on hold until it is resolved and confirmed */
+.task-hold-banner {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #FDE68A;
+  border-left: 4px solid #D97706;
+  background: #FFFBEB;
+  color: #78350F;
+  font-size: 13px;
+}

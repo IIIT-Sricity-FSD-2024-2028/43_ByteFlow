@@ -28,6 +28,9 @@ import { UserRole } from "../common/enums/role.enum";
 import { EntityManager } from "typeorm";
 import { InspectionRequest } from "../inspections/entities/inspection-request.entity";
 import { User } from "../users/entities/user.entity";
+import { ClockService } from "../common/clock/clock.service";
+import { checkedInWorkerIds } from "./worker-presence";
+import { blockingIssues, holdMessage } from "./task-issues";
 
 function normalizeTaskInput(task: Partial<CreateTaskDto | UpdateTaskDto>): any {
   const normalized: any = { ...task };
@@ -99,6 +102,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     @Optional()
     @InjectRepository(User)
     private readonly users?: Repository<User>,
+    @Optional()
+    private readonly clock?: ClockService,
   ) {}
 
   onModuleInit(): void {
@@ -163,6 +168,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   private async assertFarmerCanAssignWorkers(
     payload: any,
     farmerId: number,
+    alreadyAssigned: number[] = [],
   ): Promise<void> {
     const rawIds = payload.assignedWorkers ?? payload.workerId ?? payload.assignedTo;
     if (rawIds === undefined || rawIds === null) return;
@@ -191,6 +197,20 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     );
     if (requestedIds.some((id) => !authorizedIds.has(id))) {
       throw new ForbiddenException("You can only assign tasks to your own workers.");
+    }
+
+    // A task can be given only to a worker who is present: checked in today
+    // and not checked out. Workers already on the task keep it.
+    const newIds = requestedIds.filter((id) => !alreadyAssigned.map(Number).includes(id));
+    if (!newIds.length) return;
+    const today = this.clock?.today() ?? new Date().toISOString().slice(0, 10);
+    const present = await checkedInWorkerIds((sql, params) => this.users!.query(sql, params), farmerId, today);
+    const absent = workers.filter((w) => newIds.includes(Number(w.id)) && !present.has(Number(w.id)));
+    if (absent.length) {
+      throw new BadRequestException(
+        `${absent.map((w) => w.name || `Worker #${w.id}`).join(", ")} is not checked in today. ` +
+          "You can assign a task only to a worker who is checked in.",
+      );
     }
   }
 
@@ -267,7 +287,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    return task;
+    return this.withHolds(task);
   }
 
   /** Mirrors TasksRepository's role-wide read scope. */
@@ -327,9 +347,11 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     role?: UserRole,
   ): Promise<Task[]> {
     const tasks = await this.getAllTasks(userId, role);
-    return tasks.filter((task) =>
-      (Array.isArray(task.assignedWorkers) ? task.assignedWorkers : []).some(
-        (assigned: any) => Number(assigned?.id ?? assigned) === Number(workerId),
+    return this.withHolds(
+      tasks.filter((task) =>
+        (Array.isArray(task.assignedWorkers) ? task.assignedWorkers : []).some(
+          (assigned: any) => Number(assigned?.id ?? assigned) === Number(workerId),
+        ),
       ),
     );
   }
@@ -366,7 +388,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         Object.prototype.hasOwnProperty.call(dto, key),
       )
     ) {
-      await this.assertFarmerCanAssignWorkers(normalizedDto, userId);
+      await this.assertFarmerCanAssignWorkers(normalizedDto, userId, (existingTask.assignedWorkers || []).map(Number));
     }
 
     // `inspectionRequestId` is server-owned: it is the link the completion
@@ -428,6 +450,22 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     return task;
   }
 
+  /** Attaches the open issue (if any) that puts each task on hold. */
+  private async withHolds<T extends Task | Task[]>(tasks: T): Promise<T> {
+    const list = (Array.isArray(tasks) ? tasks : [tasks]) as Task[];
+    if (!this.users || !list.length) return tasks;
+    const holds = await blockingIssues((sql, p) => this.users!.query(sql, p), list.map((t) => Number(t.id)));
+    for (const task of list) (task as any).blockingIssue = holds.get(Number(task.id)) ?? null;
+    return tasks;
+  }
+
+  /** A worker cannot move a task forward while an issue about it is open. */
+  private async assertNotOnHold(taskId: number): Promise<void> {
+    if (!this.users) return;
+    const hold = (await blockingIssues((sql, p) => this.users!.query(sql, p), [Number(taskId)])).get(Number(taskId));
+    if (hold) throw new BadRequestException(holdMessage(hold));
+  }
+
   async updateTaskStatus(
     id: number,
     status: TaskStatus,
@@ -437,6 +475,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   ): Promise<Task> {
     const existingTask = await this.tasksRepository.findById(id);
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
+    if (role === UserRole.WORKER) await this.assertNotOnHold(id);
 
     // A request-backed task's status is owned by the inspection lifecycle: a
     // completed inspection task must never be reopened, and a task can never
@@ -591,6 +630,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     if (!task.assignedWorkers?.map(Number).includes(Number(userId))) {
       throw new ForbiddenException("You can only submit tasks assigned to you");
     }
+    await this.assertNotOnHold(id);
     if (task.status === TaskStatus.PENDING_REVIEW) {
       throw new BadRequestException("This task is already waiting for inspection.");
     }

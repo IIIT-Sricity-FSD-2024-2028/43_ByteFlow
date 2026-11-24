@@ -5,7 +5,6 @@ import { AttendanceService } from "./attendance.service";
 import { AttendanceRepository } from "./attendance.repository";
 import { Attendance } from "./entities/attendance.entity";
 import { User } from "../users/entities/user.entity";
-import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 
 import { OnboardingModule } from "../onboarding/onboarding.module";
 import { NotificationsModule } from "../notifications/notifications.module";
@@ -17,7 +16,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
     NotificationsModule,
   ],
   controllers: [AttendanceController],
-  providers: [AttendanceService, AttendanceRepository, BroadcastGateway],
+  providers: [AttendanceService, AttendanceRepository],
   exports: [AttendanceService, AttendanceRepository],
 })
 export class AttendanceModule {}

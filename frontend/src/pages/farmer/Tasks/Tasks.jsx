@@ -6,6 +6,8 @@ import useSocketEvent from '../../../hooks/useSocketEvent';
 import { cropsSlice, tasksSlice, usersSlice } from '../../../features/farmerDashboard/farmerDashboardSlices';
 import { cancelFarmerTask, reviewFarmerTask } from '../../../features/farmerWorkers/farmerWorkersSlice';
 import './Tasks.css';
+import FarmerTaskBoard from '../../../features/taskBoard/FarmerTaskBoard';
+import { announceTask, fetchFarmerBoard } from '../../../features/taskBoard/slices';
 
 /** One week from today, as YYYY-MM-DD for the date input. */
 function defaultDeadline() {
@@ -84,13 +86,15 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
   const [reviewingId, setReviewingId] = useState(null);
 
   const workerName = (id) => workerRoster.find((w) => String(w.id) === String(id))?.name || `Worker #${id}`;
+  // Only activities due from today up to 10 days ahead can become tasks.
   const timelineActivities = useMemo(() => {
     const today = todayDate();
+    const lastDay = new Date(Date.parse(`${today}T00:00:00Z`) + 10 * 86400000).toISOString().slice(0, 10);
     return cropsState.items.flatMap((crop) => (
       crop.timelineStatus === 'confirmed' && Array.isArray(crop.timeline)
         ? crop.timeline.flatMap((activity, index) => {
           const date = dateInputValue(activity.date);
-          if (!activity.title || activity.status === 'completed' || (date && date < today)) return [];
+          if (!activity.title || activity.status === 'completed' || !date || date < today || date > lastDay) return [];
           return [{
             id: `${crop.id}:${index}`,
             cropId: crop.id,
@@ -174,6 +178,7 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
   const filteredTasks = matchingTasks.slice((page - 1) * pageSize, page * pageSize);
 
   const openCreateModal = () => {
+    dispatch(fetchFarmerBoard()); // who is checked in right now
     setEditingTask(null);
     setSelectedTimelineActivityId('');
     setTaskTitle('');
@@ -209,6 +214,7 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
   }, [workerRosterLoading]);
 
   const openEditModal = (task) => {
+    dispatch(fetchFarmerBoard()); // who is checked in right now
     setEditingTask(task);
     setSelectedTimelineActivityId('');
     setTaskTitle(task.title || '');
@@ -283,10 +289,7 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
         setTaskFormError('Select an upcoming activity from a confirmed crop timeline.');
         return;
       }
-      if (!assignedWorker || !/^\d+$/.test(String(assignedWorker))) {
-        setTaskFormError('Select a worker to assign this activity.');
-        return;
-      }
+      // A worker is optional: a task saved without one can be announced to all workers.
       payload = {
         title: activity.title,
         description: activity.description,
@@ -316,6 +319,26 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
         setTaskFormError(err?.message || (typeof err === 'string' ? err : 'Failed to save task.'));
     }
   };
+
+  // Announce a created, unassigned task to all workers; the first to take it gets it.
+  const announceBusy = useSelector((state) => state.taskBoard.ui.busy);
+  // Workers checked in today: only they can take an announced task or be assigned one.
+  // null = the server did not say (older backend): do not claim nobody is checked in; the backend still checks.
+  const checkedInList = useSelector((state) => state.taskBoard.ui.checkedInWorkers);
+  const presenceKnown = Array.isArray(checkedInList);
+  const checkedInWorkers = presenceKnown ? checkedInList : [];
+  const isCheckedIn = (id) => !presenceKnown || checkedInWorkers.some((w) => String(w.id) === String(id));
+  const handleAnnounce = async (task) => {
+    try {
+      const card = await dispatch(announceTask(task.id)).unwrap();
+      showToast(`Announced to ${card.announcedTo} worker${card.announcedTo === 1 ? '' : 's'}. The first to take it gets it.`);
+      await fetchTasks();
+    } catch (err) {
+      showToast(typeof err === 'string' ? err : err?.message || 'Could not announce the task.', 'error');
+    }
+  };
+  const canAnnounce = (task) =>
+    task.status === 'pending' && task.assignmentMode !== 'open' && !(task.assignedWorkers || []).length;
 
   const handleCancelTask = async (task) => {
     if (!window.confirm(`Cancel "${task.title}"? The task and its history are kept.`)) return;
@@ -376,6 +399,9 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
             <div className="summary-card-value">{stats.awaitingReview}</div>
           </div>
         </div>
+
+        {/* Announce a task to all workers; first to take it gets it */}
+        <FarmerTaskBoard />
 
         {/* Filter Controls */}
         <div className="tasks-controls">
@@ -483,6 +509,20 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
                     Waiting for {workerName(task.assignedWorkers?.[0])} to accept by {new Date(task.acceptanceDeadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
                   </div>
                 )}
+                {task.assignmentMode === 'open' && task.status !== 'cancelled' && (
+                  <div className={task.claimedBy ? 'announce-banner taken' : 'announce-banner'} role="status">
+                    {task.claimedBy
+                      ? `📣 Announced · taken by ${workerName(task.claimedBy)}. Add a tip in “Announced tasks” above.`
+                      : '📣 Announced to your workers · waiting for one to take it'}
+                  </div>
+                )}
+                {canAnnounce(task) && (
+                  <div className="announce-banner idle" role="status">
+                    {!presenceKnown || checkedInWorkers.length
+                      ? 'No worker assigned. Announce it so your checked-in workers can take it.'
+                      : 'No worker assigned. You can announce it once at least one worker checks in.'}
+                  </div>
+                )}
                 {task.acceptanceStatus === 'expired' && (
                   <div className="error-banner" role="status">
                     Worker did not accept within 10 minutes. Edit this task to assign it to another worker.
@@ -554,12 +594,24 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
                   >
                     View Details
                   </button>
-                  <button
-                    className="action-btn edit"
-                    onClick={() => openEditModal(task)}
-                  >
-                    {task.acceptanceStatus === 'expired' || task.acceptanceStatus === 'declined' ? 'Assign another worker' : 'Edit'}
-                  </button>
+                  {canAnnounce(task) && (
+                    <button
+                      className="action-btn announce"
+                      disabled={announceBusy === `announce:${task.id}` || (presenceKnown && !checkedInWorkers.length)}
+                      title={presenceKnown && !checkedInWorkers.length ? 'No worker is checked in now' : 'Announce to your checked-in workers'}
+                      onClick={() => handleAnnounce(task)}
+                    >
+                      {announceBusy === `announce:${task.id}` ? 'Announcing…' : '📣 Announce to workers'}
+                    </button>
+                  )}
+                  {!(task.assignmentMode === 'open' && !task.claimedBy) && (
+                    <button
+                      className="action-btn edit"
+                      onClick={() => openEditModal(task)}
+                    >
+                      {task.acceptanceStatus === 'expired' || task.acceptanceStatus === 'declined' ? 'Assign another worker' : 'Edit'}
+                    </button>
+                  )}
                   {task.status === 'completed' && (
                     <button
                       className="action-btn delete"
@@ -603,7 +655,7 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
                       <option value="">
                         {cropsState.status === 'loading'
                           ? 'Loading crop timelines...'
-                          : 'Select an upcoming activity'}
+                          : 'Select an activity due in the next 10 days'}
                       </option>
                       {timelineActivities.map((activity) => (
                         <option key={activity.id} value={activity.id}>
@@ -615,7 +667,7 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
                       <p className="worker-roster-empty">
                         {cropsState.status === 'error'
                           ? cropsState.error || 'Could not load crop timelines.'
-                          : 'No upcoming activities are available in confirmed crop timelines.'}
+                          : 'No crop timeline activity is due in the next 10 days.'}
                       </p>
                     )}
                     {cropsState.status === 'error' && (
@@ -731,22 +783,36 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
                     value={assignedWorker}
                     onChange={(e) => setAssignedWorker(e.target.value)}
                     disabled={workerRosterLoading || Boolean(workerRosterError)}
-                    required={
-                      !editingTask
-                      || ['declined', 'expired'].includes(editingTask.acceptanceStatus)
-                    }
+                    required={Boolean(editingTask) && ['declined', 'expired'].includes(editingTask.acceptanceStatus)}
                   >
                     <option value="">
-                      {workerRosterLoading ? 'Loading workers...' : 'Select a worker'}
+                      {workerRosterLoading ? 'Loading workers...' : editingTask ? 'Select a worker' : 'No worker — announce it to all workers after saving'}
                     </option>
-                    {workerRoster.map((w) => (
-                      <option key={`w-${w.id}`} value={String(w.id)}>
-                        {w.name}
-                      </option>
-                    ))}
+                    {workerRoster.map((w) => {
+                      const keeps = editingTask && (editingTask.assignedWorkers || []).map(String).includes(String(w.id));
+                      const present = isCheckedIn(w.id);
+                      return (
+                        <option key={`w-${w.id}`} value={String(w.id)} disabled={!present && !keeps}>
+                          {w.name}
+                          {!presenceKnown ? '' : present ? ' · checked in' : keeps ? '' : ' · not checked in'}
+                        </option>
+                      );
+                    })}
                   </select>
                   {editingTask && ['declined', 'expired'].includes(editingTask.acceptanceStatus) && (
                     <p className="muted">Choose a worker to assign this task again.</p>
+                  )}
+                  {presenceKnown && !workerRosterLoading && workerRoster.length > 0 && (
+                    <p className="muted">
+                      {checkedInWorkers.length
+                        ? 'Only workers who are checked in today can be given a task.'
+                        : 'No worker is checked in now, so a task can only be saved without a worker (and announced later).'}
+                    </p>
+                  )}
+                  {!editingTask && !assignedWorker && (
+                    <p className="muted">
+                      Leave this empty to announce the task: after saving, press “📣 Announce to workers” on it and the first worker to take it gets it.
+                    </p>
                   )}
                   {workerRosterError && <p className="worker-roster-error">{workerRosterError}</p>}
                   {!workerRosterLoading && !workerRosterError && workerRoster.length === 0 && (

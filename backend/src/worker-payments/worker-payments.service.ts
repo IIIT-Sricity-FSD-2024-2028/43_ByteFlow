@@ -23,6 +23,15 @@ import { User } from "../users/entities/user.entity";
 import { Wage } from "../wages/entities/wage.entity";
 import { Attendance } from "../attendance/entities/attendance.entity";
 import { NotificationsService } from "../notifications/notifications.service";
+import { TaskTip } from "../tasks/entities/task-tip.entity";
+
+interface UnpaidTip {
+  id: number;
+  taskId: number;
+  title: string;
+  amount: number;
+  date: string;
+}
 
 @Injectable()
 export class WorkerPaymentsService {
@@ -37,7 +46,29 @@ export class WorkerPaymentsService {
     @InjectRepository(Attendance)
     private readonly attendance: Repository<Attendance>,
     private readonly notifications: NotificationsService,
+    @InjectRepository(TaskTip)
+    private readonly tips: Repository<TaskTip>,
   ) {}
+
+  /** Task tips from this farmer to this worker not yet in any payment (cancelled tasks excluded). */
+  private async unpaidTips(farmerId: number, workerId: number): Promise<UnpaidTip[]> {
+    const rows = await this.tips.query(
+      `SELECT tip."id", tip."task_id" AS "taskId", t."title", tip."amount", tip."created_at" AS "createdAt"
+         FROM "task_tips" tip
+         JOIN "tasks" t ON t."id" = tip."task_id"
+        WHERE tip."farmer_id" = $1 AND tip."worker_id" = $2 AND tip."payment_id" IS NULL
+          AND tip."amount" > 0 AND t."status" <> 'cancelled'
+        ORDER BY tip."created_at" ASC`,
+      [farmerId, workerId],
+    );
+    return rows.map((r: any) => ({
+      id: Number(r.id),
+      taskId: Number(r.taskId),
+      title: r.title,
+      amount: Number(r.amount),
+      date: new Date(r.createdAt).toISOString().slice(0, 10),
+    }));
+  }
 
   private hoursBetween(checkIn?: string, checkOut?: string): number {
     if (!checkIn || !checkOut) return 0;
@@ -107,8 +138,14 @@ export class WorkerPaymentsService {
     const eligibleDays = new Set(attendanceRecords.map((record) => String(record.date).slice(0, 10))).size;
     const totalHoursWorked = attendanceRecords.reduce((sum, record) => sum + record.hoursWorked, 0);
     const hourlyWageRate = wageRate / 8;
-    const calculatedAmount = Math.round(totalHoursWorked * hourlyWageRate * 100) / 100;
-    const dates = attendanceRecords.map((record) => String(record.date).slice(0, 10)).sort();
+    const tips = await this.unpaidTips(farmerId, dto.workerId);
+    const tipsAmount = Math.round(tips.reduce((sum, tip) => sum + tip.amount, 0) * 100) / 100;
+    const hoursAmount = Math.round(totalHoursWorked * hourlyWageRate * 100) / 100;
+    const calculatedAmount = Math.round((hoursAmount + tipsAmount) * 100) / 100;
+    const dates = [
+      ...attendanceRecords.map((record) => String(record.date).slice(0, 10)),
+      ...tips.map((tip) => tip.date),
+    ].sort();
     return {
       worker: { id: worker.id, name: worker.name, phone: worker.phone },
       wageRate,
@@ -122,8 +159,17 @@ export class WorkerPaymentsService {
         wageRateUsed: wageRate,
         hourlyWageRate,
         attendanceRecordIds: attendanceRecords.map((record) => record.id),
-        calculation: `${hourlyWageRate.toFixed(2)}/hour x ${totalHoursWorked.toFixed(2)} hours`,
+        hoursAmount,
+        tipsAmount,
+        tipIds: tips.map((tip) => tip.id),
+        tips,
+        calculation:
+          `${hourlyWageRate.toFixed(2)}/hour x ${totalHoursWorked.toFixed(2)} hours` +
+          (tipsAmount ? ` + ₹${tipsAmount.toFixed(2)} task tips` : ""),
       },
+      hoursAmount,
+      tipsAmount,
+      tips,
       calculatedAmount,
       periodStart: dto.periodStart || dates[0] || null,
       periodEnd: dto.periodEnd || dates[dates.length - 1] || null,
@@ -132,8 +178,8 @@ export class WorkerPaymentsService {
 
   async createPayment(dto: CreateWorkerPaymentDto, farmerId: number): Promise<WorkerPayment> {
     const calculation = await this.calculatePayment({ workerId: dto.workerId, periodStart: dto.periodStart, periodEnd: dto.periodEnd }, farmerId);
-    if (!calculation.eligibleDays || !calculation.periodStart || !calculation.periodEnd) {
-      throw new BadRequestException("Worker has no unpaid, approved attendance hours. Cannot create a payment.");
+    if ((!calculation.eligibleDays && !calculation.tipsAmount) || !calculation.periodStart || !calculation.periodEnd) {
+      throw new BadRequestException("Worker has no unpaid, approved attendance hours or task tips. Cannot create a payment.");
     }
     const existingPayment = await this.repository.findByWorkerAndPeriod(dto.workerId, calculation.periodStart, calculation.periodEnd);
     if (existingPayment) {
@@ -151,8 +197,9 @@ export class WorkerPaymentsService {
     }
     const wageRate = dto.overrideWageRate ?? calculation.wageRate;
     const hourlyWageRate = wageRate / 8;
-    const calculatedAmount = Math.round(calculation.totalHoursWorked * hourlyWageRate * 100) / 100;
-    const attendanceDetails = { ...calculation.attendanceDetails, wageRateUsed: wageRate, hourlyWageRate };
+    const hoursAmount = Math.round(calculation.totalHoursWorked * hourlyWageRate * 100) / 100;
+    const calculatedAmount = Math.round((hoursAmount + calculation.tipsAmount) * 100) / 100;
+    const attendanceDetails = { ...calculation.attendanceDetails, wageRateUsed: wageRate, hourlyWageRate, hoursAmount };
     try {
       const payment = await this.repository.create(
         { ...dto, periodStart: calculation.periodStart, periodEnd: calculation.periodEnd },
@@ -162,6 +209,13 @@ export class WorkerPaymentsService {
         wageRate,
         calculation.eligibleDays,
       );
+      // The tips are now part of this payment; they will not be counted again.
+      if (calculation.tips.length) {
+        await this.tips.query(
+          `UPDATE "task_tips" SET "payment_id" = $1, "updated_at" = now() WHERE "id" = ANY($2::int[]) AND "payment_id" IS NULL`,
+          [payment.id, calculation.tips.map((tip: UnpaidTip) => tip.id)],
+        );
+      }
       this.broadcastGateway.notifyRole("Farmer", "worker-payment:created", { action: "created", data: payment });
       await this.notifications.createForUsers([Number(payment.workerId)], {
         type: "wage_payment_created",
@@ -255,6 +309,8 @@ export class WorkerPaymentsService {
       paymentId,
       WorkerPaymentStatus.CANCELLED,
     );
+    // Its tips go back to unpaid, for the next payment.
+    await this.tips.query(`UPDATE "task_tips" SET "payment_id" = NULL, "updated_at" = now() WHERE "payment_id" = $1`, [paymentId]);
 
     this.broadcastGateway.notifyRole("Farmer", "worker-payment:cancelled", {
       action: "cancelled",
