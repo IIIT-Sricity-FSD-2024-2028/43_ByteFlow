@@ -15,6 +15,7 @@ import { IssuesModule } from "../issues/issues.module";
 import { InspectionsModule } from "../inspections/inspections.module";
 import { CommonModule } from "../common/common.module";
 import { OnboardingModule } from "../onboarding/onboarding.module";
+import { RatingsModule } from "../ratings/ratings.module";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { OnboardingModule } from "../onboarding/onboarding.module";
     forwardRef(() => CommonModule),
     NotificationsModule,
     OnboardingModule,
+    RatingsModule,
     forwardRef(() => CropsModule),
     forwardRef(() => TasksModule),
     forwardRef(() => IssuesModule),

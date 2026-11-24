@@ -1,5 +1,6 @@
 import logoIcon from '../../../assets/farmer-dashboard/logo.png';
 import addIcon from '../../../assets/farmer-dashboard/add.png';
+import RatingBadge from '../../../features/ratings/RatingBadge';
 
 export default function FarmerHeader({
   userName,
@@ -20,6 +21,7 @@ export default function FarmerHeader({
         </div>
       </div>
       <div className="header-actions">
+        <RatingBadge />
         <button
           className="action-btn add-crop-btn"
           id="headerAddCropBtn"

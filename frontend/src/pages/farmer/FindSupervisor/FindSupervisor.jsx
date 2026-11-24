@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import RatingInline from '../../../features/ratings/RatingInline';
+import { ratingsApi } from '../../../features/ratings/api';
 import './FindSupervisor.css';
 import { goTo } from '../../../services/navigation';
 
@@ -7,6 +9,7 @@ export default function FindSupervisor({ onBack, onNavigate }) {
   const [supervisors, setSupervisors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState(null);
+  const [ratingScores, setRatingScores] = useState({});
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -34,6 +37,15 @@ export default function FindSupervisor({ onBack, onNavigate }) {
 
     fetchSupervisors();
   }, []);
+
+  useEffect(() => {
+    const ids = supervisors.map((supervisor) => supervisor.id).filter(Boolean);
+    if (!ids.length) return;
+    ratingsApi
+      .scores(ids)
+      .then((map) => setRatingScores(map || {}))
+      .catch(() => {});
+  }, [supervisors]);
 
   const filteredSupervisors = useMemo(() => {
     let result = [...supervisors];
@@ -72,7 +84,11 @@ export default function FindSupervisor({ onBack, onNavigate }) {
 
     // Sort
     if (sortFilter === 'rating') {
-      result.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      result.sort(
+        (a, b) =>
+          Number(ratingScores[String(b.id)] ?? 1000) -
+          Number(ratingScores[String(a.id)] ?? 1000),
+      );
     } else if (sortFilter === 'experience') {
       result.sort(
         (a, b) =>
@@ -81,7 +97,7 @@ export default function FindSupervisor({ onBack, onNavigate }) {
     }
 
     return result;
-  }, [supervisors, searchQuery, cropFilter, expFilter, sortFilter]);
+  }, [supervisors, searchQuery, cropFilter, expFilter, sortFilter, ratingScores]);
 
   const selectedSupervisor = useMemo(
     () => supervisors.find((s) => s.id === selectedId),
@@ -241,6 +257,7 @@ export default function FindSupervisor({ onBack, onNavigate }) {
                       <div className="supervisor-info">
                         <div className="supervisor-name-row">
                           <span className="supervisor-name">{sup.name}</span>
+                          <RatingInline userId={sup.id} />
                           <span className="verified-badge">✓ Verified</span>
                           {cropsList.length > 0 && (
                             <div className="crop-tags-row supervisor-name-tags">

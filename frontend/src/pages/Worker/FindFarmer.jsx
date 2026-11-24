@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { useFarmerLinking, useFarmers, useWorkerRequests } from '../../features/people/hooks';
+import RatingInline from '../../features/ratings/RatingInline';
 
 export default function FindFarmer() {
   const { showToast } = useToast();
@@ -83,7 +84,10 @@ export default function FindFarmer() {
             return (
               <div key={farmer.id} className="list-row">
                 <div>
-                  <div className="list-row-title">{farmer.name}</div>
+                  <div className="list-row-title">
+                    {farmer.name}
+                    <RatingInline userId={farmer.id} />
+                  </div>
                   <div className="list-row-meta">
                     {farmer.farmName || 'Farm'} · {farmer.location || farmer.email || '—'}
                   </div>

@@ -21,6 +21,7 @@ import WorkerWages from '../pages/WorkerWages/WorkerWages';
 import ChatWithSupervisor from '../pages/ChatWithSupervisor/ChatWithSupervisor';
 import Issues from '../pages/farmer/Issues/Issues';
 import SupervisorPaymentProofs from '../pages/SupervisorPaymentProofs/SupervisorPaymentProofs';
+import RatingPage from '../pages/Ratings/RatingPage';
 
 const VIEW_PATHS = {
   dashboard: '/supervisor/dashboard',
@@ -125,4 +126,5 @@ export default [
   { path: '/supervisor/issues', element: guard(<RouteIssues />) },
   { path: '/supervisor/report-issue', element: guard(<RouteReportIssue />) },
   { path: '/supervisor/chat', element: guard(<RouteChat />) },
+  { path: '/supervisor/ratings', element: guard(<RatingPage />) },
 ];

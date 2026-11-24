@@ -12,6 +12,7 @@ import FarmerPlanDetail from '../pages/farmer/CropPlans/FarmerPlanDetail';
 import FinanceManagement from '../pages/farmer/FinanceManagement/FinanceManagement';
 import FindSupervisor from '../pages/farmer/FindSupervisor/FindSupervisor';
 import Issues from '../pages/farmer/Issues/Issues';
+import RatingPage from '../pages/Ratings/RatingPage';
 
 // P4 (farmer ops: resources, analytics, workforce, chat)
 import ResourceManagement from '../pages/ResourceManagement/ResourceManagement';
@@ -209,4 +210,5 @@ export default [
   { path: '/complete-farmer-profile', element: guard(<FarmCompleteProfile />) },
   { path: '/complete-farmer-profile/index.html', element: guard(<FarmCompleteProfile />) },
   { path: '/farmer/inspections', element: guard(<FarmInspections />) },
+  { path: '/farmer/ratings', element: guard(<RatingPage />) },
 ];

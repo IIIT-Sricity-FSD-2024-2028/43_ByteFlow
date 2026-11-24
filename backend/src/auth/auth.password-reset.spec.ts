@@ -9,6 +9,8 @@ import { Supervision } from "../supervisions/entities/supervision.entity";
 import { Farmer } from "../farmers/entities/farmer.entity";
 import { WorkerFarmerRequest } from "../worker-farmer-requests/entities/worker-farmer-request.entity";
 import { AdminAuditLog } from "../admin/entities/admin-audit-log.entity";
+import { RatingProfile } from "../ratings/entities/rating-profile.entity";
+import { RatingProfilesService } from "../ratings/rating-profiles.service";
 import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
 
 describe("AuthService — password reset & change (Features 1 & 2, database)", () => {
@@ -54,6 +56,10 @@ describe("AuthService — password reset & change (Features 1 & 2, database)", (
       ds.getRepository(AdminAuditLog),
       ds,
       { createForUsers: jest.fn(async () => []) } as any,
+      new RatingProfilesService(
+        ds.getRepository(RatingProfile),
+        userRepository,
+      ),
     );
     service = new AuthService(
       usersService,

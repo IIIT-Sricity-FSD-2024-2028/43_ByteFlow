@@ -28,6 +28,7 @@ import { FarmLocation } from "../farm-weather/entities/farm-location.entity";
 import { RegisterFarmDto } from "../farm-weather/dto/farm-weather.dto";
 import { normalisePlace } from "../farm-weather/geo.util";
 import { NotificationsService } from "../notifications/notifications.service";
+import { RatingProfilesService } from "../ratings/rating-profiles.service";
 
 import { buildDisplayName } from "./name.utils";
 import { prepareFarmerProfileUpdate } from "./farmer-profile.utils";
@@ -106,12 +107,17 @@ export class UsersService {
     private readonly auditLogsRepository: Repository<AdminAuditLog>,
     private readonly dataSource: DataSource,
     private readonly notifications: NotificationsService,
+    private readonly ratingProfiles: RatingProfilesService,
   ) {}
 
   async createUser(dto: CreateUserDto, createdBy?: number): Promise<User> {
     const normalizedDto = normalizeUserInput(dto);
     const user = await this.usersRepository.create(normalizedDto, createdBy);
     this.broadcastGateway.broadcastUserChange("created", user);
+    // Rated roles start at 1,000 immediately; admins have no rating profile.
+    if (this.ratingProfiles.isRatedRole(user.role)) {
+      await this.ratingProfiles.ensureProfile(user.id, user.role);
+    }
     return user;
   }
 
@@ -197,6 +203,10 @@ export class UsersService {
     const normalizedDto = normalizeUserInput(dto);
     const user = await this.usersRepository.update(id, normalizedDto);
     if (dto.password) this.broadcastGateway.endSessions(id);
+    // A role change into a rated role must also provision its profile.
+    if (this.ratingProfiles.isRatedRole(user.role)) {
+      await this.ratingProfiles.ensureProfile(user.id, user.role);
+    }
     this.broadcastGateway.broadcastUserChange("updated", user);
     return user;
   }

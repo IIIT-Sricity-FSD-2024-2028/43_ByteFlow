@@ -53,6 +53,11 @@ import { SupportFeedback } from "../support/entities/support-feedback.entity";
 import { SupportSlaPolicy } from "../support/entities/support-sla-policy.entity";
 import { SupportSettings } from "../support/entities/support-settings.entity";
 import { SupportKbArticle } from "../support/entities/support-kb-article.entity";
+import { RatingProfile } from "../ratings/entities/rating-profile.entity";
+import { RatingEvaluation } from "../ratings/entities/rating-evaluation.entity";
+import { RatingTransaction } from "../ratings/entities/rating-transaction.entity";
+import { RatingPenalty } from "../ratings/entities/rating-penalty.entity";
+import { RatingConfiguration } from "../ratings/entities/rating-configuration.entity";
 
 export const ALL_ENTITIES = [
   User,
@@ -103,6 +108,11 @@ export const ALL_ENTITIES = [
   SupportKbArticle,
   FarmLocation,
   WeatherWarning,
+  RatingProfile,
+  RatingEvaluation,
+  RatingTransaction,
+  RatingPenalty,
+  RatingConfiguration,
   ...REFERENCE_ENTITIES,
   ...PLAN_ENTITIES,
 ];

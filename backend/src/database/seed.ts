@@ -174,6 +174,22 @@ export async function ensureSeedAccounts(ds: any) {
     console.log(`[seed] create ${account.email || account.phone} (${account.role})`);
   }
 
+  // Every rated user starts at 1,000. Existing rows are left untouched.
+  try {
+    await ds.query(`
+      INSERT INTO "user_rating_profiles" ("user_id", "role", "rating_score", "initial_score")
+      SELECT "id", "role", 1000, 1000
+      FROM "users"
+      WHERE "role" IN ('Farmer', 'Supervisor', 'Worker')
+        AND "deleted_at" IS NULL
+      ON CONFLICT ("user_id") DO NOTHING
+    `);
+  } catch (error) {
+    console.warn(
+      `[seed] rating profiles skipped: ${(error as Error)?.message ?? error}`,
+    );
+  }
+
   const financeCount = await finance.count();
   if (financeCount === 0) {
     await finance.save(

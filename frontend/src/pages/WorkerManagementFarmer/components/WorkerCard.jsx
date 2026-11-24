@@ -1,3 +1,5 @@
+import RatingInline from '../../../features/ratings/RatingInline';
+
 export default function WorkerCard({ 
   worker, 
   initials, 
@@ -23,6 +25,7 @@ export default function WorkerCard({
         <div className="worker-info">
           <div className="worker-name-row">
             <h3 className="worker-name">{worker.name || 'Unknown'}</h3>
+            <RatingInline userId={worker.id} />
             <span className={`worker-status ${statusClass}`}>{statusText}</span>
           </div>
           <p className="worker-role">{worker.role || 'Worker'}</p>

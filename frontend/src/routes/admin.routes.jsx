@@ -14,6 +14,7 @@ import SuperAdminTransactionDetails from '../pages/admin/SuperAdminTransactionDe
 import UserManagement from '../pages/admin/UserManagement';
 import RolesPermissions from '../pages/admin/RolesPermissions';
 import AuditLogs from '../pages/admin/AuditLogs';
+import RatingConfiguration from '../pages/admin/RatingConfiguration';
 
 // Role consoles
 import OperationsAdminDashboard from '../pages/admin/OperationsAdminDashboard';
@@ -40,6 +41,7 @@ export default [
   { path: '/admin/super/escalations', element: guard(SUPER_ADMIN, <SuperAdminEscalations />) },
   { path: '/admin/super/payment-records', element: guard(SUPER_ADMIN, <SuperAdminPaymentRecords />) },
   { path: '/admin/super/transaction-details', element: guard(SUPER_ADMIN, <SuperAdminTransactionDetails />) },
+  { path: '/admin/super/ratings', element: guard(SUPER_ADMIN, <RatingConfiguration />) },
   { path: '/admin/users', element: guard(SUPER_ADMIN, <UserManagement />) },
   { path: '/admin/management', element: guard(SUPER_ADMIN, <UserManagement />) },
   { path: '/admin/roles-permissions', element: guard(SUPER_ADMIN, <RolesPermissions />) },

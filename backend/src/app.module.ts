@@ -66,6 +66,7 @@ import { AuthIdentityMiddleware } from "./common/middleware/auth-identity.middle
 import { FarmWeatherModule } from "./farm-weather/farm-weather.module";
 import { CropPlanningModule } from "./crop-planning/crop-planning.module";
 import { SupportModule } from "./support/support.module";
+import { RatingsModule } from "./ratings/ratings.module";
 
 @Module({
   imports: [
@@ -77,6 +78,7 @@ import { SupportModule } from "./support/support.module";
     TypeOrmModule.forFeature([SystemError]),
     LoggingModule,
     UsersModule,
+    RatingsModule,
     FarmersModule,
     TasksModule,
     CropsModule,

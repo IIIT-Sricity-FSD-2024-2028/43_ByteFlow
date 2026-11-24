@@ -225,6 +225,20 @@ export default function SuperAdminDashboard() {
             </div>
             <button className="action-button primary-btn">View Permissions</button>
           </Link>
+          <Link to="/admin/super/ratings" className="action-card option-card">
+            <div className="action-header">
+              <div className="action-icon permissions-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+              </div>
+              <div className="action-title-group">
+                <h4 className="action-title">Ratings &amp; Penalties</h4>
+                <p className="action-desc">Configure thresholds, penalty amounts and audit</p>
+              </div>
+            </div>
+            <button className="action-button primary-btn">Open Configuration</button>
+          </Link>
           <Link to="/admin/super/audit" className="action-card option-card">
             <div className="action-header">
               <div className="action-icon audit-icon">

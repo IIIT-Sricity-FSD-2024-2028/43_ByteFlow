@@ -180,6 +180,38 @@ export class InspectionsService {
       );
     }
 
+    // Reciprocal rating requests: farmer rates the supervisor, supervisor
+    // rates the farmer. The deep-link carries the *inspection* id (the report
+    // both parties rate), not the request id — the request and the inspection
+    // are different rows and an inspection id is what the rating API expects.
+    // Best effort — a failure must not undo the inspection.
+    try {
+      await this.notifications.createForUsers([outcome.request.farmerId], {
+        type: "rating_request",
+        title: "Rate your supervisor",
+        body: `Your inspection${farmLabel} is complete. Share your experience with the supervisor.`,
+        link: `/farmer/ratings?inspection=${outcome.inspection.id}&type=farmer_to_supervisor`,
+        dedupeKey: `rating:req:inspection:${outcome.request.id}:farmer`,
+      });
+      const supervisorId =
+        Number(outcome.request.supervisorId) || Number(outcome.inspection.createdBy);
+      if (supervisorId) {
+        await this.notifications.createForUsers([supervisorId], {
+          type: "rating_request",
+          title: "Rate the farmer",
+          body: `The inspection${farmLabel} is complete. Share how the farmer cooperated.`,
+          link: `/supervisor/ratings?inspection=${outcome.inspection.id}&type=supervisor_to_farmer`,
+          dedupeKey: `rating:req:inspection:${outcome.request.id}:supervisor`,
+        });
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Failed to persist rating request notifications: ${
+          (error as Error)?.message ?? error
+        }`,
+      );
+    }
+
     return outcome.inspection;
   }
 

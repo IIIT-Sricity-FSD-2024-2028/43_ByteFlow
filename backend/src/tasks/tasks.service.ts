@@ -609,7 +609,48 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         );
       }
     }
+    if (completed && !completedRequest) {
+      await this.notifyTaskRatingRequests(task);
+    }
     return task;
+  }
+
+  /**
+   * Ask both sides of a completed worker task to rate each other. One request
+   * per worker, deduplicated so repeat completions never double-notify.
+   */
+  private async notifyTaskRatingRequests(task: Task): Promise<void> {
+    const workerIds = Array.from(
+      new Set((task.assignedWorkers || []).map(Number).filter(Boolean)),
+    );
+    if (!workerIds.length) return;
+    const farmerId = Number(task.createdBy) || null;
+    for (const workerId of workerIds) {
+      try {
+        if (farmerId) {
+          await this.notifications.createForUsers([farmerId], {
+            type: "rating_request",
+            title: "Rate your worker",
+            body: `${task.title} is complete. Share how the worker did.`,
+            link: `/farmer/ratings?task=${task.id}&type=farmer_to_worker&worker=${workerId}`,
+            dedupeKey: `rating:req:task:${task.id}:farmer:${workerId}`,
+          });
+        }
+        await this.notifications.createForUsers([workerId], {
+          type: "rating_request",
+          title: "Rate your farmer",
+          body: `${task.title} is complete. Share your experience working with the farmer.`,
+          link: `/worker/ratings?task=${task.id}&type=worker_to_farmer`,
+          dedupeKey: `rating:req:task:${task.id}:worker:${workerId}`,
+        });
+      } catch (error) {
+        this.logger.warn(
+          `Failed to persist task rating request notifications: ${
+            (error as Error)?.message ?? error
+          }`,
+        );
+      }
+    }
   }
 
   /** Worker says an assigned task is done and asks the farmer to inspect it. */
@@ -764,6 +805,9 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
           }`,
         );
       }
+    }
+    if (approved && !completedRequest) {
+      await this.notifyTaskRatingRequests(updated);
     }
     return updated;
   }

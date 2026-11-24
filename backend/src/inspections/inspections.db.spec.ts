@@ -3,6 +3,7 @@ import { DataSource, Repository } from "typeorm";
 import { InspectionsService } from "./inspections.service";
 import { InspectionsRepository } from "./inspections.repository";
 import { Inspection } from "./entities/inspection.entity";
+import { InspectionRequest } from "./entities/inspection-request.entity";
 import { User } from "../users/entities/user.entity";
 import { UserRole } from "../common/enums/role.enum";
 import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
@@ -12,6 +13,7 @@ describe("InspectionsService visibility & attachments (database)", () => {
   let users: Repository<User>;
   let repository: InspectionsRepository;
   let service: InspectionsService;
+  const notifications = { createForUsers: jest.fn(async () => []) };
   let farmerA: User;
   let farmerB: User;
   let supervisor: User;
@@ -23,9 +25,7 @@ describe("InspectionsService visibility & attachments (database)", () => {
     repository = new InspectionsRepository(ds.getRepository(Inspection));
     service = new InspectionsService(repository, {
       notifyRole: jest.fn(),
-    } as any, {
-      createForUsers: jest.fn(async () => []),
-    } as any);
+    } as any, notifications as any);
   });
 
   afterAll(async () => {
@@ -34,6 +34,7 @@ describe("InspectionsService visibility & attachments (database)", () => {
 
   beforeEach(async () => {
     await resetTestDatabase(ds);
+    notifications.createForUsers.mockClear();
     farmerA = await users.save(
       users.create({
         name: "Farmer A",
@@ -109,5 +110,51 @@ describe("InspectionsService visibility & attachments (database)", () => {
     );
     expect(own.id).toBe(inspection.id);
     expect(own.score).toBe(90);
+  });
+
+  it("asks both the farmer and the supervisor to rate after a requested inspection completes", async () => {
+    const requests = ds.getRepository(InspectionRequest);
+    const request = await requests.save(
+      requests.create({
+        farmerId: farmerA.id,
+        farmerName: "Farmer A",
+        supervisorId: supervisor.id,
+        requestType: "inspection",
+        status: "accepted",
+      } as any) as unknown as InspectionRequest,
+    );
+
+    const inspection = await service.create(
+      {
+        inspectionRequestId: request.id,
+        farmName: "Farm A",
+        inspectionDate: "2026-11-02",
+        inspectorName: "Supervisor",
+        score: 88,
+        status: "completed" as any,
+      } as any,
+      supervisor.id,
+    );
+
+    expect(inspection.inspectionRequestId).toBe(request.id);
+    const payloads = notifications.createForUsers.mock.calls.map(
+      (call: any[]) => call[1],
+    );
+    expect(
+      payloads.some(
+        (payload: any) =>
+          payload?.type === "rating_request" &&
+          String(payload.link).startsWith("/farmer/ratings") &&
+          String(payload.link).includes(`inspection=${request.id}`),
+      ),
+    ).toBe(true);
+    expect(
+      payloads.some(
+        (payload: any) =>
+          payload?.type === "rating_request" &&
+          String(payload.link).startsWith("/supervisor/ratings") &&
+          String(payload.link).includes(`inspection=${request.id}`),
+      ),
+    ).toBe(true);
   });
 });
