@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 import api from '../../../services/apiClient';
 import './CropTimeline.css';
 import { goTo } from '../../../services/navigation';
+import { fetchPlans, selectCropPlanning } from '../../../features/cropPlanning/slices';
+import { useCropPlanningPage } from '../../../features/cropPlanning/useCropPlanningPage';
+import { formatDate } from '../../../features/cropPlanning/logic/sowing';
 
 const cropIcons = {
   Wheat: '🌾',
@@ -22,6 +26,8 @@ const stageIcons = {
 };
 
 export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
+  const planDispatch = useCropPlanningPage((dispatch) => dispatch(fetchPlans({ status: 'changes_requested' })));
+  const { plans: planState } = useSelector(selectCropPlanning);
   const [crops, setCrops] = useState([]);
   const [selectedCropId, setSelectedCropId] = useState(initialCropId || null);
   const [loading, setLoading] = useState(true);
@@ -51,6 +57,12 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
   }, [initialCropId]);
 
   const selectedCrop = crops.find((c) => String(c.id) === String(selectedCropId)) || null;
+  const returnedPlans = planState.items.filter((plan) => plan.status === 'changes_requested');
+  const returnedPlansByCrop = returnedPlans.reduce((groups, plan) => {
+    const cropName = plan.cropName || 'Other crops';
+    (groups[cropName] ||= []).push(plan);
+    return groups;
+  }, {});
 
   const handleToggleEvent = (eventIndex, isCompleted) => {
     if (!selectedCrop) return;
@@ -143,6 +155,46 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
             </div>
           )}
         </div>
+
+        {(planState.status === 'idle' || planState.status === 'loading') && (
+          <div className="returned-plans-state">Checking for supervisor updates…</div>
+        )}
+        {planState.status === 'error' && (
+          <div className="returned-plans-state returned-plans-error" role="alert">
+            <span>{planState.error || 'Could not load crop plans returned by your supervisor.'}</span>
+            <button type="button" onClick={() => planDispatch(fetchPlans({ status: 'changes_requested' }))}>
+              Try again
+            </button>
+          </div>
+        )}
+        {planState.status === 'ready' && returnedPlans.length > 0 && (
+          <section className="returned-plans-section">
+            <div className="returned-plans-heading">
+              <h2 className="section-title">Plans returned by your supervisor</h2>
+              <p>Review the feedback and update each plan before resubmitting.</p>
+            </div>
+            {Object.entries(returnedPlansByCrop).map(([cropName, cropPlans]) => (
+              <div className="returned-plan-crop" key={cropName}>
+                <h3>{cropName}</h3>
+                <div className="returned-plan-list">
+                  {cropPlans.map((plan) => (
+                    <div className="returned-plan-item" key={plan.id}>
+                      <div className="returned-plan-info">
+                        <strong>
+                          {plan.season || 'Season not set'} · {plan.area} {plan.areaUnit}
+                        </strong>
+                        <span>Sowing {formatDate(plan.sowingDate)} · Changes requested by your supervisor</span>
+                      </div>
+                      <button type="button" onClick={() => goTo(`/farmer/crop-plans/${plan.id}`)}>
+                        Review feedback
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
 
         {/* Timeline Section */}
         {selectedCrop && (

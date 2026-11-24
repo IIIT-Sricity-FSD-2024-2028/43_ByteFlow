@@ -956,14 +956,12 @@ export default function SupervisorDashboard({ onNavigate }) {
             <div className={`${styles['todo-section']} ${styles['crop-timeline-requests-section']}`}>
               <div className={styles['section-header']}>
                 <div>
-                  <h3 className={styles['section-title']}>Crop Plans to Verify</h3>
-                  <p className={styles['section-subtitle']}>Farmer submissions awaiting your timeline review</p>
+                  <h3 className={styles['section-title']}>Crop timelines to review</h3>
                 </div>
-                <a className={styles['view-all-link']} onClick={(e) => { e.preventDefault(); onNavigate('crop-plans'); }}>Open</a>
               </div>
               <div className={styles['todo-list']}>
-                {(cropPlanList.status === 'idle' || cropPlanList.status === 'loading') && (
-                  <div className={styles.loading}>Loading crop plan requests...</div>
+                {(cropPlanList.status === 'idle' || cropPlanList.status === 'loading' || cropsState === 'loading') && (
+                  <div className={styles.loading}>Loading crop requests...</div>
                 )}
                 {cropPlanList.status === 'error' && (
                   <div className={styles['no-data']} role="alert">
@@ -973,8 +971,8 @@ export default function SupervisorDashboard({ onNavigate }) {
                     </button>
                   </div>
                 )}
-                {cropPlanList.status === 'ready' && cropPlanRequests.length === 0 && (
-                  <div className={styles['no-data']}>No crop plans are waiting for your review.</div>
+                {cropPlanList.status === 'ready' && cropsState === 'ready' && cropPlanRequests.length === 0 && cropRequests.length === 0 && (
+                  <div className={styles['no-data']}>No crop requests are waiting for your review.</div>
                 )}
                 {cropPlanList.status === 'ready' &&
                   cropPlanRequests.slice(0, 3).map((plan) => {
@@ -990,31 +988,17 @@ export default function SupervisorDashboard({ onNavigate }) {
                         <span className={`${styles['todo-tag']} ${styles['badge-requested']}`}>
                           {revisionRequested ? 'Revision requested' : 'Needs review'}
                         </span>
-                        <button className={`${styles['todo-action-btn']} ${styles['timeline-action-btn']}`} onClick={() => onNavigate('crop-plans')}>
-                          Review
+                        <button type="button" className={`${styles['todo-action-btn']} ${styles['timeline-action-btn']}`} onClick={() => onNavigate('crop-plans')}>
+                          Review plan
                         </button>
                       </div>
                     );
                   })}
                 {cropPlanList.status === 'ready' && cropPlanRequests.length > 3 && (
                   <button type="button" className={styles['view-all-link']} onClick={() => onNavigate('crop-plans')}>
-                    View all {cropPlanRequests.length} requests
+                    View all {cropPlanRequests.length} crop plans
                   </button>
                 )}
-              </div>
-            </div>
-
-            <div className={`${styles['todo-section']} ${styles['crop-timeline-requests-section']}`}>
-              <div className={styles['section-header']}>
-                <div>
-                  <h3 className={styles['section-title']}>Crop Timeline Requests</h3>
-                  <p className={styles['section-subtitle']}>Farmers awaiting an assigned timeline</p>
-                </div>
-                <a className={styles['view-all-link']} onClick={(e) => { e.preventDefault(); onNavigate('crop-timelines'); }}>Open</a>
-              </div>
-              <div className={styles['todo-list']}>
-                {cropsState === 'loading' && <div className={styles.loading}>Loading crop plans...</div>}
-                {cropsState === 'ready' && cropRequests.length === 0 && <div className={styles['no-data']}>No pending crop timeline requests.</div>}
                 {cropsState === 'ready' && cropRequests.map((crop) => {
                   const requested = crop.timelineStatus === 'requested';
                   return (

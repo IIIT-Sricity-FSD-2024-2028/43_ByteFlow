@@ -8,7 +8,7 @@ import { fetchPlans, selectCropPlanning } from './slices';
 import { useCropPlanningPage } from './useCropPlanningPage';
 import './cropPlanning.css';
 
-const SHOW = ['active', 'pending_farmer', 'changes_requested', 'draft'];
+const SHOW = ['active', 'pending_farmer', 'draft'];
 
 export default function ActiveCropPlansCard() {
   const navigate = useNavigate();

@@ -82,6 +82,111 @@
   margin-bottom: 28px;
 }
 
+.crop-timeline-view-page .returned-plans-section {
+  margin-bottom: 28px;
+  padding: 20px;
+  border: 1px solid #fed7aa;
+  border-left: 4px solid #d97706;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.crop-timeline-view-page .returned-plans-heading {
+  margin-bottom: 14px;
+}
+
+.crop-timeline-view-page .returned-plans-heading .section-title {
+  margin: 0 0 4px;
+}
+
+.crop-timeline-view-page .returned-plans-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.crop-timeline-view-page .returned-plan-crop + .returned-plan-crop {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.crop-timeline-view-page .returned-plan-crop h3 {
+  margin: 0 0 8px;
+  color: #0f172a;
+  font-size: 15px;
+}
+
+.crop-timeline-view-page .returned-plan-list {
+  display: grid;
+  gap: 8px;
+}
+
+.crop-timeline-view-page .returned-plan-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  background: #fffbeb;
+}
+
+.crop-timeline-view-page .returned-plan-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.crop-timeline-view-page .returned-plan-info strong {
+  color: #78350f;
+  font-size: 13px;
+}
+
+.crop-timeline-view-page .returned-plan-info span {
+  color: #92400e;
+  font-size: 12px;
+}
+
+.crop-timeline-view-page .returned-plan-item button,
+.crop-timeline-view-page .returned-plans-error button {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: #15803d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.crop-timeline-view-page .returned-plan-item button:hover,
+.crop-timeline-view-page .returned-plans-error button:hover {
+  background: #14532d;
+}
+
+.crop-timeline-view-page .returned-plans-state {
+  margin-bottom: 16px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.crop-timeline-view-page .returned-plans-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
 .crop-timeline-view-page .crops-container {
   display: flex;
   flex-wrap: wrap;
@@ -397,4 +502,12 @@
   font-size: 12px;
   color: #475569;
   cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .crop-timeline-view-page .returned-plan-item,
+  .crop-timeline-view-page .returned-plans-error {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }

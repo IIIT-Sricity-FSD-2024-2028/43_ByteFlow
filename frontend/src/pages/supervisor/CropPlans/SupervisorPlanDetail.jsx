@@ -113,13 +113,27 @@ export default function SupervisorPlanDetail() {
 
       <section className="cp-card">
         <h2>Farmer and farm</h2>
-        <p>
-          {plan.farmer?.name} · {plan.farmer?.phone || 'no phone'} · {[loc?.villageTown, loc?.district, loc?.state].filter(Boolean).join(', ') || 'no location'}
-        </p>
-        <p className="cp-muted">
-          Plot {plan.plot?.name}
-          {plan.plot?.area ? ` (${plan.plot.area} ${plan.plot.areaUnit})` : ''} · soil {plan.plot?.soilType || 'not recorded'} · irrigation {plan.plot?.irrigation || 'not recorded'}
-        </p>
+        <div className="cp-farm-info-grid">
+          <div className="cp-farm-info-item">
+            <span>Farmer</span>
+            <strong>{plan.farmer?.name || 'Not available'}</strong>
+          </div>
+          <div className="cp-farm-info-item">
+            <span>Contact</span>
+            <strong>{plan.farmer?.phone || 'No phone provided'}</strong>
+          </div>
+          <div className="cp-farm-info-item">
+            <span>Farm location</span>
+            <strong>{[loc?.villageTown, loc?.district, loc?.state].filter(Boolean).join(', ') || 'No location recorded'}</strong>
+          </div>
+          <div className="cp-farm-info-item">
+            <span>Selected plot</span>
+            <strong>{plan.plot?.name || 'Not recorded'}</strong>
+            <p className="cp-small">
+              {plan.plot?.area ? `${plan.plot.area} ${plan.plot.areaUnit}` : 'Area not recorded'} · soil {plan.plot?.soilType || 'not recorded'} · irrigation {plan.plot?.irrigation || 'not recorded'}
+            </p>
+          </div>
+        </div>
         {plan.needsVerification && (
           <p className="cp-check cp-check-caution">Needs verification: {(plan.assessment?.verificationReasons || []).join(' ')}</p>
         )}
@@ -130,19 +144,46 @@ export default function SupervisorPlanDetail() {
             {lastRevision.activityIds?.length > 0 && <p className="cp-small">About: {lastRevision.activityIds.join(', ')}</p>}
           </>
         )}
+      </section>
+
+      <section className="cp-card">
+        <h2>{editing ? 'Editing timeline' : `Timeline v${shown?.versionNo ?? ''}`}</h2>
+        <p className="cp-muted">Planned cost of listed activities: {money(plannedCost)} · farmer's budget {money(plan.budget)}</p>
+        {editing ? (
+          <>
+            <TimelineTable activities={draftActivities} editable onChange={(list) => setUi({ draftActivities: list })} changed={changedFields(current.activities, draftActivities)} />
+            <div className="cp-actions">
+              <button type="button" className="cp-btn" onClick={addActivity}>
+                + Add activity
+              </button>
+              <button type="button" className="cp-btn" onClick={() => setUi({ draftActivities: null, error: null })}>
+                Discard edits
+              </button>
+              <button type="button" className="cp-btn cp-primary" onClick={() => setUi({ dialog: 'send', error: null })}>
+                Save and send to farmer
+              </button>
+            </div>
+          </>
+        ) : (
+          shown && (
+            <TimelineTable
+              activities={shown.activities}
+              changed={previous ? changedFields(previous.activities, shown.activities) : {}}
+              progress={['active', 'completed'].includes(plan.status) ? progress : undefined}
+            />
+          )
+        )}
         {canReview && !editing && (
           <div className="cp-actions">
-            <button type="button" className="cp-btn cp-warn-btn" onClick={() => setUi({ dialog: 'changes', error: null })}>
-              Request changes from farmer
-            </button>
             <button type="button" className="cp-btn" onClick={() => setUi({ draftActivities: current.activities.map((a) => ({ ...a })), selectedVersionId: null, error: null })}>
-              Edit and send
+              Edit timeline
             </button>
-            {plan.status === 'pending_supervisor' && (
-              <button type="button" className="cp-btn cp-primary" disabled={busy} onClick={() => setUi({ dialog: 'approve', error: null })}>
-                Approve and send
-              </button>
-            )}
+            <button type="button" className="cp-btn cp-primary" disabled={busy} onClick={() => setUi({ dialog: 'approve', error: null })}>
+              Approve and send
+            </button>
+            <button type="button" className="cp-btn cp-warn-btn" onClick={() => setUi({ dialog: 'changes', error: null })}>
+              Request changes
+            </button>
           </div>
         )}
         {!['completed', 'cancelled'].includes(plan.status) && !editing && (
@@ -152,48 +193,18 @@ export default function SupervisorPlanDetail() {
             </button>
           </div>
         )}
+        {!editing && previous && <VersionDiff before={previous} after={shown} />}
       </section>
 
-      <div className="cp-two">
+      <div className="cp-grid">
         <section className="cp-card">
-          <h2>{editing ? 'Editing timeline' : `Timeline v${shown?.versionNo ?? ''}`}</h2>
-          <p className="cp-muted">Planned cost of listed activities: {money(plannedCost)} · farmer's budget {money(plan.budget)}</p>
-          {editing ? (
-            <>
-              <TimelineTable activities={draftActivities} editable onChange={(list) => setUi({ draftActivities: list })} changed={changedFields(current.activities, draftActivities)} />
-              <div className="cp-actions">
-                <button type="button" className="cp-btn" onClick={addActivity}>
-                  + Add activity
-                </button>
-                <button type="button" className="cp-btn" onClick={() => setUi({ draftActivities: null, error: null })}>
-                  Discard edits
-                </button>
-                <button type="button" className="cp-btn cp-primary" onClick={() => setUi({ dialog: 'send', error: null })}>
-                  Save and send to farmer
-                </button>
-              </div>
-            </>
-          ) : (
-            shown && (
-              <TimelineTable
-                activities={shown.activities}
-                changed={previous ? changedFields(previous.activities, shown.activities) : {}}
-                progress={['active', 'completed'].includes(plan.status) ? progress : undefined}
-              />
-            )
-          )}
-          {!editing && previous && <VersionDiff before={previous} after={shown} />}
+          <h3>Versions</h3>
+          <VersionHistory versions={versions} selectedId={shown?.id} onSelect={(id) => setUi({ selectedVersionId: id })} />
         </section>
-        <aside>
-          <section className="cp-card">
-            <h3>Versions</h3>
-            <VersionHistory versions={versions} selectedId={shown?.id} onSelect={(id) => setUi({ selectedVersionId: id })} />
-          </section>
-          <section className="cp-card">
-            <h3>History</h3>
-            <EventList events={events} />
-          </section>
-        </aside>
+        <section className="cp-card">
+          <h3>History</h3>
+          <EventList events={events} />
+        </section>
       </div>
 
       <AssessmentSummary assessment={plan.assessment} />
