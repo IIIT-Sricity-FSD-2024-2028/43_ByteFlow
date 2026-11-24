@@ -65,32 +65,30 @@ function removePersistedSession() {
 }
 
 export function connectMemorySession(connection) {
-  // Mirror every memory-session change into sessionStorage so a refresh restores it.
-  memory = {
-    read: connection.read,
-    testDate: connection.testDate,
-    start: (session) => {
-      writePersistedSession(session);
-      connection.start(session);
-    },
-    update: (user) => {
-      const current = connection.read();
-      if (current?.token && Number(current.user?.id) === Number(user.id)) {
-        writePersistedSession({ accessToken: current.token, user: { ...current.user, ...user } });
-      }
-      connection.update(user);
-    },
-    end: () => {
-      removePersistedSession();
-      connection.end();
-    },
-  };
+  memory = connection;
   // Remove what older builds saved.
   ['registrationUser', 'testDate'].forEach((key) => sessionStorage.removeItem(key));
   if (isMemoryOnlyRole(localStorage.getItem(KEYS.role))) clearStoredSession();
 
+  // Restore the session before the first render so the route guards see it.
   const restored = readPersistedSession();
   if (restored) connection.start(restored);
+
+  // Mirror every later session change (login, register, profile update, logout)
+  // into sessionStorage so a page refresh can restore it again.
+  if (typeof connection.subscribe === 'function') {
+    let lastAccount = connection.read();
+    connection.subscribe(() => {
+      const account = connection.read();
+      if (account === lastAccount) return;
+      lastAccount = account;
+      if (account?.token && account?.user && isMemoryOnlyRole(account.user.role)) {
+        writePersistedSession({ accessToken: account.token, user: account.user });
+      } else {
+        removePersistedSession();
+      }
+    });
+  }
 }
 
 function clearStoredSession() {

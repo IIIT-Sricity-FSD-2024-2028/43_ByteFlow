@@ -70,6 +70,7 @@ export const store = configureStore({
 connectMemorySession({
   read: () => store.getState().auth.account,
   testDate: () => store.getState().auth.clock.testDate,
+  subscribe: (listener) => store.subscribe(listener),
   start: (session) => store.dispatch(readAccount(session)),
   update: (user) => store.dispatch(updateAccount(user)),
   end: () => store.dispatch(sessionEnded()),

@@ -3,7 +3,7 @@
  * Preserves layout, strings, API contracts, toasts, socket subscriptions,
  * timers, and out-of-scope literal redirects exactly.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import * as api from '../../services/endpoints';
 import { invalidateCacheFor } from '../../services/apiClient';
@@ -16,6 +16,8 @@ import { useCropPlanningPage } from '../../features/cropPlanning/useCropPlanning
 import { formatDate } from '../../features/cropPlanning/logic/sowing';
 import { taskDeadlineLimits } from '../../utils/dateLimits';
 import NotificationBell from '../../components/layout/NotificationBell';
+import RatingBadge from '../../features/ratings/RatingBadge';
+import RatingInline from '../../features/ratings/RatingInline';
 import { usePolling } from '../../hooks/usePolling';
 import styles from './SupervisorDashboard.module.css';
 import { goTo } from '../../services/navigation';
@@ -69,9 +71,6 @@ export default function SupervisorDashboard({ onNavigate }) {
 
   const [overview, setOverview] = useState(null);
   const [overviewState, setOverviewState] = useState('loading'); // loading | ready | error
-  const [farmerDetailsData, setFarmerDetailsData] = useState(null);
-  const [farmerDetailsState, setFarmerDetailsState] = useState('idle');
-  const [showFarmerDetails, setShowFarmerDetails] = useState(false);
   const [tasks, setTasks] = useState([]);
   const [tasksState, setTasksState] = useState('loading');
   const [cropRequests, setCropRequests] = useState([]);
@@ -85,6 +84,7 @@ export default function SupervisorDashboard({ onNavigate }) {
   const [inspectionRequests, setInspectionRequests] = useState(null);
   const [inspectionReqState, setInspectionReqState] = useState('loading');
   const [reportNotifications, setReportNotifications] = useState([]);
+  const [farmerPlans, setFarmerPlans] = useState({});
   const [activeReportRequest, setActiveReportRequest] = useState(null);
   const [editingReportId, setEditingReportId] = useState(null);
   const [reportEditorLoading, setReportEditorLoading] = useState(false);
@@ -117,27 +117,6 @@ export default function SupervisorDashboard({ onNavigate }) {
     } catch (error) {
       console.error('Failed to load overview:', error);
       setOverviewState('error');
-    }
-  }, [supervisorId]);
-
-  const loadFarmerDetails = useCallback(async () => {
-    setFarmerDetailsState('loading');
-    try {
-      invalidateCacheFor('/crops');
-      const [farmerUsers, crops, inspections] = await Promise.all([
-        api.getFarmersBySupervisor(supervisorId),
-        api.getCrops(),
-        api.getInspections(),
-      ]);
-      setFarmerDetailsData({
-        farmers: Array.isArray(farmerUsers) ? farmerUsers : [],
-        crops: Array.isArray(crops) ? crops : [],
-        inspections: Array.isArray(inspections) ? inspections : [],
-      });
-      setFarmerDetailsState('ready');
-    } catch (error) {
-      console.error('Failed to load supervised farmer details:', error);
-      setFarmerDetailsState('error');
     }
   }, [supervisorId]);
 
@@ -222,9 +201,24 @@ export default function SupervisorDashboard({ onNavigate }) {
     }
   }, []);
 
+  // Subscription plan label per assigned farmer (existing endpoint; never fatal).
+  const loadFarmerPlans = useCallback(async () => {
+    try {
+      const list = await api.getFarmersBySupervisor(supervisorId);
+      const next = {};
+      (list || []).forEach((farmer) => {
+        if (farmer?.id && farmer.activePlanTitle) next[farmer.id] = farmer.activePlanTitle;
+      });
+      setFarmerPlans(next);
+    } catch (error) {
+      console.error('Failed to load farmer plans:', error);
+    }
+  }, [supervisorId]);
+
   // Initial load + sockets + pageshow (mirrors DOMContentLoaded block)
   useEffect(() => {
     loadOverview();
+    loadFarmerPlans();
     loadTasks();
     loadCropTimelineRequests();
     loadPlans();
@@ -235,11 +229,11 @@ export default function SupervisorDashboard({ onNavigate }) {
     registerSocket('Supervisor', supervisorId);
 
     const subs = [
-      ['users:change', () => loadOverview()],
+      ['users:change', () => { loadOverview(); loadFarmerPlans(); }],
       ['tasks:change', () => { loadOverview(); loadTasks(); }],
       ['issues:change', () => loadOverview()],
       ['inspections:change', () => { loadOverview(); loadInspectionRequests(); }],
-      ['supervisions:change', () => { loadSupervisions(); loadPlans(); loadOverview(); loadCropTimelineRequests(); }],
+      ['supervisions:change', () => { loadSupervisions(); loadPlans(); loadOverview(); loadCropTimelineRequests(); loadFarmerPlans(); }],
       ['crops:change', () => { loadOverview(); loadCropTimelineRequests(); }],
       ['messages:change', () => {}],
       ['inspectionRequests:change', () => loadInspectionRequests()],
@@ -258,7 +252,7 @@ export default function SupervisorDashboard({ onNavigate }) {
       subs.forEach(([event, cb]) => off(event, cb));
       window.removeEventListener('pageshow', onPageshow);
     };
-  }, [loadOverview, loadTasks, loadCropTimelineRequests, loadPlans, loadSupervisions, loadInspectionRequests, loadReportNotifications, supervisorId]);
+  }, [loadOverview, loadFarmerPlans, loadTasks, loadCropTimelineRequests, loadPlans, loadSupervisions, loadInspectionRequests, loadReportNotifications, supervisorId]);
 
   // 30s refresh of overview + tasks
   usePolling(() => {
@@ -554,28 +548,6 @@ export default function SupervisorDashboard({ onNavigate }) {
   }
 
   const farmers = overview?.farmers || [];
-  const farmerDetailsById = new Map(
-    (farmerDetailsData?.farmers || []).map((farmer) => [Number(farmer.id), farmer]),
-  );
-  const farmerCropsById = new Map();
-  (farmerDetailsData?.crops || []).forEach((crop) => {
-    const farmerId = Number(crop.createdBy);
-    if (!farmerCropsById.has(farmerId)) farmerCropsById.set(farmerId, []);
-    farmerCropsById.get(farmerId).push(crop);
-  });
-  const farmerInspectionsById = new Map();
-  (farmerDetailsData?.inspections || []).forEach((inspection) => {
-    const farmerId = Number(inspection.farmerId ?? inspection.farmId);
-    if (!Number.isFinite(farmerId)) return;
-    if (!farmerInspectionsById.has(farmerId)) farmerInspectionsById.set(farmerId, []);
-    farmerInspectionsById.get(farmerId).push(inspection);
-  });
-  const detailedFarmers = farmers.map((farmer) => ({
-    summary: farmer,
-    profile: farmerDetailsById.get(Number(farmer.id)) || {},
-    crops: farmerCropsById.get(Number(farmer.id)) || [],
-    inspections: farmerInspectionsById.get(Number(farmer.id)) || [],
-  }));
   const pendingSupervisions = supervisions.filter((s) => s.status === 'pending');
   const pendingInspectionReqs = (inspectionRequests || []).filter((r) => r.status === 'pending');
 
@@ -586,6 +558,16 @@ export default function SupervisorDashboard({ onNavigate }) {
   const pct = (n) => (progressTotal > 0 ? `${(n / progressTotal) * 100}%` : '0%');
 
   const respondReq = supervisions.find((s) => s.id === respondForm.id);
+
+  // Plan label: the farmer's active plan, then the active supervision snapshot.
+  const planByFarmer = useMemo(() => {
+    const map = {};
+    (conversations || []).forEach((conversation) => {
+      if (conversation?.farmerId) map[Number(conversation.farmerId)] = conversation.planTitle;
+    });
+    return map;
+  }, [conversations]);
+  const planForFarmer = (farm) => farmerPlans[farm?.id] || planByFarmer[Number(farm?.id)] || 'No active plan';
 
   return (
     <div className={styles['dashboard-wrapper']}>
@@ -603,6 +585,7 @@ export default function SupervisorDashboard({ onNavigate }) {
           </div>
         </div>
         <div className={styles['header-actions']}>
+          <RatingBadge />
           <WeatherAlertsButton onClick={() => onNavigate('weather-alerts')} />
           <div className={styles['header-chat-dropdown']} ref={headerDropdownRef}>
             <button className={styles['icon-btn']} title="Chat with Farmer" onClick={() => setHeaderChatOpen((v) => !v)}>
@@ -670,9 +653,9 @@ export default function SupervisorDashboard({ onNavigate }) {
 
       <main className={styles['main-content']}>
         <div className={styles['stats-row']}>
-          <div className={`${styles['stat-card']} ${styles['gradient-purple']}`}>
-            <div className={styles['stat-icon']}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className={styles['stat-card']}>
+            <div className={`${styles['stat-icon']} ${styles['stat-icon-purple']}`}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
               </svg>
             </div>
@@ -681,9 +664,9 @@ export default function SupervisorDashboard({ onNavigate }) {
               <span className={styles['stat-value']}>{overviewState === 'ready' ? overview?.totalFarmers ?? 0 : '-'}</span>
             </div>
           </div>
-          <div className={`${styles['stat-card']} ${styles['gradient-purple']}`}>
-            <div className={styles['stat-icon']}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className={styles['stat-card']}>
+            <div className={`${styles['stat-icon']} ${styles['stat-icon-green']}`}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
               </svg>
@@ -693,9 +676,9 @@ export default function SupervisorDashboard({ onNavigate }) {
               <span className={styles['stat-value']}>{overviewState === 'ready' ? overview?.activeCrops ?? 0 : '-'}</span>
             </div>
           </div>
-          <div className={`${styles['stat-card']} ${styles['gradient-purple']}`}>
-            <div className={styles['stat-icon']}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className={styles['stat-card']}>
+            <div className={`${styles['stat-icon']} ${styles['stat-icon-orange']}`}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="10" />
                 <path d="M12 6v6l4 2" />
               </svg>
@@ -707,162 +690,70 @@ export default function SupervisorDashboard({ onNavigate }) {
           </div>
         </div>
 
-        <div className={styles['cards-row']}>
-          <div className={`${styles.card} ${styles['farms-card']}`}>
-            <div className={styles['card-header']}>
-              <h3 className={styles['card-title']}>Farmers</h3>
-              <button
-                className={`${styles['view-all-btn']}${expanded ? ` ${styles.expanded}` : ''}`}
-                onClick={() => setExpanded((v) => !v)}
-              >
-                {expanded ? 'Show Less' : 'View All'}
-              </button>
+        <div className={styles['dashboard-grid']}>
+          <div className={`${styles['info-stack']} ${styles['span-8']}`}>
+          <div className={`${styles.panel} ${styles['farmers-panel']}`}>
+            <div className={styles['panel-header']}>
+              <div>
+                <h2 className={styles['panel-title']}>Farmers</h2>
+                <p className={styles['panel-subtitle']}>Assigned to your supervision</p>
+              </div>
+              {farmers.length > 6 && (
+                <button className={styles['panel-link']} onClick={() => setExpanded((v) => !v)}>
+                  {expanded ? 'Show Less' : 'View All'}
+                </button>
+              )}
             </div>
-            <div className={`${styles['farms-list']}${expanded ? ` ${styles.expanded}` : ''}`}>
-              {overviewState === 'loading' && <div className={styles.loading}>Loading farms...</div>}
-              {overviewState === 'error' && <div className={styles['no-data']}>Unable to load farms. Please try again later.</div>}
-              {overviewState === 'ready' && farmers.length === 0 && <div className={styles['no-data']}>No farmers assigned yet.</div>}
-              {overviewState === 'ready' && farmers.map((farm) => {
-                const needsInspection = farm.status === 'needs-inspection' || !farm.lastInspection;
-                return (
-                  <div key={farm.id} className={`${styles['farm-item']}${needsInspection ? ` ${styles.urgent}` : ''}`} data-farm-id={farm.id}>
-                    <div className={styles['farm-icon']}>
-                      <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
-                        <rect width="48" height="48" rx="10" fill={needsInspection ? '#FFEDD5' : '#EDE9FE'} />
-                        <path d="M24 12L12 20l12 8 12-8-12-8zM12 28l12 8 12-8M12 24l12 8 12-8" stroke={needsInspection ? '#EA580C' : '#7C3AED'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </div>
-                    <div className={styles['farm-details']}>
-                      <div className={styles['farm-info-row']}>
-                        <span className={styles['farm-name']}>{farm.ownerName || farm.name || 'Unknown Farmer'}</span>
-                        <span className={`${styles['status-badge']} ${styles[needsInspection ? 'needs-inspection' : 'active']}`}>
+
+            {overviewState === 'loading' && <div className={styles['empty-compact']}>Loading farms...</div>}
+            {overviewState === 'error' && <div className={styles['empty-compact']}>Unable to load farms. Please try again later.</div>}
+            {overviewState === 'ready' && farmers.length === 0 && (
+              <div className={styles['empty-compact']}>No farmers assigned yet.</div>
+            )}
+
+            {overviewState === 'ready' && farmers.length > 0 && (
+              <div className={styles['farmer-grid']}>
+                {farmers.map((farm, index) => {
+                  const needsInspection = farm.status === 'needs-inspection' || !farm.lastInspection;
+                  const hidden = !expanded && index >= 6;
+                  const name = farm.ownerName || farm.name || 'Unknown Farmer';
+                  return (
+                    <article
+                      key={farm.id}
+                      className={`${styles['farmer-card']}${needsInspection ? ` ${styles.urgent}` : ''}${hidden ? ` ${styles['is-hidden']}` : ''}`}
+                      data-farm-id={farm.id}
+                    >
+                      <div className={styles['farmer-card-head']}>
+                        <div className={`${styles['farmer-avatar']}${needsInspection ? ` ${styles['avatar-warn']}` : ''}`}>
+                          {name.charAt(0).toUpperCase()}
+                        </div>
+                        <div className={styles['farmer-title']}>
+                          <span className={styles['farmer-name']}>{name}</span>
+                          <RatingInline userId={farm.id} />
+                          <span className={styles['plan-badge']}>{planForFarmer(farm)}</span>
+                        </div>
+                        <span className={`${styles['status-pill']} ${styles[needsInspection ? 'status-warn' : 'status-ok']}`}>
                           {needsInspection ? 'Needs Inspection' : 'Active'}
                         </span>
                       </div>
-                      <span className={styles['farm-owner']}>{farm.ownerEmail || 'Email not provided'} · {farm.ownerPhone || 'Phone not provided'}</span>
-                      <div className={styles['farm-meta']}>
-                        <span className={styles['meta-item']}>{farm.cropsCount || 0} crops · {farm.tasksCount || 0} tasks</span>
-                        <span className={`${styles['meta-item']}${needsInspection ? ` ${styles['urgent-date']}` : ''}`}>
-                          Last Insp: {farm.lastInspection || 'N/A'}
-                        </span>
+
+                      <div className={styles['farmer-contact']}>
+                        {farm.ownerEmail || 'Email not provided'} · {farm.ownerPhone || 'Phone not provided'}
                       </div>
-                    </div>
-                    <button className={styles['inspect-btn']} onClick={() => openFarmerDetails(farm.id)}>
-                      View Details
-                    </button>
-                    <button className={styles['inspect-btn']} onClick={() => onNavigate('inspect-supervisor', { farm: farm.id })}>
-                      Inspect
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-            <div className={styles['farmer-details-toggle']}>
-              <button
-                type="button"
-                className={styles['view-all-btn']}
-                onClick={() => {
-                  if (showFarmerDetails) {
-                    setShowFarmerDetails(false);
-                  } else {
-                    setShowFarmerDetails(true);
-                    if (farmerDetailsState !== 'ready') loadFarmerDetails();
-                  }
-                }}
-              >
-                {showFarmerDetails ? 'Hide Farmer Details' : 'View Full Farmer Details'}
-              </button>
-            </div>
-            {showFarmerDetails && (
-              <div className={styles['farmer-details-panel']}>
-                {farmerDetailsState === 'loading' && (
-                  <div className={styles.loading}>Loading complete farmer information...</div>
-                )}
-                {farmerDetailsState === 'error' && (
-                  <div className={styles['no-data']} role="alert">
-                    Unable to load farmer details.
-                    <button type="button" className={styles['view-all-btn']} onClick={loadFarmerDetails}>Retry</button>
-                  </div>
-                )}
-                {farmerDetailsState === 'ready' && detailedFarmers.map(({ summary, profile, crops: farmerCrops, inspections: farmerInspections }) => {
-                  const farmerProfile = profile.farmerProfile || {};
-                  const land = farmerProfile.landDetails || farmerProfile.farmDetails || {};
-                  const location = farmerProfile.location || {};
-                  const locationText = [
-                    location.villageTown,
-                    location.district,
-                    location.state,
-                  ].filter(Boolean).join(', ') || profile.location || 'Not provided';
-                  const name = profile.name || summary.ownerName || `Farmer #${summary.id}`;
-                  const totalCropArea = farmerCrops.reduce((sum, crop) => sum + Number(crop.area || 0), 0);
-                  const totalCropBudget = farmerCrops.reduce((sum, crop) => sum + Number(crop.estimatedBudget || 0), 0);
-                  const latestInspection = [...farmerInspections]
-                    .sort((a, b) => String(b.inspectionDate || b.createdAt || '').localeCompare(String(a.inspectionDate || a.createdAt || '')))[0];
-                  return (
-                    <article key={summary.id} className={styles['farmer-detail-card']}>
-                      <div className={styles['farmer-detail-header']}>
-                        <div>
-                          <h4>{name}</h4>
-                          <span>Farmer ID #{summary.id} · {locationText}</span>
-                        </div>
-                        <button type="button" className={styles['inspect-btn']} onClick={() => openFarmerDetails(summary.id)}>
-                          Open Full Profile
+
+                      <div className={styles['farmer-meta']}>
+                        <span>{farm.cropsCount || 0} crops</span>
+                        <span>{farm.tasksCount || 0} tasks</span>
+                        <span className={needsInspection ? styles['meta-warn'] : ''}>Last insp: {farm.lastInspection || 'N/A'}</span>
+                      </div>
+
+                      <div className={styles['farmer-actions']}>
+                        <button className={styles['btn-ghost-sm']} onClick={() => openFarmerDetails(farm.id)}>
+                          View Details
                         </button>
-                      </div>
-                      <div className={styles['farmer-detail-grid']}>
-                        <div><strong>Email</strong><span>{profile.email || summary.ownerEmail || 'Not provided'}</span></div>
-                        <div><strong>Phone</strong><span>{profile.phone || summary.ownerPhone || 'Not provided'}</span></div>
-                        <div><strong>Farmer Type</strong><span>{farmerProfile.farmerType || land.ownershipType || 'Standard Farmer'}</span></div>
-                        <div><strong>Total Farm Area</strong><span>{formatArea(farmerProfile.farmArea ?? land.totalAcreage ?? land.area ?? profile.totalAcreage ?? (totalCropArea || null), farmerProfile.farmAreaUnit)}</span></div>
-                        <div><strong>Land / Soil Condition</strong><span>{land.soilType || farmerProfile.soilType || 'Not recorded'}</span></div>
-                        <div><strong>Water / Irrigation</strong><span>{farmerProfile.irrigationSource || land.irrigationSource || land.irrigationType || 'Not recorded'}</span></div>
-                        <div><strong>Total Crop Budget</strong><span>₹{totalCropBudget.toLocaleString('en-IN')}</span></div>
-                        <div><strong>Last Inspection</strong><span>{summary.lastInspection || 'Not recorded'}</span></div>
-                      </div>
-                      {latestInspection && (
-                        <div className={styles['farmer-crop-details']}>
-                          <strong>Latest Farm Conditions ({latestInspection.inspectionDate || 'Date not recorded'})</strong>
-                          <span>Weather: {latestInspection.weather || 'Not recorded'}</span>
-                          <span>Observations: {latestInspection.observations || 'Not recorded'}</span>
-                          <span>Recommendations: {latestInspection.recommendations || 'Not recorded'}</span>
-                          <span>Inspection score: {latestInspection.score ?? 'Not recorded'} · Status: {latestInspection.status || 'Not recorded'}</span>
-                        </div>
-                      )}
-                      <div className={styles['farmer-crop-details']}>
-                        <strong>Crops ({farmerCrops.length})</strong>
-                        {farmerCrops.length === 0 ? (
-                          <span>No crop records.</span>
-                        ) : farmerCrops.map((crop) => (
-                          <div key={crop.id} className={styles['farmer-crop-item']}>
-                            <span>
-                              {crop.name || crop.cropName || 'Crop'}{crop.variety ? ` · ${crop.variety}` : ''}
-                              {crop.field || crop.fieldLocation ? ` · ${crop.field || crop.fieldLocation}` : ''}
-                            </span>
-                            <span>
-                              {crop.season || 'Season not set'} · {crop.area ?? 0} acres · {crop.status || 'Status unavailable'}
-                            </span>
-                            <span>
-                              Sowing: {crop.sowingDate || crop.plantingDate || 'Not recorded'} · Harvest: {crop.harvestDate || 'Not recorded'} · Health: {crop.health ?? 'Not recorded'}
-                            </span>
-                            <span>
-                              Soil: {crop.soilType || farmerProfile.soilType || 'Not recorded'} · Irrigation: {crop.irrigationType || farmerProfile.irrigationSource || 'Not recorded'}
-                            </span>
-                            <span>
-                              Estimated crop budget: ₹{Number(crop.estimatedBudget || 0).toLocaleString('en-IN')} · Expected yield: {crop.expectedYield ?? 'Not recorded'}
-                            </span>
-                            {crop.notes && <span>Notes: {crop.notes}</span>}
-                            {Array.isArray(crop.timeline) && crop.timeline.length > 0 && (
-                              <ul>
-                                {crop.timeline.map((activity, index) => (
-                                  <li key={`${crop.id}-activity-${index}`}>
-                                    {activity.title || 'Activity'}{activity.date ? ` — ${activity.date}` : ''}
-                                    {activity.status ? ` (${activity.status})` : ''}
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </div>
-                        ))}
+                        <button className={styles['btn-primary-sm']} onClick={() => onNavigate('inspect-supervisor', { farm: farm.id })}>
+                          Inspect
+                        </button>
                       </div>
                     </article>
                   );
@@ -871,14 +762,53 @@ export default function SupervisorDashboard({ onNavigate }) {
             )}
           </div>
 
-          <div className={styles['sidebar-card']}>
-            <div className={styles['todo-section']}>
-              <div className={styles['section-header']}>
-                <div>
-                  <h3 className={styles['section-title']}>To-Do List</h3>
-                  <p className={styles['section-subtitle']}>Visits & Follow-ups</p>
+          <div className={styles.panel}>
+            <div className={styles['panel-header']}>
+              <div>
+                <h2 className={styles['panel-title']}>Inspection Stats</h2>
+                <p className={styles['panel-subtitle']}>This month&apos;s visits</p>
+              </div>
+            </div>
+            <div className={styles['inspection-stats']}>
+              <div className={styles['inspection-stat']}>
+                <div className={styles['stat-row']}>
+                  <span className={styles['stat-name']}>Completed</span>
+                  <span className={`${styles['stat-count']} ${styles.completed}`}>{completedMonth}</span>
                 </div>
-                <button className={styles['add-btn']} title="Add Task" onClick={() => setShowAddModal(true)}>
+                <div className={styles['progress-bar-container']}>
+                  <div className={styles['progress-bar']} style={{ width: pct(completedMonth) }} />
+                </div>
+              </div>
+              <div className={styles['inspection-stat']}>
+                <div className={styles['stat-row']}>
+                  <span className={styles['stat-name']}>Pending</span>
+                  <span className={styles['stat-count']}>{pendingSidebar}</span>
+                </div>
+                <div className={styles['progress-bar-container']}>
+                  <div className={`${styles['progress-bar']} ${styles.pending}`} style={{ width: pct(pendingSidebar) }} />
+                </div>
+              </div>
+              <div className={styles['inspection-stat']}>
+                <div className={styles['stat-row']}>
+                  <span className={styles['stat-name']}>Scheduled</span>
+                  <span className={styles['stat-count']}>{scheduledSidebar}</span>
+                </div>
+                <div className={styles['progress-bar-container']}>
+                  <div className={`${styles['progress-bar']} ${styles.scheduled}`} style={{ width: pct(scheduledSidebar) }} />
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
+
+          <div className={`${styles['info-stack']} ${styles['span-4']}`}>
+            <div className={styles.panel}>
+              <div className={styles['panel-header']}>
+                <div>
+                  <h2 className={styles['panel-title']}>To-Do List</h2>
+                  <p className={styles['panel-subtitle']}>Visits & Follow-ups</p>
+                </div>
+                <button className={styles['icon-btn-sm']} title="Add Task" onClick={() => setShowAddModal(true)}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="12" y1="5" x2="12" y2="19" />
                     <line x1="5" y1="12" x2="19" y2="12" />
@@ -907,7 +837,7 @@ export default function SupervisorDashboard({ onNavigate }) {
                           <div className={styles['inspection-detail']}><strong>Status:</strong> <span className={styles['todo-tag']}>Upcoming</span></div>
                           <div className={styles['inspection-detail']}><strong>Action:</strong> Go to the farm and conduct the inspection</div>
                         </div>
-                        <div className={styles['todo-actions']} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <div className={styles['todo-actions']}>
                           {task.inspectionRequestId ? (
                             <button
                               type="button"
@@ -934,7 +864,7 @@ export default function SupervisorDashboard({ onNavigate }) {
                         <span className={styles['todo-time']}>{formatTaskTime(task)}</span>
                       </div>
                       <span className={styles['todo-tag']}>{task.description || 'Task'}</span>
-                      <div className={styles['todo-actions']} style={{ display: 'flex', gap: 8 }}>
+                      <div className={styles['todo-actions']}>
                         <button className={styles['inspect-btn-todo']} title="Inspect & Suggest" onClick={() => openInspectModal(task.id)}>
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
@@ -953,10 +883,11 @@ export default function SupervisorDashboard({ onNavigate }) {
               </div>
             </div>
 
-            <div className={`${styles['todo-section']} ${styles['crop-timeline-requests-section']}`}>
-              <div className={styles['section-header']}>
+            <div className={styles.panel}>
+              <div className={styles['panel-header']}>
                 <div>
-                  <h3 className={styles['section-title']}>Crop timelines to review</h3>
+                  <h2 className={styles['panel-title']}>Crop timelines to review</h2>
+                  <p className={styles['panel-subtitle']}>Farmers awaiting an assigned timeline</p>
                 </div>
               </div>
               <div className={styles['todo-list']}>
@@ -1096,97 +1027,69 @@ export default function SupervisorDashboard({ onNavigate }) {
                 </div>
               </div>
             )}
-
-            <div className={styles['stats-section']}>
-              <h3 className={styles['section-title']}>Inspection Stats</h3>
-              <div className={styles['inspection-stats']}>
-                <div className={styles['stat-row']}>
-                  <span className={styles['stat-name']}>Completed</span>
-                  <span className={`${styles['stat-count']} ${styles.completed}`}>{completedMonth}</span>
-                </div>
-                <div className={styles['progress-bar-container']}>
-                  <div className={styles['progress-bar']} style={{ width: pct(completedMonth) }} />
-                </div>
-                <div className={styles['stat-row']}>
-                  <span className={styles['stat-name']}>Pending</span>
-                  <span className={styles['stat-count']}>{pendingSidebar}</span>
-                </div>
-                <div className={styles['progress-bar-container']}>
-                  <div className={`${styles['progress-bar']} ${styles.pending}`} style={{ width: pct(pendingSidebar) }} />
-                </div>
-                <div className={styles['stat-row']}>
-                  <span className={styles['stat-name']}>Scheduled</span>
-                  <span className={styles['stat-count']}>{scheduledSidebar}</span>
-                </div>
-                <div className={styles['progress-bar-container']}>
-                  <div className={`${styles['progress-bar']} ${styles.scheduled}`} style={{ width: pct(scheduledSidebar) }} />
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 
-        <div className={`${styles['cards-row-50-50']} ${styles['margin-top-large']}`}>
-          <div className={`${styles.card} ${styles['plans-overview-card']}`} onClick={() => onNavigate('supervisor-plans')} style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}>
-            <div className={styles['card-header']} style={{ borderBottom: 'none', marginBottom: 0, paddingBottom: 0 }}>
+        <div className={styles['dashboard-grid']}>
+          <div className={`${styles.panel} ${styles['span-7']} ${styles['plans-panel']}`} onClick={() => onNavigate('supervisor-plans')}>
+            <div className={styles['panel-header']}>
               <div>
-                <h3 className={styles['card-title']} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <h2 className={`${styles['panel-title']} ${styles['panel-title-icon']}`}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
                     <line x1="8" y1="21" x2="16" y2="21" />
                     <line x1="12" y1="17" x2="12" y2="21" />
                   </svg>
-                  Service Plans & Capacity
-                </h3>
-                <p className={styles['card-subtitle']}>View all plans, their details, and farmer allocation per plan</p>
+                  Service Plans &amp; Capacity
+                </h2>
+                <p className={styles['panel-subtitle']}>All plans, details, and farmer allocation</p>
               </div>
-              <span className={`${styles.badge} ${styles['badge-purple']}`} style={{ padding: '6px 14px', fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span className={`${styles.badge} ${styles['badge-purple']} ${styles['badge-action']}`}>
                 View Details
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
               </span>
             </div>
-            <div style={{ marginTop: 16 }} onClick={(e) => e.stopPropagation()}>
+            <div className={styles['plans-grid-compact']} onClick={(e) => e.stopPropagation()}>
               {plansState === 'loading' && <div className={styles.loading}>Loading plan summary...</div>}
               {plansState === 'error' && <div className={styles['no-data']}>Failed to load service plans.</div>}
               {plansState === 'ready' && plans.length === 0 && <div className={styles['no-data']}>No service plans configured yet.</div>}
-              {plansState === 'ready' && plans.length > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 14 }}>
-                  {plans.map((plan) => {
-                    const currentFarmers = Number(plan.currentFarmers) || 0;
-                    const capacity = Number(plan.capacity) || 3;
-                    const isFull = Boolean(plan.isFull);
-                    const availSlots = plan.availableSlots !== undefined ? plan.availableSlots : Math.max(0, capacity - currentFarmers);
-                    const planPct = capacity > 0 ? Math.round((currentFarmers / capacity) * 100) : 0;
-                    return (
-                      <div key={plan.id} style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontWeight: 700, fontSize: 15, color: '#0F172A' }}>{plan.title}</span>
-                          <span style={{ fontWeight: 700, fontSize: 14, color: '#7C3AED' }}>₹{plan.price}</span>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, color: '#64748B' }}>
-                          <span>👥 {currentFarmers} / {capacity} Farmers</span>
-                          <span className={`${styles.badge} ${styles[isFull ? 'badge-red' : 'badge-green']}`} style={{ fontSize: 10 }}>{isFull ? 'Full' : `${availSlots} Open`}</span>
-                        </div>
-                        <div style={{ height: 6, background: '#E2E8F0', borderRadius: 3, overflow: 'hidden' }}>
-                          <div style={{ height: '100%', width: `${planPct}%`, background: isFull ? '#EF4444' : '#7C3AED', borderRadius: 3, transition: 'width 0.3s' }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              {plansState === 'ready' && plans.map((plan) => {
+                const currentFarmers = Number(plan.currentFarmers) || 0;
+                const capacity = Number(plan.capacity) || 3;
+                const isFull = Boolean(plan.isFull);
+                const availSlots = plan.availableSlots !== undefined ? plan.availableSlots : Math.max(0, capacity - currentFarmers);
+                const planPct = capacity > 0 ? Math.round((currentFarmers / capacity) * 100) : 0;
+                return (
+                  <div key={plan.id} className={styles['plan-tile']}>
+                    <div className={styles['plan-tile-head']}>
+                      <span className={styles['plan-tile-title']}>{plan.title}</span>
+                      <span className={styles['plan-tile-price']}>₹{plan.price}</span>
+                    </div>
+                    <div className={styles['plan-tile-meta']}>
+                      <span>{currentFarmers} / {capacity} Farmers</span>
+                      <span className={`${styles.badge} ${styles[isFull ? 'badge-red' : 'badge-green']}`}>{isFull ? 'Full' : `${availSlots} Open`}</span>
+                    </div>
+                    <div className={styles['progress-track']}>
+                      <div
+                        className={`${styles['progress-fill']}${isFull ? ` ${styles['progress-fill-full']}` : ''}`}
+                        style={{ width: `${planPct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          <div className={`${styles.card} ${styles['requests-card']}`}>
-            <div className={styles['card-header']}>
+          <div className={`${styles.panel} ${styles['span-5']}`}>
+            <div className={styles['panel-header']}>
               <div>
-                <h3 className={styles['card-title']}>Supervision Requests</h3>
-                <p className={styles['card-subtitle']}>Pending requests from farmers</p>
+                <h2 className={styles['panel-title']}>Supervision Requests</h2>
+                <p className={styles['panel-subtitle']}>Pending requests from farmers</p>
               </div>
               <span className={`${styles.badge} ${styles['badge-purple']}`}>{pendingSupervisions.length} Pending</span>
             </div>
-            <div className={styles['requests-list']}>
+            <div className={styles['list-compact']}>
               {supervisionsState === 'loading' && <div className={styles.loading}>Loading requests...</div>}
               {supervisionsState === 'error' && <div className={styles['no-data']}>Failed to load requests.</div>}
               {supervisionsState === 'ready' && pendingSupervisions.length === 0 && <div className={styles['no-data']}>No pending supervision requests.</div>}
@@ -1197,42 +1100,43 @@ export default function SupervisorDashboard({ onNavigate }) {
                 const reqDate = req.createdAt ? new Date(req.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently';
                 const avatarInitial = (req.farmerName || 'F').charAt(0).toUpperCase();
                 return (
-                  <div key={req.id} className={styles['request-card-item']} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: 16, marginBottom: 12, background: '#FFFFFF' }}>
-                    <div className={styles['request-user-info']} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div style={{ width: 38, height: 38, borderRadius: '50%', background: '#7C3AED', color: 'white', fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          {avatarInitial}
-                        </div>
+                  <div key={req.id} className={styles['request-card-item']}>
+                    <div className={styles['request-user-info']}>
+                      <div className={styles['request-user']}>
+                        <div className={styles['request-avatar']}>{avatarInitial}</div>
                         <div>
-                          <span className={styles['request-user-name']} style={{ fontWeight: 700, fontSize: 15, color: '#0F172A', display: 'block' }}>{req.farmerName}</span>
-                          <span style={{ fontSize: 12, color: '#64748B' }}>📧 {req.farmerEmail || 'N/A'} • 📞 {req.farmerPhone || 'N/A'}</span>
+                          <span className={styles['request-user-name']}>{req.farmerName}</span>
+                          <span className={styles['request-contact']}>📧 {req.farmerEmail || 'N/A'} • 📞 {req.farmerPhone || 'N/A'}</span>
                         </div>
                       </div>
-                      <span className={`${styles.badge} ${styles['badge-purple']}`} style={{ fontSize: 11 }}>Pending Approval</span>
+                      <span className={`${styles.badge} ${styles['badge-purple']}`}>Pending Approval</span>
                     </div>
-                    <div className={styles['request-plan-name']} style={{ fontSize: 14, fontWeight: 700, color: '#00A955', marginBottom: 8 }}>
-                      Requested Plan: {snap.title || 'Supervision Plan'} — ₹{snap.price || 0} <span style={{ fontSize: 12, color: '#64748B', fontWeight: 400 }}>/ {snap.duration || '3 Months'}</span>
+                    <div className={styles['request-plan-name']}>
+                      {snap.title || 'Supervision Plan'} · ₹{snap.price || 0}
+                      <span className={styles['request-plan-duration']}>/ {snap.duration || '3 Months'}</span>
                     </div>
-                    <div className={styles['request-details-box']} style={{ background: '#F8FAFC', borderRadius: 8, padding: '10px 12px', fontSize: 12.5, color: '#334155', display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 }}>
-                      <div><strong>Requested Start Date:</strong> {req.requestedStartDate || 'Immediate'} • <strong>Submitted On:</strong> {reqDate}</div>
-                      <div><strong>Billing Cycle:</strong> {req.billingCycle || 'monthly'}</div>
-                      <div><strong>Calculated Price:</strong> ₹{req.calculatedPrice || snap.price || 0}/mo • <strong>Total:</strong> ₹{req.totalPrice || snap.price || 0}</div>
-                      <div><strong>Included Services:</strong> {services.join(', ')}</div>
-                      {targetCrops.length > 0 && <div><strong>Target Crops:</strong> {targetCrops.join(', ')}</div>}
-                      {req.farmerLocation && <div><strong>Farm Location:</strong> {req.farmerLocation}</div>}
-                      {req.farmerPinCode && <div><strong>PIN Code:</strong> {req.farmerPinCode}</div>}
-                      {req.farmArea ? (
-                        <div><strong>Land Area:</strong> {formatArea(req.farmArea, req.farmAreaUnit)}</div>
-                      ) : (
-                        req.farmSize && <div><strong>Farm Size:</strong> {req.farmSize}</div>
+                    <div className={styles['request-facts']}>
+                      <span><strong>Start:</strong> {req.requestedStartDate || 'Immediate'}</span>
+                      <span><strong>Submitted:</strong> {reqDate}</span>
+                      <span><strong>Billing:</strong> {req.billingCycle || 'monthly'}</span>
+                      <span><strong>Total:</strong> ₹{req.totalPrice || snap.price || 0}</span>
+                      <span><strong>Services:</strong> {services.join(', ')}</span>
+                      {targetCrops.length > 0 && <span><strong>Crops:</strong> {targetCrops.join(', ')}</span>}
+                      {req.farmerLocation && (
+                        <span><strong>Location:</strong> {req.farmerLocation}{req.farmerPinCode ? ` · ${req.farmerPinCode}` : ''}</span>
                       )}
-                      {req.soilType && <div><strong>Soil:</strong> {req.soilType}</div>}
-                      {req.irrigationSource && <div><strong>Irrigation:</strong> {req.irrigationSource}</div>}
-                      {req.notes && <div style={{ fontStyle: 'italic', color: '#475569', marginTop: 2 }}>"Farmer Notes: {req.notes}"</div>}
+                      {req.farmArea ? (
+                        <span><strong>Area:</strong> {formatArea(req.farmArea, req.farmAreaUnit)}</span>
+                      ) : req.farmSize ? (
+                        <span><strong>Farm size:</strong> {req.farmSize}</span>
+                      ) : null}
+                      {req.soilType && <span><strong>Soil:</strong> {req.soilType}</span>}
+                      {req.irrigationSource && <span><strong>Irrigation:</strong> {req.irrigationSource}</span>}
                     </div>
-                    <div className={styles['request-actions']} style={{ display: 'flex', gap: 10 }}>
-                      <button className={styles['btn-accept']} style={{ flex: 1, padding: '8px 12px', fontSize: 13, fontWeight: 600 }} onClick={() => openRespondModal(req.id, 'accepted')}>Accept Supervision</button>
-                      <button className={styles['btn-reject']} style={{ padding: '8px 14px', fontSize: 13, fontWeight: 600 }} onClick={() => openRespondModal(req.id, 'rejected')}>Decline</button>
+                    {req.notes && <div className={styles['request-notes']}>“{req.notes}”</div>}
+                    <div className={styles['request-actions']}>
+                      <button className={styles['btn-accept']} onClick={() => openRespondModal(req.id, 'accepted')}>Accept Supervision</button>
+                      <button className={styles['btn-reject']} onClick={() => openRespondModal(req.id, 'rejected')}>Decline</button>
                     </div>
                   </div>
                 );
@@ -1241,12 +1145,12 @@ export default function SupervisorDashboard({ onNavigate }) {
           </div>
         </div>
 
-        <div className={`${styles['cards-row-4-1']} ${styles['margin-top-large']}`}>
-          <div className={`${styles.card} ${styles['supervisor-chat-card']}`}>
-            <div className={styles['card-header']}>
+        <div className={styles['dashboard-grid']}>
+          <div className={`${styles.panel} ${styles['span-7']}`}>
+            <div className={styles['panel-header']}>
               <div>
-                <h3 className={styles['card-title']}>Messages & Farmer Communications</h3>
-                <p className={styles['card-subtitle']}>Chat with all actively assigned farmers under your supervision (Max 9)</p>
+                <h2 className={styles['panel-title']}>Messages &amp; Farmer Communications</h2>
+                <p className={styles['panel-subtitle']}>Chat with your actively assigned farmers (max 9)</p>
               </div>
               <span className={`${styles.badge} ${styles['badge-green']}`}>
                 {conversationsState === 'ready' ? `${conversations.length} Active Conversations` : '0 Active Conversations'}
@@ -1256,9 +1160,9 @@ export default function SupervisorDashboard({ onNavigate }) {
               {conversationsState === 'loading' && <div className={styles.loading}>Loading farmer conversations...</div>}
               {conversationsState === 'error' && <div className={styles['no-data']}>Failed to load conversations.</div>}
               {conversationsState === 'ready' && conversations.length === 0 && (
-                <div className={styles['no-data']} style={{ padding: 24, textAlign: 'center' }}>
-                  <p style={{ fontWeight: 600, color: '#334155', marginBottom: 4 }}>No Assigned Farmers for Chat</p>
-                  <p style={{ fontSize: 13, color: '#64748B' }}>Accept pending supervision requests to assign farmers to your plans and enable direct messaging.</p>
+                <div className={styles['empty-compact']}>
+                  <strong>No Assigned Farmers for Chat</strong>
+                  <span>Accept pending supervision requests to assign farmers to your plans and enable direct messaging.</span>
                 </div>
               )}
               {conversationsState === 'ready' && conversations.map((c) => {
@@ -1277,7 +1181,7 @@ export default function SupervisorDashboard({ onNavigate }) {
                         <div className={styles['conv-name-row']}>
                           <span className={styles['conv-farmer-name']}>{c.farmerName}</span>
                           <span className={styles['conv-plan-tag']}>{c.planTitle}</span>
-                          {c.unreadCount > 0 && <span className={`${styles.badge} ${styles['badge-purple']}`} style={{ fontSize: 10 }}>{c.unreadCount} new</span>}
+                          {c.unreadCount > 0 && <span className={`${styles.badge} ${styles['badge-purple']}`}>{c.unreadCount} new</span>}
                         </div>
                         <p className={styles['conv-last-msg']}>{lastMsgText}</p>
                       </div>
@@ -1294,11 +1198,12 @@ export default function SupervisorDashboard({ onNavigate }) {
             </div>
           </div>
 
-          <div className={`${styles.card} ${styles['inspection-requests-card']}`}>
-            <div className={styles['card-header']}>
+          <div className={`${styles['info-stack']} ${styles['span-5']}`}>
+          <div className={`${styles.panel} ${styles['report-requests-panel']}`}>
+            <div className={styles['panel-header']}>
               <div>
-                <h3 className={styles['card-title']}>Crop Report Requests</h3>
-                <p className={styles['card-subtitle']}>Farmers asking for their latest supervisor report</p>
+                <h2 className={styles['panel-title']}>Crop Report Requests</h2>
+                <p className={styles['panel-subtitle']}>Farmers asking for their latest report</p>
               </div>
               <span className={`${styles.badge} ${styles['badge-red']}`}>{reportNotifications.length} New</span>
             </div>
@@ -1357,11 +1262,11 @@ export default function SupervisorDashboard({ onNavigate }) {
             </div>
           </div>
 
-          <div className={`${styles.card} ${styles['inspection-requests-card']}`}>
-            <div className={styles['card-header']}>
+          <div className={`${styles.panel} ${styles['inspection-requests-panel']}`}>
+            <div className={styles['panel-header']}>
               <div>
-                <h3 className={styles['card-title']}>Inspection Requests</h3>
-                <p className={styles['card-subtitle']}>From farmers</p>
+                <h2 className={styles['panel-title']}>Inspection Requests</h2>
+                <p className={styles['panel-subtitle']}>From farmers</p>
               </div>
               <span className={`${styles.badge} ${styles['badge-red']}`}>{pendingInspectionReqs.length} Pending</span>
             </div>
@@ -1411,6 +1316,7 @@ export default function SupervisorDashboard({ onNavigate }) {
                 );
               })}
             </div>
+          </div>
           </div>
         </div>
 
