@@ -14,6 +14,9 @@ describe("UsersService.updateSupervisorWorkplace", () => {
     let row = { ...seed };
     const repository: any = {
       findById: jest.fn(async (id: number) => (Number(id) === Number(row.id) ? { ...row } : null)),
+      findRawById: jest.fn(async (id: number) =>
+        Number(id) === Number(row.id) ? { ...row } : null,
+      ),
       update: jest.fn(async (_id: number, patch: any) => {
         row = { ...row, ...patch };
         return { ...row };
@@ -48,12 +51,13 @@ describe("UsersService.updateSupervisorWorkplace", () => {
     serviceRadiusKm: "12.0",
   };
 
-  it("persists coordinates, the structured address, provenance and confirmation", async () => {
+  it("persists coordinates, accuracy, the structured address, provenance and confirmation", async () => {
     const { service, repository, broadcast, row } = buildService(supervisor);
 
     const updated: any = await service.updateSupervisorWorkplace(42, {
       latitude: 15.8281234,
       longitude: 78.0373456,
+      accuracyM: 12.5,
       address: "Plot 14, Market Road",
       locality: "Rampur",
       city: "Sricity",
@@ -64,20 +68,50 @@ describe("UsersService.updateSupervisorWorkplace", () => {
     });
 
     expect(repository.update).toHaveBeenCalledTimes(1);
-    expect(updated.workplaceLatitude).toBe("15.8281234");
-    expect(updated.workplaceLongitude).toBe("78.0373456");
-    expect(updated.workplaceAddress).toBe("Plot 14, Market Road");
-    expect(updated.workplaceLocality).toBe("Rampur");
-    expect(updated.workplaceCity).toBe("Sricity");
-    expect(updated.workplaceDistrict).toBe("Tirupati");
-    expect(updated.workplaceState).toBe("Andhra Pradesh");
-    expect(updated.workplacePin).toBe("518001");
-    expect(updated.workplaceSource).toBe("GPS");
-    expect(updated.workplaceConfirmed).toBe(true);
-    expect(updated.workplaceSetAt).toBeInstanceOf(Date);
+    expect(updated.latitude).toBe(15.8281234);
+    expect(updated.longitude).toBe(78.0373456);
+    expect(updated.accuracyM).toBe(12.5);
+    expect(updated.address).toBe("Plot 14, Market Road");
+    expect(updated.locality).toBe("Rampur");
+    expect(updated.city).toBe("Sricity");
+    expect(updated.district).toBe("Tirupati");
+    expect(updated.state).toBe("Andhra Pradesh");
+    expect(updated.pinCode).toBe("518001");
+    expect(updated.source).toBe("GPS");
+    expect(updated.confirmed).toBe(true);
+    expect(updated.locationComplete).toBe(true);
+    expect(updated.setAt).toBeInstanceOf(Date);
+    // The stored row carries the precision-safe value and accuracy.
+    expect(row().workplaceAccuracyM).toBe("12.5");
     // An unspecified radius keeps the supervisor's existing setting.
     expect(row().serviceRadiusKm).toBe("12.0");
     expect(broadcast.broadcastUserChange).toHaveBeenCalled();
+  });
+
+  it("stores no accuracy for a manually entered point", async () => {
+    const { service, row } = buildService(supervisor);
+    const updated: any = await service.updateSupervisorWorkplace(42, {
+      latitude: 15.8281,
+      longitude: 78.0373,
+      accuracyM: 35,
+      source: "MANUAL",
+    });
+    expect(updated.source).toBe("MANUAL");
+    expect(updated.accuracyM).toBeNull();
+    expect(row().workplaceAccuracyM).toBeNull();
+  });
+
+  it("rejects a nonsensical accuracy", async () => {
+    const { service, repository } = buildService(supervisor);
+    await expect(
+      service.updateSupervisorWorkplace(42, {
+        latitude: 15.8281,
+        longitude: 78.0373,
+        accuracyM: -1,
+        source: "GPS",
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(repository.update).not.toHaveBeenCalled();
   });
 
   it("labels a manually entered point as MANUAL", async () => {
@@ -87,8 +121,8 @@ describe("UsersService.updateSupervisorWorkplace", () => {
       longitude: 78.0373,
       source: "SOMETHING_ELSE",
     });
-    expect(updated.workplaceSource).toBe("MANUAL");
-    expect(updated.workplaceConfirmed).toBe(true);
+    expect(updated.source).toBe("MANUAL");
+    expect(updated.confirmed).toBe(true);
   });
 
   it("rejects a latitude outside -90..90 and writes nothing", async () => {
@@ -150,13 +184,13 @@ describe("UsersService.updateSupervisorWorkplace", () => {
     expect(repository.update).not.toHaveBeenCalled();
   });
 
-  it("rejects a service radius above the 15 km product limit", async () => {
+  it("rejects a service radius above the configured discovery limit", async () => {
     const { service, repository } = buildService(supervisor);
     await expect(
       service.updateSupervisorWorkplace(42, {
         latitude: 15.8281,
         longitude: 78.0373,
-        serviceRadiusKm: 40,
+        serviceRadiusKm: 400,
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(repository.update).not.toHaveBeenCalled();

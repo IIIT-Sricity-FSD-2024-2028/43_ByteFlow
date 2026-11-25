@@ -6,16 +6,14 @@ import { SupervisorVerification } from "../verifications/entities/supervisor-ver
 import { PlansService } from "../plans/plans.service";
 import { FarmLocationService } from "../farm-weather/farm-location.service";
 import {
-  MAX_NEARBY_RADIUS_KM,
+  DISTANCE_TOLERANCE_KM,
   boundingBox,
   clampRadius,
+  configuredRadiusKm,
   haversineKm,
   isValidCoordinates,
   parseCoordinate,
 } from "../common/geo/distance";
-
-/** Verification states that may be offered to a farmer. */
-const ELIGIBLE_VERIFICATION_STATUSES = ["VERIFIED"];
 
 /** Account statuses that make a supervisor unavailable. */
 const BLOCKED_ACCOUNT_STATUSES = new Set([
@@ -27,9 +25,6 @@ const BLOCKED_ACCOUNT_STATUSES = new Set([
   "rejected",
   "pending_verification",
 ]);
-
-/** Tolerance so a supervisor at exactly the boundary is not lost to rounding. */
-const DISTANCE_TOLERANCE_KM = 0.001;
 
 export interface NearbyQuery {
   radiusKm?: number | string;
@@ -49,12 +44,14 @@ export interface NearbySupervisor {
   certifications: any[];
   verificationStatus: string;
   serviceArea: string | null;
-  workplaceAddress: string | null;
+  /**
+   * Locality-level only. A farmer never receives a supervisor's exact
+   * coordinates, street address or PIN code — only the distance and the area.
+   */
+  workplaceLocality: string | null;
   workplaceCity: string | null;
   workplaceDistrict: string | null;
   workplaceState: string | null;
-  workplacePinCode: string | null;
-  workplace: { latitude: number; longitude: number } | null;
   distanceKm: number;
   planCount: number;
   availablePlanCount: number;
@@ -97,7 +94,8 @@ export class NearbySupervisorsService {
    * genuine match.
    */
   async findNearby(farmerId: number, query: NearbyQuery = {}) {
-    const radiusKm = clampRadius(query.radiusKm);
+    const maxRadiusKm = configuredRadiusKm();
+    const radiusKm = clampRadius(query.radiusKm, maxRadiusKm);
     const limit = Math.min(Math.max(Number(query.limit) || 50, 1), 100);
     const offset = Math.max(Number(query.offset) || 0, 0);
 
@@ -108,7 +106,7 @@ export class NearbySupervisorsService {
       return {
         farmLocation: null,
         radiusKm,
-        maxRadiusKm: MAX_NEARBY_RADIUS_KM,
+        maxRadiusKm,
         total: 0,
         supervisors: [],
         message:
@@ -140,7 +138,7 @@ export class NearbySupervisorsService {
     const emptyResponse = {
       farmLocation: farm,
       radiusKm,
-      maxRadiusKm: MAX_NEARBY_RADIUS_KM,
+      maxRadiusKm,
       total: 0,
       supervisors: [] as NearbySupervisor[],
       message: `No supervisors found within ${radiusLabel(radiusKm)} of your farm.`,
@@ -157,7 +155,8 @@ export class NearbySupervisorsService {
 
     const scored: NearbySupervisor[] = [];
     for (const user of candidates) {
-      if (!this.isEligible(user)) continue;
+      const verification = verificationByUser.get(Number(user.id)) ?? null;
+      if (!this.isEligible(user, verification)) continue;
       const workplace = coordinatesFrom(user);
       if (!workplace) continue;
 
@@ -165,7 +164,6 @@ export class NearbySupervisorsService {
       if (!Number.isFinite(distanceKm)) continue;
       if (distanceKm > radiusKm + DISTANCE_TOLERANCE_KM) continue;
 
-      const verification = verificationByUser.get(Number(user.id)) ?? null;
       scored.push(await this.buildView(user, verification, distanceKm));
     }
 
@@ -177,7 +175,7 @@ export class NearbySupervisorsService {
     return {
       farmLocation: farm,
       radiusKm,
-      maxRadiusKm: MAX_NEARBY_RADIUS_KM,
+      maxRadiusKm,
       total,
       supervisors: page,
       message: total
@@ -197,7 +195,7 @@ export class NearbySupervisorsService {
   async assertSelectable(
     farmerId: number,
     supervisorId: number,
-    radiusKm: number = MAX_NEARBY_RADIUS_KM,
+    radiusKm: number = configuredRadiusKm(),
   ): Promise<{
     distanceKm: number;
     supervisor: User;
@@ -216,7 +214,10 @@ export class NearbySupervisorsService {
     if (!supervisor || supervisor.role !== ("Supervisor" as any)) {
       throw new NotFoundException(`Supervisor #${supervisorId} not found`);
     }
-    if (!this.isEligible(supervisor)) {
+    const verification = await this.verifications.findOne({
+      where: { userId: Number(supervisorId) },
+    });
+    if (!this.isEligible(supervisor, verification)) {
       throw new BadRequestException(
         "This supervisor is not currently available for new farmers.",
       );
@@ -237,17 +238,22 @@ export class NearbySupervisorsService {
       );
     }
 
-    const verification = await this.verifications.findOne({
-      where: { userId: Number(supervisorId) },
-    });
     return { distanceKm, supervisor, verification };
   }
 
   /**
    * Eligibility: active, approved, verified supervisor with a workplace.
-   * Coordinates alone never make a supervisor eligible.
+   *
+   * When a verification record exists, its state must also be VERIFIED. A
+   * record that is pending, rejected, suspended or expired must never be shown
+   * as a nearby supervisor, even if legacy account flags say otherwise.
+   * Pre-verification legacy accounts without a record fall back to the
+   * approval flags so an already-approved supervisor is not hidden.
    */
-  isEligible(user: User): boolean {
+  isEligible(
+    user: User,
+    verification?: SupervisorVerification | null,
+  ): boolean {
     if (!user) return false;
     if (user.role !== ("Supervisor" as any)) return false;
     if ((user as any).deletedAt) return false;
@@ -258,6 +264,10 @@ export class NearbySupervisorsService {
 
     const accountStatus = String(user.status || "").toLowerCase();
     if (BLOCKED_ACCOUNT_STATUSES.has(accountStatus)) return false;
+
+    if (verification) {
+      if (String(verification.status) !== "VERIFIED") return false;
+    }
 
     return coordinatesFrom(user) !== null;
   }
@@ -301,18 +311,16 @@ export class NearbySupervisorsService {
       certifications: Array.isArray(verification?.certifications)
         ? verification.certifications
         : [],
-      verificationStatus: ELIGIBLE_VERIFICATION_STATUSES.includes(
-        String(verification?.status),
-      )
-        ? String(verification?.status)
+      verificationStatus: verification?.status
+        ? String(verification.status)
         : "VERIFIED",
       serviceArea: user.field || null,
-      workplaceAddress: user.workplaceAddress || null,
+      // Privacy: distance + locality only. The exact point, street address and
+      // PIN stay on the administrator-only endpoints.
+      workplaceLocality: user.workplaceLocality || null,
       workplaceCity: user.workplaceCity || null,
       workplaceDistrict: user.workplaceDistrict || null,
       workplaceState: user.workplaceState || null,
-      workplacePinCode: user.workplacePin || null,
-      workplace: coordinatesFrom(user),
       distanceKm: Math.round(distanceKm * 10) / 10,
       planCount: (plans || []).length,
       availablePlanCount: availablePlans.length,

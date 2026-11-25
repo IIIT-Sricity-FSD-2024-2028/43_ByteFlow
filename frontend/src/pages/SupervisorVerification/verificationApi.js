@@ -80,6 +80,44 @@ export const GOVERNMENT_ID_TYPES = [
   { value: 'VOTER_ID', label: 'Voter ID' },
 ];
 
+/**
+ * Same patterns the backend's validateGovernmentId() applies. Validating here
+ * means a mistyped number is caught inline instead of being discovered from a
+ * server rejection the applicant cannot decode.
+ */
+export const GOVERNMENT_ID_PATTERNS = {
+  AADHAAR: {
+    pattern: /^[2-9][0-9]{11}$/,
+    hint: 'Aadhaar must be 12 digits and cannot start with 0 or 1.',
+  },
+  PAN: {
+    pattern: /^[A-Z]{5}[0-9]{4}[A-Z]$/,
+    hint: 'PAN must look like ABCDE1234F.',
+  },
+  PASSPORT: {
+    pattern: /^[A-Z][0-9]{7}$/,
+    hint: 'Passport number must be one letter followed by 7 digits.',
+  },
+  DRIVING_LICENSE: {
+    pattern: /^[A-Z]{2}[0-9]{11,13}$/,
+    hint: 'Driving licence must be 2 letters followed by 11-13 digits.',
+  },
+  VOTER_ID: {
+    pattern: /^[A-Z]{3}[0-9]{7}$/,
+    hint: 'Voter ID must be 3 letters followed by 7 digits.',
+  },
+};
+
+/** Returns an error message for an invalid government ID, or null. */
+export function validateGovernmentIdNumber(type, raw) {
+  const normalized = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!normalized) return 'Enter your government ID number.';
+  const rule = GOVERNMENT_ID_PATTERNS[type];
+  if (!rule) return 'Choose a supported government ID type.';
+  if (!rule.pattern.test(normalized)) return rule.hint;
+  return null;
+}
+
 export const CERTIFICATION_TYPES = [
   { value: 'CCA', label: 'Certified Crop Advisor (CCA)' },
   { value: 'ORGANIC_AGRICULTURE', label: 'Organic Agriculture Specialist' },

@@ -11,8 +11,33 @@
 
 export const EARTH_RADIUS_KM = 6371.0088;
 
-/** Hard server-side ceiling. A client cannot request more than this. */
-export const MAX_NEARBY_RADIUS_KM = 15;
+/** Product default for farmer discovery, used when no env override exists. */
+export const DEFAULT_NEARBY_RADIUS_KM = 15;
+
+/**
+ * Hard server-side ceiling. Discovery is clamped to the centrally configured
+ * radius; a client can never request a wider search than the product allows.
+ *
+ * @deprecated read the live value with `configuredRadiusKm()`.
+ */
+export const MAX_NEARBY_RADIUS_KM = DEFAULT_NEARBY_RADIUS_KM;
+
+/**
+ * The centrally configured discovery radius.
+ *
+ * `SUPERVISOR_DISCOVERY_RADIUS_KM` lets operations change 15 km to 10 km (or
+ * another approved value) without touching discovery logic or the frontend.
+ * Values above 100 km are treated as 100 km so a typo cannot turn the search
+ * into a nationwide dump.
+ */
+export function configuredRadiusKm(): number {
+  const requested = Number(process.env.SUPERVISOR_DISCOVERY_RADIUS_KM);
+  if (!Number.isFinite(requested) || requested <= 0) {
+    return DEFAULT_NEARBY_RADIUS_KM;
+  }
+  return Math.min(requested, 100);
+}
+
 
 /** Kilometres per degree of latitude at the equator (reference only). */
 const KM_PER_DEGREE_LAT = 111.32;
@@ -172,12 +197,16 @@ export function roundKm(distanceKm: number): number {
 
 /**
  * Clamps a requested radius into the allowed range. The server always calls
- * this, so `?radiusKm=100` becomes 15 rather than being honoured.
+ * this, so `?radiusKm=100` becomes the configured radius rather than being
+ * honoured.
  */
-export function clampRadius(radiusKm: unknown): number {
+export function clampRadius(
+  radiusKm: unknown,
+  maxRadiusKm: number = configuredRadiusKm(),
+): number {
   const requested = Number(radiusKm);
-  if (!Number.isFinite(requested) || requested <= 0) return MAX_NEARBY_RADIUS_KM;
-  return Math.min(requested, MAX_NEARBY_RADIUS_KM);
+  if (!Number.isFinite(requested) || requested <= 0) return maxRadiusKm;
+  return Math.min(requested, maxRadiusKm);
 }
 
 /** Parses a numeric(10,7) column value (returned as a string by pg). */

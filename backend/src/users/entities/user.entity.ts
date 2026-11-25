@@ -131,6 +131,19 @@ export class User {
   @Column({ name: "workplace_source", type: "varchar", length: 20, nullable: true })
   workplaceSource?: string | null;
 
+  /**
+   * GPS accuracy in metres, when the point was captured through the browser
+   * geolocation API. Null for manually chosen points and legacy rows.
+   */
+  @Column({
+    name: "workplace_accuracy_m",
+    type: "numeric",
+    precision: 8,
+    scale: 1,
+    nullable: true,
+  })
+  workplaceAccuracyM?: string | null;
+
   /** The supervisor explicitly confirmed this point in the settings UI. */
   @Column({ name: "workplace_confirmed", type: "boolean", nullable: true })
   workplaceConfirmed?: boolean | null;

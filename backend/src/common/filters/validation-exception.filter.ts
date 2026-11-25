@@ -67,6 +67,8 @@ export class ValidationExceptionFilter implements ExceptionFilter {
     let status: number;
     let message = "Validation failed";
     let errors: { field: string; message: string }[] = [];
+    let errorDetails: unknown;
+    let fieldErrors: Record<string, string> | undefined;
 
     if (isValidationErrorArray(exception)) {
       status = HttpStatus.BAD_REQUEST;
@@ -95,9 +97,25 @@ export class ValidationExceptionFilter implements ExceptionFilter {
         typeof exceptionResponse === "object" &&
         exceptionResponse !== null
       ) {
-        message =
-          (exceptionResponse as { message?: string }).message ||
-          exception.message;
+        const responseBody = exceptionResponse as {
+          message?: string;
+          errors?: unknown;
+          fieldErrors?: Record<string, string>;
+        };
+        message = responseBody.message || exception.message;
+        // Domain services attach a per-field explanation to their 400s (the
+        // verification form relies on it to highlight the failing input). It
+        // used to be discarded here, leaving the client with a generic
+        // "not valid" message and no way to correct the application.
+        if (responseBody.errors !== undefined) {
+          errorDetails = responseBody.errors;
+        }
+        if (
+          responseBody.fieldErrors &&
+          typeof responseBody.fieldErrors === "object"
+        ) {
+          fieldErrors = responseBody.fieldErrors;
+        }
       }
 
       this.safeLogError({
@@ -138,12 +156,16 @@ export class ValidationExceptionFilter implements ExceptionFilter {
       });
     }
 
-    res.status(status).json({
+    const body: Record<string, unknown> = {
       success: false,
       data: null,
       message,
-      errors: errors.length > 0 ? errors : undefined,
-    });
+    };
+    if (errors.length > 0) body.errors = errors;
+    else if (errorDetails !== undefined) body.errors = errorDetails;
+    if (fieldErrors) body.fieldErrors = fieldErrors;
+
+    res.status(status).json(body);
 
     this.recordTechnicalError(req, status, exception);
     this.recordSecurityEvent(req, status, exception);

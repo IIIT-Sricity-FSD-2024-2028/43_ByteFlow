@@ -10,7 +10,8 @@ import {
 import * as bcrypt from "bcryptjs";
 import * as crypto from "crypto";
 import {
-  MAX_NEARBY_RADIUS_KM,
+  configuredRadiusKm,
+  isValidCoordinates,
   isValidLatitude,
   isValidLongitude,
 } from "../common/geo/distance";
@@ -43,7 +44,6 @@ import { isWorkerOfFarmer } from "../worker-farmer-requests/farmer-worker-ids";
 
 function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
   const normalized = { ...user };
-
   if (user.name && !user.firstName && !user.lastName) {
     const parts = user.name.trim().split(/\s+/).filter(Boolean);
     normalized.firstName = parts[0] || "";
@@ -87,6 +87,27 @@ function normalizeUserInput(user: Partial<CreateUserDto | UpdateUserDto>): any {
   }
 
   return normalized;
+}
+
+export interface SupervisorWorkplaceView {
+  latitude: number | null;
+  longitude: number | null;
+  accuracyM: number | null;
+  address: string | null;
+  locality: string | null;
+  city: string | null;
+  district: string | null;
+  state: string | null;
+  pinCode: string | null;
+  source: string | null;
+  confirmed: boolean;
+  setAt: Date | null;
+  serviceRadiusKm: number | null;
+  maxRadiusKm: number;
+  /** A valid, confirmed coordinate pair — the verification/discovery gate. */
+  locationComplete: boolean;
+  /** Complete location plus the existing approval/lifecycle flags. */
+  discoverable: boolean;
 }
 
 @Injectable()
@@ -241,16 +262,17 @@ export class UsersService {
   /**
    * Set a supervisor's verified workplace.
    *
-   * This is the only way a supervisor enters the 15 km farmer search, so the
-   * coordinates are validated here. Saving a workplace does NOT make the
-   * supervisor discoverable on its own — the nearby query additionally requires
-   * an approved, verified, active supervisor with a complete plan catalogue.
+   * This is the point the farmer search measures from, so the coordinates are
+   * validated here. Saving a workplace does NOT make the supervisor
+   * discoverable on its own — the nearby query additionally requires an
+   * approved, verified, active supervisor.
    */
   async updateSupervisorWorkplace(
     supervisorId: number,
     input: {
       latitude: number;
       longitude: number;
+      accuracyM?: number;
       address?: string;
       locality?: string;
       city?: string;
@@ -261,8 +283,9 @@ export class UsersService {
       sourceLabel?: string;
       serviceRadiusKm?: number;
     },
-  ): Promise<User> {
-    const supervisor = await this.usersRepository.findById(supervisorId);
+  ): Promise<SupervisorWorkplaceView> {
+    // Raw read: `findById` strips the location fields from the response.
+    const supervisor = await this.usersRepository.findRawById(supervisorId);
     if (!supervisor) {
       throw new NotFoundException(`Supervisor #${supervisorId} not found`);
     }
@@ -274,14 +297,15 @@ export class UsersService {
         "Latitude must be between -90 and 90 and longitude between -180 and 180.",
       );
     }
+    const maxRadiusKm = configuredRadiusKm();
     if (
       input.serviceRadiusKm !== undefined &&
       (!Number.isFinite(Number(input.serviceRadiusKm)) ||
         Number(input.serviceRadiusKm) < 1 ||
-        Number(input.serviceRadiusKm) > MAX_NEARBY_RADIUS_KM)
+        Number(input.serviceRadiusKm) > maxRadiusKm)
     ) {
       throw new BadRequestException(
-        `Service radius must be between 1 and ${MAX_NEARBY_RADIUS_KM} km.`,
+        `Service radius must be between 1 and ${maxRadiusKm} km.`,
       );
     }
 
@@ -302,9 +326,23 @@ export class UsersService {
     const source =
       input.source === "GPS" || input.source === "MANUAL" ? input.source : "MANUAL";
 
+    // Accuracy is only meaningful for a GPS capture. Manual points store NULL
+    // rather than an invented precision.
+    let accuracyM: string | null = null;
+    if (source === "GPS" && input.accuracyM !== undefined && input.accuracyM !== null) {
+      const accuracy = Number(input.accuracyM);
+      if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100000) {
+        throw new BadRequestException(
+          "Location accuracy must be a number of metres between 0 and 100000.",
+        );
+      }
+      accuracyM = accuracy.toFixed(1);
+    }
+
     await this.usersRepository.update(supervisorId, {
       workplaceLatitude: Number(input.latitude).toFixed(7),
       workplaceLongitude: Number(input.longitude).toFixed(7),
+      workplaceAccuracyM: accuracyM,
       workplaceAddress: text(input.address, 300),
       workplaceLocality: text(input.locality, 120),
       workplaceCity: text(input.city, 120),
@@ -316,13 +354,64 @@ export class UsersService {
       serviceRadiusKm:
         input.serviceRadiusKm !== undefined
           ? String(Number(input.serviceRadiusKm))
-          : supervisor.serviceRadiusKm ?? "15",
+          : supervisor.serviceRadiusKm ?? String(maxRadiusKm),
       workplaceSetAt: new Date(),
     } as any);
 
-    const updated = await this.usersRepository.findById(supervisorId);
-    this.broadcastGateway.broadcastUserChange("updated", updated);
-    return updated;
+    // Broadcast the sanitised row (the raw read still carries the password).
+    const safe = await this.usersRepository.findById(supervisorId);
+    this.broadcastGateway.broadcastUserChange("updated", safe ?? { id: supervisorId });
+    return this.getSupervisorWorkplace(supervisorId);
+  }
+
+  /**
+   * The shaped workplace view for a supervisor.
+   *
+   * Reads raw (the generic serialisers strip location) and never returns the
+   * password or any other secret. Used by the supervisor's own settings, the
+   * verification workflow and the authorised administrator backfill endpoint.
+   */
+  async getSupervisorWorkplace(
+    supervisorId: number,
+  ): Promise<SupervisorWorkplaceView> {
+    const user = await this.usersRepository.findRawById(supervisorId);
+    if (!user) {
+      throw new NotFoundException(`Supervisor #${supervisorId} not found`);
+    }
+
+    const toNumber = (value: unknown): number | null => {
+      if (value === null || value === undefined || value === "") return null;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    };
+    const latitude = toNumber(user.workplaceLatitude);
+    const longitude = toNumber(user.workplaceLongitude);
+    const hasValidCoordinates = isValidCoordinates(latitude, longitude);
+    const confirmed =
+      Boolean(user.workplaceConfirmed) && hasValidCoordinates;
+
+    return {
+      latitude: hasValidCoordinates ? latitude : null,
+      longitude: hasValidCoordinates ? longitude : null,
+      accuracyM: toNumber(user.workplaceAccuracyM),
+      address: user.workplaceAddress ?? null,
+      locality: user.workplaceLocality ?? null,
+      city: user.workplaceCity ?? null,
+      district: user.workplaceDistrict ?? null,
+      state: user.workplaceState ?? null,
+      pinCode: user.workplacePin ?? null,
+      source: user.workplaceSource ?? null,
+      confirmed,
+      setAt: user.workplaceSetAt ?? null,
+      serviceRadiusKm: toNumber(user.serviceRadiusKm),
+      maxRadiusKm: configuredRadiusKm(),
+      locationComplete: confirmed,
+      discoverable:
+        confirmed &&
+        Boolean(user.approvedByAdmin) &&
+        Boolean(user.isVerified) &&
+        user.isActive !== false,
+    };
   }
 
   async unassignWorker(workerId: number, farmerId: number): Promise<User> {

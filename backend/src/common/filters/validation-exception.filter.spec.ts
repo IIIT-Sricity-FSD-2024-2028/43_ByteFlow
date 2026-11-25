@@ -1,7 +1,12 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
-import { ArgumentsHost, HttpStatus, NotFoundException } from "@nestjs/common";
+import {
+  ArgumentsHost,
+  BadRequestException,
+  HttpStatus,
+  NotFoundException,
+} from "@nestjs/common";
 import { ValidationError } from "class-validator";
 import { ValidationExceptionFilter } from "./validation-exception.filter";
 import { FileLoggerService } from "../logging/file-logger.service";
@@ -125,6 +130,39 @@ describe("ValidationExceptionFilter", () => {
     expect(log).toContain("password:");
     expect(log).toContain("POST /api/auth/register");
     expect(log).toContain("400");
+  });
+
+  it("preserves domain field errors attached to a BadRequestException", async () => {
+    const { host, getStatus, getBody } = createHost(
+      "POST",
+      "/api/verifications/submit",
+    );
+    filter.catch(
+      new BadRequestException({
+        statusCode: 400,
+        message: "The verification submission is not valid.",
+        errors: [
+          "education.program: Choose a programme from the supported list.",
+        ],
+        fieldErrors: {
+          "education.program":
+            "Choose a programme from the supported list.",
+        },
+      }),
+      host,
+    );
+    await logger.flush();
+
+    expect(getStatus()).toBe(400);
+    expect(getBody()).toEqual({
+      success: false,
+      data: null,
+      message: "The verification submission is not valid.",
+      errors: ["education.program: Choose a programme from the supported list."],
+      fieldErrors: {
+        "education.program": "Choose a programme from the supported list.",
+      },
+    });
   });
 
   it("returns safe client response and logs unknown error details", async () => {

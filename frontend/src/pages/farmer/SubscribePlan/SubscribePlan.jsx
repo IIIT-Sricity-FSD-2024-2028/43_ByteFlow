@@ -67,12 +67,15 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
         const qId = routeSupervisorId
           ? parseInt(routeSupervisorId, 10)
           : parseInt(new URLSearchParams(window.location.search).get('supervisorId') || '', 10);
-        if (qId) {
-          current = await api.getSupervisorProfile(qId);
-        } else {
-          const supervisors = await api.discoverSupervisors({});
-          current = (supervisors || []).find((sup) => !sup.isFullyBooked) || (supervisors || [])[0] || null;
+        if (!qId) {
+          // Discovery is radius- and coordinate-filtered server-side. This page
+          // only ever receives a supervisor that the nearby page selected and
+          // re-checked; falling back to a directory list would bypass that.
+          if (!cancelled) setLoading(false);
+          goTo('/farmer/supervisors');
+          return;
         }
+        current = await api.getSupervisorProfile(qId);
         if (cancelled) return;
         if (!current) {
           setLoadError('No verified supervisor found.');

@@ -46,6 +46,14 @@ export class VerificationSubmission {
   @Column({ type: "jsonb", default: () => "'{}'::jsonb" })
   consent: any;
 
+  /**
+   * Immutable snapshot of the supervisor's farm/service location at submission
+   * time: coordinates, accuracy, source and structured address. The current
+   * location can be edited on `users`; this is the evidence the reviewer saw.
+   */
+  @Column({ type: "jsonb", nullable: true })
+  workplace?: any | null;
+
   @Column({ name: "duplicate_flags", type: "jsonb", default: () => "'[]'::jsonb" })
   duplicateFlags: any[];
 

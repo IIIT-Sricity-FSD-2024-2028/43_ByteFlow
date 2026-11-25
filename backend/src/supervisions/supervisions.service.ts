@@ -29,7 +29,7 @@ import { BILLING_CYCLES, getFarmSize, pricePlan } from "../plans/plan-pricing";
 import { NotificationsService } from "../notifications/notifications.service";
 import { FarmLocationService } from "../farm-weather/farm-location.service";
 import {
-  MAX_NEARBY_RADIUS_KM,
+  configuredRadiusKm,
   haversineKm,
 } from "../common/geo/distance";
 
@@ -308,9 +308,10 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
       );
     }
     const distanceKm = haversineKm(farmCoordinates, workplace);
-    if (distanceKm > MAX_NEARBY_RADIUS_KM + 0.001) {
+    const radiusKm = configuredRadiusKm();
+    if (distanceKm > radiusKm + 0.001) {
       throw new BadRequestException(
-        `This supervisor's workplace is ${Math.round(distanceKm * 10) / 10} km from your farm, outside the ${MAX_NEARBY_RADIUS_KM} km service limit. Choose a supervisor nearer your farm.`,
+        `This supervisor's workplace is ${Math.round(distanceKm * 10) / 10} km from your farm, outside the ${radiusKm} km service limit. Choose a supervisor nearer your farm.`,
       );
     }
 

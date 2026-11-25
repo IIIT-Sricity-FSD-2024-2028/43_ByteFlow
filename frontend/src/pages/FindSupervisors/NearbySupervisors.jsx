@@ -40,8 +40,9 @@ export default function NearbySupervisors() {
       }
       // Ask for the server's maximum page: the default (50) silently hid
       // eligible supervisors ranked 51+ in a dense area, and this page has no
-      // "load more" control.
-      const result = await getNearbySupervisors({ radiusKm: NEARBY_RADIUS_KM, limit: 100 });
+      // "load more" control. The radius is chosen by the server from its central
+      // configuration; the page mirrors whatever it reports.
+      const result = await getNearbySupervisors({ limit: 100 });
       setPayload(result);
       setState('ready');
     } catch (err) {
@@ -76,7 +77,7 @@ export default function NearbySupervisors() {
     const query = search.trim().toLowerCase();
     const filtered = query
       ? rows.filter((s) =>
-          [s.name, s.qualification, s.fieldOfStudy, s.institution, s.expertise, s.workplaceAddress]
+          [s.name, s.qualification, s.fieldOfStudy, s.institution, s.expertise]
             .filter(Boolean)
             .join(' ')
             .toLowerCase()
@@ -225,8 +226,9 @@ export default function NearbySupervisors() {
                 'No eligible supervisor has a verified workplace inside this radius yet.'}
             </p>
             <p className={styles.muted}>
-              The search radius is fixed at {NEARBY_RADIUS_KM} km and is not expanded
-              automatically. If your farm position is wrong, correct it and try again.
+              The search radius is {payload?.radiusKm ?? NEARBY_RADIUS_KM} km and is
+              not expanded automatically. If your farm position is wrong, correct it
+              and try again. Supervisors' exact coordinates are never shared.
             </p>
             <div className={styles.emptyActions}>
               <button type="button" className={styles.primaryBtn} onClick={load}>
@@ -266,7 +268,7 @@ export default function NearbySupervisors() {
                     <span className={styles.metaItem}>💼 {supervisor.experience} experience</span>
                   ) : null}
                   {[
-                    supervisor.workplaceAddress,
+                    supervisor.workplaceLocality,
                     supervisor.workplaceCity,
                     supervisor.workplaceDistrict,
                     supervisor.workplaceState,
@@ -274,7 +276,7 @@ export default function NearbySupervisors() {
                     <span className={styles.metaItem}>
                       📍{' '}
                       {[
-                        supervisor.workplaceAddress,
+                        supervisor.workplaceLocality,
                         supervisor.workplaceCity,
                         supervisor.workplaceDistrict,
                         supervisor.workplaceState,

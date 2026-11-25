@@ -1,7 +1,9 @@
 import {
+  DEFAULT_NEARBY_RADIUS_KM,
   MAX_NEARBY_RADIUS_KM,
   boundingBox,
   clampRadius,
+  configuredRadiusKm,
   haversineKm,
   isValidCoordinates,
   isValidLatitude,
@@ -214,5 +216,60 @@ describe("roundKm", () => {
     expect(roundKm(2.44)).toBe(2.4);
     expect(roundKm(2.45)).toBe(2.5);
     expect(roundKm(14.96)).toBe(15);
+  });
+});
+
+describe("configurable discovery radius", () => {
+  const KEY = "SUPERVISOR_DISCOVERY_RADIUS_KM";
+  const original = process.env[KEY];
+
+  afterEach(() => {
+    if (original === undefined) delete process.env[KEY];
+    else process.env[KEY] = original;
+  });
+
+  it("defaults to 15 km when no override is configured", () => {
+    delete process.env[KEY];
+    expect(DEFAULT_NEARBY_RADIUS_KM).toBe(15);
+    expect(configuredRadiusKm()).toBe(15);
+    expect(clampRadius(100)).toBe(15);
+  });
+
+  it("honours a 10 km override without changing discovery logic", () => {
+    process.env[KEY] = "10";
+    expect(configuredRadiusKm()).toBe(10);
+    expect(clampRadius(100)).toBe(10);
+    expect(clampRadius(5)).toBe(5);
+    expect(clampRadius("junk")).toBe(10);
+  });
+
+  it("caps absurd overrides instead of exposing a nationwide search", () => {
+    process.env[KEY] = "500";
+    expect(configuredRadiusKm()).toBe(100);
+  });
+
+  it("includes exactly-at and just-inside points, excludes just outside, for 15 km", () => {
+    process.env[KEY] = "15";
+    for (const bearing of [0, 90, 180, 270]) {
+      const inside = offsetKm(FARM, 14.9, bearing);
+      const exact = offsetKm(FARM, 15.0, bearing);
+      const outside = offsetKm(FARM, 15.1, bearing);
+      expect(withinRadius(FARM, inside, 15).eligible).toBe(true);
+      expect(withinRadius(FARM, exact, 15).eligible).toBe(true);
+      expect(withinRadius(FARM, outside, 15).eligible).toBe(false);
+    }
+  });
+
+  it("applies the same boundary rule when the configured radius is 10 km", () => {
+    process.env[KEY] = "10";
+    const radius = configuredRadiusKm();
+    for (const bearing of [45, 135, 225, 315]) {
+      const inside = offsetKm(FARM, 9.9, bearing);
+      const exact = offsetKm(FARM, 10.0, bearing);
+      const outside = offsetKm(FARM, 10.1, bearing);
+      expect(withinRadius(FARM, inside, radius).eligible).toBe(true);
+      expect(withinRadius(FARM, exact, radius).eligible).toBe(true);
+      expect(withinRadius(FARM, outside, radius).eligible).toBe(false);
+    }
   });
 });

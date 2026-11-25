@@ -11,7 +11,6 @@ import FarmerCropPlans from '../pages/farmer/CropPlans/FarmerCropPlans';
 import CropPlanWizard from '../pages/farmer/CropPlans/CropPlanWizard';
 import FarmerPlanDetail from '../pages/farmer/CropPlans/FarmerPlanDetail';
 import FinanceManagement from '../pages/farmer/FinanceManagement/FinanceManagement';
-import FindSupervisor from '../pages/farmer/FindSupervisor/FindSupervisor';
 import NearbySupervisors from '../pages/FindSupervisors/NearbySupervisors';
 import Issues from '../pages/farmer/Issues/Issues';
 import RatingPage from '../pages/Ratings/RatingPage';
@@ -133,7 +132,6 @@ const FarmDashboard = withFarmerNav(FarmerDashboard);
 const FarmCrops = withFarmerNav(CropPlanning);
 const FarmCropTimeline = withFarmerNav(CropTimeline);
 const FarmFinance = withFarmerNav(FinanceManagement);
-const FarmSupervisors = withFarmerNav(FindSupervisor);
 const FarmNearbySupervisors = withFarmerNav(NearbySupervisors);
 const FarmIssues = withFarmerNav(Issues);
 const FarmResources = withFarmerNav(ResourceManagement);
@@ -190,14 +188,16 @@ export default [
   { path: '/farmer/crop-plans/:planId', element: unlockedGuard(<FarmerPlanDetail />) },
   { path: '/farmer/crop-plans/:planId/edit', element: unlockedGuard(<CropPlanWizard />) },
   { path: '/farmer/finance', element: guard(<FarmFinance />) },
-  // Nearby discovery: 15 km from the SAVED farm location.
+  // Nearby discovery: configured radius from the SAVED farm location. The
+  // legacy directory pages bypassed the radius and coordinates entirely, so
+  // every old URL now lands on the radius-enforced page.
   { path: '/farmer/supervisors', element: guard(<FarmNearbySupervisors />) },
   { path: '/farmer/find-supervisors', element: guard(<FarmNearbySupervisors />) },
-  { path: '/farmer/find-supervisor', element: guard(<FarmSupervisors />) },
-  { path: '/farmer/choose-supervisor', element: guard(<FarmSupervisors />) },
-  { path: '/farmer/find-supervisors/index.html', element: guard(<FarmSupervisors />) },
-  { path: '/find-supervisors', element: guard(<FarmSupervisors />) },
-  { path: '/find-supervisors/index.html', element: guard(<FarmSupervisors />) },
+  { path: '/farmer/find-supervisor', element: <Navigate to="/farmer/supervisors" replace /> },
+  { path: '/farmer/choose-supervisor', element: <Navigate to="/farmer/supervisors" replace /> },
+  { path: '/farmer/find-supervisors/index.html', element: <Navigate to="/farmer/supervisors" replace /> },
+  { path: '/find-supervisors', element: <Navigate to="/farmer/supervisors" replace /> },
+  { path: '/find-supervisors/index.html', element: <Navigate to="/farmer/supervisors" replace /> },
   { path: '/farmer/issues', element: guard(<FarmIssues />) },
   { path: '/farmer/tasks', element: guard(<Navigate to="/farmer/workers?section=tasks" replace />) },
   { path: '/farmer/resources', element: guard(<FarmResources />) },

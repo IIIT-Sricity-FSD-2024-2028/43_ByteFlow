@@ -15,7 +15,12 @@ lab-1/
 start.sh
 start.bat
 test.sh
-docs/
+# Local documentation is not tracked, except the approved ADR/CR records.
+docs/*
+!docs/adr/
+!docs/adr/**
+!docs/cr/
+!docs/cr/**
 
 # Local data files (contain user/account data)
 # backend/data/byteflow-data.json

@@ -35,6 +35,7 @@ import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { ModuleRef } from "@nestjs/core";
 import { AdminService } from "../admin/admin.service";
+import { reverseGeocode } from "../farm-weather/sources/reverse-geocoder";
 import {
   Requester,
   assertCanCreateUser,
@@ -473,42 +474,42 @@ export class UsersController {
     if (!Number.isInteger(supervisorId) || supervisorId <= 0) {
       throw new BadRequestException("Authenticated supervisor identity is missing.");
     }
-    const user = await this.usersService.getUserById(supervisorId);
-    const latitude = user?.workplaceLatitude ?? null;
-    const longitude = user?.workplaceLongitude ?? null;
-    return {
-      latitude: latitude === null ? null : Number(latitude),
-      longitude: longitude === null ? null : Number(longitude),
-      address: user?.workplaceAddress ?? null,
-      locality: user?.workplaceLocality ?? null,
-      city: user?.workplaceCity ?? null,
-      district: user?.workplaceDistrict ?? null,
-      state: user?.workplaceState ?? null,
-      pinCode: user?.workplacePin ?? null,
-      source: user?.workplaceSource ?? null,
-      confirmed: Boolean(user?.workplaceConfirmed) && latitude !== null && longitude !== null,
-      serviceRadiusKm:
-        user?.serviceRadiusKm === null || user?.serviceRadiusKm === undefined
-          ? null
-          : Number(user.serviceRadiusKm),
-      setAt: user?.workplaceSetAt ?? null,
-      // A saved location only reaches farmers once the account is approved and
-      // the point itself is confirmed — coordinates alone are not enough.
-      discoverable:
-        latitude !== null &&
-        longitude !== null &&
-        Boolean(user?.workplaceConfirmed) &&
-        Boolean(user?.approvedByAdmin) &&
-        Boolean(user?.isVerified) &&
-        user?.isActive !== false,
-    };
+    return this.usersService.getSupervisorWorkplace(supervisorId);
+  }
+
+  @Get("me/workplace/reverse-geocode")
+  @Roles(UserRole.SUPERVISOR)
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary:
+      "Suggest an address for a captured point (optional; manual address always works)",
+  })
+  async reverseGeocodeWorkplace(
+    @Query("latitude") latitudeStr?: string,
+    @Query("longitude") longitudeStr?: string,
+  ) {
+    const latitude = Number(latitudeStr);
+    const longitude = Number(longitudeStr);
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      throw new BadRequestException(
+        "Provide a valid latitude (-90..90) and longitude (-180..180).",
+      );
+    }
+    return reverseGeocode(latitude, longitude);
   }
 
   @Put("me/workplace")
   @Roles(UserRole.SUPERVISOR)
   @ApiOperation({
     summary:
-      "Set my verified workplace/service location — what the 15 km farmer search measures from",
+      "Set my verified workplace/service location — the point farmer discovery measures from",
   })
   @UseGuards(JwtAuthGuard)
   async updateWorkplace(
@@ -517,6 +518,7 @@ export class UsersController {
     body: {
       latitude: number;
       longitude: number;
+      accuracyM?: number;
       address?: string;
       locality?: string;
       city?: string;
@@ -532,5 +534,56 @@ export class UsersController {
       throw new BadRequestException("Authenticated supervisor identity is missing.");
     }
     return this.usersService.updateSupervisorWorkplace(supervisorId, body);
+  }
+
+  /**
+   * Authorised administrator backfill for an existing supervisor who has no
+   * coordinates (for example a supervisor verified before the location
+   * requirement existed). The supervisor's verification status is not changed.
+   */
+  @Put(":id/workplace")
+  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: "Set a supervisor's workplace/service location (verification admin backfill)",
+  })
+  async updateWorkplaceForSupervisor(
+    @Request() req: any,
+    @Param("id") id: string,
+    @Body()
+    body: {
+      latitude: number;
+      longitude: number;
+      accuracyM?: number;
+      address?: string;
+      locality?: string;
+      city?: string;
+      district?: string;
+      state?: string;
+      pinCode?: string;
+      source?: string;
+    },
+  ) {
+    const targetId = Number(id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      throw new BadRequestException("A valid supervisor ID is required.");
+    }
+    const target = await this.usersService.getUserById(targetId);
+    if (target.role !== UserRole.SUPERVISOR) {
+      throw new BadRequestException("Only a supervisor has a workplace location.");
+    }
+    const updated = await this.usersService.updateSupervisorWorkplace(
+      targetId,
+      body,
+    );
+    const requester = this.requester(
+      String(req.user.id || req.user.sub),
+      req.user.role,
+    );
+    this.audit(requester, "SUPERVISOR_WORKPLACE_UPDATED", targetId, {
+      source: updated.source,
+      locationComplete: updated.locationComplete,
+    });
+    return updated;
   }
 }

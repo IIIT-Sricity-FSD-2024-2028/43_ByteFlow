@@ -36,6 +36,9 @@ import {
   setSuccessMessage,
 } from '../../features/verificationAdmin/slices/uiSlice';
 import VerificationReviewPanel from './VerificationReviewPanel';
+import LocationSummary from '../../features/supervisorLocation/LocationSummary';
+import WorkplaceLocationForm from '../../features/supervisorLocation/WorkplaceLocationForm';
+import { saveWorkplaceForSupervisor } from '../../features/supervisorLocation/api';
 import './VerificationAdminDashboard.css';
 
 /** The verification record `id` behind whatever row opened a decision modal. */
@@ -335,6 +338,7 @@ function DashboardSection({ onReview }) {
                   <th>Name</th>
                   <th>Email/Phone</th>
                   <th>Type</th>
+                  <th>Location</th>
                   <th>Status</th>
                   <th>Submitted Date & Time</th>
                   <th>Actions</th>
@@ -346,6 +350,15 @@ function DashboardSection({ onReview }) {
                     <td><strong>{escapeHtml(getDisplayName(item))}</strong></td>
                     <td>{escapeHtml(item.email || item.user?.email || item.phone || item.user?.phone || 'N/A')}</td>
                     <td><span className="va-badge">{item.type || 'supervisor'}</span></td>
+                    <td>
+                      {item.locationComplete ? (
+                        <span className="va-badge">confirmed</span>
+                      ) : (
+                        <span className="va-badge" style={{ color: '#B45309', borderColor: '#FDE68A', background: '#FFFBEB' }}>
+                          missing
+                        </span>
+                      )}
+                    </td>
                     <td><span className={`va-badge ${normalizeStatus(item.status)}`}>{normalizeStatus(item.status)}</span></td>
                     <td>{formatDateTime(item.createdAt)}</td>
                     <td>
@@ -605,6 +618,7 @@ function SupervisorsSection() {
                   <th>Name</th>
                   <th>Email</th>
                   <th>Phone</th>
+                  <th>Location</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -618,6 +632,15 @@ function SupervisorsSection() {
                       <td><strong>{escapeHtml(getDisplayName(s))}</strong></td>
                       <td>{escapeHtml(s.email || s.user?.email || 'N/A')}</td>
                       <td>{escapeHtml(s.phone || s.user?.phone || 'N/A')}</td>
+                      <td>
+                        {s.locationComplete ? (
+                          <span className="va-badge">confirmed</span>
+                        ) : (
+                          <span className="va-badge" style={{ color: '#B45309', borderColor: '#FDE68A', background: '#FFFBEB' }}>
+                            missing
+                          </span>
+                        )}
+                      </td>
                       <td><span className={`va-badge ${approvalState}`}>{approvalState}</span></td>
                       <td>
                         {isPending ? (
@@ -805,6 +828,8 @@ function VerificationDetailModal({
   const [blockers, setBlockers] = useState([]);
   const [infoReason, setInfoReason] = useState('');
   const [showInfoForm, setShowInfoForm] = useState(false);
+  const [editingLocation, setEditingLocation] = useState(false);
+  const [locationMessage, setLocationMessage] = useState('');
 
   const id = v?.id;
 
@@ -828,6 +853,8 @@ function VerificationDetailModal({
   useEffect(() => {
     setInfoReason('');
     setShowInfoForm(false);
+    setEditingLocation(false);
+    setLocationMessage('');
   }, [id]);
 
   if (!v) return null;
@@ -857,6 +884,23 @@ function VerificationDetailModal({
     const reason = infoReason.trim();
     if (!reason) return;
     onRequestInfo(id, reason);
+  }
+
+  function requestLocationCorrection() {
+    setShowInfoForm(true);
+    setInfoReason((prev) =>
+      prev.trim()
+        ? prev
+        : 'Please add or correct your farm/service location. Open Supervisor Verification → Farm / service location, use “Use My Location” or select the point on the map, confirm the address, save, and resubmit.',
+    );
+  }
+
+  async function saveVerifiedLocation(payload) {
+    const updated = await saveWorkplaceForSupervisor(v.userId, payload);
+    setEditingLocation(false);
+    setLocationMessage('Location saved. It will be used for verification and farmer discovery.');
+    await onReload(id);
+    return updated;
   }
 
   return (
@@ -1082,6 +1126,78 @@ function VerificationDetailModal({
             </div>
           </div>
 
+          {/* Farm / service location */}
+          <div className="va-modal-section">
+            <div className="va-modal-section-title">Farm / Service Location</div>
+            {v.locationComplete ? (
+              <>
+                <LocationSummary workplace={v.workplace} />
+                {v.workplaceChangedAfterSubmission ? (
+                  <p className="va-detail-error" role="status">
+                    The saved location changed after the submitted version. Review the
+                    current point and request a resubmission if the change matters.
+                  </p>
+                ) : null}
+                {v.submissionWorkplace ? (
+                  <p className="va-muted">
+                    Submitted point:{' '}
+                    {Number(v.submissionWorkplace.latitude).toFixed(5)},{' '}
+                    {Number(v.submissionWorkplace.longitude).toFixed(5)}
+                    {v.submissionWorkplace.source
+                      ? ` · ${v.submissionWorkplace.source}`
+                      : ''}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <div className="va-blockers warning" role="alert">
+                <strong>Location missing</strong>
+                <p>
+                  This application cannot be approved until a confirmed farm/service
+                  location is saved. Ask the supervisor to add it, or record a point
+                  verified with them below.
+                </p>
+                <button
+                  type="button"
+                  className="va-btn va-btn-secondary"
+                  onClick={requestLocationCorrection}
+                >
+                  Request location
+                </button>
+              </div>
+            )}
+            {locationMessage ? (
+              <p className="va-muted" style={{ color: '#166534' }}>
+                {locationMessage}
+              </p>
+            ) : null}
+            <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: 10 }}>
+              <button
+                type="button"
+                className="va-btn va-btn-secondary"
+                onClick={() => setEditingLocation((open) => !open)}
+              >
+                {editingLocation
+                  ? 'Cancel location edit'
+                  : v.locationComplete
+                    ? 'Correct location'
+                    : 'Set location for supervisor'}
+              </button>
+            </div>
+            {editingLocation ? (
+              <WorkplaceLocationForm
+                initial={v.workplace}
+                onSave={saveVerifiedLocation}
+                allowReverseLookup={false}
+                allowGps={false}
+                saveLabel="Save verified location"
+                accent="#15803d"
+                idPrefix="admin-workplace"
+                intro="Only enter a point confirmed with the supervisor. This action is audited and does not change their verification status."
+              />
+            ) : null}
+          </div>
+
           {/* Certifications */}
           <div className="va-modal-section">
             <div className="va-modal-section-title">Certifications &amp; Accreditations ({certs.length})</div>
@@ -1270,7 +1386,7 @@ function VerificationDetailModal({
               rows={3}
               value={infoReason}
               onChange={(event) => setInfoReason(event.target.value)}
-              placeholder="e.g. the CCA certificate is unreadable — upload a clearer scan."
+              placeholder="e.g. the CCA certificate is unreadable — upload a clearer scan. If the location is missing, ask them to add/correct the Farm / service location and resubmit."
             />
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button className="va-btn va-btn-secondary" onClick={() => setShowInfoForm(false)}>

@@ -125,15 +125,10 @@ export class SupervisionsController {
   }
 
   @Get("discover")
-  @Roles(
-    UserRole.FARMER,
-    UserRole.SUPERVISOR,
-    UserRole.ADMIN,
-    UserRole.SUPERUSER,
-  )
+  @Roles(UserRole.SUPERVISOR, UserRole.ADMIN, UserRole.SUPERUSER)
   @ApiOperation({
     summary:
-      "Farmer discovers admin-approved, active supervisors and their three predefined plans",
+      "Deprecated: admin/supervisor directory. Farmer discovery must use /nearby, which enforces the configured radius and coordinates.",
   })
   async discoverSupervisors(
     @Query("search") search?: string,

@@ -15,6 +15,12 @@ import { goTo } from '../../services/navigation';
 import styles from './SupervisorVerification.module.css';
 import InstitutionAutocomplete from './InstitutionAutocomplete';
 import LiveSelfieCapture from './LiveSelfieCapture';
+import WorkplaceLocationForm from '../../features/supervisorLocation/WorkplaceLocationForm';
+import LocationSummary from '../../features/supervisorLocation/LocationSummary';
+import {
+  getWorkplace,
+  saveWorkplace,
+} from '../../features/supervisorLocation/api';
 import {
   ACCEPT_ATTR,
   CERTIFICATION_TYPES,
@@ -35,6 +41,7 @@ import {
   todayIso,
   uploadVerificationDocument,
   validateFileLocally,
+  validateGovernmentIdNumber,
   verificationApi,
 } from './verificationApi';
 
@@ -42,6 +49,7 @@ const SECTIONS = [
   { id: 'personal', title: 'Personal information', required: true },
   { id: 'education', title: 'Educational qualification', required: true },
   { id: 'institution', title: 'Institution details', required: true },
+  { id: 'location', title: 'Farm / service location', required: true },
   { id: 'experience', title: 'Professional experience', required: false },
   { id: 'certification', title: 'CCA certification', required: true },
   { id: 'identity', title: 'Government identity', required: true },
@@ -58,6 +66,42 @@ const EMPTY_CERTIFICATION = () => ({
   expiryDate: '',
   description: '',
 });
+
+// The backend reports field errors under its DTO paths (education.program);
+// the form keys the same inputs more simply (program).
+const SERVER_FIELD_ALIASES = {
+  'personal.dob': 'dob',
+  'personal.gender': 'gender',
+  'education.degreeLevel': 'degreeLevel',
+  'education.program': 'program',
+  'education.specialization': 'specialization',
+  'education.institutionId': 'institutionName',
+  'education.institutionName': 'institutionName',
+  'education.state': 'institutionState',
+  'education.graduationYear': 'graduationYear',
+  'experience.years': 'experienceYears',
+  'experience.employer': 'experienceEmployer',
+  'experience.startDate': 'experienceStartDate',
+  'experience.skills': 'skills',
+  'identity.governmentIdType': 'governmentIdType',
+  'identity.governmentIdNumber': 'governmentIdNumber',
+  'consent.accepted': 'consent',
+  workplace: 'workplace',
+  documentIds: 'documents',
+};
+
+function mapServerFieldErrors(fieldErrors) {
+  return Object.entries(fieldErrors || {}).reduce((acc, [key, message]) => {
+    let target = SERVER_FIELD_ALIASES[key] || key;
+    if (key.startsWith('documentIds.')) {
+      target = `doc.${key.slice('documentIds.'.length)}`;
+    } else if (key.startsWith('certifications.')) {
+      target = `cert.${key.slice('certifications.'.length)}`;
+    }
+    acc[target] = message;
+    return acc;
+  }, {});
+}
 
 function dedupeName(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -108,8 +152,8 @@ export default function SupervisorVerification({ onNavigate }) {
   const [documents, setDocuments] = useState([]); // uploaded metadata
   const [docType, setDocType] = useState('GOVERNMENT_ID');
   const [uploads, setUploads] = useState({}); // docType -> {progress,error}
-  const [selfie, setSelfie] = useState(null);
   const [selfieUploading, setSelfieUploading] = useState(false);
+  const [workplace, setWorkplace] = useState(null);
   const fileInputRef = useRef(null);
   const errorSummaryRef = useRef(null);
   const idempotencyKeyRef = useRef(null);
@@ -126,11 +170,13 @@ export default function SupervisorVerification({ onNavigate }) {
     let cancelled = false;
     (async () => {
       try {
-        const [statusResult, docsResult, statesResult] = await Promise.allSettled([
-          verificationApi.myStatus(),
-          verificationApi.myDocuments(),
-          verificationApi.states(),
-        ]);
+        const [statusResult, docsResult, statesResult, workplaceResult] =
+          await Promise.allSettled([
+            verificationApi.myStatus(),
+            verificationApi.myDocuments(),
+            verificationApi.states(),
+            getWorkplace(),
+          ]);
         if (cancelled) return;
         if (statesResult.status === 'fulfilled' && Array.isArray(statesResult.value)) {
           setStates(statesResult.value);
@@ -138,10 +184,19 @@ export default function SupervisorVerification({ onNavigate }) {
         if (docsResult.status === 'fulfilled' && Array.isArray(docsResult.value)) {
           setDocuments(docsResult.value);
         }
+        if (workplaceResult.status === 'fulfilled' && workplaceResult.value) {
+          setWorkplace(workplaceResult.value);
+        }
         if (statusResult.status === 'fulfilled' && statusResult.value) {
           const rec = statusResult.value;
           setRecord(rec);
           if (rec.status) patchSessionUser({ status: rec.status });
+          if (
+            workplaceResult.status !== 'fulfilled' &&
+            rec.workplace
+          ) {
+            setWorkplace(rec.workplace);
+          }
           hydrateForm(rec);
         }
       } finally {
@@ -231,7 +286,7 @@ export default function SupervisorVerification({ onNavigate }) {
   const needsSpecialization = form.degreeLevel === 'PG' || form.degreeLevel === 'PhD';
 
   const validate = useCallback(
-    (values = form, docs = documents, selfieState = selfie) => {
+    (values = form, docs = documents, location = workplace) => {
       const next = {};
       const currentYear = new Date().getFullYear();
 
@@ -323,19 +378,20 @@ export default function SupervisorVerification({ onNavigate }) {
       });
 
       // identity
-      if (!values.governmentIdNumber || values.governmentIdNumber.replace(/[^A-Za-z0-9]/g, '').length < 4) {
-        next.governmentIdNumber = 'Enter your government ID number.';
-      }
+      const idError = validateGovernmentIdNumber(
+        values.governmentIdType,
+        values.governmentIdNumber,
+      );
+      if (idError) next.governmentIdNumber = idError;
 
       // documents
       const presentTypes = new Set(docs.map((d) => d.docType));
       for (const type of DOCUMENT_TYPES.filter((d) => d.required)) {
-        if (type.value === 'LIVE_SELFIE') {
-          if (!selfieState && !presentTypes.has('LIVE_SELFIE')) {
-            next['doc.LIVE_SELFIE'] = 'Capture a live selfie.';
-          }
-        } else if (!presentTypes.has(type.value)) {
-          next[`doc.${type.value}`] = `Upload the ${type.label.toLowerCase()}.`;
+        if (!presentTypes.has(type.value)) {
+          next[`doc.${type.value}`] =
+            type.value === 'LIVE_SELFIE'
+              ? 'Capture and upload a live selfie.'
+              : `Upload the ${type.label.toLowerCase()}.`;
         }
       }
       if (docs.length > MAX_DOCUMENTS) {
@@ -345,9 +401,15 @@ export default function SupervisorVerification({ onNavigate }) {
       // consent
       if (!values.consent) next.consent = 'You must accept the declaration to submit.';
 
+      // farm / service location (saved through /users/me/workplace)
+      if (!location?.locationComplete) {
+        next.workplace =
+          'Add and save your farm/service location before submitting. It is required for verification and farmer discovery.';
+      }
+
       return next;
     },
-    [form, documents, selfie, needsSpecialization],
+    [form, documents, workplace, needsSpecialization],
   );
 
   const liveErrors = useMemo(() => validate(), [validate]);
@@ -362,6 +424,7 @@ export default function SupervisorVerification({ onNavigate }) {
   }, [errors]);
 
   const errorCount = Object.keys(liveErrors).length;
+  const shownErrorCount = Object.keys(visibleErrors).length;
 
   function fieldError(key) {
     if (!touched[key] && !errors[key]) return null;
@@ -451,7 +514,6 @@ export default function SupervisorVerification({ onNavigate }) {
   }
 
   async function handleSelfieCaptured(capture) {
-    setSelfie(capture);
     setSelfieUploading(true);
     try {
       // The middle frame is the clearest; the rest are retained as capture meta.
@@ -483,6 +545,17 @@ export default function SupervisorVerification({ onNavigate }) {
     } finally {
       setSelfieUploading(false);
     }
+  }
+
+  function handleLocationSaved(saved) {
+    if (!saved) return;
+    setWorkplace(saved);
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.workplace;
+      return next;
+    });
+    setTouched((prev) => ({ ...prev, workplace: true }));
   }
 
   // ------------------------------------------------------------------- submit
@@ -555,13 +628,16 @@ export default function SupervisorVerification({ onNavigate }) {
       idempotencyKeyRef.current = null;
       patchSessionUser({ status: saved.status });
       setRecord(saved);
+      if (saved.workplace) setWorkplace(saved.workplace);
       hydrateForm(saved);
       setErrors({});
       setTouched({});
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      const fieldErrors = err?.fieldErrors || err?.body?.fieldErrors || null;
-      if (fieldErrors && typeof fieldErrors === 'object') {
+      const fieldErrors = mapServerFieldErrors(
+        err?.fieldErrors || err?.body?.fieldErrors,
+      );
+      if (Object.keys(fieldErrors).length) {
         setErrors(fieldErrors);
         setTouched((prev) => {
           const next = { ...prev };
@@ -571,7 +647,14 @@ export default function SupervisorVerification({ onNavigate }) {
           return next;
         });
       }
-      setSubmitError(err.message || 'The verification request could not be submitted.');
+      const details = Array.isArray(err?.details)
+        ? err.details.filter((line) => typeof line === 'string')
+        : [];
+      setSubmitError(
+        details.length
+          ? details.join(' ')
+          : err.message || 'The verification request could not be submitted.',
+      );
       errorSummaryRef.current?.focus();
     } finally {
       setSubmitting(false);
@@ -591,7 +674,13 @@ export default function SupervisorVerification({ onNavigate }) {
 
   // ------------------------------------------------------------------ helpers
   const banner = buildBanner(status, record);
-  const progress = computeProgress({ form, documents, selfie, states, needsSpecialization });
+  const progress = computeProgress({
+    form,
+    documents,
+    workplace,
+    states,
+    needsSpecialization,
+  });
 
   function docFor(type) {
     return documents.find((d) => d.docType === type);
@@ -674,6 +763,35 @@ export default function SupervisorVerification({ onNavigate }) {
           </div>
         ) : null}
 
+        {status === 'PENDING_VERIFICATION' ? (
+          <div
+            id="submittedCard"
+            className={`${styles.card} ${styles['submitted-card']}`}
+            role="status"
+            aria-live="polite"
+          >
+            <div className={styles['submitted-icon']}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </div>
+            <h2>Verification request sent to the Verification Admin</h2>
+            <p>
+              Your application
+              {record?.currentSubmissionVersion
+                ? ` (submission version ${record.currentSubmissionVersion})`
+                : ''}{' '}
+              has been submitted successfully and is now waiting for the Verification
+              Admin team to review it.
+            </p>
+            <p className={styles['submitted-meta']}>
+              You will be notified here when a reviewer starts the review, approves
+              your account, or asks for more information.
+            </p>
+          </div>
+        ) : null}
+
         {isVerified ? (
           <div id="verifiedCard" className={`${styles.card} ${styles['verified-card']}`}>
             <div className={styles['verified-icon']}>
@@ -695,6 +813,37 @@ export default function SupervisorVerification({ onNavigate }) {
           </div>
         ) : null}
 
+        {isVerified ? (
+          <div className={styles.card}>
+            <div className={styles['card-header']}>
+              <h2>Farm / service location</h2>
+              <p>
+                This is the point farmers within {workplace?.maxRadiusKm ?? 15} km are
+                matched against. Your exact coordinates are never shown to farmers.
+              </p>
+            </div>
+            {workplace?.locationComplete ? (
+              <LocationSummary workplace={workplace} />
+            ) : (
+              <>
+                <p className={styles['form-alert']} role="status">
+                  Your account is verified, but no service location is saved. Add one
+                  so nearby farmers can find you. Your verification status is unchanged.
+                </p>
+                <WorkplaceLocationForm
+                  initial={workplace}
+                  onSave={saveWorkplace}
+                  onSaved={handleLocationSaved}
+                  saveLabel="Save farm/service location"
+                  accent="#7C3AED"
+                  idPrefix="verified-workplace"
+                  intro="Adding a location does not re-open verification. Use My Location or choose the point on the map."
+                />
+              </>
+            )}
+          </div>
+        ) : null}
+
         {isSuspended ? (
           <div className={`${styles.card} ${styles['banner-rejected']}`} style={{ marginBottom: 24 }}>
             <h2 style={{ marginTop: 0 }}>
@@ -705,6 +854,39 @@ export default function SupervisorVerification({ onNavigate }) {
                 ? 'Your supervisor verification has been suspended. Contact support for reinstatement.'
                 : 'Your supervisor verification has passed its validity date. A re-verification application is required.'}
             </p>
+          </div>
+        ) : null}
+
+        {isReadonly ? (
+          <div className={styles.card}>
+            <div className={styles['card-header']}>
+              <h2>Farm / service location</h2>
+              <p>
+                The reviewer sees this location when deciding on your application.
+                Farmers are shown the distance and locality only.
+              </p>
+            </div>
+            {workplace?.locationComplete ? (
+              <LocationSummary workplace={workplace} />
+            ) : (
+              <>
+                <p className={styles['form-alert']} role="status">
+                  No service location is saved. Add one now so the reviewer can
+                  complete the verification; if you would rather change it after a
+                  review request, wait for INFO_REQUESTED. Any change is visible to
+                  the reviewer.
+                </p>
+                <WorkplaceLocationForm
+                  initial={workplace}
+                  onSave={saveWorkplace}
+                  onSaved={handleLocationSaved}
+                  saveLabel="Save farm/service location"
+                  accent="#7C3AED"
+                  idPrefix="pending-workplace"
+                  intro="Use My Location or choose the point on the map. Nothing is saved until you confirm."
+                />
+              </>
+            )}
           </div>
         ) : null}
 
@@ -736,14 +918,14 @@ export default function SupervisorVerification({ onNavigate }) {
               </div>
             ) : null}
 
-            {errorCount > 0 && Object.keys(errors).length > 0 ? (
+            {shownErrorCount > 0 ? (
               <div
                 className={styles['error-summary']}
                 role="alert"
                 tabIndex={-1}
                 ref={errorSummaryRef}
               >
-                <h4>Please fix {errorCount} field{errorCount === 1 ? '' : 's'} before submitting</h4>
+                <h4>Please fix {shownErrorCount} field{shownErrorCount === 1 ? '' : 's'} before submitting</h4>
                 <ul>
                   {Object.entries(visibleErrors).map(([key, message]) => (
                     <li key={key}>{message}</li>
@@ -989,10 +1171,53 @@ export default function SupervisorVerification({ onNavigate }) {
                 </div>
               </section>
 
-              {/* 4. Professional experience */}
+              {/* 4. Farm / service location */}
+              <section className={styles['form-section']} id="section-location">
+                <h3 className={styles['section-title']}>
+                  <span className={styles['section-number']}>4</span> Farm / service location
+                </h3>
+                <p className={styles['section-desc']}>
+                  Farmers within {workplace?.maxRadiusKm ?? 15} km of this point can find you
+                  once your verification is approved. Your live position is never shared —
+                  only the distance and locality are shown to farmers.
+                </p>
+                {workplace?.locationComplete ? (
+                  <p className={styles['field-hint']}>
+                    ✓ Location saved
+                    {workplace.source === 'GPS' ? ' from GPS' : ' manually'}
+                    {workplace.accuracyM !== null && workplace.accuracyM !== undefined
+                      ? ` · ±${Math.round(workplace.accuracyM)} m`
+                      : ''}
+                    {workplace.setAt
+                      ? ` · ${new Date(workplace.setAt).toLocaleString()}`
+                      : ''}
+                    .
+                  </p>
+                ) : null}
+                {fieldError('workplace') ? (
+                  <p className={styles['field-error']} role="alert">
+                    {fieldError('workplace')}
+                  </p>
+                ) : null}
+                <WorkplaceLocationForm
+                  initial={workplace}
+                  onSave={saveWorkplace}
+                  onSaved={handleLocationSaved}
+                  saveLabel={
+                    workplace?.locationComplete
+                      ? 'Update farm/service location'
+                      : 'Save farm/service location'
+                  }
+                  accent="#7C3AED"
+                  idPrefix="verification-workplace"
+                  intro="Use My Location, click the map, or type the coordinates. Nothing is saved until you confirm the point and press save."
+                />
+              </section>
+
+              {/* 5. Professional experience */}
               <section className={styles['form-section']} id="section-experience">
                 <h3 className={styles['section-title']}>
-                  <span className={styles['section-number']}>4</span> Professional experience
+                  <span className={styles['section-number']}>5</span> Professional experience
                   <span className={styles['optional-tag']}>optional</span>
                 </h3>
                 <p className={styles['section-desc']}>
@@ -1073,7 +1298,7 @@ export default function SupervisorVerification({ onNavigate }) {
               {/* 5. CCA certification */}
               <section className={styles['form-section']} id="section-certification">
                 <h3 className={styles['section-title']}>
-                  <span className={styles['section-number']}>5</span> CCA certification
+                  <span className={styles['section-number']}>6</span> CCA certification
                 </h3>
                 <p className={styles['section-desc']}>
                   A valid Certified Crop Advisor certification is mandatory. An expired
@@ -1196,7 +1421,7 @@ export default function SupervisorVerification({ onNavigate }) {
               {/* 6. Government identity */}
               <section className={styles['form-section']} id="section-identity">
                 <h3 className={styles['section-title']}>
-                  <span className={styles['section-number']}>6</span> Government identity
+                  <span className={styles['section-number']}>7</span> Government identity
                 </h3>
                 <p className={styles['section-desc']}>
                   Only the last four characters of your ID number are stored. The full number
@@ -1242,7 +1467,7 @@ export default function SupervisorVerification({ onNavigate }) {
               {/* 7-9. Documents */}
               <section className={styles['form-section']} id="section-documents">
                 <h3 className={styles['section-title']}>
-                  <span className={styles['section-number']}>7-9</span> Identity photographs and
+                  <span className={styles['section-number']}>8-10</span> Identity photographs and
                   supporting documents
                 </h3>
                 <p className={styles['section-desc']}>
@@ -1305,7 +1530,7 @@ export default function SupervisorVerification({ onNavigate }) {
               {/* Passport + selfie */}
               <section className={styles['form-section']} id="section-selfie">
                 <h3 className={styles['section-title']}>
-                  <span className={styles['section-number']}>8</span> Live selfie
+                  <span className={styles['section-number']}>9</span> Live selfie
                 </h3>
                 <p className={styles['section-desc']}>
                   Your camera is used to capture the selfie now. There is no file-upload
@@ -1319,7 +1544,6 @@ export default function SupervisorVerification({ onNavigate }) {
                 <LiveSelfieCapture
                   disabled={submitting || selfieUploading}
                   onCaptured={handleSelfieCaptured}
-                  onCleared={() => setSelfie(null)}
                 />
                 {selfieUploading ? (
                   <p className={styles['field-hint']}>Uploading the selfie…</p>
@@ -1335,7 +1559,7 @@ export default function SupervisorVerification({ onNavigate }) {
               {/* 10. Consent */}
               <section className={styles['form-section']} id="section-consent">
                 <h3 className={styles['section-title']}>
-                  <span className={styles['section-number']}>10</span> Declaration and consent
+                  <span className={styles['section-number']}>11</span> Declaration and consent
                 </h3>
                 <div className={styles['privacy-notice']}>
                   <h4>Privacy notice</h4>
@@ -1615,9 +1839,9 @@ function buildBanner(status, record) {
   if (status === 'PENDING_VERIFICATION') {
     return {
       className: styles['banner-pending'],
-      title: 'Verification request submitted',
+      title: 'Verification request sent to the Verification Admin',
       message:
-        'Your application is queued for review. You will be notified when a reviewer picks it up.',
+        'Your application is queued for review. You will be notified when a reviewer picks it up, and this page updates as the status changes.',
       icon: (
         <>
           <circle cx="12" cy="12" r="10" />
@@ -1698,11 +1922,12 @@ function buildBanner(status, record) {
   return null;
 }
 
-function computeProgress({ form, documents, selfie, states, needsSpecialization }) {
+function computeProgress({ form, documents, workplace, needsSpecialization }) {
   const done = {};
   done.personal = Boolean(form.dob);
   done.education = Boolean(form.degreeLevel && form.program);
   done.institution = Boolean(form.institutionName && form.institutionState);
+  done.location = Boolean(workplace?.locationComplete);
   done.experience = Boolean(form.experienceYears !== '' && Number(form.experienceYears) >= 0);
   done.certification = form.certifications.some(
     (c) => c.type === 'CCA' && c.issuer && c.issueDate,

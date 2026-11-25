@@ -95,6 +95,13 @@ async function parse(response, requestPath) {
     const message = payload?.message || `Request failed (${response.status})`;
     const error = new Error(Array.isArray(message) ? message.join(', ') : message);
     error.status = response.status;
+    // Keep the server's structured detail (services return `fieldErrors` so a
+    // form can highlight the exact input instead of showing a generic message).
+    error.body = payload;
+    if (payload?.fieldErrors && typeof payload.fieldErrors === 'object') {
+      error.fieldErrors = payload.fieldErrors;
+    }
+    if (payload?.errors !== undefined) error.details = payload.errors;
     throw error;
   }
   return payload?.data !== undefined ? payload.data : payload;

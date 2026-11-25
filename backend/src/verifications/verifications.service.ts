@@ -60,6 +60,28 @@ import {
   validateGovernmentId,
 } from "./verification-rules";
 import { SubmitVerificationDto } from "./dto/submit-verification.dto";
+import {
+  isValidCoordinates,
+  parseCoordinate,
+} from "../common/geo/distance";
+
+/** Location summary for admin queues; exact coordinates stay in the detail view. */
+function locationSummary(user: any) {
+  const latitude = parseCoordinate(user?.workplaceLatitude);
+  const longitude = parseCoordinate(user?.workplaceLongitude);
+  return {
+    locationComplete:
+      Boolean(user?.workplaceConfirmed) &&
+      isValidCoordinates(latitude, longitude),
+    workplaceLocality: user?.workplaceLocality ?? null,
+    workplaceCity: user?.workplaceCity ?? null,
+    workplaceDistrict: user?.workplaceDistrict ?? null,
+    workplaceState: user?.workplaceState ?? null,
+    workplaceSource: user?.workplaceSource ?? null,
+    workplaceSetAt: user?.workplaceSetAt ?? null,
+    workplaceAccuracyM: parseCoordinate(user?.workplaceAccuracyM),
+  };
+}
 
 function buildUserName(user: any): string {
   if (!user) return "";
@@ -155,8 +177,36 @@ export class VerificationsService {
       throw new ForbiddenException("Only supervisors can submit verification.");
     }
 
+    // The current saved workplace is read here, never accepted from the client.
+    const workplace = await this.usersService.getSupervisorWorkplace(userId);
+    const workplaceSnapshot = {
+      latitude: workplace.latitude,
+      longitude: workplace.longitude,
+      accuracyM: workplace.accuracyM,
+      source: workplace.source,
+      capturedAt: workplace.setAt,
+      confirmed: workplace.confirmed,
+      address: {
+        address: workplace.address,
+        locality: workplace.locality,
+        city: workplace.city,
+        district: workplace.district,
+        state: workplace.state,
+        pinCode: workplace.pinCode,
+      },
+    };
+
     const today = new Date();
     const issues: RuleIssue[] = [];
+
+    // ---- farm / service location ----
+    if (!workplace.locationComplete) {
+      issues.push({
+        field: "workplace",
+        message:
+          "Add and confirm your farm/service location before submitting your verification request.",
+      });
+    }
 
     // ---- consent ----
     if (!dto.consent?.accepted) {
@@ -378,6 +428,7 @@ export class VerificationsService {
           version: dto.consent.version || PRIVACY_NOTICE_VERSION,
           statement: CONSENT_STATEMENT,
         },
+        workplace: workplaceSnapshot,
         duplicateFlags,
         idempotencyKey: dto.idempotencyKey ?? null,
         legacy: false,
@@ -815,6 +866,13 @@ export class VerificationsService {
       order: { version: "DESC" },
     });
 
+    // The supervisor's own saved location (their data; not another user's).
+    const workplace = await this.usersService
+      .getSupervisorWorkplace(record.userId)
+      .catch(() => null);
+    const editable =
+      record.status === "REJECTED" || record.status === "INFO_REQUESTED";
+
     return {
       id: record.id,
       userId: record.userId,
@@ -875,6 +933,24 @@ export class VerificationsService {
       },
       certifications: record.certifications || [],
       documents: docs.map((d) => this.toDocumentView(d)),
+      workplace: workplace
+        ? {
+            latitude: workplace.latitude,
+            longitude: workplace.longitude,
+            accuracyM: workplace.accuracyM,
+            address: workplace.address,
+            locality: workplace.locality,
+            city: workplace.city,
+            district: workplace.district,
+            state: workplace.state,
+            pinCode: workplace.pinCode,
+            source: workplace.source,
+            confirmed: workplace.confirmed,
+            setAt: workplace.setAt,
+            locationComplete: workplace.locationComplete,
+          }
+        : null,
+      workplaceRequired: editable,
       submissions: history.map((s) => ({
         id: s.id,
         version: s.version,
@@ -985,6 +1061,7 @@ export class VerificationsService {
         const user: any = byId.get(Number(record.userId));
         if (!user) return null;
         const view = this.listProjection(record);
+        Object.assign(view, locationSummary(user));
         const displayName = buildUserName(user);
         view.name = displayName;
         view.email = user.email ?? null;
@@ -1043,6 +1120,7 @@ export class VerificationsService {
       certifications: record?.certifications || [],
       education: record?.education || null,
       experience: record?.experience || null,
+      ...locationSummary(user),
       name: displayName,
       email: user.email || null,
       phone: user.phone || null,
@@ -1238,6 +1316,23 @@ export class VerificationsService {
     });
     const auditEntries = await this.audit.listForVerification(record.id);
 
+    // Current saved location plus the immutable snapshot the reviewer approved.
+    const workplace = await this.usersService
+      .getSupervisorWorkplace(record.userId)
+      .catch(() => null);
+    const currentSubmission = submissions.find(
+      (s) => s.version === record.currentSubmissionVersion,
+    );
+    const submissionWorkplace = currentSubmission?.workplace ?? null;
+    const workplaceChangedAfterSubmission = Boolean(
+      workplace &&
+        submissionWorkplace &&
+        workplace.latitude !== null &&
+        workplace.longitude !== null &&
+        (Math.abs(Number(submissionWorkplace.latitude) - workplace.latitude) > 1e-4 ||
+          Math.abs(Number(submissionWorkplace.longitude) - workplace.longitude) > 1e-4),
+    );
+
     // Current-version documents are the ones the reviewer is judging.
     const currentVersionDocs = docs.filter(
       (d) =>
@@ -1311,6 +1406,26 @@ export class VerificationsService {
         governmentIdType: record.govIdType ?? null,
         governmentIdMasked: record.govIdMasked ?? null,
       },
+      workplace: workplace
+        ? {
+            latitude: workplace.latitude,
+            longitude: workplace.longitude,
+            accuracyM: workplace.accuracyM,
+            address: workplace.address,
+            locality: workplace.locality,
+            city: workplace.city,
+            district: workplace.district,
+            state: workplace.state,
+            pinCode: workplace.pinCode,
+            source: workplace.source,
+            confirmed: workplace.confirmed,
+            setAt: workplace.setAt,
+            locationComplete: workplace.locationComplete,
+          }
+        : null,
+      submissionWorkplace,
+      workplaceChangedAfterSubmission,
+      locationComplete: Boolean(workplace?.locationComplete),
       certifications: record.certifications || [],
       documents: docs.map((d) => ({
         ...this.toDocumentView(d),
@@ -1370,6 +1485,18 @@ export class VerificationsService {
     }
     if (!record.consentAccepted) {
       blockers.push("The applicant has not accepted the declaration.");
+    }
+
+    // A supervisor cannot become VERIFIED without a confirmed service location.
+    // Existing verified records are never re-evaluated here, so this cannot
+    // downgrade them; it only stops a new approval.
+    const workplace = await this.usersService
+      .getSupervisorWorkplace(record.userId)
+      .catch(() => null);
+    if (!workplace || !workplace.locationComplete) {
+      blockers.push(
+        "The supervisor has not saved and confirmed a farm/service location. Ask them to add it before approving.",
+      );
     }
 
     // Required document evidence on the CURRENT version.
@@ -1496,6 +1623,12 @@ export class VerificationsService {
       const expiresAt = new Date();
       expiresAt.setMonth(expiresAt.getMonth() + VERIFICATION_VALIDITY_MONTHS);
 
+      // Snapshot the location in the audit trail: the reviewer confirmed this
+      // exact point. The current row can be edited later; this entry cannot.
+      const approvedWorkplace = await this.usersService
+        .getSupervisorWorkplace(record.userId)
+        .catch(() => null);
+
       record.status = VERIFICATION_STATUS.VERIFIED;
       record.reviewedBy = actor.id;
       record.reviewedAt = new Date();
@@ -1524,6 +1657,15 @@ export class VerificationsService {
           performedByRole: actor.role,
           details: `Submission version ${record.approvedSubmissionVersion} approved.${
             reviewerNotes ? ` Notes: ${reviewerNotes}` : ""
+          }${
+            approvedWorkplace?.latitude !== null &&
+            approvedWorkplace?.longitude !== null
+              ? ` Location: ${approvedWorkplace.latitude}, ${approvedWorkplace.longitude} (${approvedWorkplace.source || "UNKNOWN"}${
+                  approvedWorkplace.accuracyM !== null
+                    ? `, ±${approvedWorkplace.accuracyM} m`
+                    : ""
+                }).`
+              : ""
           }`,
           submissionVersion: record.approvedSubmissionVersion,
         },

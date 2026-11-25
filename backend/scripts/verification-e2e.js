@@ -260,6 +260,28 @@ async function main() {
     }
     const user = await login(email, password);
     created.users.push(user.id);
+    // Verification now requires a confirmed farm/service location, so every
+    // fixture saves one before it submits. The point is inside Andhra Pradesh
+    // and carries no invented accuracy (manual selection).
+    const location = await api("/users/me/workplace", {
+      method: "PUT",
+      as: user,
+      body: {
+        latitude: 15.8281,
+        longitude: 78.0373,
+        address: "Test service centre",
+        locality: "Kurnool",
+        district: "Kurnool",
+        state: "Andhra Pradesh",
+        pinCode: "518001",
+        source: "MANUAL",
+      },
+    });
+    if (location.status >= 300) {
+      throw new Error(
+        `workplace(${label}) failed: ${location.status} ${JSON.stringify(location.body)}`,
+      );
+    }
     return user;
   }
 

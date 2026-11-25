@@ -18,6 +18,7 @@ import { VerificationInfoRequest } from "./entities/verification-info-request.en
 describe("VerificationsService.submitVerification", () => {
   const usersService = {
     getUserById: jest.fn(),
+    getSupervisorWorkplace: jest.fn(),
     updateUser: jest.fn(),
   };
   const broadcastGateway = { broadcastUserChange: jest.fn() };
@@ -113,6 +114,7 @@ describe("VerificationsService.submitVerification", () => {
   ];
 
   /** A transaction manager whose per-entity behaviour can be overridden. */
+  let insertedSubmission: any = null;
   const stubTransaction = (options: {
     record?: any;
     submissionExists?: boolean;
@@ -130,25 +132,29 @@ describe("VerificationsService.submitVerification", () => {
             };
           }
           if (entity === VerificationSubmission) {
+            const queryBuilder: any = {
+              select: jest.fn().mockReturnThis(),
+              where: jest.fn().mockReturnThis(),
+              getRawOne: jest
+                .fn()
+                .mockResolvedValue({ max: String(options.maxVersion ?? 0) }),
+              insert: jest.fn().mockReturnThis(),
+              into: jest.fn().mockReturnThis(),
+              values: jest.fn((value: any) => {
+                insertedSubmission = value;
+                return queryBuilder;
+              }),
+              returning: jest.fn().mockReturnThis(),
+              execute: jest
+                .fn()
+                .mockResolvedValue({ generatedMaps: [{ id: 99, version: 1 }] }),
+            };
             return {
               findOne: jest
                 .fn()
                 .mockResolvedValue(options.submissionExists ? { id: 50 } : null),
               create: jest.fn((v: any) => v),
-              createQueryBuilder: () => ({
-                select: jest.fn().mockReturnThis(),
-                where: jest.fn().mockReturnThis(),
-                getRawOne: jest
-                  .fn()
-                  .mockResolvedValue({ max: String(options.maxVersion ?? 0) }),
-                insert: jest.fn().mockReturnThis(),
-                into: jest.fn().mockReturnThis(),
-                values: jest.fn().mockReturnThis(),
-                returning: jest.fn().mockReturnThis(),
-                execute: jest
-                  .fn()
-                  .mockResolvedValue({ generatedMaps: [{ id: 99, version: 1 }] }),
-              }),
+              createQueryBuilder: () => queryBuilder,
             };
           }
           if (entity === VerificationInfoRequest) {
@@ -165,6 +171,7 @@ describe("VerificationsService.submitVerification", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    insertedSubmission = null;
     process.env.VERIFICATION_ID_HMAC_SECRET = "test-secret";
     usersService.getUserById.mockResolvedValue({
       id: 55,
@@ -172,6 +179,24 @@ describe("VerificationsService.submitVerification", () => {
       name: "Test Supervisor",
       email: "s@example.com",
       phone: "9876543210",
+    });
+    usersService.getSupervisorWorkplace.mockResolvedValue({
+      latitude: 15.8281234,
+      longitude: 78.0373456,
+      accuracyM: 12.5,
+      address: "Plot 14, Market Road",
+      locality: "Rampur",
+      city: "Sricity",
+      district: "Tirupati",
+      state: "Andhra Pradesh",
+      pinCode: "518001",
+      source: "GPS",
+      confirmed: true,
+      setAt: new Date("2026-01-01T00:00:00Z"),
+      serviceRadiusKm: 15,
+      maxRadiusKm: 15,
+      locationComplete: true,
+      discoverable: true,
     });
     repository.findOne.mockResolvedValue(null);
     documentRepository.find.mockResolvedValue(allTypesDocs());
@@ -404,6 +429,48 @@ describe("VerificationsService.submitVerification", () => {
       expect.objectContaining({ action: "SUBMITTED", submissionVersion: 1 }),
       expect.anything(),
     );
+    // The reviewed location is snapshotted on the immutable submission row.
+    expect(insertedSubmission.workplace).toEqual(
+      expect.objectContaining({
+        latitude: 15.8281234,
+        longitude: 78.0373456,
+        accuracyM: 12.5,
+        source: "GPS",
+        confirmed: true,
+      }),
+    );
+    expect(insertedSubmission.workplace.address).toEqual(
+      expect.objectContaining({ district: "Tirupati", state: "Andhra Pradesh" }),
+    );
+  });
+
+  it("rejects a submission until a confirmed farm/service location is saved", async () => {
+    const service = buildService();
+    usersService.getSupervisorWorkplace.mockResolvedValueOnce({
+      latitude: null,
+      longitude: null,
+      accuracyM: null,
+      address: null,
+      locality: null,
+      city: null,
+      district: null,
+      state: null,
+      pinCode: null,
+      source: null,
+      confirmed: false,
+      setAt: null,
+      serviceRadiusKm: null,
+      maxRadiusKm: 15,
+      locationComplete: false,
+      discoverable: false,
+    });
+    const error: any = await service
+      .submitVerification(55, validDto() as any)
+      .catch((err: any) => err);
+    expect(error).toBeInstanceOf(BadRequestException);
+    const response = error.getResponse();
+    expect(response.fieldErrors.workplace).toMatch(/farm\/service location/i);
+    expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 
   it("creates version 2 when resubmitting from REJECTED", async () => {
