@@ -1,41 +1,24 @@
 /**
- * CropTimelines — React port of frontend_V0/supervisor-crop-timelines/.
- * Lists assigned farmers' crops; supervisor builds/confirms timelines.
- * Crop cards and event rows render via the original HTML strings (inline
- * onclick with quote-escaping preserved exactly) through dangerouslySetInnerHTML.
+ * CropTimelines — Supervisor view for building, editing, and confirming
+ * cultivation timelines for assigned farmers' crops.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
-import * as api from '../../services/endpoints';
-import { on, off } from '../../services/socket';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { useToast } from '../../components/feedback/ToastProvider';
+import { selectAccount } from '../../features/auth/selectors';
+import { cropsSlice, selectCrops } from '../../features/crops/slices';
+import { fetchSupervisedFarmers, selectCropPlanning } from '../../features/cropPlanning/slices';
+import { useCropPlanningPage } from '../../features/cropPlanning/useCropPlanningPage';
+import { off, on } from '../../services/socket';
 import { allowSaved, isInRange, timelineLimits, today } from '../../utils/dateLimits';
 import styles from './CropTimelines.module.css';
-import { getSession } from '../../services/storage';
-import { goTo } from '../../services/navigation';
-
-function showToast(message, type) {
-  if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
-    window.showToast(message, type || 'success');
-  }
-}
-
-function escapeHtml(str) {
-  return String(str == null ? '' : str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function escapeAttr(str) {
-  return escapeHtml(str);
-}
 
 function formatDate(dateStr) {
   if (!dateStr) return 'N/A';
   try {
     return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  } catch (e) {
+  } catch {
     return dateStr;
   }
 }
@@ -50,158 +33,163 @@ const eventTypes = [
   { value: 'other', label: 'Other' },
 ];
 
-function renderCropCard(crop) {
-  const confirmed = crop.timelineStatus === 'confirmed';
-  const requested = crop.timelineStatus === 'requested';
-  const hasTimeline = Array.isArray(crop.timeline) && crop.timeline.length > 0;
-  const actionLabel = hasTimeline ? 'Edit Timeline' : 'Assign Timeline';
-  const statusBadgeClass = confirmed ? 'badge-confirmed' : (requested ? 'badge-requested' : 'badge-pending');
-  const statusBadgeText = confirmed ? 'Confirmed' : (requested ? 'Requested' : 'Pending');
-  const budget = crop.estimatedBudget ? `₹${Number(crop.estimatedBudget).toLocaleString()}` : null;
-  return `
-      <div class="crop-card ${requested ? 'crop-card-requested' : ''}">
-          <div class="crop-card-top">
-              <div class="crop-card-icon">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M12 22c-4-3-8-7-8-12a8 8 0 0116 0c0 5-4 9-8 12z"/>
-                      <circle cx="12" cy="10" r="3"/>
-                  </svg>
-              </div>
-              <div class="crop-card-title">
-                  <h4>${escapeHtml(crop.name || crop.cropName || 'Unnamed Crop')}</h4>
-                  <span class="crop-variety">${crop.variety ? escapeHtml(crop.variety) : ''}</span>
-              </div>
-              <span class="status-badge ${statusBadgeClass}">
-                  ${statusBadgeText}
-              </span>
-          </div>
-          <div class="crop-card-meta">
-              <span>Season: ${crop.season || 'N/A'}</span>
-              <span>Sowing: ${crop.sowingDate || crop.plantingDate || 'N/A'}</span>
-              <span>Area: ${crop.area || 0} ${crop.areaUnit || 'acres'}</span>
-              ${crop.field ? `<span>Field: ${escapeHtml(crop.field)}</span>` : ''}
-              ${crop.irrigationType ? `<span>Irrigation: ${escapeHtml(crop.irrigationType)}</span>` : ''}
-              ${crop.soilType ? `<span>Soil: ${escapeHtml(crop.soilType)}</span>` : ''}
-              ${budget ? `<span>Budget: ${budget}</span>` : ''}
-              ${crop.expectedYield ? `<span>Exp. Yield: ${crop.expectedYield} qtl</span>` : ''}
-              ${crop.harvestDate ? `<span>Harvest: ${crop.harvestDate}</span>` : ''}
-          </div>
-          ${requested ? '<div class="crop-request-note">Activity timeline requested by the farmer — review the crop plan, assign a timeline, and send it to the farmer.</div>' : ''}
-          ${crop.notes ? `<div class="crop-notes"><span class="crop-notes-label">Farmer notes:</span> ${escapeHtml(crop.notes)}</div>` : ''}
-          <div class="crop-card-footer">
-              <span class="crop-events-count">${hasTimeline ? crop.timeline.length + ' timeline events' : 'No timeline yet'}</span>
-              <div class="crop-card-actions">
-                  <button class="btn-view" onclick="openView(${crop.id}, '${escapeHtml(crop.name || crop.cropName || 'Unnamed Crop')}')">View</button>
-                  <button class="btn-build" onclick="openEditor(${crop.id})">${actionLabel}</button>
-              </div>
-          </div>
-      </div>`;
-}
-
 function eventLimits(crop, event) {
   return allowSaved(timelineLimits(crop), event.savedDate);
 }
 
-function renderEventRowsHtml(eventRows, crop) {
-  if (eventRows.length === 0) {
-    return '<div class="events-empty">No events yet. Add an event or use "Suggest Standard Timeline".</div>';
-  }
-  return eventRows.map((event, index) => `
-      <div class="event-row" data-index="${index}">
-          <div class="event-row-head">
-              <span class="event-num">${index + 1}</span>
-              <select class="event-type" onchange="updateEventField(${index}, 'type', this.value)">
-                  ${eventTypes.map((t) => `<option value="${t.value}" ${event.type === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
-              </select>
-              <input class="event-title" type="text" placeholder="Event title" value="${escapeAttr(event.title)}" oninput="updateEventField(${index}, 'title', this.value)">
-              <input class="event-date" type="date" min="${eventLimits(crop, event).min}" max="${eventLimits(crop, event).max}" value="${escapeAttr(event.date || '')}" onchange="updateEventField(${index}, 'date', this.value)">
-              <button class="event-remove" title="Remove event" onclick="removeEventRow(${index})">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                  </svg>
-              </button>
-          </div>
-          <textarea class="event-desc" rows="2" placeholder="Short description / instructions for this activity" oninput="updateEventField(${index}, 'description', this.value)">${escapeHtml(event.description || '')}</textarea>
-      </div>
-  `).join('');
-}
-
 export default function CropTimelines({ onNavigate }) {
-  const supervisorIdRef = useRef(Number(getSession().userId));
-  const [crops, setCrops] = useState(null); // null = loading
-  const [cropsError, setCropsError] = useState(false);
-  const [farmerMap, setFarmerMap] = useState({});
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [viewOpen, setViewOpen] = useState(false);
-  const [modalTitle, setModalTitle] = useState('Assign Crop Timeline');
-  const [cropSummaryHtml, setCropSummaryHtml] = useState('');
-  const [eventsVersion, setEventsVersion] = useState(0);
-  const [viewTitle, setViewTitle] = useState('Timeline Preview');
-  const [viewHtml, setViewHtml] = useState('');
-  const [saving, setSaving] = useState(false);
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const account = useSelector(selectAccount);
+  const supervisorId = Number(account?.user?.id);
 
-  const cropsRef = useRef([]);
-  const farmerMapRef = useRef({});
-  const editingCropRef = useRef(null);
-  const editingCropIdRef = useRef(null);
-  const eventRowsRef = useRef([]);
+  const dispatch = useCropPlanningPage(
+    (d) => {
+      if (!supervisorId) return;
+      d(fetchSupervisedFarmers(supervisorId));
+      d(cropsSlice.fetchItems());
+    },
+    [supervisorId],
+  );
+
+  const cropState = useSelector(selectCrops);
+  const { supervisedFarmers } = useSelector(selectCropPlanning);
+  const crops = cropState.items;
+  const cropsLoading = cropState.status === 'idle' || cropState.status === 'loading';
+  const cropsError = cropState.status === 'error';
+  const saving = cropState.mutationStatus === 'saving';
+
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingCropId, setEditingCropId] = useState(null);
+  const [eventRows, setEventRows] = useState([]);
+  const [viewModal, setViewModal] = useState({ open: false, cropId: null, cropName: 'Timeline Preview' });
   const idCounterRef = useRef(1);
 
-  const loadCrops = useCallback(async () => {
-    let list = [];
-    try {
-      list = (await api.getCrops()) || [];
-    } catch (error) {
-      console.error('Failed to load crops:', error);
-      setCropsError(true);
-      setCrops([]);
-      return;
-    }
-    setCropsError(false);
-    cropsRef.current = list;
-    setCrops(list);
-  }, []);
-
   useEffect(() => {
-    const supervisorId = supervisorIdRef.current;
     if (!supervisorId) {
       if (typeof onNavigate === 'function') onNavigate('supervisor-login');
-      else goTo('/supervisor-login');
+      else navigate('/login');
+    }
+  }, [supervisorId, onNavigate, navigate]);
+
+  useEffect(() => {
+    if (!supervisorId) return undefined;
+    const reload = () => dispatch(cropsSlice.fetchItems());
+    on('crops:change', reload);
+    return () => {
+      off('crops:change', reload);
+    };
+  }, [dispatch, supervisorId]);
+
+  useEffect(() => {
+    return () => {
+      dispatch(cropsSlice.clearDetail());
+      dispatch(cropsSlice.clearTimeline());
+    };
+  }, [dispatch]);
+
+  const farmerMap = useMemo(() => {
+    const map = {};
+    supervisedFarmers.items.forEach((f) => {
+      map[f.id] = f;
+    });
+    return map;
+  }, [supervisedFarmers.items]);
+
+  const editingCrop = useMemo(() => {
+    if (editingCropId == null) return null;
+    return (
+      crops.find((c) => String(c.id) === String(editingCropId)) ||
+      (cropState.current && String(cropState.current.id) === String(editingCropId) ? cropState.current : null)
+    );
+  }, [crops, cropState.current, editingCropId]);
+
+  const groupedFarmers = useMemo(() => {
+    if (cropsLoading || cropsError || crops.length === 0) return [];
+    const grouped = {};
+    crops.forEach((crop) => {
+      const key = crop.createdBy || 'unknown';
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(crop);
+    });
+    const farmerIds = Object.keys(grouped).sort((a, b) => {
+      const nameA = (farmerMap[parseInt(a, 10)]?.name || grouped[a][0]?.farmerName || 'Unknown').toLowerCase();
+      const nameB = (farmerMap[parseInt(b, 10)]?.name || grouped[b][0]?.farmerName || 'Unknown').toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
+    return farmerIds.map((fid) => {
+      const farmerCrops = [...grouped[fid]].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      const farmerName = farmerMap[parseInt(fid, 10)]?.name || farmerCrops[0]?.farmerName || `Farmer #${fid}`;
+      return { fid, farmerName, farmerCrops };
+    });
+  }, [crops, cropsLoading, cropsError, farmerMap]);
+
+  function closeEditor() {
+    setEditorOpen(false);
+    setEditingCropId(null);
+    setEventRows([]);
+    dispatch(cropsSlice.clearDetail());
+  }
+
+  function closeView() {
+    setViewModal({ open: false, cropId: null, cropName: 'Timeline Preview' });
+    dispatch(cropsSlice.clearTimeline());
+  }
+
+  async function openEditor(cropId) {
+    let crop = crops.find((c) => String(c.id) === String(cropId)) || null;
+    if (!crop) {
+      try {
+        crop = await dispatch(cropsSlice.fetchOne(cropId)).unwrap();
+      } catch {
+        showToast('Could not load crop', 'error');
+        return;
+      }
+    }
+    if (!crop) {
+      showToast('Could not load crop', 'error');
       return;
     }
-    let farmers = [];
-    (async () => {
-      try {
-        farmers = (await api.getFarmersBySupervisor(supervisorId)) || [];
-      } catch (error) {
-        console.error('Failed to load farmers:', error);
-        farmers = [];
-      }
-      const map = {};
-      farmers.forEach((f) => { map[f.id] = f; });
-      farmerMapRef.current = map;
-      setFarmerMap(map);
-      await loadCrops();
-    })();
-    const reload = () => loadCrops();
-    on('crops:change', reload);
-    return () => { off('crops:change', reload); };
-  }, [loadCrops, onNavigate]);
+    const existing = Array.isArray(crop.timeline)
+      ? crop.timeline.map((e) => ({ ...e, savedDate: e.date }))
+      : [];
+    idCounterRef.current = existing.length + 1;
+    setEditingCropId(crop.id);
+    setEventRows(existing);
+    setEditorOpen(true);
+  }
 
-  function renderEventRows() {
-    setEventsVersion((v) => v + 1);
+  async function openView(cropId, cropName) {
+    setViewModal({ open: true, cropId, cropName: `${cropName} - Timeline` });
+    try {
+      await dispatch(cropsSlice.fetchTimeline(cropId)).unwrap();
+    } catch (error) {
+      showToast(typeof error === 'string' ? error : error?.message || 'Failed to load timeline', 'error');
+      closeView();
+    }
   }
 
   function addEventRow() {
-    eventRowsRef.current.push({
-      id: 'evt_' + (idCounterRef.current++),
-      type: 'irrigation',
-      title: 'New Activity',
-      date: '',
-      description: '',
-      status: 'pending',
-    });
-    renderEventRows();
+    const id = 'evt_' + (idCounterRef.current++);
+    setEventRows((prev) => [
+      ...prev,
+      {
+        id,
+        type: 'irrigation',
+        title: 'New Activity',
+        date: '',
+        description: '',
+        status: 'pending',
+      },
+    ]);
+  }
+
+  function updateEventField(index, field, value) {
+    setEventRows((prev) => prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row)));
+  }
+
+  function removeEventRow(index) {
+    setEventRows((prev) => prev.filter((_, idx) => idx !== index));
   }
 
   function buildSuggestedTimeline(crop) {
@@ -225,23 +213,24 @@ export default function CropTimelines({ onNavigate }) {
       { type: 'harvesting', title: 'Harvesting', date: harvest, description: 'Harvest the crop at maturity.' },
     ];
     // A short crop is harvested before the later standard steps are due.
-    return templates.filter((e) => e.date <= harvest).map((e) => ({
-      id: 'evt_' + (idCounterRef.current++) + '_' + Math.random().toString(36).slice(2, 7),
-      ...e,
-      status: 'pending',
-    }));
+    return templates
+      .filter((e) => e.date <= harvest)
+      .map((e) => ({
+        id: 'evt_' + (idCounterRef.current++) + '_' + Math.random().toString(36).slice(2, 7),
+        ...e,
+        status: 'pending',
+      }));
   }
 
   function suggestStandard() {
-    if (editingCropRef.current) {
-      eventRowsRef.current = buildSuggestedTimeline(editingCropRef.current);
-      renderEventRows();
+    if (editingCrop) {
+      setEventRows(buildSuggestedTimeline(editingCrop));
       showToast('Standard timeline suggested. Adjust dates and confirm.', 'success');
     }
   }
 
   function collectEvents() {
-    return eventRowsRef.current
+    return eventRows
       .filter((e) => e.title && e.title.trim() && e.date)
       .map((e) => ({
         id: e.id || 'evt_' + (idCounterRef.current++),
@@ -254,204 +243,47 @@ export default function CropTimelines({ onNavigate }) {
   }
 
   async function saveTimeline(confirm) {
+    if (!editingCrop) return;
     const events = collectEvents();
     if (events.length === 0) {
       showToast('Please add at least one event with a title and date.', 'error');
       return;
     }
     // These inputs are not in a form, so the browser does not check min and max.
-    const crop = editingCropRef.current;
-    const invalid = eventRowsRef.current.find((row) => row.date && !isInRange(row.date, eventLimits(crop, row)));
+    const invalid = eventRows.find((row) => row.date && !isInRange(row.date, eventLimits(editingCrop, row)));
     if (invalid) {
-      const { min, max } = eventLimits(crop, invalid);
+      const { min, max } = eventLimits(editingCrop, invalid);
       showToast(`"${invalid.title || 'Activity'}" must be dated between ${min} and ${max}.`, 'error');
       return;
     }
-    setSaving(true);
     try {
       if (confirm) {
-        await api.confirmCropTimeline(editingCropIdRef.current, events);
+        await dispatch(cropsSlice.confirmTimeline({ id: editingCrop.id, timeline: events })).unwrap();
         showToast('Timeline assigned and sent to the farmer!', 'success');
       } else {
-        await api.saveCropTimeline(editingCropIdRef.current, events);
+        await dispatch(cropsSlice.saveTimeline({ id: editingCrop.id, timeline: events })).unwrap();
         showToast('Timeline draft saved.', 'success');
       }
       closeEditor();
-      await loadCrops();
     } catch (error) {
-      console.error('Failed to save timeline:', error);
-      showToast(error.message || 'Failed to save timeline. Please try again.', 'error');
-    } finally {
-      setSaving(false);
+      showToast(typeof error === 'string' ? error : error?.message || 'Failed to save timeline. Please try again.', 'error');
     }
   }
 
-  function closeEditor() {
-    setEditorOpen(false);
-    document.body.style.overflow = '';
-    editingCropRef.current = null;
-    editingCropIdRef.current = null;
-    eventRowsRef.current = [];
-  }
+  const total = cropsLoading ? '-' : crops.length;
+  const pendingCount = crops.filter((c) => c.timelineStatus !== 'confirmed').length;
+  const pending = cropsLoading ? '-' : pendingCount;
+  const confirmed = cropsLoading ? '-' : crops.length - pendingCount;
 
-  function closeView() {
-    setViewOpen(false);
-    document.body.style.overflow = '';
-  }
+  const timelinePreview = cropState.timelinePreview;
+  const previewEvents = timelinePreview?.timeline || [];
+  const previewConfirmed = timelinePreview?.timelineStatus === 'confirmed';
+  const previewRequested = timelinePreview?.timelineStatus === 'requested';
+  const todayStr = new Date().toISOString().split('T')[0];
 
-  useEffect(() => {
-    window.openEditor = async function (cropId) {
-      editingCropIdRef.current = cropId;
-      let editingCrop = cropsRef.current.find((c) => c.id === cropId) || null;
-      if (!editingCrop) {
-        try {
-          editingCrop = await api.getCrop(cropId);
-        } catch (e) {
-          showToast('Could not load crop', 'error');
-          return;
-        }
-      }
-      editingCropRef.current = editingCrop;
-
-      setModalTitle(`${editingCrop.name || editingCrop.cropName || 'Crop'} - Timeline`);
-
-      const budget = editingCrop.estimatedBudget ? `₹${Number(editingCrop.estimatedBudget).toLocaleString()}` : 'N/A';
-
-      setCropSummaryHtml(`
-          <div class="summary-item"><span class="summary-label">Crop</span><span class="summary-value">${escapeHtml(editingCrop.name || editingCrop.cropName || 'N/A')}</span></div>
-          <div class="summary-item"><span class="summary-label">Variety</span><span class="summary-value">${escapeHtml(editingCrop.variety || 'N/A')}</span></div>
-          <div class="summary-item"><span class="summary-label">Sowing Date</span><span class="summary-value">${editingCrop.sowingDate || editingCrop.plantingDate || 'N/A'}</span></div>
-          <div class="summary-item"><span class="summary-label">Season</span><span class="summary-value">${escapeHtml(editingCrop.season || 'N/A')}</span></div>
-          <div class="summary-item"><span class="summary-label">Area</span><span class="summary-value">${editingCrop.area || 0} ${editingCrop.areaUnit || 'acres'}</span></div>
-          <div class="summary-item"><span class="summary-label">Harvest</span><span class="summary-value">${editingCrop.harvestDate || 'N/A'}</span></div>
-          <div class="summary-item"><span class="summary-label">Irrigation</span><span class="summary-value">${escapeHtml(editingCrop.irrigationType || 'N/A')}</span></div>
-          <div class="summary-item"><span class="summary-label">Soil</span><span class="summary-value">${escapeHtml(editingCrop.soilType || 'N/A')}</span></div>
-          <div class="summary-item"><span class="summary-label">Budget</span><span class="summary-value">${budget}</span></div>
-          <div class="summary-item"><span class="summary-label">Exp. Yield</span><span class="summary-value">${editingCrop.expectedYield ? editingCrop.expectedYield + ' qtl' : 'N/A'}</span></div>
-          ${editingCrop.notes ? `<div class="summary-item summary-full"><span class="summary-label">Farmer Notes</span><span class="summary-value">${escapeHtml(editingCrop.notes)}</span></div>` : ''}
-      `);
-
-      let existing = [];
-      if (Array.isArray(editingCrop.timeline)) {
-        existing = editingCrop.timeline.map((e) => ({ ...e, savedDate: e.date }));
-      }
-      eventRowsRef.current = existing.length ? existing : [];
-      idCounterRef.current = eventRowsRef.current.length + 1;
-      renderEventRows();
-
-      setEditorOpen(true);
-      document.body.style.overflow = 'hidden';
-    };
-
-    window.updateEventField = function (index, field, value) {
-      if (eventRowsRef.current[index]) {
-        eventRowsRef.current[index][field] = value;
-      }
-    };
-
-    window.removeEventRow = function (index) {
-      eventRowsRef.current.splice(index, 1);
-      renderEventRows();
-    };
-
-    window.openView = async function (cropId, cropName) {
-      try {
-        const timelineData = await api.getCropTimeline(cropId);
-        const events = timelineData.timeline || [];
-        const confirmed = timelineData.timelineStatus === 'confirmed';
-        const requested = timelineData.timelineStatus === 'requested';
-
-        setViewTitle(`${cropName} - Timeline`);
-
-        const today = new Date().toISOString().split('T')[0];
-        const eventsHtml = events.length ? events.map((e) => {
-          const status = e.status === 'completed' || (e.date && e.date < today) ? 'completed' : 'upcoming';
-          return `
-                  <div class="view-event">
-                      <div class="view-event-dot ${status}"></div>
-                      <div class="view-event-body">
-                          <div class="view-event-head">
-                              <span class="view-event-title">${escapeHtml(e.title)}</span>
-                              <span class="view-event-date">${e.date || 'N/A'}</span>
-                          </div>
-                          <span class="view-event-status ${status}">${status === 'completed' ? 'Completed' : 'Upcoming'}</span>
-                          ${e.description ? `<p class="view-event-desc">${escapeHtml(e.description)}</p>` : ''}
-                      </div>
-                  </div>`;
-        }).join('') : '<div class="events-empty">No events in this timeline yet.</div>';
-
-        setViewHtml(`
-              <div class="view-banner ${confirmed ? 'banner-confirmed' : 'banner-pending'}">
-                  ${confirmed
-            ? 'Status: Confirmed' + (timelineData.timelineConfirmedAt ? ' on ' + formatDate(timelineData.timelineConfirmedAt) : '')
-            : requested
-              ? 'Status: Activity timeline requested by the farmer — pending your confirmation'
-              : 'Status: Pending confirmation'}
-              </div>
-              <div class="view-events-list">${eventsHtml}</div>`);
-
-        setViewOpen(true);
-        document.body.style.overflow = 'hidden';
-      } catch (error) {
-        console.error('Failed to load timeline:', error);
-        showToast(error.message || 'Failed to load timeline', 'error');
-      }
-    };
-
-    return () => {
-      delete window.openEditor;
-      delete window.updateEventField;
-      delete window.removeEventRow;
-      delete window.openView;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadCrops]);
-
-  const list = crops || [];
-  const total = crops === null ? '-' : list.length;
-  const pending = crops === null ? '-' : list.filter((c) => c.timelineStatus !== 'confirmed').length;
-  const confirmed = crops === null ? '-' : (list.length - list.filter((c) => c.timelineStatus !== 'confirmed').length);
-
-  let groupsHtml = '';
-  if (crops !== null && !cropsError && list.length > 0) {
-    const grouped = {};
-    list.forEach((crop) => {
-      const key = crop.createdBy || 'unknown';
-      if (!grouped[key]) grouped[key] = [];
-      grouped[key].push(crop);
-    });
-    const farmerIds = Object.keys(grouped).sort((a, b) => {
-      const nameA = (farmerMap[parseInt(a)]?.name || 'Unknown').toLowerCase();
-      const nameB = (farmerMap[parseInt(b)]?.name || 'Unknown').toLowerCase();
-      return nameA.localeCompare(nameB);
-    });
-    groupsHtml = farmerIds.map((fid) => {
-      const farmerName = farmerMap[parseInt(fid)]?.name || `Farmer #${fid}`;
-      const farmerCrops = grouped[fid].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-      return `
-          <div class="farmer-group">
-              <div class="farmer-group-header">
-                  <div class="farmer-avatar">${farmerName.charAt(0).toUpperCase()}</div>
-                  <div>
-                      <h3 class="farmer-name">${farmerName}</h3>
-                      <span class="farmer-crop-count">${farmerCrops.length} crop${farmerCrops.length > 1 ? 's' : ''}</span>
-                  </div>
-              </div>
-              <div class="crop-grid">
-                  ${farmerCrops.map((crop) => renderCropCard(crop)).join('')}
-              </div>
-          </div>`;
-    }).join('');
-  }
-
-  // Map original global class names used inside injected HTML to module classes.
-  // Only rewrites class attributes, never text content.
-  function scopeInjected(html) {
-    return String(html || '').replace(/class="([^"]*)"/g, (m, cls) => (
-      `class="${cls.split(/\s+/).filter(Boolean).map((c) => styles[c] || c).join(' ')}"`
-    ));
-  }
-  void eventsVersion;
+  const editingBudget = editingCrop?.estimatedBudget
+    ? `₹${Number(editingCrop.estimatedBudget).toLocaleString()}`
+    : 'N/A';
 
   return (
     <div className={styles['dashboard-wrapper']}>
@@ -463,7 +295,7 @@ export default function CropTimelines({ onNavigate }) {
         </button>
         <div className={styles['header-content']}>
           <h1 className={styles['page-title']}>Crop Timelines</h1>
-          <p className={styles['page-subtitle']}>Build & confirm cultivation timelines for your farmers&apos; crops</p>
+          <p className={styles['page-subtitle']}>Build &amp; confirm cultivation timelines for your farmers&apos; crops</p>
         </div>
       </header>
 
@@ -509,16 +341,115 @@ export default function CropTimelines({ onNavigate }) {
         <div className={styles['crops-section']}>
           <h2 className={styles['section-title']}>Assigned Farmers&apos; Crops</h2>
           <div id="cropsContainer">
-            {crops === null && <div className={styles.loading}>Loading crops...</div>}
-            {crops !== null && cropsError && <div className={styles.loading}>Failed to load crops. Please try again.</div>}
-            {crops !== null && !cropsError && list.length === 0 && (
+            {cropsLoading && <div className={styles.loading}>Loading crops...</div>}
+            {!cropsLoading && cropsError && (
+              <div className={styles.loading}>Failed to load crops. Please try again.</div>
+            )}
+            {!cropsLoading && !cropsError && crops.length === 0 && (
               <div className={styles['empty-state']}>
                 <p>No crops found for your assigned farmers yet.</p>
-                <p className={styles['empty-hint']}>When a farmer adds a crop, it will appear here for you to build and confirm its timeline.</p>
+                <p className={styles['empty-hint']}>
+                  When a farmer adds a crop, it will appear here for you to build and confirm its timeline.
+                </p>
               </div>
             )}
-            {crops !== null && !cropsError && list.length > 0 && (
-              <div dangerouslySetInnerHTML={{ __html: scopeInjected(groupsHtml) }} />
+            {!cropsLoading && !cropsError && groupedFarmers.length > 0 && (
+              <div>
+                {groupedFarmers.map(({ fid, farmerName, farmerCrops }) => (
+                  <div className={styles['farmer-group']} key={fid}>
+                    <div className={styles['farmer-group-header']}>
+                      <div className={styles['farmer-avatar']}>{farmerName.charAt(0).toUpperCase()}</div>
+                      <div>
+                        <h3 className={styles['farmer-name']}>{farmerName}</h3>
+                        <span className={styles['farmer-crop-count']}>
+                          {farmerCrops.length} crop{farmerCrops.length > 1 ? 's' : ''}
+                        </span>
+                      </div>
+                    </div>
+                    <div className={styles['crop-grid']}>
+                      {farmerCrops.map((crop) => {
+                        const isConfirmed = crop.timelineStatus === 'confirmed';
+                        const isRequested = crop.timelineStatus === 'requested';
+                        const hasTimeline = Array.isArray(crop.timeline) && crop.timeline.length > 0;
+                        const actionLabel = hasTimeline ? 'Edit Timeline' : 'Assign Timeline';
+                        const statusBadgeClass = isConfirmed
+                          ? styles['badge-confirmed']
+                          : isRequested
+                            ? styles['badge-requested']
+                            : styles['badge-pending'];
+                        const statusBadgeText = isConfirmed ? 'Confirmed' : isRequested ? 'Requested' : 'Pending';
+                        const budget = crop.estimatedBudget ? `₹${Number(crop.estimatedBudget).toLocaleString()}` : null;
+                        const displayCropName = crop.name || crop.cropName || 'Unnamed Crop';
+
+                        return (
+                          <div
+                            key={crop.id}
+                            className={`${styles['crop-card']} ${isRequested ? styles['crop-card-requested'] : ''}`}
+                          >
+                            <div className={styles['crop-card-top']}>
+                              <div className={styles['crop-card-icon']}>
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <path d="M12 22c-4-3-8-7-8-12a8 8 0 0116 0c0 5-4 9-8 12z" />
+                                  <circle cx="12" cy="10" r="3" />
+                                </svg>
+                              </div>
+                              <div className={styles['crop-card-title']}>
+                                <h4>{displayCropName}</h4>
+                                <span className={styles['crop-variety']}>{crop.variety || ''}</span>
+                              </div>
+                              <span className={`${styles['status-badge']} ${statusBadgeClass}`}>
+                                {statusBadgeText}
+                              </span>
+                            </div>
+                            <div className={styles['crop-card-meta']}>
+                              <span>Season: {crop.season || 'N/A'}</span>
+                              <span>Sowing: {crop.sowingDate || crop.plantingDate || 'N/A'}</span>
+                              <span>Area: {crop.area || 0} {crop.areaUnit || 'acres'}</span>
+                              {crop.field && <span>Field: {crop.field}</span>}
+                              {crop.irrigationType && <span>Irrigation: {crop.irrigationType}</span>}
+                              {crop.soilType && <span>Soil: {crop.soilType}</span>}
+                              {budget && <span>Budget: {budget}</span>}
+                              {crop.expectedYield ? <span>Exp. Yield: {crop.expectedYield} qtl</span> : null}
+                              {crop.harvestDate && <span>Harvest: {crop.harvestDate}</span>}
+                            </div>
+                            {isRequested && (
+                              <div className={styles['crop-request-note']}>
+                                Activity timeline requested by the farmer — review the crop plan, assign a timeline, and send it to the farmer.
+                              </div>
+                            )}
+                            {crop.notes && (
+                              <div className={styles['crop-notes']}>
+                                <span className={styles['crop-notes-label']}>Farmer notes:</span> {crop.notes}
+                              </div>
+                            )}
+                            <div className={styles['crop-card-footer']}>
+                              <span className={styles['crop-events-count']}>
+                                {hasTimeline ? `${crop.timeline.length} timeline events` : 'No timeline yet'}
+                              </span>
+                              <div className={styles['crop-card-actions']}>
+                                <button
+                                  type="button"
+                                  className={styles['btn-view']}
+                                  onClick={() => openView(crop.id, displayCropName)}
+                                >
+                                  View
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles['btn-build']}
+                                  onClick={() => openEditor(crop.id)}
+                                >
+                                  {actionLabel}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         </div>
@@ -527,34 +458,229 @@ export default function CropTimelines({ onNavigate }) {
       <div className={`${styles['modal-overlay']} ${editorOpen ? styles.active : ''}`} id="timelineModal">
         <div className={`${styles.modal} ${styles['large-modal']}`}>
           <div className={styles['modal-header']}>
-            <h3 id="modalTitle">{modalTitle}</h3>
-            <button className={styles['modal-close']} id="closeModal" onClick={closeEditor}>&times;</button>
+            <h3 id="modalTitle">
+              {editingCrop ? `${editingCrop.name || editingCrop.cropName || 'Crop'} - Timeline` : 'Assign Crop Timeline'}
+            </h3>
+            <button type="button" className={styles['modal-close']} id="closeModal" onClick={closeEditor}>
+              &times;
+            </button>
           </div>
-          <div className={styles['crop-summary']} id="cropSummary" dangerouslySetInnerHTML={{ __html: scopeInjected(cropSummaryHtml) }} />
+          {editingCrop && (
+            <div className={styles['crop-summary']} id="cropSummary">
+              <div className={styles['summary-item']}>
+                <span className={styles['summary-label']}>Crop</span>
+                <span className={styles['summary-value']}>{editingCrop.name || editingCrop.cropName || 'N/A'}</span>
+              </div>
+              <div className={styles['summary-item']}>
+                <span className={styles['summary-label']}>Variety</span>
+                <span className={styles['summary-value']}>{editingCrop.variety || 'N/A'}</span>
+              </div>
+              <div className={styles['summary-item']}>
+                <span className={styles['summary-label']}>Sowing Date</span>
+                <span className={styles['summary-value']}>{editingCrop.sowingDate || editingCrop.plantingDate || 'N/A'}</span>
+              </div>
+              <div className={styles['summary-item']}>
+                <span className={styles['summary-label']}>Season</span>
+                <span className={styles['summary-value']}>{editingCrop.season || 'N/A'}</span>
+              </div>
+              <div className={styles['summary-item']}>
+                <span className={styles['summary-label']}>Area</span>
+                <span className={styles['summary-value']}>{editingCrop.area || 0} {editingCrop.areaUnit || 'acres'}</span>
+              </div>
+              <div className={styles['summary-item']}>
+                <span className={styles['summary-label']}>Harvest</span>
+                <span className={styles['summary-value']}>{editingCrop.harvestDate || 'N/A'}</span>
+              </div>
+              <div className={styles['summary-item']}>
+                <span className={styles['summary-label']}>Irrigation</span>
+                <span className={styles['summary-value']}>{editingCrop.irrigationType || 'N/A'}</span>
+              </div>
+              <div className={styles['summary-item']}>
+                <span className={styles['summary-label']}>Soil</span>
+                <span className={styles['summary-value']}>{editingCrop.soilType || 'N/A'}</span>
+              </div>
+              <div className={styles['summary-item']}>
+                <span className={styles['summary-label']}>Budget</span>
+                <span className={styles['summary-value']}>{editingBudget}</span>
+              </div>
+              <div className={styles['summary-item']}>
+                <span className={styles['summary-label']}>Exp. Yield</span>
+                <span className={styles['summary-value']}>
+                  {editingCrop.expectedYield ? `${editingCrop.expectedYield} qtl` : 'N/A'}
+                </span>
+              </div>
+              {editingCrop.notes && (
+                <div className={`${styles['summary-item']} ${styles['summary-full']}`}>
+                  <span className={styles['summary-label']}>Farmer Notes</span>
+                  <span className={styles['summary-value']}>{editingCrop.notes}</span>
+                </div>
+              )}
+            </div>
+          )}
           <div className={styles['timeline-editor']}>
             <div className={styles['editor-toolbar']}>
-              <button type="button" className={`${styles.btn} ${styles['btn-secondary']}`} id="suggestBtn" onClick={suggestStandard}>Suggest Standard Timeline</button>
-              <button type="button" className={`${styles.btn} ${styles['btn-secondary']}`} id="addEventBtn" onClick={addEventRow}>+ Add Event</button>
+              <button
+                type="button"
+                className={`${styles.btn} ${styles['btn-secondary']}`}
+                id="suggestBtn"
+                onClick={suggestStandard}
+              >
+                Suggest Standard Timeline
+              </button>
+              <button
+                type="button"
+                className={`${styles.btn} ${styles['btn-secondary']}`}
+                id="addEventBtn"
+                onClick={addEventRow}
+              >
+                + Add Event
+              </button>
             </div>
-            <div className={styles['events-list']} id="eventsList" dangerouslySetInnerHTML={{ __html: scopeInjected(renderEventRowsHtml(eventRowsRef.current, editingCropRef.current)) }} />
+            <div className={styles['events-list']} id="eventsList">
+              {eventRows.length === 0 ? (
+                <div className={styles['events-empty']}>
+                  No events yet. Add an event or use &quot;Suggest Standard Timeline&quot;.
+                </div>
+              ) : (
+                eventRows.map((event, index) => {
+                  const limits = eventLimits(editingCrop, event);
+                  return (
+                    <div className={styles['event-row']} data-index={index} key={event.id || index}>
+                      <div className={styles['event-row-head']}>
+                        <span className={styles['event-num']}>{index + 1}</span>
+                        <select
+                          className={styles['event-type']}
+                          value={event.type || 'irrigation'}
+                          onChange={(e) => updateEventField(index, 'type', e.target.value)}
+                        >
+                          {eventTypes.map((t) => (
+                            <option key={t.value} value={t.value}>
+                              {t.label}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          className={styles['event-title']}
+                          type="text"
+                          placeholder="Event title"
+                          value={event.title || ''}
+                          onChange={(e) => updateEventField(index, 'title', e.target.value)}
+                        />
+                        <input
+                          className={styles['event-date']}
+                          type="date"
+                          min={limits.min}
+                          max={limits.max}
+                          value={event.date || ''}
+                          onChange={(e) => updateEventField(index, 'date', e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className={styles['event-remove']}
+                          title="Remove event"
+                          onClick={() => removeEventRow(index)}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                          </svg>
+                        </button>
+                      </div>
+                      <textarea
+                        className={styles['event-desc']}
+                        rows="2"
+                        placeholder="Short description / instructions for this activity"
+                        value={event.description || ''}
+                        onChange={(e) => updateEventField(index, 'description', e.target.value)}
+                      />
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
           <div className={styles['modal-actions']}>
-            <button type="button" className={`${styles['modal-btn']} ${styles['modal-btn-cancel']}`} id="cancelBtn" onClick={closeEditor}>Cancel</button>
-            <button type="button" className={`${styles['modal-btn']} ${styles['modal-btn-secondary']}`} id="saveDraftBtn" disabled={saving} onClick={() => saveTimeline(false)}>Save Draft</button>
-            <button type="button" className={`${styles['modal-btn']} ${styles['modal-btn-confirm']}`} id="confirmBtn" disabled={saving} onClick={() => saveTimeline(true)}>Assign & Send to Farmer</button>
+            <button type="button" className={`${styles['modal-btn']} ${styles['modal-btn-cancel']}`} id="cancelBtn" onClick={closeEditor}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={`${styles['modal-btn']} ${styles['modal-btn-secondary']}`}
+              id="saveDraftBtn"
+              disabled={saving}
+              onClick={() => saveTimeline(false)}
+            >
+              Save Draft
+            </button>
+            <button
+              type="button"
+              className={`${styles['modal-btn']} ${styles['modal-btn-confirm']}`}
+              id="confirmBtn"
+              disabled={saving}
+              onClick={() => saveTimeline(true)}
+            >
+              Assign &amp; Send to Farmer
+            </button>
           </div>
         </div>
       </div>
 
-      <div className={`${styles['modal-overlay']} ${viewOpen ? styles.active : ''}`} id="viewModal">
+      <div className={`${styles['modal-overlay']} ${viewModal.open ? styles.active : ''}`} id="viewModal">
         <div className={styles.modal}>
           <div className={styles['modal-header']}>
-            <h3 id="viewModalTitle">{viewTitle}</h3>
-            <button className={styles['modal-close']} id="closeViewModal" onClick={closeView}>&times;</button>
+            <h3 id="viewModalTitle">{viewModal.cropName}</h3>
+            <button type="button" className={styles['modal-close']} id="closeViewModal" onClick={closeView}>
+              &times;
+            </button>
           </div>
-          <div className={styles['view-timeline']} id="viewTimeline" dangerouslySetInnerHTML={{ __html: scopeInjected(viewHtml) }} />
+          <div className={styles['view-timeline']} id="viewTimeline">
+            {cropState.timelineStatus === 'loading' ? (
+              <div className={styles['events-empty']}>Loading timeline...</div>
+            ) : timelinePreview ? (
+              <>
+                <div className={`${styles['view-banner']} ${previewConfirmed ? styles['banner-confirmed'] : styles['banner-pending']}`}>
+                  {previewConfirmed
+                    ? `Status: Confirmed${timelinePreview.timelineConfirmedAt ? ` on ${formatDate(timelinePreview.timelineConfirmedAt)}` : ''}`
+                    : previewRequested
+                      ? 'Status: Activity timeline requested by the farmer — pending your confirmation'
+                      : 'Status: Pending confirmation'}
+                </div>
+                <div className={styles['view-events-list']}>
+                  {previewEvents.length > 0 ? (
+                    previewEvents.map((e, idx) => {
+                      const status = e.status === 'completed' || (e.date && e.date < todayStr) ? 'completed' : 'upcoming';
+                      return (
+                        <div className={styles['view-event']} key={e.id || idx}>
+                          <div className={`${styles['view-event-dot']} ${styles[status]}`} />
+                          <div className={styles['view-event-body']}>
+                            <div className={styles['view-event-head']}>
+                              <span className={styles['view-event-title']}>{e.title}</span>
+                              <span className={styles['view-event-date']}>{e.date || 'N/A'}</span>
+                            </div>
+                            <span className={`${styles['view-event-status']} ${styles[status]}`}>
+                              {status === 'completed' ? 'Completed' : 'Upcoming'}
+                            </span>
+                            {e.description && <p className={styles['view-event-desc']}>{e.description}</p>}
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className={styles['events-empty']}>No events in this timeline yet.</div>
+                  )}
+                </div>
+              </>
+            ) : null}
+          </div>
           <div className={styles['modal-actions']}>
-            <button type="button" className={`${styles['modal-btn']} ${styles['modal-btn-confirm']}`} id="closeViewBtn" onClick={closeView}>Close</button>
+            <button
+              type="button"
+              className={`${styles['modal-btn']} ${styles['modal-btn-confirm']}`}
+              id="closeViewBtn"
+              onClick={closeView}
+            >
+              Close
+            </button>
           </div>
         </div>
       </div>

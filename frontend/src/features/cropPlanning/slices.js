@@ -1,7 +1,6 @@
 // Redux for smart crop planning. One slice per backend repository, each with the
 // four CRUD reducers (create / read / update / delete). Every backend call is a thunk.
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { getFarmersBySupervisor } from '../../services/endpoints';
 import { createLifecycle } from '../shared/lifecycle';
 import { createRepositorySlice } from '../shared/repositorySlice';
 import { createWriteThunk } from '../shared/thunkHelpers';
@@ -28,6 +27,12 @@ export const progressRepo = createRepositorySlice({
   getOne: async () => null,
 });
 export const historyRepo = createRepositorySlice({ name: 'cpHistory', select: (s) => root(s).history, lifecycle, getOne: async () => null });
+export const supervisedFarmersRepo = createRepositorySlice({
+  name: 'cpSupervisedFarmers',
+  select: (s) => root(s).supervisedFarmers,
+  lifecycle,
+  getOne: async () => null,
+});
 
 // ---------- reads ----------
 
@@ -36,6 +41,8 @@ export const fetchPlots = () => plotsRepo.fetchList({ call: cp.plots });
 export const fetchSoilTests = (plotId) => soilTestsRepo.fetchList({ call: () => cp.soilTests(plotId) });
 export const fetchPlans = (filters = {}) => plansRepo.fetchList({ call: () => cp.plans(filters) });
 export const fetchHistory = (filters = {}) => historyRepo.fetchList({ call: () => cp.history(filters) });
+export const fetchSupervisedFarmers = (supervisorId) =>
+  supervisedFarmersRepo.fetchList({ call: () => cp.supervisedFarmers(supervisorId) });
 
 /**
  * The farmer's registered land and what is left for a new crop (or for the plan
@@ -266,14 +273,6 @@ const wizard = createSlice({
 
 // ---------- supervisor report ----------
 
-export const fetchSupervisedFarmers = createAsyncThunk('cpReport/farmers', async (supervisorId, { rejectWithValue }) => {
-  try {
-    return (await getFarmersBySupervisor(supervisorId)) || [];
-  } catch (error) {
-    return rejectWithValue(error?.message || 'Could not load your farmers.');
-  }
-});
-
 export const fetchFarmerReport = createAsyncThunk('cpReport/fetch', async (farmerId, { getState, requestId, rejectWithValue }) => {
   try {
     const data = await cp.farmerReport(farmerId);
@@ -297,14 +296,14 @@ const report = createSlice({
   extraReducers(builder) {
     cropPlanningLifecycle.addClearCases(builder, reportInitial, ['report']);
     builder
-      .addCase(fetchSupervisedFarmers.pending, (state) => {
+      .addCase(supervisedFarmersRepo.fetchList.pending, (state) => {
         state.farmersStatus = 'loading';
       })
-      .addCase(fetchSupervisedFarmers.fulfilled, (state, { payload }) => {
+      .addCase(supervisedFarmersRepo.actions.read, (state, { payload }) => {
         state.farmersStatus = 'ready';
         state.farmers = (payload || []).map((f) => ({ id: f.id, name: f.name || f.email || `Farmer ${f.id}` }));
       })
-      .addCase(fetchSupervisedFarmers.rejected, (state) => {
+      .addCase(supervisedFarmersRepo.fetchList.rejected, (state) => {
         state.farmersStatus = 'error';
       })
       .addCase(fetchFarmerReport.pending, (state, { meta }) => {
@@ -377,6 +376,7 @@ export const cropPlanningReducers = {
   events: eventsRepo.reducer,
   progress: progressRepo.reducer,
   history: historyRepo.reducer,
+  supervisedFarmers: supervisedFarmersRepo.reducer,
   planUi: planUi.reducer,
   wizard: wizard.reducer,
   report: report.reducer,

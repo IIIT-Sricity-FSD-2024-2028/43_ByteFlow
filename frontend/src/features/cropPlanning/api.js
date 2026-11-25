@@ -48,5 +48,6 @@ export const cropPlanningApi = {
     const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== undefined && v !== '')).toString();
     return request(`${base}/history${query ? `?${query}` : ''}`);
   },
+  supervisedFarmers: (supervisorId) => request(`/users/supervisor/${supervisorId}/farmers`),
   farmerReport: (farmerId) => request(`${base}/reports/farmers/${farmerId}`),
 };
