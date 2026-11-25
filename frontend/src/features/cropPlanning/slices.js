@@ -325,6 +325,33 @@ const report = createSlice({
 
 // ---------- page UI state (step, dialogs, messages, the timeline being edited) ----------
 
+const farmerCropFormInitial = {
+  open: false,
+  editingCropId: null,
+  fields: {
+    name: '',
+    area: '',
+    sowingDate: '',
+    harvestDate: '',
+    season: 'Rabi',
+    status: 'growing',
+    soilType: '',
+    irrigationType: '',
+  },
+  error: null,
+};
+
+const farmerCropPageInitial = {
+  cropForm: farmerCropFormInitial,
+  detailsCropId: null,
+  planDialog: null,
+  planActionError: null,
+  planActionBusy: false,
+  confirmation: null,
+  confirmationError: null,
+  confirmationBusy: false,
+};
+
 const uiInitial = {
   step: 0,
   search: '',
@@ -339,6 +366,7 @@ const uiInitial = {
   selectedActivities: [],
   draftActivities: null,
   showForm: null,
+  farmerCropPage: farmerCropPageInitial,
 };
 const ui = createSlice({
   name: 'cpUi',
@@ -351,6 +379,66 @@ const ui = createSlice({
       state.selectedActivities = state.selectedActivities.includes(payload)
         ? state.selectedActivities.filter((id) => id !== payload)
         : [...state.selectedActivities, payload];
+    },
+    openFarmerCropForm(state, { payload }) {
+      state.farmerCropPage.cropForm = {
+        open: true,
+        editingCropId: payload?.editingCropId ?? null,
+        fields: { ...farmerCropFormInitial.fields, ...(payload?.fields || {}) },
+        error: null,
+      };
+    },
+    setFarmerCropField(state, { payload: { name, value } }) {
+      state.farmerCropPage.cropForm.fields[name] = value;
+    },
+    setFarmerCropFormError(state, { payload }) {
+      state.farmerCropPage.cropForm.error = payload;
+    },
+    closeFarmerCropForm(state) {
+      state.farmerCropPage.cropForm = {
+        ...farmerCropFormInitial,
+        fields: { ...farmerCropFormInitial.fields },
+      };
+    },
+    openFarmerCropDetails(state, { payload }) {
+      state.farmerCropPage.detailsCropId = payload;
+    },
+    closeFarmerCropDetails(state) {
+      state.farmerCropPage.detailsCropId = null;
+    },
+    openFarmerPlanDialog(state, { payload }) {
+      state.farmerCropPage.planDialog = { ...payload, message: '' };
+      state.farmerCropPage.planActionError = null;
+    },
+    setFarmerPlanDialogMessage(state, { payload }) {
+      if (state.farmerCropPage.planDialog) state.farmerCropPage.planDialog.message = payload;
+    },
+    closeFarmerPlanDialog(state) {
+      state.farmerCropPage.planDialog = null;
+      state.farmerCropPage.planActionError = null;
+      state.farmerCropPage.planActionBusy = false;
+    },
+    setFarmerPlanActionError(state, { payload }) {
+      state.farmerCropPage.planActionError = payload;
+    },
+    setFarmerPlanActionBusy(state, { payload }) {
+      state.farmerCropPage.planActionBusy = payload;
+    },
+    openFarmerConfirmation(state, { payload }) {
+      state.farmerCropPage.confirmation = payload;
+      state.farmerCropPage.confirmationError = null;
+      state.farmerCropPage.planActionError = null;
+    },
+    closeFarmerConfirmation(state) {
+      state.farmerCropPage.confirmation = null;
+      state.farmerCropPage.confirmationError = null;
+      state.farmerCropPage.confirmationBusy = false;
+    },
+    setFarmerConfirmationError(state, { payload }) {
+      state.farmerCropPage.confirmationError = payload;
+    },
+    setFarmerConfirmationBusy(state, { payload }) {
+      state.farmerCropPage.confirmationBusy = payload;
     },
     resetUi() {
       return uiInitial;

@@ -555,7 +555,7 @@ export function EventList({ events = [] }) {
 }
 
 /** A short form in a modal: one text box and a confirm button. */
-export function ReasonDialog({ title, label, confirmText, onCancel, onConfirm, busy, error, children }) {
+export function ReasonDialog({ title, label, confirmText, onCancel, onConfirm, busy, error, children, messageValue, onMessageChange }) {
   return (
     <div className="cp-modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
       <form
@@ -569,7 +569,14 @@ export function ReasonDialog({ title, label, confirmText, onCancel, onConfirm, b
         {label && (
           <label className="cp-field">
             <span>{label}</span>
-            <textarea name="message" rows={4} required minLength={5} />
+            <textarea
+              name="message"
+              rows={4}
+              required
+              minLength={5}
+              value={messageValue}
+              onChange={onMessageChange}
+            />
           </label>
         )}
         {children}

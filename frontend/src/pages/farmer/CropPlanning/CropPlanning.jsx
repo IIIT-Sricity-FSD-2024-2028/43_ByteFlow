@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useToast } from '../../../components/feedback/ToastProvider';
@@ -13,6 +13,7 @@ import {
   requestPlanCancellation,
   requestPlanRevision,
   selectCropPlanning,
+  uiActions,
   withdrawPlan,
 } from '../../../features/cropPlanning/slices';
 import { useCropPlanningPage } from '../../../features/cropPlanning/useCropPlanningPage';
@@ -35,24 +36,6 @@ const cropEmojis = {
 export default function CropPlanning({ onBack, onNavigate }) {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const [showAddEditModal, setShowAddEditModal] = useState(false);
-  const [editingCropId, setEditingCropId] = useState(null);
-  const [detailsCropId, setDetailsCropId] = useState(null);
-
-  const [cropName, setCropName] = useState('');
-  const [cropArea, setCropArea] = useState('');
-  const [sowingDate, setSowingDate] = useState('');
-  const [harvestDate, setHarvestDate] = useState('');
-  const [cropSeason, setCropSeason] = useState('Rabi');
-  const [cropStatus, setCropStatus] = useState('growing');
-  const [cropSoil, setCropSoil] = useState('');
-  const [cropIrrigation, setCropIrrigation] = useState('');
-  const [cropFormError, setCropFormError] = useState('');
-  const [planDialog, setPlanDialog] = useState(null);
-  const [planActionError, setPlanActionError] = useState(null);
-  const [planActionBusy, setPlanActionBusy] = useState(false);
-  const [confirmation, setConfirmation] = useState(null);
-  const [confirmationBusy, setConfirmationBusy] = useState(false);
   const planDispatch = useCropPlanningPage((dispatch) => {
     dispatch(cropsSlice.fetchItems());
     dispatch(fetchPlans());
@@ -60,18 +43,40 @@ export default function CropPlanning({ onBack, onNavigate }) {
   });
   const cropState = useSelector(selectCrops);
   const crops = cropState.items;
-  const { plans, land: landState } = useSelector(selectCropPlanning);
+  const { plans, land: landState, ui } = useSelector(selectCropPlanning);
+  const cropPageUi = ui.farmerCropPage;
+  const cropForm = cropPageUi.cropForm;
+  const {
+    planDialog,
+    planActionError,
+    planActionBusy,
+    confirmation,
+    confirmationError,
+    confirmationBusy,
+  } = cropPageUi;
+  const showAddEditModal = cropForm.open;
+  const cropFormError = cropForm.error;
+  const {
+    name: cropName,
+    area: cropArea,
+    sowingDate,
+    harvestDate,
+    season: cropSeason,
+    status: cropStatus,
+    soilType: cropSoil,
+    irrigationType: cropIrrigation,
+  } = cropForm.fields;
   const land = landState.status === 'ready' ? landState.data : null;
-  const editingCrop = crops.find((crop) => String(crop.id) === String(editingCropId)) || null;
-  const detailsCrop = crops.find((crop) => String(crop.id) === String(detailsCropId)) || null;
-  const confirmationCrop = confirmation?.cropId
-    ? crops.find((crop) => String(crop.id) === String(confirmation.cropId)) || null
+  const editingCrop = crops.find((crop) => String(crop.id) === String(cropForm.editingCropId)) || null;
+  const detailsCrop = crops.find((crop) => String(crop.id) === String(cropPageUi.detailsCropId)) || null;
+  const confirmationCrop = cropPageUi.confirmation?.cropId
+    ? crops.find((crop) => String(crop.id) === String(cropPageUi.confirmation.cropId)) || null
     : null;
-  const dialogPlan = planDialog
-    ? plans.items.find((plan) => String(plan.id) === String(planDialog.planId)) || null
+  const dialogPlan = cropPageUi.planDialog
+    ? plans.items.find((plan) => String(plan.id) === String(cropPageUi.planDialog.planId)) || null
     : null;
-  const confirmationPlan = confirmation?.planId
-    ? plans.items.find((plan) => String(plan.id) === String(confirmation.planId)) || null
+  const confirmationPlan = cropPageUi.confirmation?.planId
+    ? plans.items.find((plan) => String(plan.id) === String(cropPageUi.confirmation.planId)) || null
     : null;
 
   useEffect(() => {
@@ -105,33 +110,31 @@ export default function CropPlanning({ onBack, onNavigate }) {
   const planStatusesReady = plans.status === 'ready';
 
   const openEditModal = (crop) => {
-    setEditingCropId(crop.id);
-    setCropName(crop.name || crop.cropName || '');
-    setCropArea(crop.area || '');
-    setSowingDate(crop.sowingDate || crop.plantingDate || '');
-    setHarvestDate(crop.harvestDate || '');
-    setCropSeason(crop.season || 'Rabi');
-    setCropStatus(crop.status || 'growing');
-    setCropSoil(crop.soilType || '');
-    setCropIrrigation(crop.irrigationType || '');
+    planDispatch(
+      uiActions.openFarmerCropForm({
+        editingCropId: crop.id,
+        fields: {
+          name: crop.name || crop.cropName || '',
+          area: crop.area || '',
+          sowingDate: crop.sowingDate || crop.plantingDate || '',
+          harvestDate: crop.harvestDate || '',
+          season: crop.season || 'Rabi',
+          status: crop.status || 'growing',
+          soilType: crop.soilType || '',
+          irrigationType: crop.irrigationType || '',
+        },
+      }),
+    );
     // The crop being edited does not count against its own new area.
     planDispatch(fetchLand({ unit: 'Acres', cropId: crop.id }));
-    setCropFormError('');
-    setShowAddEditModal(true);
   };
 
   const closeCropModal = () => {
-    setShowAddEditModal(false);
-    setEditingCropId(null);
-    setCropName('');
-    setCropArea('');
-    setSowingDate('');
-    setHarvestDate('');
-    setCropSeason('Rabi');
-    setCropStatus('growing');
-    setCropSoil('');
-    setCropIrrigation('');
-    setCropFormError('');
+    planDispatch(uiActions.closeFarmerCropForm());
+  };
+
+  const setCropField = (name, value) => {
+    planDispatch(uiActions.setFarmerCropField({ name, value }));
   };
 
   /** Land still free for this crop, or null when the profile has no land area yet. */
@@ -139,32 +142,32 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
   const handleSaveCrop = async (e) => {
     e.preventDefault();
-    setCropFormError('');
-    if (editingCropId && !editingCrop) {
-      setCropFormError('This crop is no longer available. Reload the crop list and try again.');
+    planDispatch(uiActions.setFarmerCropFormError(null));
+    if (cropForm.editingCropId && !editingCrop) {
+      planDispatch(uiActions.setFarmerCropFormError('This crop is no longer available. Reload the crop list and try again.'));
       return;
     }
     const name = String(cropName || '').trim();
     const area = Number(cropArea);
     if (!name) {
-      setCropFormError('Crop name is required.');
+      planDispatch(uiActions.setFarmerCropFormError('Crop name is required.'));
       return;
     }
     if (!Number.isFinite(area) || area <= 0 || area > 100000) {
-      setCropFormError('Area must be a number between 0 and 100000.');
+      planDispatch(uiActions.setFarmerCropFormError('Area must be a number between 0 and 100000.'));
       return;
     }
     if (freeLand !== null && area > freeLand) {
       const unit = land.registered.unit;
-      setCropFormError(
+      planDispatch(uiActions.setFarmerCropFormError(
         `Only ${freeLand} ${unit} of your ${land.registered.area} ${unit} is still free` +
           `${land.allocated > 0 ? ` (${land.allocated} ${unit} is already allocated to your other crops)` : ''}. ` +
           `Enter ${freeLand} ${unit} or less.`,
-      );
+      ));
       return;
     }
     if (sowingDate && harvestDate && harvestDate < sowingDate) {
-      setCropFormError('Harvest date cannot be before the sowing date.');
+      planDispatch(uiActions.setFarmerCropFormError('Harvest date cannot be before the sowing date.'));
       return;
     }
     const payload = {
@@ -190,7 +193,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
       closeCropModal();
       planDispatch(fetchLand({ unit: 'Acres' }));
     } catch (err) {
-      setCropFormError(typeof err === 'string' ? err : err?.message || 'Failed to save crop.');
+      planDispatch(uiActions.setFarmerCropFormError(typeof err === 'string' ? err : err?.message || 'Failed to save crop.'));
     }
   };
 
@@ -201,17 +204,20 @@ export default function CropPlanning({ onBack, onNavigate }) {
       planDispatch(fetchLand({ unit: 'Acres' }));
       return true;
     } catch (error) {
+      planDispatch(
+        uiActions.setFarmerConfirmationError(typeof error === 'string' ? error : error?.message || 'Failed to delete crop.'),
+      );
       showToast(typeof error === 'string' ? error : error?.message || 'Failed to delete crop.', 'error');
       return false;
     }
   };
 
   const runPlanAction = async (thunk, success) => {
-    setPlanActionBusy(true);
-    setPlanActionError(null);
+    planDispatch(uiActions.setFarmerPlanActionBusy(true));
+    planDispatch(uiActions.setFarmerPlanActionError(null));
     try {
       await planDispatch(thunk).unwrap();
-      setPlanDialog(null);
+      planDispatch(uiActions.closeFarmerPlanDialog());
       await Promise.all([
         planDispatch(fetchPlans()),
         planDispatch(cropsSlice.fetchItems()),
@@ -220,45 +226,51 @@ export default function CropPlanning({ onBack, onNavigate }) {
       showToast(success, 'success');
       return true;
     } catch (err) {
-      setPlanActionError(typeof err === 'string' ? err : err?.message || 'Could not update the crop plan.');
+      const message = typeof err === 'string' ? err : err?.message || 'Could not update the crop plan.';
+      planDispatch(
+        cropPageUi.confirmation
+          ? uiActions.setFarmerConfirmationError(message)
+          : uiActions.setFarmerPlanActionError(message),
+      );
       return false;
     } finally {
-      setPlanActionBusy(false);
+      planDispatch(uiActions.setFarmerPlanActionBusy(false));
     }
   };
 
   const removeDraftPlan = (plan) => {
-    setPlanActionError(null);
-    setConfirmation({ type: 'delete-plan', planId: plan.id });
+    planDispatch(uiActions.openFarmerConfirmation({ type: 'delete-plan', planId: plan.id }));
   };
 
   const withdrawPendingPlan = (plan) => {
-    setPlanActionError(null);
-    setConfirmation({ type: 'withdraw-plan', planId: plan.id });
+    planDispatch(uiActions.openFarmerConfirmation({ type: 'withdraw-plan', planId: plan.id }));
   };
 
   const openPlanDialog = (type, plan) => {
-    setPlanActionError(null);
-    setPlanDialog({ type, planId: plan.id });
+    planDispatch(uiActions.openFarmerPlanDialog({ type, planId: plan.id }));
   };
 
   const confirmAction = async () => {
-    setConfirmationBusy(true);
+    if (!confirmation) return;
+    planDispatch(uiActions.setFarmerConfirmationBusy(true));
     try {
-      if (confirmation?.type === 'delete-crop') {
-        if (await handleDelete(confirmation.cropId)) setConfirmation(null);
+      planDispatch(uiActions.setFarmerConfirmationError(null));
+      if (confirmation.type === 'delete-crop') {
+        if (await handleDelete(confirmation.cropId)) planDispatch(uiActions.closeFarmerConfirmation());
         return;
       }
       if (!confirmationPlan) return;
       if (confirmation.type === 'delete-plan') {
-        if (await runPlanAction(deletePlan(confirmationPlan.id), 'Draft deleted.')) setConfirmation(null);
+        if (await runPlanAction(deletePlan(confirmationPlan.id), 'Draft deleted.')) {
+          planDispatch(uiActions.closeFarmerConfirmation());
+        }
       } else if (confirmation.type === 'withdraw-plan') {
         if (await runPlanAction(withdrawPlan({ id: confirmationPlan.id }), 'Plan withdrawn. You can now edit or delete it.')) {
-          setConfirmation(null);
+          planDispatch(uiActions.closeFarmerConfirmation());
         }
       }
     } finally {
-      setConfirmationBusy(false);
+      planDispatch(uiActions.setFarmerConfirmationBusy(false));
     }
   };
 
@@ -298,10 +310,10 @@ export default function CropPlanning({ onBack, onNavigate }) {
     }
   };
 
-  const submitPlanDialog = (formData) => {
+  const submitPlanDialog = () => {
     if (!dialogPlan) return;
     const { type } = planDialog;
-    const message = formData.get('message');
+    const message = planDialog.message;
     if (type === 'revision' || type === 'modification') {
       runPlanAction(requestPlanRevision({ id: dialogPlan.id, message }), 'Change request sent to your supervisor.');
     } else if (type === 'cancellation') {
@@ -478,7 +490,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
                     <div className="action-buttons">
                       <button
                         className="btn btn-outline"
-                        onClick={() => setDetailsCropId(crop.id)}
+                      onClick={() => planDispatch(uiActions.openFarmerCropDetails(crop.id))}
                       >
                         View Details
                       </button>
@@ -502,8 +514,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
                           <button
                             className="btn btn-danger"
                             onClick={() => {
-                              setPlanActionError(null);
-                              setConfirmation({ type: 'delete-crop', cropId: crop.id });
+                              planDispatch(uiActions.openFarmerConfirmation({ type: 'delete-crop', cropId: crop.id }));
                             }}
                             disabled={!canDeleteLegacy}
                             title={!canDeleteLegacy ? 'Only planned legacy crops without completed activities can be deleted.' : undefined}
@@ -551,16 +562,20 @@ export default function CropPlanning({ onBack, onNavigate }) {
           }
           busy={planActionBusy}
           error={planActionError}
+          messageValue={planDialog.message}
+          onMessageChange={(e) => planDispatch(uiActions.setFarmerPlanDialogMessage(e.target.value))}
           onCancel={() => {
-            setPlanActionError(null);
-            setPlanDialog(null);
+            planDispatch(uiActions.closeFarmerPlanDialog());
           }}
           onConfirm={submitPlanDialog}
         />
       )}
 
       {confirmation && (
-        <div className="modal-overlay active" onClick={() => !confirmationBusy && setConfirmation(null)}>
+        <div
+          className="modal-overlay active"
+          onClick={() => !confirmationBusy && planDispatch(uiActions.closeFarmerConfirmation())}
+        >
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">
               {confirmation.type === 'delete-crop'
@@ -576,9 +591,14 @@ export default function CropPlanning({ onBack, onNavigate }) {
                   ? 'This draft will be removed.'
                   : 'Withdraw this plan from supervisor approval? You can edit or delete it after withdrawal.'}
             </p>
-            {planActionError && <div className="form-error" role="alert">{planActionError}</div>}
+            {confirmationError && <div className="form-error" role="alert">{confirmationError}</div>}
             <div className="modal-actions">
-              <button type="button" className="btn btn-outline" disabled={confirmationBusy} onClick={() => setConfirmation(null)}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={confirmationBusy}
+                onClick={() => planDispatch(uiActions.closeFarmerConfirmation())}
+              >
                 Keep
               </button>
               <button type="button" className="btn btn-danger" disabled={confirmationBusy} onClick={confirmAction}>
@@ -600,7 +620,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
                 <input
                   type="text"
                   value={cropName}
-                  onChange={(e) => setCropName(e.target.value)}
+                  onChange={(e) => setCropField('name', e.target.value)}
                   placeholder="e.g. Wheat, Rice, Corn, Tomatoes"
                   required
                 />
@@ -612,7 +632,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
                   type="number"
                   step="0.1"
                   value={cropArea}
-                  onChange={(e) => setCropArea(e.target.value)}
+                  onChange={(e) => setCropField('area', e.target.value)}
                   placeholder="e.g. 5.5"
                   required
                 />
@@ -635,7 +655,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
                   type="date"
                   {...allowSaved(sowingLimits(), editingCrop?.sowingDate || editingCrop?.plantingDate)}
                   value={sowingDate}
-                  onChange={(e) => setSowingDate(e.target.value)}
+                  onChange={(e) => setCropField('sowingDate', e.target.value)}
                   required
                 />
               </div>
@@ -646,14 +666,14 @@ export default function CropPlanning({ onBack, onNavigate }) {
                   type="date"
                   {...harvestLimits(sowingDate, editingCrop?.harvestDate)}
                   value={harvestDate}
-                  onChange={(e) => setHarvestDate(e.target.value)}
+                  onChange={(e) => setCropField('harvestDate', e.target.value)}
                   required
                 />
               </div>
 
               <div className="form-group">
                 <label>Season</label>
-                <select value={cropSeason} onChange={(e) => setCropSeason(e.target.value)}>
+                <select value={cropSeason} onChange={(e) => setCropField('season', e.target.value)}>
                   <option value="Kharif">Kharif</option>
                   <option value="Rabi">Rabi</option>
                   <option value="Zaid">Zaid</option>
@@ -662,7 +682,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
               <div className="form-group">
                 <label>Soil type</label>
-                <select value={cropSoil} onChange={(e) => setCropSoil(e.target.value)}>
+                <select value={cropSoil} onChange={(e) => setCropField('soilType', e.target.value)}>
                   <option value="">Not sure</option>
                   {/* Keep a saved value that is not in the list, e.g. "Alluvial Soil". */}
                   {cropSoil && !SOIL_TYPES.includes(cropSoil) && <option value={cropSoil}>{cropSoil}</option>}
@@ -672,7 +692,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
               <div className="form-group">
                 <label>Irrigation type</label>
-                <select value={cropIrrigation} onChange={(e) => setCropIrrigation(e.target.value)}>
+                <select value={cropIrrigation} onChange={(e) => setCropField('irrigationType', e.target.value)}>
                   <option value="">Not sure</option>
                   {/* Keep a saved value that is not in the list, e.g. "Alluvial Soil". */}
                   {cropIrrigation && !IRRIGATION_TYPES.includes(cropIrrigation) && <option value={cropIrrigation}>{cropIrrigation}</option>}
@@ -682,7 +702,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
               <div className="form-group">
                 <label>Status</label>
-                <select value={cropStatus} onChange={(e) => setCropStatus(e.target.value)}>
+                <select value={cropStatus} onChange={(e) => setCropField('status', e.target.value)}>
                   <option value="growing">Growing</option>
                   <option value="ready">Ready to Harvest</option>
                   <option value="harvested">Harvested</option>
@@ -715,7 +735,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
       {/* Crop Details Modal */}
       {detailsCrop && (
-        <div className="modal-overlay active" onClick={() => setDetailsCropId(null)}>
+        <div className="modal-overlay active" onClick={() => planDispatch(uiActions.closeFarmerCropDetails())}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">
               {detailsCrop.name || detailsCrop.cropName} Details
@@ -744,9 +764,8 @@ export default function CropPlanning({ onBack, onNavigate }) {
                 type="button"
                 className="btn btn-outline"
                 onClick={() => {
-                  setDetailsCropId(null);
+                  planDispatch(uiActions.closeFarmerCropDetails());
                   if (onNavigate) onNavigate('crop-timeline');
-                  else navigate('/farmer/crop-timeline');
                 }}
               >
                 Open in Timeline &rarr;
@@ -754,7 +773,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => setDetailsCropId(null)}
+                onClick={() => planDispatch(uiActions.closeFarmerCropDetails())}
               >
                 Close
               </button>
