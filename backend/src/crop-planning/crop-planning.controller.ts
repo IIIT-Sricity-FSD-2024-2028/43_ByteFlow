@@ -16,6 +16,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Roles } from "../common/decorators/roles.decorator";
 import { UserRole } from "../common/enums/role.enum";
 import { RolesGuard } from "../common/guards/roles.guard";
+import { LandService } from "../common/land/land.service";
 import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { AssessmentService } from "./assessment.service";
 import { PlansService } from "./plans.service";
@@ -40,6 +41,7 @@ export class CropPlanningController {
     private readonly plots: PlotsService,
     private readonly assessment: AssessmentService,
     private readonly plans: PlansService,
+    private readonly landService: LandService,
   ) {}
 
   // ----- reference data (read-only) -----
@@ -78,6 +80,23 @@ export class CropPlanningController {
   }
 
   // ----- plots and soil tests (farmer's own) -----
+
+  @Get("land")
+  @Roles(FARMER)
+  @ApiOperation({ summary: "The farmer's registered land and what is still free for a new crop" })
+  async land(
+    @Headers("x-user-id") userId: string,
+    @Query("planId") planId?: string,
+    @Query("cropId") cropId?: string,
+    @Query("unit") unit?: string,
+  ) {
+    const allocation = await this.landService.allocation(Number(userId), {
+      planId: planId ? Number(planId) : undefined,
+      cropId: cropId ? Number(cropId) : undefined,
+    });
+    // A form working in a plot's unit asks for the figures in that unit.
+    return this.landService.allocationIn(allocation, unit);
+  }
 
   @Get("plots")
   @Roles(FARMER)

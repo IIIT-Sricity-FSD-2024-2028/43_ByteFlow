@@ -1,5 +1,13 @@
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import { AREA_UNITS, isAreaUnit, registeredLand } from "../common/land/land-area";
 import { UserRole } from "../common/enums/role.enum";
+
+const DEFAULT_AREA_UNIT = "Acres";
+
+/** The unit written into a value wins ("5 Acres"); otherwise the unit field, else acres. */
+function areaUnitOf(value: unknown, unit: unknown): string {
+  return /acres?$/i.test(String(value ?? "").trim()) ? "Acres" : isAreaUnit(unit) ? String(unit) : DEFAULT_AREA_UNIT;
+}
 
 /** Roles that may edit any farmer's profile. */
 const PROFILE_ADMIN_ROLES = new Set<string>([UserRole.ADMIN, UserRole.SUPERUSER]);
@@ -90,8 +98,22 @@ export function prepareFarmerProfileUpdate(
     if (!Number.isFinite(area) || area <= 0) {
       throw new BadRequestException("Farm area must be a number greater than 0.");
     }
+    if (!isAreaUnit(profileData.farmAreaUnit ?? profile.farmAreaUnit ?? DEFAULT_AREA_UNIT)) {
+      throw new BadRequestException(`Farm area unit must be one of: ${AREA_UNITS.join(", ")}.`);
+    }
     // Keep text such as "5 Acres" as sent; numbers stay numbers.
     profile.farmArea = typeof profileData.farmArea === "number" ? area : profileData.farmArea;
+    profile.farmAreaUnit = areaUnitOf(profileData.farmArea, profileData.farmAreaUnit ?? profile.farmAreaUnit);
+  }
+
+  // Every farm profile must say how much land the farmer holds: it is what the
+  // crop plans are checked against. Older profiles saved before this are asked
+  // to add it the next time any farm detail is saved.
+  if (registeredLand(profile) === null) {
+    throw new BadRequestException(
+      "Add your total land area (in acres, hectares or gunta) to your farm profile. " +
+        "It is needed to make sure the crops you plan fit on your land.",
+    );
   }
 
   if (profileData.crops !== undefined && !Array.isArray(profileData.crops)) {

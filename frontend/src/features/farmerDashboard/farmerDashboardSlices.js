@@ -114,6 +114,46 @@ export const inspectionRequestsSlice = makeRepositorySlice({
   updatePath: (id) => `/inspections/requests/${id}/respond`,
 });
 
+/** How many farm visits the farmer's plan allows this month and what is left. */
+export const fetchVisitQuota = createAsyncThunk(
+  'farmerVisitQuota/read',
+  async (_, { rejectWithValue }) => {
+    try { return await request('/inspections/requests/quota'); }
+    catch (error) { return rejectWithValue(errorMessage(error, 'Failed to load your plan visits.')); }
+  },
+);
+
+const visitQuotaSliceInternal = createSlice({
+  name: 'farmerVisitQuota',
+  initialState: { quota: null, status: 'idle', error: null },
+  reducers: {
+    reset(state) {
+      state.quota = null;
+      state.status = 'idle';
+      state.error = null;
+    },
+  },
+  extraReducers: (builder) => builder
+    .addCase(fetchVisitQuota.pending, (state) => {
+      state.status = 'loading';
+      state.error = null;
+    })
+    .addCase(fetchVisitQuota.fulfilled, (state, action) => {
+      state.quota = action.payload || null;
+      state.status = 'ready';
+    })
+    .addCase(fetchVisitQuota.rejected, (state, action) => {
+      state.status = 'error';
+      state.error = action.payload || action.error.message;
+    }),
+});
+
+export const visitQuotaSlice = {
+  reducer: visitQuotaSliceInternal.reducer,
+  reset: visitQuotaSliceInternal.actions.reset,
+  fetch: fetchVisitQuota,
+};
+
 export const fetchSupervisionStatus = createAsyncThunk(
   'farmerSupervision/read',
   async (_, { rejectWithValue }) => {
@@ -458,6 +498,7 @@ export const resetFarmerSession = () => (dispatch) => {
     resourcesSlice,
     suggestionsSlice,
     inspectionRequestsSlice,
+    visitQuotaSlice,
   ].forEach((slice) => dispatch(slice.reset()));
   dispatch(currentUserSlice.reset());
   dispatch(supervisionStatusSlice.reset());

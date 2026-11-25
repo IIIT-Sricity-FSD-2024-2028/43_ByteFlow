@@ -6,7 +6,6 @@ import useSocketEvent from '../../../hooks/useSocketEvent';
 import { cropsSlice, tasksSlice, usersSlice } from '../../../features/farmerDashboard/farmerDashboardSlices';
 import { cancelFarmerTask, reviewFarmerTask } from '../../../features/farmerWorkers/farmerWorkersSlice';
 import './Tasks.css';
-import FarmerTaskBoard from '../../../features/taskBoard/FarmerTaskBoard';
 import { announceTask, fetchFarmerBoard } from '../../../features/taskBoard/slices';
 
 /** One week from today, as YYYY-MM-DD for the date input. */
@@ -400,9 +399,6 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
           </div>
         </div>
 
-        {/* Announce a task to all workers; first to take it gets it */}
-        <FarmerTaskBoard />
-
         {/* Filter Controls */}
         <div className="tasks-controls">
           <input
@@ -512,7 +508,7 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
                 {task.assignmentMode === 'open' && task.status !== 'cancelled' && (
                   <div className={task.claimedBy ? 'announce-banner taken' : 'announce-banner'} role="status">
                     {task.claimedBy
-                      ? `📣 Announced · taken by ${workerName(task.claimedBy)}. Add a tip in “Announced tasks” above.`
+                      ? `📣 Announced · taken by ${workerName(task.claimedBy)}.`
                       : '📣 Announced to your workers · waiting for one to take it'}
                   </div>
                 )}

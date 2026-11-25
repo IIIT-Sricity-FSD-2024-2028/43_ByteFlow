@@ -1100,3 +1100,13 @@
   color: #b91c1c;
   font-size: 13px;
 }
+
+.farmer-dashboard .request-quota-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 13px;
+}

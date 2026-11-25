@@ -7,6 +7,8 @@ import { InspectionRequestService } from "./inspection-request.service";
 import { InspectionRequestRepository } from "./inspection-request.repository";
 import { Inspection } from "./entities/inspection.entity";
 import { InspectionRequest } from "./entities/inspection-request.entity";
+import { Supervision } from "../supervisions/entities/supervision.entity";
+import { VisitQuotaService } from "./visit-quota.service";
 import { CommonModule } from "../common/common.module";
 import { UsersModule } from "../users/users.module";
 import { OnboardingModule } from "../onboarding/onboarding.module";
@@ -15,7 +17,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Inspection, InspectionRequest]),
+    TypeOrmModule.forFeature([Inspection, InspectionRequest, Supervision]),
     forwardRef(() => CommonModule),
     forwardRef(() => UsersModule),
     forwardRef(() => TasksModule),
@@ -28,11 +30,13 @@ import { NotificationsModule } from "../notifications/notifications.module";
     InspectionsRepository,
     InspectionRequestService,
     InspectionRequestRepository,
+    VisitQuotaService,
   ],
   exports: [
     InspectionsService,
     InspectionsRepository,
     InspectionRequestService,
+    VisitQuotaService,
   ],
 })
 export class InspectionsModule {}

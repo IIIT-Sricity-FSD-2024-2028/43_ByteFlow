@@ -262,6 +262,11 @@ export default function SubscribePlan({ onBack, onNavigate, supervisorId: routeS
                     </div>
                     <div className={styles.planMetaBox}>
                       <div><strong>Advice Frequency:</strong> {plan.frequency || 'Weekly Advice'}</div>
+                      {plan.visitsPerMonth > 0 && (
+                        <div>
+                          <strong>Farm visits:</strong> {plan.visitsPerMonth} per month
+                        </div>
+                      )}
                       <div><strong>Target Crops:</strong> {crops.join(', ') || '—'}</div>
                       {plan.limitations ? <div><strong>Conditions:</strong> {plan.limitations}</div> : null}
                     </div>

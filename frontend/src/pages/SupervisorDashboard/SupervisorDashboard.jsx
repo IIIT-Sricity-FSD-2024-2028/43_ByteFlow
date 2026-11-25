@@ -420,8 +420,10 @@ export default function SupervisorDashboard({ onNavigate }) {
     } catch (error) {
       console.error('Failed to respond to inspection request:', error);
       // 403/409/404 mean the request moved on server-side: close the modal and
-      // show the backend message instead of retrying a stale decision.
-      const stale = [403, 404, 409].includes(Number(error?.status));
+      // show the backend message instead of retrying a stale decision. A 400
+      // is the plan's monthly visit allowance refusing the accept, which no
+      // retry can fix, so the modal closes there too.
+      const stale = [400, 403, 404, 409].includes(Number(error?.status));
       toast(error?.message || 'Failed to respond to the inspection request', 'error');
       if (stale) closeDeclineModal();
       await Promise.all([loadInspectionRequests(), loadTasks()]);

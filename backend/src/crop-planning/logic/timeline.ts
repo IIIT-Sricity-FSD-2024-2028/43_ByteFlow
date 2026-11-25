@@ -1,4 +1,4 @@
-import { addDays, isIsoDate } from "./dates";
+import { addDays, daysBetween, isIsoDate } from "./dates";
 import { isRainfed } from "./checks";
 
 export interface StageRow {
@@ -255,7 +255,49 @@ export function generateTimeline(input: TimelineInput): { activities: TimelineAc
   });
 
   out.sort((a, b) => (a.start ?? "9999").localeCompare(b.start ?? "9999"));
-  return { activities: out, harvestStart, harvestEnd, basis };
+  const activities = sequenceActivities(out);
+  const harvest = activities.find((a) => a.id === "harvest");
+  return {
+    activities,
+    harvestStart: harvest ? harvest.start : harvestStart,
+    harvestEnd: harvest ? harvest.end : harvestEnd,
+    basis,
+  };
+}
+
+/**
+ * Puts the activities one after another: each one starts after the day the one
+ * before it ends. Sowing is the anchor, so its date is kept: the tasks before
+ * it are chained backwards into the days leading up to sowing, and the tasks
+ * after it are chained forwards. Durations are kept, and a start is only moved
+ * when it would otherwise overlap the task before it.
+ */
+export function sequenceActivities(activities: TimelineActivity[]): TimelineActivity[] {
+  const out = activities.map((a) => ({ ...a }));
+  const sowing = out.findIndex((a) => a.id === "sowing" && isIsoDate(a.start));
+  if (sowing > 0) {
+    // Backwards from sowing: every earlier task ends the day before the next one starts.
+    let nextStart = out[sowing].start!;
+    for (let i = sowing - 1; i >= 0; i--) {
+      const a = out[i];
+      if (!isIsoDate(a.start) || !isIsoDate(a.end)) continue;
+      const duration = Math.max(0, daysBetween(a.start, a.end));
+      const end = addDays(nextStart, -1);
+      const start = addDays(end, -duration);
+      out[i] = { ...a, start, end };
+      nextStart = start;
+    }
+  }
+  let previousEnd: string | null = null;
+  for (let i = sowing > -1 ? sowing : 0; i < out.length; i++) {
+    const a = out[i];
+    if (!isIsoDate(a.start)) continue;
+    const start = previousEnd && a.start <= previousEnd ? addDays(previousEnd, 1) : a.start;
+    const end = isIsoDate(a.end) && a.end < start ? start : a.end;
+    out[i] = { ...a, start, end };
+    previousEnd = isIsoDate(end) ? end : start;
+  }
+  return out;
 }
 
 /** Checks an edited timeline from the supervisor. Returns the problems, or []. */
@@ -263,16 +305,29 @@ export function validateActivities(activities: unknown): string[] {
   if (!Array.isArray(activities) || !activities.length) return ["The timeline needs at least one activity."];
   const problems: string[] = [];
   const ids = new Set<string>();
+  let previous: { label: string; title: string; start: string; end: string | null } | null = null;
   activities.forEach((a: any, i) => {
     const n = `Activity ${i + 1}`;
     if (!a || typeof a !== "object") return problems.push(`${n} is invalid.`);
     if (!a.id || typeof a.id !== "string" || a.id.length > 60) problems.push(`${n} needs an id.`);
     else if (ids.has(a.id)) problems.push(`${n} repeats the id ${a.id}.`);
     else ids.add(a.id);
-    if (!String(a.title ?? "").trim()) problems.push(`${n} needs a title.`);
+    const title = String(a.title ?? "").trim();
+    if (!title) problems.push(`${n} needs a title.`);
     if (a.start !== null && !isIsoDate(a.start)) problems.push(`${n} has an invalid start date.`);
     if (a.end !== null && !isIsoDate(a.end)) problems.push(`${n} has an invalid end date.`);
     if (isIsoDate(a.start) && isIsoDate(a.end) && a.end < a.start) problems.push(`${n} ends before it starts.`);
+    if (previous && isIsoDate(a.start)) {
+      const boundary = previous.end ?? previous.start;
+      if (a.start <= boundary) {
+        problems.push(
+          `${n} ("${title || "no title"}") starts on ${a.start}, before ${previous.label} ("${previous.title}") ends on ${boundary}. Each task must start after the previous task ends.`,
+        );
+      }
+    }
+    if (isIsoDate(a.start)) {
+      previous = { label: n, title: title || "no title", start: a.start, end: isIsoDate(a.end) ? a.end : null };
+    }
     if (a.estimatedCost !== null && a.estimatedCost !== undefined && !(Number(a.estimatedCost) >= 0)) {
       problems.push(`${n} has an invalid cost.`);
     }

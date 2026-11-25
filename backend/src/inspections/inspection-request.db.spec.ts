@@ -13,6 +13,8 @@ import { InspectionRequest } from "./entities/inspection-request.entity";
 import { Inspection } from "./entities/inspection.entity";
 import { InspectionsRepository } from "./inspections.repository";
 import { InspectionsService } from "./inspections.service";
+import { VisitQuotaService } from "./visit-quota.service";
+import { Supervision } from "../supervisions/entities/supervision.entity";
 import { CreateInspectionRequestDto } from "./dto/inspection-request.dto";
 import { TasksRepository } from "../tasks/tasks.repository";
 import { TasksService } from "../tasks/tasks.service";
@@ -30,9 +32,11 @@ describe("Inspection requests (database): authz, idempotency, propagation", () =
   let tasks: Repository<Task>;
   let inspections: Repository<Inspection>;
   let notifications: Repository<Notification>;
+  let supervisions: Repository<Supervision>;
   let requestService: InspectionRequestService;
   let tasksService: TasksService;
   let inspectionsService: InspectionsService;
+  let quotaService: VisitQuotaService;
 
   let farmerA: User;
   let farmerB: User;
@@ -47,6 +51,7 @@ describe("Inspection requests (database): authz, idempotency, propagation", () =
     tasks = ds.getRepository(Task);
     inspections = ds.getRepository(Inspection);
     notifications = ds.getRepository(Notification);
+    supervisions = ds.getRepository(Supervision);
 
     const broadcast = {
       notifyRole: jest.fn(),
@@ -71,12 +76,14 @@ describe("Inspection requests (database): authz, idempotency, propagation", () =
         return user;
       },
     } as any;
+    quotaService = new VisitQuotaService(requests, supervisions);
     requestService = new InspectionRequestService(
       new InspectionRequestRepository(requests),
       broadcast,
       usersService,
       tasksService,
       notificationsService,
+      quotaService,
     );
     inspectionsService = new InspectionsService(
       new InspectionsRepository(inspections),

@@ -36,6 +36,12 @@ export interface SystemPlanTemplate {
   /** Base monthly price in INR, before any farm-size multiplier. */
   price: number;
   frequency: string;
+  /**
+   * Farm visits the plan includes in one calendar month. This is the
+   * entitlement behind the farmer's "Request inspection" allowance, so it must
+   * match the plan's advertised visit frequency.
+   */
+  visitsPerMonth: number;
   limitations: string;
 }
 
@@ -66,6 +72,7 @@ export const SYSTEM_PLANS: readonly SystemPlanTemplate[] = Object.freeze([
     duration: "3 Months",
     price: 2500,
     frequency: "Weekly advice & 1 monthly farm visit",
+    visitsPerMonth: 1,
     limitations: "Suitable for farms up to 10 acres.",
   }),
   Object.freeze({
@@ -90,6 +97,7 @@ export const SYSTEM_PLANS: readonly SystemPlanTemplate[] = Object.freeze([
     duration: "6 Months",
     price: 5500,
     frequency: "Bi-weekly visits & daily messaging support",
+    visitsPerMonth: 2,
     limitations: "Suitable for farms up to 25 acres.",
   }),
   Object.freeze({
@@ -114,6 +122,7 @@ export const SYSTEM_PLANS: readonly SystemPlanTemplate[] = Object.freeze([
     duration: "4 Months",
     price: 4000,
     frequency: "Weekly check-ins & 2 farm visits per month",
+    visitsPerMonth: 2,
     limitations: "Available within the standard service region only.",
   }),
 ]);
@@ -193,4 +202,22 @@ export function getSystemPlanTemplates(): SystemPlanTemplate[] {
     services: [...plan.services],
     targetCrops: [...plan.targetCrops],
   }));
+}
+
+/**
+ * Monthly farm-visit allowance for a plan, by plan code first and by the
+ * frequency text recorded on old supervision snapshots second (snapshots
+ * created before visitsPerMonth existed only carry the wording).
+ */
+export function getPlanVisitsPerMonth(
+  planCode?: string | null,
+  frequency?: string | null,
+): number {
+  const byCode = getSystemPlanByCode(String(planCode || ""));
+  if (byCode) return byCode.visitsPerMonth;
+
+  const text = String(frequency || "").toLowerCase();
+  if (/bi[- ]?weekly/.test(text)) return 2;
+  if (/weekly/.test(text)) return 1;
+  return 0;
 }

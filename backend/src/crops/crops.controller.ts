@@ -124,8 +124,9 @@ export class CropsController {
   create(
     @Body() createCropDto: CreateCropDto,
     @Headers("x-user-id") userId: string,
+    @Headers("x-role") role: string,
   ) {
-    return this.cropsService.createCrop(createCropDto, userId);
+    return this.cropsService.createCrop(createCropDto, userId, role as any);
   }
 
   @Put(":id")

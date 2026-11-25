@@ -1,4 +1,5 @@
 import { DataSource } from "typeorm";
+import { LandService } from "../common/land/land.service";
 import { Crop } from "../crops/entities/crop.entity";
 import { Notification } from "../notifications/entities/notification.entity";
 import { NotificationsService } from "../notifications/notifications.service";
@@ -35,6 +36,7 @@ describe("Crop planning (database)", () => {
   let plots: PlotsService;
   let assessment: AssessmentService;
   let plans: PlansService;
+  let landService: LandService;
   let farmer: User;
   let otherFarmer: User;
   let supervisor: User;
@@ -59,7 +61,8 @@ describe("Crop planning (database)", () => {
       ds.getRepository(CropHistory),
       users,
     );
-    assessment = new AssessmentService(reference, plots, users, ds.getRepository(CropHistory));
+    landService = new LandService(users, ds.getRepository(CropPlan), ds.getRepository(Crop));
+    assessment = new AssessmentService(reference, plots, users, ds.getRepository(CropHistory), landService);
     plans = new PlansService(
       ds,
       ds.getRepository(CropPlan),
@@ -223,7 +226,7 @@ describe("Crop planning (database)", () => {
   describe("soil at the farm's location", () => {
     // A stand-in for the SoilGrids lookup: no network in tests.
     const withSoil = (organicCarbon: number | null) =>
-      new AssessmentService(reference, plots, ds.getRepository(User), ds.getRepository(CropHistory), {
+      new AssessmentService(reference, plots, ds.getRepository(User), ds.getRepository(CropHistory), landService, {
         forFarmer: async () =>
           organicCarbon === null
             ? { status: "no_data", values: null, message: "The global soil map has no value at your farm's position." }
@@ -348,10 +351,12 @@ describe("Crop planning (database)", () => {
       expect(sent.versions.map((v: any) => v.kind)).toEqual(["generated", "generated", "supervisor_edit"]);
 
       // Farmer asks for a change; supervisor resends; farmer accepts.
-      const asked = await plans.requestRevision(farmer.id, plan.id, { message: "Move land preparation one week earlier", activityIds: ["land-prep", "nope"] });
+      const asked = await plans.requestRevision(farmer.id, plan.id, { message: "Move harvesting one week later", activityIds: ["harvest", "nope"] });
       expect(asked.status).toBe("revision_requested");
-      expect(asked.events.at(-1)).toMatchObject({ action: "revision_requested", activityIds: ["land-prep"] });
-      const moved = revised.map((a: any) => (a.id === "land-prep" ? { ...a, start: addDays(a.start, -7), end: addDays(a.end, -7) } : a));
+      expect(asked.events.at(-1)).toMatchObject({ action: "revision_requested", activityIds: ["harvest"] });
+      const moved = revised.map((a: any) =>
+        a.id === "harvest" || a.id === "post-harvest" ? { ...a, start: addDays(a.start, 7), end: addDays(a.end, 7) } : a,
+      );
       await plans.approve(supervisor.id, plan.id, { activities: moved });
       const active = await plans.accept(farmer.id, plan.id);
       expect(active.status).toBe("active");
@@ -376,27 +381,43 @@ describe("Crop planning (database)", () => {
       await expect(
         plans.approve(supervisor.id, plan.id, { activities: [{ id: "x", title: "X", start: "2027-02-02", end: "2027-01-01" }] }),
       ).rejects.toThrow(/ends before/);
+      await expect(
+        plans.approve(supervisor.id, plan.id, {
+          activities: [
+            { id: "a", title: "First task", start: "2027-01-01", end: "2027-01-10" },
+            { id: "b", title: "Second task", start: "2027-01-05", end: "2027-01-06" },
+          ],
+        }),
+      ).rejects.toThrow(/starts on 2027-01-05, before Activity 1/);
       expect((await plans.detail(farmerCaller(), plan.id)).status).toBe("pending_supervisor");
     });
 
-    it("tracks progress, completes the cycle and records history once", async () => {
-      const plan = await plans.create(farmer.id, kharifRice());
+    it("marks tasks only from their allotted date, completes the cycle and records history once", async () => {
+      const today = todayIst();
+      // Wheat is in its Rabi window today, so its timeline already has tasks due.
+      const plan = await plans.create(farmer.id, { cropId: "wheat", area: 2, budget: 40000, sowingDate: today });
       await plans.submit(farmer.id, plan.id);
       await plans.approve(supervisor.id, plan.id, {});
-      await plans.accept(farmer.id, plan.id);
+      const active = await plans.accept(farmer.id, plan.id);
+      const accepted = active.versions.find((v: any) => v.id === active.acceptedVersionId)!;
+      const allotted = (id: string) => accepted.activities.find((a: any) => a.id === id)!;
 
-      const today = todayIst();
       await expect(plans.updateProgress(farmer.id, plan.id, "nope", { done: true })).rejects.toThrow(/not in the accepted/);
       await expect(plans.updateProgress(farmer.id, plan.id, "sowing", { actualStart: addDays(today, 3) })).rejects.toThrow(/future/);
-      await plans.updateProgress(farmer.id, plan.id, "sowing", { done: true, actualCost: 1200 });
-      await plans.updateProgress(farmer.id, plan.id, "land-prep", { actualStart: today, actualCost: 3000 });
+      await expect(plans.updateProgress(farmer.id, plan.id, "harvest", { done: true })).rejects.toThrow(/allotted .*only from that date/);
+      await expect(plans.updateProgress(farmer.id, plan.id, "harvest", { actualStart: today })).rejects.toThrow(/before that date/);
+
+      const sowing = await plans.updateProgress(farmer.id, plan.id, "sowing", { done: true, actualCost: 1200 });
+      expect(sowing).toMatchObject({ actualStart: today, actualEnd: today });
+      const landPrep = await plans.updateProgress(farmer.id, plan.id, "land-prep", { done: true, actualCost: 3000 });
+      expect(landPrep).toMatchObject({ actualStart: allotted("land-prep").start, actualEnd: allotted("land-prep").end });
 
       const done = await plans.complete(farmer.id, plan.id, { harvestDate: today, actualYield: 40, yieldUnit: "quintal" });
       expect(done.status).toBe("completed");
       await expect(plans.complete(farmer.id, plan.id, { harvestDate: today })).rejects.toThrow(/cannot be done/);
       const history = await plans.history(farmerCaller(), {});
       expect(history).toHaveLength(1);
-      expect(history[0]).toMatchObject({ cropName: "Rice (Paddy)", family: "Poaceae", actualCost: 4200, actualYield: 40, source: "plan", sowingDate: today });
+      expect(history[0]).toMatchObject({ cropName: "Wheat", family: "Poaceae", actualCost: 4200, actualYield: 40, source: "plan", sowingDate: today });
       const crop = await ds.getRepository(Crop).findOneByOrFail({ id: done.cropId! });
       expect(crop.status).toBe("harvested");
 
@@ -415,6 +436,54 @@ describe("Crop planning (database)", () => {
       const draft = await plans.create(farmer.id, kharifRice());
       await plans.remove(farmer.id, draft.id);
       expect(await ds.getRepository(CropPlan).countBy({ id: draft.id })).toBe(0);
+    });
+  });
+
+  describe("land: the crops share one registered landholding", () => {
+    it("refuses a crop that does not fit in what the other crops left free", async () => {
+      // The farmer registered 10 acres. Two live crops take 7 of them.
+      await plans.create(farmer.id, { ...kharifRice(), area: 4 });
+      await plans.create(farmer.id, { ...kharifRice(), area: 3, sowingDate: next("03-10") });
+
+      const land = await landService.allocation(farmer.id);
+      expect(land).toMatchObject({ registered: { area: 10, unit: "Acres" }, allocated: 7, remaining: 3 });
+      await expect(plans.create(farmer.id, { ...kharifRice(), area: 3.5 })).rejects.toThrow(/only 3 Acres is still free/);
+      await expect(plans.create(farmer.id, { ...kharifRice(), area: 3 })).resolves.toMatchObject({ area: 3 });
+    });
+
+    it("shows the remaining land in the assessment", async () => {
+      await plans.create(farmer.id, { ...kharifRice(), area: 4 });
+      const result = await assessment.assess(farmer.id, { ...kharifRice(), area: 2 });
+      expect(result.land).toMatchObject({ total: 10, allocated: 4, remaining: 6, unit: "Acres" });
+    });
+
+    it("leaves the plan being edited out of its own check", async () => {
+      const plan = await plans.create(farmer.id, { ...kharifRice(), area: 4 });
+      await plans.create(farmer.id, { ...kharifRice(), area: 3, sowingDate: next("03-10") });
+      // Growing the draft from 4 to 6 still fits: 6 + 3 = 9 of 10.
+      const grown = await plans.update(farmer.id, plan.id, { area: 6 });
+      expect(Number(grown.area)).toBe(6);
+      // 8 + 3 = 11 would not.
+      await expect(plans.update(farmer.id, plan.id, { area: 8 })).rejects.toThrow(/only 7 Acres/);
+    });
+
+    it("frees the land of a cancelled crop", async () => {
+      await plans.create(farmer.id, { ...kharifRice(), area: 9 });
+      const drop = await plans.create(farmer.id, { ...kharifRice(), area: 1, sowingDate: next("03-10") });
+      await expect(plans.create(farmer.id, { ...kharifRice(), area: 1 })).rejects.toThrow(/only 0 Acres/);
+      await plans.cancel(farmerCaller(), drop.id, { reason: "Changed my mind" });
+      await expect(plans.create(farmer.id, { ...kharifRice(), area: 1 })).resolves.toBeTruthy();
+    });
+
+    it("needs the land area on the profile before a plan can be made", async () => {
+      const blank = await ds.getRepository(User).save({
+        name: "blank",
+        role: "Farmer",
+        email: "blank@spec.local",
+        status: "active",
+        farmerProfile: { location: { district: "Thanjavur", state: "Tamil Nadu" } },
+      } as any);
+      await expect(plans.create(blank.id, kharifRice())).rejects.toThrow(/Add your total land area/);
     });
   });
 

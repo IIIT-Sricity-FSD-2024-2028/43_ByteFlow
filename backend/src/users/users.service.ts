@@ -475,17 +475,6 @@ export class UsersService {
       user.farmerProfile,
       profileData,
     );
-    if (
-      Object.prototype.hasOwnProperty.call(profileData, "crops") &&
-      Array.isArray(profile.crops) &&
-      profile.crops.length > 0
-    ) {
-      const totalCropsArea = profile.crops.reduce(
-        (acc: number, crop: any) => acc + (parseFloat(crop.area) || 0),
-        0,
-      );
-      if (totalCropsArea > 0) profile.farmArea = totalCropsArea;
-    }
 
     const updatePayload: any = {
       farmerProfileCompleted: true,

@@ -1,7 +1,7 @@
 // Building blocks shared by the farmer and supervisor crop-plan pages.
 import { Link, useNavigate } from 'react-router-dom';
 import { diffActivities } from './logic/diff';
-import { formatDate } from './logic/sowing';
+import { addDays, formatDate, isIsoDate, todayIst } from './logic/sowing';
 import { EVENT_LABEL, STATUS_LABEL, STATUS_TONE, VERSION_KIND, cropIcon, money } from './labels';
 import './cropPlanning.css';
 
@@ -286,7 +286,26 @@ export function TimelineTable({ activities = [], editable, onChange, changed = {
   const update = (id, field, value) => onChange(activities.map((a) => (a.id === id ? { ...a, [field]: value } : a)));
   const remove = (id) => onChange(activities.filter((a) => a.id !== id));
   const progressOf = (id) => progress?.find((p) => p.activityId === id);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIst();
+  // The edit form keeps the tasks in one chain: a start cannot fall on or
+  // before the previous end, and an end cannot fall on or after the next start.
+  const boundsOf = (activity, index) => {
+    const prev = activities[index - 1];
+    const next = activities[index + 1];
+    const previousEnd = isIsoDate(prev?.end) ? prev.end : isIsoDate(prev?.start) ? prev.start : null;
+    return {
+      minStart: previousEnd ? addDays(previousEnd, 1) : undefined,
+      maxStart: isIsoDate(activity.end) ? activity.end : undefined,
+      minEnd: isIsoDate(activity.start) ? activity.start : undefined,
+      maxEnd: isIsoDate(next?.start) ? addDays(next.start, -1) : undefined,
+    };
+  };
+  const clamp = (value, min, max) => {
+    if (!value) return value;
+    if (min && value < min) return min;
+    if (max && value > max) return max;
+    return value;
+  };
   return (
     <div className="cp-table-wrap">
       <table className="cp-table">
@@ -301,11 +320,12 @@ export function TimelineTable({ activities = [], editable, onChange, changed = {
           </tr>
         </thead>
         <tbody>
-          {activities.map((a) => {
+          {activities.map((a, index) => {
             const fields = changed[a.id] || [];
             const mark = (f) => (fields.includes(f) || fields.includes('added') ? 'cp-changed' : '');
             const p = progressOf(a.id);
             const overdue = progress && !p?.completedAt && a.end && a.end < today;
+            const { minStart, maxStart, minEnd, maxEnd } = boundsOf(a, index);
             return (
               <tr key={a.id} className={`${fields.includes('added') ? 'cp-row-added' : ''} ${p?.completedAt ? 'cp-row-done' : ''} ${overdue ? 'cp-row-overdue' : ''}`}>
                 {selectable && (
@@ -329,10 +349,32 @@ export function TimelineTable({ activities = [], editable, onChange, changed = {
                   )}
                 </td>
                 <td className={mark('start')}>
-                  {editable ? <input type="date" value={a.start || ''} onChange={(e) => update(a.id, 'start', e.target.value || null)} /> : formatDate(a.start)}
+                  {editable ? (
+                    <input
+                      type="date"
+                      value={a.start || ''}
+                      min={minStart}
+                      max={maxStart}
+                      onChange={(e) => update(a.id, 'start', e.target.value ? clamp(e.target.value, minStart, maxStart) : null)}
+                      aria-label={`Start date of ${a.title}`}
+                    />
+                  ) : (
+                    formatDate(a.start)
+                  )}
                 </td>
                 <td className={mark('end')}>
-                  {editable ? <input type="date" value={a.end || ''} onChange={(e) => update(a.id, 'end', e.target.value || null)} /> : formatDate(a.end)}
+                  {editable ? (
+                    <input
+                      type="date"
+                      value={a.end || ''}
+                      min={minEnd}
+                      max={maxEnd}
+                      onChange={(e) => update(a.id, 'end', e.target.value ? clamp(e.target.value, minEnd, maxEnd) : null)}
+                      aria-label={`End date of ${a.title}`}
+                    />
+                  ) : (
+                    formatDate(a.end)
+                  )}
                 </td>
                 <td className={mark('resources')}>
                   {editable ? (
@@ -382,16 +424,26 @@ export function TimelineTable({ activities = [], editable, onChange, changed = {
 
 function ProgressCell({ activity, row, onSave }) {
   const done = Boolean(row?.completedAt);
+  const today = todayIst();
+  const allotted = isIsoDate(activity.start) ? activity.start : null;
+  const notYet = Boolean(allotted && today < allotted);
   return (
     <div className="cp-progress-cell">
-      <label className="cp-inline">
-        <input type="checkbox" checked={done} onChange={(e) => onSave(activity.id, { done: e.target.checked })} /> Done
+      <label className="cp-inline" title={notYet ? `Allotted for ${formatDate(allotted)}` : undefined}>
+        <input type="checkbox" checked={done} disabled={notYet} onChange={(e) => onSave(activity.id, { done: e.target.checked })} /> Done
       </label>
       <input
         type="date"
         defaultValue={row?.actualStart || ''}
         aria-label="Actual start"
-        onBlur={(e) => e.target.value !== (row?.actualStart || '') && onSave(activity.id, { actualStart: e.target.value || null })}
+        min={allotted || undefined}
+        max={today}
+        disabled={notYet}
+        onBlur={(e) => {
+          const value = e.target.value || null;
+          if (value && allotted && value < allotted) return;
+          if (value !== (row?.actualStart || '')) onSave(activity.id, { actualStart: value });
+        }}
       />
       <input
         type="number"
@@ -401,6 +453,7 @@ function ProgressCell({ activity, row, onSave }) {
         aria-label="Actual cost"
         onBlur={(e) => e.target.value !== String(row?.actualCost ?? '') && onSave(activity.id, { actualCost: e.target.value === '' ? null : Number(e.target.value) })}
       />
+      {notYet && <div className="cp-small">Allotted for {formatDate(allotted)}</div>}
     </div>
   );
 }

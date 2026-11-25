@@ -94,9 +94,11 @@ npm run crop-ref:import -- --type costs --file data/costs.csv
   - **Water:** a rainfed plot with a crop FAO rates as highly drought-sensitive, or with an irrigated season, gets a warning.
   - **Budget:** cost per hectare × area, shown as a breakdown, with the source year. Bigha is not converted because it varies by state.
 - **`timeline.ts`**
-  - Activities are laid over the FAO growth stages of the crop.
+  - Activities are laid over the FAO growth stages of the crop, then put in one chain: every task starts after the day the previous task ends (`sequenceActivities`). Sowing keeps the planned date; the tasks before it are chained backwards from it and the tasks after it forwards.
   - Crops without a stage split (rice, sugarcane, banana) get key dates only. Turmeric has no harvest date until the supervisor sets one.
   - Each row says what it is based on.
+  - A supervisor's edited timeline is checked again: no task may start on or before the previous task's end (or start, when it has no end). The edit form's date pickers refuse such dates.
+  - Progress follows the allotted dates: the farmer can mark a task done only from its allotted start date, actual dates cannot be before it, and ticking Done records the planned dates (a window still running ends today).
 - **Recommendations:**
   - Only crops whose crop-calendar window holds the sowing date (or opens in the next 60 days) are listed.
   - The score reads "N of M checks passed"; checks without data are listed but not counted.

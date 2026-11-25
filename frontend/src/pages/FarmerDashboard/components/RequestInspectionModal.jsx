@@ -1,7 +1,16 @@
 import Modal from '../../../components/Modal/Modal';
 import { visitRequestLimits } from '../../../utils/dateLimits';
 
-export default function RequestInspectionModal({ active, onClose, onSubmit, submitting = false, error = null }) {
+/**
+ * `quota` is the farmer's plan allowance for the current month
+ * ({ limit, used, remaining, planTitle, resetsOn }), or null while unknown.
+ * Once the allowance is used up the form explains when it comes back and the
+ * submit button is disabled; the server enforces the same rule.
+ */
+export default function RequestInspectionModal({ active, onClose, onSubmit, submitting = false, error = null, quota = null }) {
+  const limitReached = Boolean(quota && quota.limit > 0 && quota.remaining <= 0);
+  const visits = (n) => `${n} farm visit${n === 1 ? '' : 's'}`;
+
   return (
     <Modal id="requestModal" active={active} onClose={onClose}>
       <div className="request-modal-content">
@@ -20,10 +29,20 @@ export default function RequestInspectionModal({ active, onClose, onSubmit, subm
           </button>
         </div>
         <form id="requestForm" onSubmit={onSubmit}>
+          {quota && quota.limit > 0 && (
+            <p
+              className={limitReached ? 'request-form-error' : 'request-quota-note'}
+              data-testid="inspection-visit-quota"
+            >
+              {limitReached
+                ? `Your ${quota.planTitle || 'plan'} includes ${visits(quota.limit)} per month and all ${quota.used} ${quota.used === 1 ? 'is' : 'are'} already booked. You can request another visit from ${quota.resetsOn}.`
+                : `${quota.remaining} of ${visits(quota.limit)} left this month on your ${quota.planTitle || 'plan'}.`}
+            </p>
+          )}
           <div className="form-group">
             <label htmlFor="requestType">Request Type</label>
             <div className="select-wrapper">
-              <select id="requestType" name="requestType" defaultValue="inspection" required>
+              <select id="requestType" name="requestType" defaultValue="inspection" required disabled={limitReached}>
                 <option value="inspection">🔍 Inspection</option>
                 <option value="overview">📋 Overview</option>
               </select>
@@ -36,16 +55,17 @@ export default function RequestInspectionModal({ active, onClose, onSubmit, subm
               name="requestMessage"
               placeholder="Describe what you need..."
               rows="3"
+              disabled={limitReached}
             />
           </div>
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="preferredDate">Preferred Date</label>
-              <input type="date" id="preferredDate" name="preferredDate" {...visitRequestLimits()} />
+              <input type="date" id="preferredDate" name="preferredDate" {...visitRequestLimits()} disabled={limitReached} />
             </div>
             <div className="form-group">
               <label htmlFor="farmName">Farm Name</label>
-              <input type="text" id="farmName" name="farmName" placeholder="Your farm name" />
+              <input type="text" id="farmName" name="farmName" placeholder="Your farm name" disabled={limitReached} />
             </div>
           </div>
           {error ? (
@@ -61,10 +81,10 @@ export default function RequestInspectionModal({ active, onClose, onSubmit, subm
               type="submit"
               className="modal-btn modal-btn-confirm"
               data-testid="submit-inspection-request"
-              disabled={submitting}
+              disabled={submitting || limitReached}
               aria-busy={submitting ? 'true' : 'false'}
             >
-              {submitting ? 'Submitting…' : 'Submit Request'}
+              {submitting ? 'Submitting…' : limitReached ? 'Monthly visits used up' : 'Submit Request'}
             </button>
           </div>
         </form>

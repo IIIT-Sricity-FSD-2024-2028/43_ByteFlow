@@ -229,6 +229,11 @@ export default function ProfileSettingFarmer({ onNavigate }) {
       };
     }
     if (farmTouched.landSize) {
+      const acres = parseFloat(String(farmFormData.landSize).replace(/\s*acres?$/i, ''));
+      if (!Number.isFinite(acres) || acres <= 0) {
+        showToast('Enter your total land area as a number greater than zero.', 'error');
+        return;
+      }
       nextProfile.landSize = farmFormData.landSize;
       nextProfile.farmArea = /Acres$/.test(farmFormData.landSize)
         ? farmFormData.landSize
@@ -542,7 +547,9 @@ export default function ProfileSettingFarmer({ onNavigate }) {
                 />
               </div>
               <div className="form-group">
-                <label htmlFor="editLandSize">Land Size</label>
+                <label htmlFor="editLandSize">
+                  Land Size <span aria-hidden="true" style={{ color: '#b91c1c' }}>*</span>
+                </label>
                 <input
                   id="editLandSize"
                   name="landSize"
@@ -552,7 +559,11 @@ export default function ProfileSettingFarmer({ onNavigate }) {
                   title="Enter the land area as a number"
                   value={farmFormData.landSize}
                   onChange={handleFarmInputChange}
+                  required
                 />
+                <small style={{ color: '#6B7280' }}>
+                  Your total landholding. Crops you plan must fit within it.
+                </small>
               </div>
             </div>
             <div className="form-row">

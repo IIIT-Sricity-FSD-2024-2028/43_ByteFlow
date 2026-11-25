@@ -17,6 +17,8 @@ import { formatWindow, todayIst, isIsoDate, addDays } from "./logic/dates";
 import { CalendarRow, SeasonOption, lookupSeasons, placeKey } from "./logic/season";
 import { NutrientCheck, SoilSummary, checkNutrientDrain, rateSoilEstimate } from "./logic/nutrients";
 import { SowingCheck, checkSowingDate, nextOccurrence, seasonForDate, sowingRisks } from "./logic/sowing";
+import { LandService } from "../common/land/land.service";
+import { convertArea, roundArea } from "../common/land/land-area";
 import { SOURCES } from "./reference/reference-data";
 import { SoilEstimateService } from "./soil/soil-estimate.service";
 import { generateTimeline } from "./logic/timeline";
@@ -31,6 +33,8 @@ export interface AssessInput {
   sowingDate?: string;
   /** Only used where two seasons' windows both contain the sowing date. */
   season?: string;
+  /** The plan being edited: its own allocation must not count against its new area. */
+  planId?: number;
 }
 
 /** Seasons other than the regional calendar's, for crops with no verified calendar. */
@@ -86,6 +90,7 @@ export class AssessmentService {
     private readonly plots: PlotsService,
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(CropHistory) private readonly history: Repository<CropHistory>,
+    private readonly land: LandService,
     @Optional() private readonly soilEstimates?: SoilEstimateService,
   ) {}
 
@@ -164,6 +169,27 @@ export class AssessmentService {
     return this.plots.owned(farmerId, Number(plotId));
   }
 
+  /**
+   * The land figures the area field shows beside it: the registered landholding,
+   * what the farmer's other live crops already take, and what is left. Reported in
+   * the plot's unit, which is the unit the form works in.
+   */
+  private async landSummary(farmerId: number, plot: FarmPlot, planId?: number) {
+    const land = await this.land.allocation(farmerId, { planId });
+    if (!land.registered) return null;
+    const total = convertArea(land.registered.area, land.registered.unit, plot.areaUnit);
+    const allocated = convertArea(land.allocated, land.registered.unit, plot.areaUnit);
+    if (total === null || allocated === null) {
+      return { total: land.registered.area, allocated: land.allocated, remaining: land.remaining, unit: land.registered.unit };
+    }
+    return {
+      total: roundArea(total),
+      allocated: roundArea(allocated),
+      remaining: roundArea(Math.max(total - allocated, 0)),
+      unit: plot.areaUnit,
+    };
+  }
+
   /** Past crops on the plot: completed plans and legacy crops first; the free-text profile list as a last resort. */
   async pastCrops(farmer: User, plot: FarmPlot, crops: RefCrop[]): Promise<PastCrop[]> {
     const familyOf = (name: string, refId?: string | null) => {
@@ -209,10 +235,14 @@ export class AssessmentService {
     const area = input.area === undefined || input.area === null ? null : Number(input.area);
     const budget = input.budget === undefined || input.budget === null ? null : Number(input.budget);
     if (area !== null && (!Number.isFinite(area) || area <= 0)) throw new BadRequestException("Cultivation area must be greater than 0.");
-    if (area !== null && plot.area && area > plot.area) {
+    if (budget !== null && (!Number.isFinite(budget) || budget < 0)) throw new BadRequestException("Budget must be 0 or more.");
+
+    // The crops of a farmer share one landholding: what is left after their other
+    // live crops caps this one, which in turn can never exceed the plot itself.
+    if (area !== null && plot.area && area > Number(plot.area)) {
       throw new BadRequestException(`The plot "${plot.name}" is only ${plot.area} ${plot.areaUnit}.`);
     }
-    if (budget !== null && (!Number.isFinite(budget) || budget < 0)) throw new BadRequestException("Budget must be 0 or more.");
+    if (area !== null) await this.land.assertFits(farmerId, area, plot.areaUnit, { planId: input.planId });
 
     const warnings: PlanWarning[] = [];
     const verification: string[] = [];
@@ -336,6 +366,7 @@ export class AssessmentService {
       crop: publicCrop(crop),
       refCrop: crop,
       plot,
+      land: await this.landSummary(farmerId, plot, input.planId),
       place,
       seasons: {
         level: lookup.level,

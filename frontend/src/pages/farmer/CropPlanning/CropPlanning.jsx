@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/apiClient';
+import { cropPlanningApi } from '../../../features/cropPlanning/api';
 import { goTo } from '../../../services/navigation';
 import { CropWorkspaceTabs } from '../../../features/cropPlanning/components';
 import { IRRIGATION_TYPES, SOIL_TYPES } from '../../../features/farmWeather/constants';
@@ -36,6 +37,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
   const [cropSoil, setCropSoil] = useState('');
   const [cropIrrigation, setCropIrrigation] = useState('');
   const [cropFormError, setCropFormError] = useState('');
+  const [land, setLand] = useState(null);
 
   const fetchCrops = async () => {
     setLoading(true);
@@ -49,8 +51,19 @@ export default function CropPlanning({ onBack, onNavigate }) {
     }
   };
 
+  // The farmer's registered landholding and what the other crops have left free,
+  // in acres, which is the unit this legacy form records crops in.
+  const loadLand = async (cropId) => {
+    try {
+      setLand(await cropPlanningApi.land({ unit: 'Acres', cropId }));
+    } catch {
+      setLand(null);
+    }
+  };
+
   useEffect(() => {
     fetchCrops();
+    loadLand();
   }, []);
 
   const stats = useMemo(() => {
@@ -77,8 +90,13 @@ export default function CropPlanning({ onBack, onNavigate }) {
     setCropStatus(crop.status || 'growing');
     setCropSoil(crop.soilType || '');
     setCropIrrigation(crop.irrigationType || '');
+    // The crop being edited does not count against its own new area.
+    loadLand(crop.id);
     setShowAddEditModal(true);
   };
+
+  /** Land still free for this crop, or null when the profile has no land area yet. */
+  const freeLand = land?.registered ? Number(land.remaining ?? 0) : null;
 
   const handleSaveCrop = async (e) => {
     e.preventDefault();
@@ -91,6 +109,15 @@ export default function CropPlanning({ onBack, onNavigate }) {
     }
     if (!Number.isFinite(area) || area <= 0 || area > 100000) {
       setCropFormError('Area must be a number between 0 and 100000.');
+      return;
+    }
+    if (freeLand !== null && area > freeLand) {
+      const unit = land.registered.unit;
+      setCropFormError(
+        `Only ${freeLand} ${unit} of your ${land.registered.area} ${unit} is still free` +
+          `${land.allocated > 0 ? ` (${land.allocated} ${unit} is already allocated to your other crops)` : ''}. ` +
+          `Enter ${freeLand} ${unit} or less.`,
+      );
       return;
     }
     if (sowingDate && harvestDate && harvestDate < sowingDate) {
@@ -283,6 +310,12 @@ export default function CropPlanning({ onBack, onNavigate }) {
                   placeholder="e.g. 5.5"
                   required
                 />
+                {freeLand !== null && (
+                  <small style={{ color: '#6B7280', marginTop: 4, display: 'block' }}>
+                    {land.registered.area} {land.registered.unit} registered · {land.allocated} {land.registered.unit} in use ·{' '}
+                    {freeLand} {land.registered.unit} free
+                  </small>
+                )}
               </div>
 
               <div className="form-group">

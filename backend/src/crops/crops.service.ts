@@ -5,6 +5,7 @@ import {
   Inject,
   forwardRef,
 } from "@nestjs/common";
+import { LandService } from "../common/land/land.service";
 import { CropsRepository } from "./crops.repository";
 import { Crop, CropSeason, CropStatus } from "./entities/crop.entity";
 import {
@@ -60,6 +61,7 @@ function normalizeCropInput(crop: Partial<CreateCropDto | UpdateCropDto>): any {
 export class CropsService {
   constructor(
     private readonly cropsRepository: CropsRepository,
+    private readonly land: LandService,
     @Inject(forwardRef(() => BroadcastGateway))
     private readonly broadcastGateway: BroadcastGateway,
     @Inject(forwardRef(() => MessagesService))
@@ -88,9 +90,18 @@ export class CropsService {
     assertDateOrder(sowing, "sowing date", harvest, "harvest date");
   }
 
-  async createCrop(dto: CreateCropDto, userId?: string): Promise<Crop> {
+  async createCrop(
+    dto: CreateCropDto,
+    userId?: string,
+    role?: UserRole,
+  ): Promise<Crop> {
     const normalizedDto = normalizeCropInput(dto);
     this.validateCropPayload({ ...normalizedDto, ...dto } as any);
+    // Only a farmer's own landholding is checked; admins and supervisors
+    // record crops on the farmer's behalf without one of their own.
+    if (userId && role !== UserRole.ADMIN && role !== UserRole.SUPERVISOR) {
+      await this.land.assertFits(parseInt(userId, 10), Number(normalizedDto.area), "Acres");
+    }
     const crop = await this.cropsRepository.create(normalizedDto, userId);
     this.broadcastGateway.broadcastCropChange("created", crop);
     return crop;
@@ -160,6 +171,11 @@ export class CropsService {
     }
 
     const normalizedDto = normalizeCropInput(dto);
+    // A new area must still fit in the land the farmer has left; this crop's own
+    // previous allocation does not count against itself.
+    if (normalizedDto.area !== undefined && role !== UserRole.ADMIN) {
+      await this.land.assertFits(Number(existingCrop.createdBy), Number(normalizedDto.area), "Acres", { cropId: id });
+    }
     const crop = await this.cropsRepository.update(id, normalizedDto);
     this.broadcastGateway.broadcastCropChange("updated", crop);
     return crop;

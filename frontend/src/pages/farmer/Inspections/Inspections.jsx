@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import BackButton from '../../../components/BackButton/BackButton';
 import InspectionRequestList from '../../../components/InspectionRequestList/InspectionRequestList';
-import { api } from '../../../services/apiClient';
+import { api, request } from '../../../services/apiClient';
 
 export default function Inspections({ onBack, onNavigate }) {
   const [inspections, setInspections] = useState([]);
@@ -13,6 +13,8 @@ export default function Inspections({ onBack, onNavigate }) {
   const [requests, setRequests] = useState([]);
   const [requestsState, setRequestsState] = useState('loading');
   const [requestsError, setRequestsError] = useState(null);
+  // The plan's monthly farm-visit allowance, shown above the request history.
+  const [quota, setQuota] = useState(null);
 
   async function load() {
     setLoading(true);
@@ -43,11 +45,22 @@ export default function Inspections({ onBack, onNavigate }) {
   function reload() {
     load();
     loadRequests();
+    loadQuota();
+  }
+
+  async function loadQuota() {
+    try {
+      setQuota(await request('/inspections/requests/quota'));
+    } catch {
+      // The allowance is informational here; the request form enforces it.
+      setQuota(null);
+    }
   }
 
   useEffect(() => {
     loadRequests();
     load();
+    loadQuota();
   }, []);
 
   const back = onBack || (() => (onNavigate ? onNavigate('dashboard') : window.history.back()));
@@ -79,6 +92,24 @@ export default function Inspections({ onBack, onNavigate }) {
           }}
         >
           <h2 style={{ margin: '0 0 12px', fontSize: 16 }}>Your requests</h2>
+          {quota && quota.limit > 0 ? (
+            <p
+              data-testid="farmer-visit-quota"
+              style={{
+                margin: '0 0 12px',
+                padding: '8px 12px',
+                borderRadius: 8,
+                fontSize: 13,
+                background: quota.remaining > 0 ? '#f0fdf4' : '#fef2f2',
+                border: `1px solid ${quota.remaining > 0 ? '#bbf7d0' : '#fca5a5'}`,
+                color: quota.remaining > 0 ? '#166534' : '#b91c1c',
+              }}
+            >
+              {quota.remaining > 0
+                ? `${quota.remaining} of ${quota.limit} farm visit${quota.limit === 1 ? '' : 's'} left this month on your ${quota.planTitle || 'plan'}.`
+                : `All ${quota.limit} farm visit${quota.limit === 1 ? '' : 's'} on your ${quota.planTitle || 'plan'} are used for ${quota.month}. Your allowance resets on ${quota.resetsOn}.`}
+            </p>
+          ) : null}
           {requestsState === 'loading' && requests.length === 0 ? (
             <p style={{ margin: 0, color: '#64748b' }}>Loading your inspection requests…</p>
           ) : null}

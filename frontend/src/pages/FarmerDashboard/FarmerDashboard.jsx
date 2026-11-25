@@ -33,6 +33,7 @@ import {
   resourcesSlice,
   suggestionsSlice,
   inspectionRequestsSlice,
+  visitQuotaSlice,
 } from '../../features/farmerDashboard/farmerDashboardSlices';
 
 import attendanceIcon from '../../assets/farmer-dashboard/Attendance.png';
@@ -126,6 +127,7 @@ export default function FarmerDashboard({ onNavigate }) {
   const currentUserState = useSelector((state) => state.farmerCurrentUser);
   const supervisionState = useSelector((state) => state.farmerSupervision);
   const inspectionState = useSelector((state) => state.farmerInspectionRequests);
+  const visitQuota = useSelector((state) => state.farmerVisitQuota.quota);
   const supervisionStatus = supervisionState.status;
   const supervisionError = supervisionState.error;
   const inspectionRequests = inspectionState.items;
@@ -226,6 +228,9 @@ export default function FarmerDashboard({ onNavigate }) {
     return dispatch(inspectionRequestsSlice.fetchItems());
   }, [dispatch]);
 
+  // The plan's monthly farm-visit allowance drives the Request Inspection form.
+  const loadVisitQuota = useCallback(() => dispatch(visitQuotaSlice.fetch()), [dispatch]);
+
   useEffect(() => {
     // Check URL parameters on mount
     const params = new URLSearchParams(window.location.search);
@@ -242,6 +247,7 @@ export default function FarmerDashboard({ onNavigate }) {
     loadSupervisionStatus();
     loadCurrentUser();
     loadInspectionRequests();
+    loadVisitQuota();
 
     const dashboardInterval = window.setInterval(() => {
       loadDashboardData();
@@ -311,6 +317,7 @@ export default function FarmerDashboard({ onNavigate }) {
       // Remount the form so the next request starts blank.
       setRequestFormKey((key) => key + 1);
       await loadInspectionRequests();
+      await loadVisitQuota();
     } catch (err) {
       // Surface the backend message (409 duplicate pending request / 400 no
       // supervisor) instead of a generic failure, and keep the modal open.
@@ -593,6 +600,7 @@ export default function FarmerDashboard({ onNavigate }) {
         onSubmit={submitInspectionRequest}
         submitting={requestSubmitting}
         error={requestError}
+        quota={visitQuota}
       />
 
       <LogoutModal

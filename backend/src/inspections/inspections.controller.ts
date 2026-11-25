@@ -22,6 +22,7 @@ import { RolesGuard } from "../common/guards/roles.guard";
 import { FarmerOnboardingGuard } from "../onboarding/farmer-onboarding.guard";
 import { InspectionsService } from "./inspections.service";
 import { InspectionRequestService } from "./inspection-request.service";
+import { VisitQuotaService } from "./visit-quota.service";
 import { CreateInspectionDto, UpdateInspectionDto } from "./dto/inspection.dto";
 import {
   CreateInspectionRequestDto,
@@ -41,7 +42,21 @@ export class InspectionsController {
   constructor(
     private readonly service: InspectionsService,
     private readonly requestService: InspectionRequestService,
+    private readonly quotaService: VisitQuotaService,
   ) {}
+
+  @Get("requests/quota")
+  @Roles(UserRole.FARMER)
+  @ApiOperation({
+    summary: "Monthly farm-visit allowance left under the farmer's plan",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Plan limit, visits used this month and when it resets",
+  })
+  getVisitQuota(@Headers("x-user-id") userId: string) {
+    return this.quotaService.getQuota(parseInt(userId, 10));
+  }
 
   @Get("requests/all")
   @Roles(UserRole.SUPERVISOR, UserRole.FARMER)

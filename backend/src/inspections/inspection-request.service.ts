@@ -29,6 +29,10 @@ import {
 import { CreateTaskDto } from "../tasks/dto/create-task.dto";
 import { NotificationsService } from "../notifications/notifications.service";
 import { UserRole } from "../common/enums/role.enum";
+import {
+  MonthlyVisitLimitError,
+  VisitQuotaService,
+} from "./visit-quota.service";
 
 /** PostgreSQL unique-violation SQLSTATE. */
 function isUniqueViolation(error: any): boolean {
@@ -46,6 +50,7 @@ export class InspectionRequestService {
     @Inject(forwardRef(() => TasksService))
     private readonly tasksService: TasksService,
     private readonly notifications: NotificationsService,
+    private readonly quota: VisitQuotaService,
   ) {}
 
   async getAll(): Promise<InspectionRequest[]> {
@@ -120,6 +125,17 @@ export class InspectionRequestService {
       throw new ConflictException(
         "You already have a pending inspection request for this farm and date.",
       );
+    }
+
+    // The plan's monthly farm visits are the allowance: asking again after the
+    // month's visits are booked is refused until the calendar month rolls over.
+    try {
+      await this.quota.assertCanRequest(farmerId);
+    } catch (error) {
+      if (error instanceof MonthlyVisitLimitError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
     }
 
     let request: InspectionRequest;
@@ -221,6 +237,24 @@ export class InspectionRequestService {
       request.respondedAt = new Date();
       if (dto.responseNote !== undefined) {
         request.responseNote = dto.responseNote;
+      }
+
+      // Accepting books the visit, so the month it was raised in must still
+      // have an allowance left. Checked under the row lock so two accepts for
+      // the same farmer cannot both take the last slot.
+      if (decision === RequestStatus.ACCEPTED) {
+        try {
+          await this.quota.assertCanAccept(
+            request.farmerId,
+            request.createdAt,
+            manager,
+          );
+        } catch (error) {
+          if (error instanceof MonthlyVisitLimitError) {
+            throw new BadRequestException(error.message);
+          }
+          throw error;
+        }
       }
       const saved = await requestRepo.save(request);
 

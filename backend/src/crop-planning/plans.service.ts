@@ -203,9 +203,9 @@ export class PlansService {
   }
 
   /** Runs every check and returns what the plan row stores. */
-  private async evaluate(farmerId: number, input: PlanInput) {
+  private async evaluate(farmerId: number, input: PlanInput, planId?: number) {
     this.requireInputs(input);
-    const evaluated = await this.assessment.evaluate(farmerId, input);
+    const evaluated = await this.assessment.evaluate(farmerId, { ...input, planId });
     if (!evaluated.season) {
       throw new BadRequestException(
         evaluated.seasons.options.length
@@ -214,7 +214,9 @@ export class PlansService {
       );
     }
     const timeline = this.assessment.buildTimeline(evaluated, input.sowingDate!);
-    const { refCrop: _c, plot, ...assessment } = evaluated;
+    // `land` describes what is free right now, so it is reported but never stored:
+    // it changes with every crop the farmer plans.
+    const { refCrop: _c, land: _land, plot, ...assessment } = evaluated;
     return {
       evaluated,
       plot,
@@ -272,7 +274,7 @@ export class PlansService {
       variety: plan.variety ?? undefined,
       ...input,
     };
-    const { evaluated, plot, timeline, stored } = await this.evaluate(farmerId, merged);
+    const { evaluated, plot, timeline, stored } = await this.evaluate(farmerId, merged, plan.id);
     await this.ds.transaction(async (m) => {
       Object.assign(plan, {
         plotId: plot.id,
@@ -322,14 +324,18 @@ export class PlansService {
     if (body.overrides) plan.overrides = { ...plan.overrides, ...this.cleanOverrides(body.overrides) };
 
     // Re-check against today's reference data and date; the timeline version is kept.
-    const { evaluated, plot, stored } = await this.evaluate(farmerId, {
-      cropId: plan.refCropId,
-      plotId: plan.plotId,
-      area: plan.area,
-      budget: plan.budget,
-      sowingDate: plan.sowingDate,
-      season: plan.season,
-    });
+    const { evaluated, plot, stored } = await this.evaluate(
+      farmerId,
+      {
+        cropId: plan.refCropId,
+        plotId: plan.plotId,
+        area: plan.area,
+        budget: plan.budget,
+        sowingDate: plan.sowingDate,
+        season: plan.season,
+      },
+      plan.id,
+    );
     plan.assessment = { ...stored, plannedHarvest: plan.assessment?.plannedHarvest ?? stored.plannedHarvest };
     plan.needsVerification = evaluated.needsVerification;
     plan.datasetVersion = evaluated.datasetVersion;
@@ -472,13 +478,23 @@ export class PlansService {
     const { plan } = await this.access({ id: farmerId, role: "Farmer" }, id);
     if (plan.status !== "active") throw new BadRequestException("Progress can be recorded only on an active plan.");
     const version = await this.versions.findOne({ where: { id: plan.acceptedVersionId ?? 0 } });
-    if (!version?.activities.some((a) => a.id === activityId)) throw new NotFoundException("That activity is not in the accepted timeline.");
+    const activity = version?.activities.find((a) => a.id === activityId);
+    if (!activity) throw new NotFoundException("That activity is not in the accepted timeline.");
     const today = todayIst();
+    /** The dates the plan allots to this task. */
+    const allottedStart = isIsoDate(activity.start) ? activity.start : null;
+    const allottedEnd = isIsoDate(activity.end) ? activity.end : allottedStart;
     for (const field of ["actualStart", "actualEnd"]) {
       if (body?.[field] !== undefined && body[field] !== null && body[field] !== "") {
         if (!isIsoDate(body[field])) throw new BadRequestException("Enter valid dates.");
         if (body[field] > today) throw new BadRequestException("Actual dates cannot be in the future.");
+        if (allottedStart && body[field] < allottedStart) {
+          throw new BadRequestException(`"${activity.title}" is allotted ${allottedStart}. Actual dates cannot be before that date.`);
+        }
       }
+    }
+    if (body?.done === true && allottedStart && today < allottedStart) {
+      throw new BadRequestException(`"${activity.title}" is allotted ${allottedStart}. You can mark it completed only from that date.`);
     }
     if (isIsoDate(body?.actualStart) && isIsoDate(body?.actualEnd) && body.actualEnd < body.actualStart) {
       throw new BadRequestException("The end date is before the start date.");
@@ -493,8 +509,12 @@ export class PlansService {
     if (body.actualCost !== undefined) row.actualCost = pick(body.actualCost) === null ? null : Number(body.actualCost);
     if (body.note !== undefined) row.note = text(body.note, 500) || null;
     if (body.done === true) {
-      if (!row.actualStart) row.actualStart = today;
-      if (!row.actualEnd) row.actualEnd = today;
+      // Completed on the dates the plan allots; a window still running ends today.
+      if (!row.actualStart) row.actualStart = allottedStart ?? today;
+      if (!row.actualEnd) {
+        const end = allottedEnd && allottedEnd <= today ? allottedEnd : today;
+        row.actualEnd = row.actualStart && row.actualStart > end ? row.actualStart : end;
+      }
       row.completedAt = row.completedAt ?? new Date();
     } else if (body.done === false) row.completedAt = null;
     const saved = await this.progress.save(row);

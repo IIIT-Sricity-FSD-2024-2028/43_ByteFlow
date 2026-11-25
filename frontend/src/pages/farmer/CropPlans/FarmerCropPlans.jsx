@@ -27,6 +27,7 @@ export default function FarmerCropPlans() {
       title="Crops"
       subtitle="Plan crop cycles, track their progress, and review completed harvests."
       icon="🌾"
+      backTo="/farmer/dashboard"
       actions={
         <button type="button" className="cp-btn cp-primary" onClick={() => navigate('/farmer/crop-plans/new')}>
           + Plan a crop

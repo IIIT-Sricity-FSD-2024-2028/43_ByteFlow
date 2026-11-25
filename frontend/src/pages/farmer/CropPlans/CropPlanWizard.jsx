@@ -17,6 +17,7 @@ import { cropIcon, money } from '../../../features/cropPlanning/labels';
 import { addDays, formatDate, nextOccurrence, seasonForDate, todayIst, validateSowingDate } from '../../../features/cropPlanning/logic/sowing';
 import {
   createPlan,
+  fetchLand,
   fetchPlanDetail,
   fetchPlots,
   fetchRefCrops,
@@ -81,6 +82,13 @@ export default function CropPlanWizard() {
     if (!form.plotId && plots.length) dispatch(wizardActions.setField({ name: 'plotId', value: String(plots[0].id) }));
   }, [form.plotId, plots, dispatch]);
 
+  // The land is read in the chosen plot's unit, the unit the area field works in,
+  // and re-read when the plot changes (plots may use different units).
+  const plotUnit = plots.find((p) => String(p.id) === String(form.plotId))?.areaUnit;
+  useEffect(() => {
+    if (plots.length) dispatch(fetchLand({ planId: planId || undefined, unit: plotUnit }));
+  }, [dispatch, form.plotId, planId, plotUnit, plots.length]);
+
   // Re-check whenever an input changes (short pause while typing).
   useEffect(() => {
     if (!form.cropId) return undefined;
@@ -91,8 +99,18 @@ export default function CropPlanWizard() {
   const set = (name) => (e) => dispatch(wizardActions.setField({ name, value: e.target.value }));
   const data = assessment.data;
   const plot = plots.find((p) => String(p.id) === String(form.plotId));
-  const exceedsPlotArea = Boolean(plot?.area && Number(form.area) > Number(plot.area));
   const selectedCrop = crops.find((c) => c.id === form.cropId);
+
+  // The land check: every live crop of the farmer shares the registered landholding,
+  // so what is entered here must fit in what the other crops have left free.
+  // The server already leaves this plan's own area out while a plan is edited.
+  const land = cp.land.data;
+  const landFigures = (data?.land && data.crop?.id === form.cropId ? data.land : null) || land;
+  const landUnit = landFigures?.unit || plot?.areaUnit || 'Acres';
+  const availableLand = landFigures ? Number(landFigures.remaining ?? 0) : null;
+  const exceedsLand = availableLand !== null && Number(form.area) > availableLand;
+  const exceedsPlotArea = Boolean(plot?.area && Number(form.area) > Number(plot.area));
+  const exceedsArea = exceedsPlotArea || exceedsLand;
 
   // The season comes from the sowing date (crop calendar). Instant feedback in
   // the browser; the backend works it out again on every check and on save.
@@ -158,6 +176,9 @@ export default function CropPlanWizard() {
     if (!form.cropId) return 'Choose a crop.';
     if (!(Number(form.area) > 0)) return 'Enter the cultivation area.';
     if (exceedsPlotArea) return `The plot "${plot.name}" is only ${plot.area} ${plot.areaUnit}.`;
+    if (exceedsLand) {
+      return `Your land is ${landFigures.total} ${landUnit} and only ${availableLand} ${landUnit} is still free. Enter ${availableLand} ${landUnit} or less for this crop.`;
+    }
     if (form.budget === '' || !(Number(form.budget) >= 0)) return 'Enter your available budget.';
     const dateError = validateSowingDate(form.sowingDate);
     if (dateError) return dateError;
@@ -266,11 +287,30 @@ export default function CropPlanWizard() {
                     step="0.1"
                     value={form.area}
                     onChange={set('area')}
-                    placeholder={plot?.area ? `up to ${plot.area}` : ''}
-                    aria-invalid={exceedsPlotArea}
-                    aria-describedby={exceedsPlotArea ? 'cultivation-area-warning' : undefined}
+                    placeholder={availableLand !== null ? `up to ${availableLand}` : plot?.area ? `up to ${plot.area}` : ''}
+                    aria-invalid={exceedsArea}
+                    aria-describedby={exceedsArea ? 'cultivation-area-warning' : undefined}
                   />
-                  {exceedsPlotArea && (
+                  {landFigures && (
+                    <span className="cp-hint" id="cultivation-land-budget">
+                      Your land: <b>{landFigures.total} {landUnit}</b> registered · <b>{landFigures.allocated} {landUnit}</b> used by
+                      your crops · <b>{landFigures.remaining} {landUnit}</b> free
+                    </span>
+                  )}
+                  {exceedsLand && (
+                    <span className="cp-area-limit-warning" id="cultivation-area-warning" role="status">
+                      <svg aria-hidden="true" viewBox="0 0 20 20">
+                        <path d="M10 2.5 18 17H2L10 2.5Z" />
+                        <path d="M10 7v4m0 2.5h.01" />
+                      </svg>
+                      <span>
+                        Your land is {landFigures.total} {landUnit} and only {landFigures.remaining} {landUnit} is still free
+                        {landFigures.allocated > 0 ? ` (${landFigures.allocated} ${landUnit} is already allocated to your other crops)` : ''}. Enter{' '}
+                        {landFigures.remaining} {landUnit} or less.
+                      </span>
+                    </span>
+                  )}
+                  {!exceedsLand && exceedsPlotArea && (
                     <span className="cp-area-limit-warning" id="cultivation-area-warning" role="status">
                       <svg aria-hidden="true" viewBox="0 0 20 20">
                         <path d="M10 2.5 18 17H2L10 2.5Z" />

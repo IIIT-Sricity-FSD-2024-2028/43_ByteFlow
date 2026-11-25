@@ -32,10 +32,15 @@ import { offSocket, onSocket } from '../../../services/socket';
 
 function validate(activities) {
   if (!activities.length) return 'The timeline needs at least one activity.';
+  let previous = null;
   for (const a of activities) {
     if (!a.title?.trim()) return 'Every activity needs a title.';
     if (a.start && a.end && a.end < a.start) return `"${a.title}" ends before it starts.`;
+    if (previous && a.start && a.start <= (previous.end || previous.start)) {
+      return `"${a.title}" starts on ${formatDate(a.start)}, before "${previous.title}" ends on ${formatDate(previous.end || previous.start)}. Each task must start after the previous task ends.`;
+    }
     if (a.estimatedCost !== null && a.estimatedCost !== undefined && !(Number(a.estimatedCost) >= 0)) return `"${a.title}" has an invalid cost.`;
+    if (a.start) previous = a;
   }
   return null;
 }

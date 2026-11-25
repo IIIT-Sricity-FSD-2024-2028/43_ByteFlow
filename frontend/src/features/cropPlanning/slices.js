@@ -37,6 +37,45 @@ export const fetchSoilTests = (plotId) => soilTestsRepo.fetchList({ call: () => 
 export const fetchPlans = (filters = {}) => plansRepo.fetchList({ call: () => cp.plans(filters) });
 export const fetchHistory = (filters = {}) => historyRepo.fetchList({ call: () => cp.history(filters) });
 
+/**
+ * The farmer's registered land and what is left for a new crop (or for the plan
+ * being edited). `unit` asks for the figures in the unit the form works in.
+ */
+export const fetchLand = createAsyncThunk('cpLand/fetch', async (query, { getState, requestId, rejectWithValue }) => {
+  try {
+    const data = await cp.land(typeof query === 'object' && query !== null ? query : { planId: query });
+    return root(getState()).land.requestId === requestId ? data : undefined;
+  } catch (error) {
+    return rejectWithValue(error?.message || 'Could not load your land area.');
+  }
+});
+
+const landInitial = { status: 'idle', data: null, error: null, requestId: null };
+const land = createSlice({
+  name: 'cpLand',
+  initialState: landInitial,
+  reducers: {},
+  extraReducers(builder) {
+    cropPlanningLifecycle.addClearCases(builder, landInitial);
+    builder
+      .addCase(fetchLand.pending, (state, { meta }) => {
+        state.requestId = meta.requestId;
+        state.status = 'loading';
+        state.error = null;
+      })
+      .addCase(fetchLand.fulfilled, (state, { meta, payload }) => {
+        if (state.requestId !== meta.requestId) return;
+        state.status = 'ready';
+        state.data = payload;
+      })
+      .addCase(fetchLand.rejected, (state, { meta, payload }) => {
+        if (state.requestId !== meta.requestId) return;
+        state.status = 'error';
+        state.error = payload;
+      });
+  },
+});
+
 /** The open plan and its versions, events and progress, as four repositories. */
 function planActions(detail) {
   const { versions = [], events = [], progress = [], ...plan } = detail;
@@ -128,7 +167,7 @@ const planUi = createSlice({
 
 // ---------- the Add Crop wizard ----------
 
-const emptyForm = { cropId: '', plotId: '', area: '', budget: '', sowingDate: '', season: '', variety: '' };
+const emptyForm = { cropId: '', plotId: '', area: '', budget: '', sowingDate: '', season: '', variety: '', planId: '' };
 const call = () => ({ status: 'idle', data: null, error: null, requestId: null });
 const wizardInitial = { planId: null, form: emptyForm, overrides: {}, assessment: call(), recommendations: call(), preview: call() };
 
@@ -152,6 +191,8 @@ export function wizardPayload(form) {
   if (form.sowingDate) out.sowingDate = form.sowingDate;
   if (form.season) out.season = form.season;
   if (form.variety) out.variety = form.variety;
+  // Editing: the plan's own area must not count against its new area.
+  if (form.planId) out.planId = Number(form.planId);
   return out;
 }
 
@@ -166,7 +207,14 @@ const wizard = createSlice({
   initialState: wizardInitial,
   reducers: {
     startWizard(state, { payload }) {
-      return { ...wizardInitial, planId: payload?.planId ?? null, form: { ...emptyForm, ...(payload?.form || {}) }, overrides: payload?.overrides || {} };
+      const planId = payload?.planId ?? null;
+      return {
+        ...wizardInitial,
+        planId,
+        // The plan's own area must not count against itself in the land check.
+        form: { ...emptyForm, planId: planId ?? '', ...(payload?.form || {}) },
+        overrides: payload?.overrides || {},
+      };
     },
     setField(state, { payload: { name, value } }) {
       state.form[name] = value;
@@ -309,6 +357,7 @@ export const reportActions = report.actions;
 export const cropPlanningReducers = {
   refCrops: refCropsRepo.reducer,
   plots: plotsRepo.reducer,
+  land: land.reducer,
   soilTests: soilTestsRepo.reducer,
   plans: plansRepo.reducer,
   versions: versionsRepo.reducer,

@@ -240,13 +240,27 @@ describe("Timeline generation", () => {
     expect(ids).toEqual(expect.arrayContaining(["land-prep", "sowing", "irrigation-mid", "fertilizer-top", "harvest", "post-harvest"]));
     expect(ids).not.toContain("soil-test");
     const mid = activities.find((a) => a.id === "irrigation-mid")!;
-    expect(mid.start).toBe("2027-03-12"); // day 71 of the 135-day row (30 + 40)
-    expect(harvestEnd).toBe("2027-05-16"); // sowing + 135 days
+    expect(mid.start).toBe("2027-05-16"); // pushed after the previous task ends
+    expect(harvestEnd).toBe("2027-05-19"); // pushed after the last task ends
+  });
+
+  it("starts every task after the previous task ends, with sowing on the planned date", () => {
+    for (const id of ["tomato", "cotton", "bitter-gourd"]) {
+      const { activities } = generateTimeline({ ...base, crop: crop(id), sowingDate: "2027-01-02" });
+      expect(activities.find((a) => a.id === "sowing")).toMatchObject({ start: "2027-01-02" });
+      for (let i = 1; i < activities.length; i++) {
+        const previous = activities[i - 1];
+        const current = activities[i];
+        if (!current.start) continue;
+        expect(previous.end).toBeTruthy();
+        expect(current.start > previous.end!).toBe(true);
+      }
+    }
   });
 
   it("picks the FAO row closest to the regional duration", () => {
     const { harvestEnd } = generateTimeline({ ...base, crop: crop("cotton"), sowingDate: "2027-08-01", durationText: "150 - 160 days" });
-    expect(harvestEnd).toBe("2028-01-28"); // 180-day row (closest to 155)
+    expect(harvestEnd).toBe("2028-01-31"); // 180-day row (closest to 155), pushed after the previous task
   });
 
   it("adds a soil test and drops irrigation on a rainfed plot", () => {
@@ -273,6 +287,18 @@ describe("Timeline generation", () => {
     expect(validateActivities([{ id: "a", title: "x", start: "2027-01-05", end: "2027-01-01" }])[0]).toMatch(/ends before/);
     expect(validateActivities([{ id: "a", title: "x", start: null, end: null }, { id: "a", title: "y", start: null, end: null }])[0]).toMatch(/repeats/);
     expect(validateActivities([{ id: "a", title: "x", start: "2027-01-01", end: "2027-01-02", estimatedCost: 10 }])).toEqual([]);
+    expect(
+      validateActivities([
+        { id: "a", title: "First task", start: "2027-01-01", end: "2027-01-10" },
+        { id: "b", title: "Second task", start: "2027-01-10", end: "2027-01-12" },
+      ])[0],
+    ).toMatch(/starts on 2027-01-10, before Activity 1 \("First task"\) ends on 2027-01-10/);
+    expect(
+      validateActivities([
+        { id: "a", title: "First task", start: "2027-01-01", end: "2027-01-10" },
+        { id: "b", title: "Second task", start: "2027-01-11", end: "2027-01-12" },
+      ]),
+    ).toEqual([]);
   });
 });
 
