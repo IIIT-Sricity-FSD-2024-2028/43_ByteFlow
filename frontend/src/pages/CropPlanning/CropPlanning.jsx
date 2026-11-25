@@ -1,6 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
-import { cropCatalog } from './cropCatalog';
+import { useToast } from '../../components/feedback/ToastProvider';
+import { cropsSlice, selectCrops } from '../../features/crops/slices';
 import './CropPlanning.css';
 
 const cropMeta = {
@@ -11,23 +14,31 @@ const cropMeta = {
   Cotton: { emoji: '🧵', accent: 'cotton' },
   Sugarcane: { emoji: '🎋', accent: 'sugarcane' },
   Potatoes: { emoji: '🥔', accent: 'potato' },
-  Onions: { emoji: '🧅', accent: 'onion' }
+  Onions: { emoji: '🧅', accent: 'onion' },
 };
 
 export default function CropPlanning({ onBack, onViewDetails }) {
-  const crops = cropCatalog;
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const cropState = useSelector(selectCrops);
+  const crops = cropState.items;
+
+  useEffect(() => {
+    dispatch(cropsSlice.fetchItems());
+  }, [dispatch]);
 
   const stats = useMemo(() => {
     const totalCrops = crops.length;
     const growing = crops.filter((crop) => crop.status === 'growing').length;
     const ready = crops.filter((crop) => crop.status === 'ready').length;
-    const totalArea = crops.reduce((sum, crop) => sum + Number(crop.area || 0), 0);
+    const totalArea = crops.reduce((sum, crop) => sum + (Number(crop.area) || 0), 0);
 
     return [
       { label: 'Total Crops', value: totalCrops },
       { label: 'Growing', value: growing },
       { label: 'Ready to Harvest', value: ready },
-      { label: 'Total Area', value: `${totalArea} acres` }
+      { label: 'Total Area', value: `${totalArea.toFixed(1)} acres` },
     ];
   }, [crops]);
 
@@ -38,12 +49,11 @@ export default function CropPlanning({ onBack, onViewDetails }) {
       onBack();
       return;
     }
-
-    window.history.back();
+    navigate(-1);
   }
 
   function handleAddCrop() {
-    window.alert('Add Crop flow is not connected to backend yet.');
+    navigate('/farmer/crop-plans/new');
   }
 
   function handleViewCrop(id) {
@@ -51,16 +61,24 @@ export default function CropPlanning({ onBack, onViewDetails }) {
       onViewDetails(id);
       return;
     }
-
-    window.location.hash = `#crop-${id}`;
+    navigate(`/farmer/crop-timeline?cropId=${encodeURIComponent(id)}`);
   }
 
-  function handleEditCrop(id) {
-    window.alert(`Edit crop ${id}`);
+  function handleEditCrop(crop) {
+    if (crop?.planId) {
+      navigate(`/farmer/crop-plans/${crop.planId}/edit`);
+      return;
+    }
+    navigate('/farmer/crops');
   }
 
-  function handleDeleteCrop(id) {
-    window.alert(`Delete crop ${id}`);
+  async function handleDeleteCrop(id) {
+    try {
+      await dispatch(cropsSlice.deleteItem(id)).unwrap();
+      showToast('Crop deleted successfully.', 'success');
+    } catch (error) {
+      showToast(typeof error === 'string' ? error : error?.message || 'Failed to delete crop.', 'error');
+    }
   }
 
   return (
@@ -91,9 +109,19 @@ export default function CropPlanning({ onBack, onViewDetails }) {
           ))}
         </div>
 
+        {cropState.status === 'error' && (
+          <div className="crop-empty-state" role="alert">
+            {cropState.error || 'Failed to load crops.'}{' '}
+            <button type="button" className="btn btn-outline" onClick={() => dispatch(cropsSlice.fetchItems())}>
+              Retry
+            </button>
+          </div>
+        )}
+
         <div className="crop-cards-grid">
           {crops.map((crop) => {
-            const meta = cropMeta[crop.name] || { emoji: '🌱', accent: 'default' };
+            const name = crop.name || crop.cropName || 'Crop';
+            const meta = cropMeta[name] || { emoji: '🌱', accent: 'default' };
             const statusClass =
               crop.status === 'harvested'
                 ? 'badge-harvested'
@@ -111,7 +139,7 @@ export default function CropPlanning({ onBack, onViewDetails }) {
                       {meta.emoji}
                     </span>
                     <div className="crop-info">
-                      <h3 className="crop-name">{crop.name}</h3>
+                      <h3 className="crop-name">{name}</h3>
                     </div>
                   </div>
                   <span className={`crop-badge ${statusClass}`}>{crop.status}</span>
@@ -121,24 +149,24 @@ export default function CropPlanning({ onBack, onViewDetails }) {
                   <div className="crop-date-row">
                     <div className="crop-date-item">
                       <span className="crop-date-label">Sowing Date</span>
-                      <span className="crop-date-value">{crop.sowingDate}</span>
+                      <span className="crop-date-value">{crop.sowingDate || crop.plantingDate || 'N/A'}</span>
                     </div>
                     <div className="crop-date-item">
                       <span className="crop-date-label">Harvest Date</span>
-                      <span className="crop-date-value">{crop.harvestDate}</span>
+                      <span className="crop-date-value">{crop.harvestDate || 'N/A'}</span>
                     </div>
                   </div>
 
                   <div className="crop-summary-row">
-                    <span className="crop-area">{crop.area} acres</span>
-                    <span className="crop-season">{crop.season}</span>
+                    <span className="crop-area">{crop.area || 0} acres</span>
+                    <span className="crop-season">{crop.season || 'N/A'}</span>
                   </div>
 
                   <div className="action-buttons">
                     <button className="btn btn-outline" onClick={() => handleViewCrop(crop.id)} type="button">
                       View Details
                     </button>
-                    <button className="btn btn-primary" onClick={() => handleEditCrop(crop.id)} type="button">
+                    <button className="btn btn-primary" onClick={() => handleEditCrop(crop)} type="button">
                       Edit
                     </button>
                     <button className="btn btn-danger" onClick={() => handleDeleteCrop(crop.id)} type="button">
@@ -161,7 +189,8 @@ export default function CropPlanning({ onBack, onViewDetails }) {
               <div className="crop-empty-state">No crops planned yet. Add a new crop to get started.</div>
             ) : (
               plannedCrops.map((crop) => {
-                const meta = cropMeta[crop.name] || { emoji: '🌱', accent: 'default' };
+                const name = crop.name || crop.cropName || 'Crop';
+                const meta = cropMeta[name] || { emoji: '🌱', accent: 'default' };
 
                 return (
                   <div className="crop-schedule-item" key={crop.id}>
@@ -170,8 +199,8 @@ export default function CropPlanning({ onBack, onViewDetails }) {
                         {meta.emoji}
                       </span>
                       <div className="crop-schedule-details">
-                        <span className="crop-schedule-name">{crop.name} ({crop.season})</span>
-                        <span className="crop-schedule-date">Planned: {crop.sowingDate}</span>
+                        <span className="crop-schedule-name">{name} ({crop.season || 'Season N/A'})</span>
+                        <span className="crop-schedule-date">Planned: {crop.sowingDate || crop.plantingDate || 'N/A'}</span>
                       </div>
                     </div>
                     <span className="crop-schedule-badge">Planned</span>

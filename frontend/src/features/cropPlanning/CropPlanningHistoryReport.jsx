@@ -12,7 +12,7 @@ import './cropPlanning.css';
 export default function CropPlanningHistoryReport({ supervisorId }) {
   const navigate = useNavigate();
   const dispatch = useCropPlanningPage((d) => supervisorId && d(fetchSupervisedFarmers(supervisorId)), [supervisorId]);
-  const { report } = useSelector(selectCropPlanning);
+  const { report, supervisedFarmers } = useSelector(selectCropPlanning);
   const data = report.data;
 
   useEffect(() => {
@@ -25,10 +25,10 @@ export default function CropPlanningHistoryReport({ supervisorId }) {
       <label className="cp-field" style={{ maxWidth: 360 }}>
         <span>Farmer</span>
         <select value={report.farmerId} onChange={(e) => dispatch(reportActions.selectFarmer(e.target.value))}>
-          <option value="">{report.farmersStatus === 'loading' ? 'Loading…' : 'Select a farmer'}</option>
-          {report.farmers.map((f) => (
+          <option value="">{supervisedFarmers.status === 'loading' ? 'Loading…' : 'Select a farmer'}</option>
+          {supervisedFarmers.items.map((f) => (
             <option key={f.id} value={f.id}>
-              {f.name}
+              {f.name || f.email || `Farmer ${f.id}`}
             </option>
           ))}
         </select>

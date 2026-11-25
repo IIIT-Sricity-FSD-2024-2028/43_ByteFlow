@@ -101,6 +101,8 @@ export default function FarmerCropPlans() {
 
       <section className="cp-card" style={{ marginTop: 24 }}>
         <h2>Crop history</h2>
+        <ErrorBox message={history.status === 'error' ? history.error : null} onRetry={() => dispatch(fetchHistory())} />
+        {history.status === 'loading' && <Loading />}
         {history.status === 'ready' && !history.items.length && <p className="cp-muted">No completed crops recorded yet. Finished crop plans appear here.</p>}
         {history.items.length > 0 && (
           <div className="cp-table-wrap">

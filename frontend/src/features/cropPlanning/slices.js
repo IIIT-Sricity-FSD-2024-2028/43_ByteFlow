@@ -110,7 +110,16 @@ export const fetchPlanDetail = createAsyncThunk('cpPlanUi/fetch', async (id, { d
 export const createPlot = createWriteThunk('cpPlots/create', cp.createPlot, (plot) => [plotsRepo.actions.create(plot)]);
 export const updatePlot = createWriteThunk('cpPlots/update', cp.updatePlot, (plot) => [plotsRepo.actions.update(plot)]);
 export const deletePlot = createWriteThunk('cpPlots/delete', cp.deletePlot, (res) => [plotsRepo.actions.delete(res.id)]);
-export const createSoilTest = createWriteThunk('cpSoilTests/create', cp.createSoilTest, (t) => [soilTestsRepo.actions.create(t)]);
+export const createSoilTest = createAsyncThunk('cpSoilTests/create', async (arg, { dispatch, rejectWithValue }) => {
+  try {
+    const test = await cp.createSoilTest(arg);
+    dispatch(soilTestsRepo.actions.create(test));
+    if (test?.plotId) dispatch(fetchSoilTests(test.plotId));
+    return test;
+  } catch (error) {
+    return rejectWithValue(error?.message || 'The server did not save the change.');
+  }
+});
 export const updateSoilTest = createWriteThunk('cpSoilTests/update', cp.updateSoilTest, (t) => [soilTestsRepo.actions.update(t)]);
 export const deleteSoilTest = createWriteThunk('cpSoilTests/delete', cp.deleteSoilTest, (res) => [soilTestsRepo.actions.delete(res.id)]);
 
@@ -282,7 +291,7 @@ export const fetchFarmerReport = createAsyncThunk('cpReport/fetch', async (farme
   }
 });
 
-const reportInitial = { farmers: [], farmersStatus: 'idle', farmerId: '', data: null, status: 'idle', error: null, requestId: null };
+const reportInitial = { farmerId: '', data: null, status: 'idle', error: null, requestId: null };
 const report = createSlice({
   name: 'cpReport',
   initialState: reportInitial,
@@ -296,16 +305,6 @@ const report = createSlice({
   extraReducers(builder) {
     cropPlanningLifecycle.addClearCases(builder, reportInitial, ['report']);
     builder
-      .addCase(supervisedFarmersRepo.fetchList.pending, (state) => {
-        state.farmersStatus = 'loading';
-      })
-      .addCase(supervisedFarmersRepo.actions.read, (state, { payload }) => {
-        state.farmersStatus = 'ready';
-        state.farmers = (payload || []).map((f) => ({ id: f.id, name: f.name || f.email || `Farmer ${f.id}` }));
-      })
-      .addCase(supervisedFarmersRepo.fetchList.rejected, (state) => {
-        state.farmersStatus = 'error';
-      })
       .addCase(fetchFarmerReport.pending, (state, { meta }) => {
         state.requestId = meta.requestId;
         state.status = 'loading';

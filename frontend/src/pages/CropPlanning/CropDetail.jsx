@@ -1,111 +1,41 @@
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate, useParams } from 'react-router-dom';
 import BackButton from '../../components/BackButton/BackButton';
+import { cropsSlice, selectCrops } from '../../features/crops/slices';
 import './CropDetail.css';
-import { cropCatalog } from './cropCatalog';
 
-const cropDetails = {
-  Wheat: {
-    area: '15 acres',
-    sowingDate: '2025-11-15',
-    harvestDate: '2026-04-20',
-    growthDuration: '156 days',
-    daysRemaining: '50 days',
-    healthScore: 85,
-    growthStage: 'Vegetative',
-    lastInspection: '2026-03-01',
-    fieldArea: '15 acres',
-    soilType: 'Loamy',
-    irrigationMethod: 'Drip Irrigation',
-    season: 'Rabi',
-    category: 'Cereal',
-    variety: 'HD-2967',
-    expectedYield: '45 quintals/acre',
-    status: 'growing',
-    activities: [
-      { name: 'Fertilizer Application', date: '2026-02-28', type: 'fertilizer', status: 'Completed' },
-      { name: 'Irrigation', date: '2026-02-25', type: 'irrigation', status: 'Completed' },
-      { name: 'Pest Control', date: '2026-02-20', type: 'pest', status: 'Completed' },
-      { name: 'Field Inspection', date: '2026-02-15', type: 'inspection', status: 'Completed' }
-    ]
-  },
-  Rice: {
-    area: '18 acres',
-    sowingDate: '2025-09-05',
-    harvestDate: '2025-12-28',
-    growthDuration: '114 days',
-    daysRemaining: '0 days',
-    healthScore: 92,
-    growthStage: 'Maturity',
-    lastInspection: '2025-12-15',
-    fieldArea: '18 acres',
-    soilType: 'Clay Loam',
-    irrigationMethod: 'Flood Irrigation',
-    season: 'Kharif',
-    category: 'Cereal',
-    variety: 'MTU 7029',
-    expectedYield: '52 quintals/acre',
-    status: 'ready',
-    activities: [
-      { name: 'Fertilizer Application', date: '2025-12-20', type: 'fertilizer', status: 'Completed' },
-      { name: 'Irrigation', date: '2025-12-18', type: 'irrigation', status: 'Completed' },
-      { name: 'Pest Control', date: '2025-12-12', type: 'pest', status: 'Completed' }
-    ]
-  },
-  Corn: {
-    area: '9 acres',
-    sowingDate: '2025-12-01',
-    harvestDate: '2026-04-10',
-    growthDuration: '130 days',
-    daysRemaining: '74 days',
-    healthScore: 78,
-    growthStage: 'Flowering',
-    lastInspection: '2026-02-22',
-    fieldArea: '9 acres',
-    soilType: 'Sandy Loam',
-    irrigationMethod: 'Sprinkler',
-    season: 'Rabi',
-    category: 'Grain',
-    variety: 'Hybrid 88',
-    expectedYield: '40 quintals/acre',
-    status: 'planned',
-    activities: [
-      { name: 'Seed Treatment', date: '2025-11-28', type: 'fertilizer', status: 'Completed' },
-      { name: 'Field Inspection', date: '2026-02-18', type: 'inspection', status: 'Completed' }
-    ]
-  },
-  Tomatoes: {
-    area: '6 acres',
-    sowingDate: '2025-08-18',
-    harvestDate: '2025-10-30',
-    growthDuration: '105 days',
-    daysRemaining: '0 days',
-    healthScore: 90,
-    growthStage: 'Harvested',
-    lastInspection: '2025-10-25',
-    fieldArea: '6 acres',
-    soilType: 'Loamy',
-    irrigationMethod: 'Drip Irrigation',
-    season: 'Summer',
-    category: 'Vegetable',
-    variety: 'Arka Rakshak',
-    expectedYield: '32 quintals/acre',
-    status: 'harvested',
-    activities: [
-      { name: 'Harvest', date: '2025-10-30', type: 'fertilizer', status: 'Completed' },
-      { name: 'Irrigation', date: '2025-10-28', type: 'irrigation', status: 'Completed' }
-    ]
-  }
-};
+export default function CropDetail({ cropId: propCropId, onBack }) {
+  const { cropId: paramCropId } = useParams();
+  const cropId = propCropId || paramCropId;
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const cropState = useSelector(selectCrops);
 
-export default function CropDetail({ cropId = 'crop-1', onBack }) {
-  const crop = cropCatalog.find((item) => item.id === cropId) || cropCatalog[0];
-  const detail = cropDetails[crop.name] || cropDetails.Wheat;
+  useEffect(() => {
+    if (cropId) {
+      dispatch(cropsSlice.fetchOne(cropId));
+    } else {
+      dispatch(cropsSlice.fetchItems());
+    }
+    return () => {
+      dispatch(cropsSlice.clearDetail());
+    };
+  }, [cropId, dispatch]);
+
+  const crop =
+    (cropId &&
+      ((cropState.current && String(cropState.current.id) === String(cropId) && cropState.current) ||
+        cropState.items.find((item) => String(item.id) === String(cropId)))) ||
+    cropState.items[0] ||
+    null;
 
   const handleBack = () => {
     if (onBack) {
       onBack();
       return;
     }
-    window.history.back();
+    navigate(-1);
   };
 
   const getStatusClass = (status) => {
@@ -114,6 +44,45 @@ export default function CropDetail({ cropId = 'crop-1', onBack }) {
     if (status === 'harvested') return 'badge-harvested';
     return 'badge-planned';
   };
+
+  if (!crop) {
+    return (
+      <div className="crop-details-page">
+        <main className="crop-details-main-content">
+          <div className="crop-top-bar">
+            <div className="crop-top-bar-left">
+              <BackButton onClick={handleBack} />
+              <h1 className="crop-page-title">Crop Details</h1>
+            </div>
+          </div>
+          <div style={{ padding: '24px', color: '#64748B' }}>
+            {cropState.detailStatus === 'error' || cropState.status === 'error'
+              ? cropState.detailError || cropState.error || 'Could not load crop details.'
+              : 'Loading crop details...'}
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const cropName = crop.name || crop.cropName || 'Crop';
+  const sowingDate = crop.sowingDate || crop.plantingDate || 'N/A';
+  const harvestDate = crop.harvestDate || 'N/A';
+  const healthScore = Number.isFinite(Number(crop.health)) ? Number(crop.health) : 100;
+  const activities = Array.isArray(crop.timeline) ? crop.timeline : Array.isArray(crop.activities) ? crop.activities : [];
+  const areaLabel = `${crop.area || 0} ${crop.areaUnit || 'acres'}`;
+
+  let growthDuration = 'N/A';
+  let daysRemaining = 'N/A';
+  if (crop.sowingDate && crop.harvestDate) {
+    const startMs = new Date(crop.sowingDate).getTime();
+    const endMs = new Date(crop.harvestDate).getTime();
+    if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs) {
+      growthDuration = `${Math.round((endMs - startMs) / 86400000)} days`;
+      const rem = Math.max(0, Math.round((endMs - Date.now()) / 86400000));
+      daysRemaining = `${rem} days`;
+    }
+  }
 
   return (
     <div className="crop-details-page">
@@ -125,17 +94,29 @@ export default function CropDetail({ cropId = 'crop-1', onBack }) {
           </div>
 
           <div className="crop-header-actions">
-            <button className="edit-btn" type="button">Edit Crop</button>
-            <button className="manage-btn" type="button">Manage Timeline</button>
+            <button
+              className="edit-btn"
+              type="button"
+              onClick={() => navigate(crop.planId ? `/farmer/crop-plans/${crop.planId}/edit` : '/farmer/crops')}
+            >
+              Edit Crop
+            </button>
+            <button
+              className="manage-btn"
+              type="button"
+              onClick={() => navigate(`/farmer/crop-timeline?cropId=${encodeURIComponent(crop.id)}`)}
+            >
+              Manage Timeline
+            </button>
           </div>
         </div>
 
         <div className="crop-info-header">
           <div className="crop-name-area">
-            <h2>{crop.name}</h2>
-            <span className="crop-area">{detail.area}</span>
+            <h2>{cropName}</h2>
+            <span className="crop-area">{areaLabel}</span>
           </div>
-          <span className={`badge ${getStatusClass(detail.status)}`}>{detail.status}</span>
+          <span className={`badge ${getStatusClass(crop.status)}`}>{crop.status || 'growing'}</span>
         </div>
 
         <div className="details-grid">
@@ -146,38 +127,38 @@ export default function CropDetail({ cropId = 'crop-1', onBack }) {
             <div className="card-body">
               <div className="info-row">
                 <span className="label">Sowing Date</span>
-                <span className="value">{detail.sowingDate}</span>
+                <span className="value">{sowingDate}</span>
               </div>
               <div className="info-row">
                 <span className="label">Harvest Date</span>
-                <span className="value">{detail.harvestDate}</span>
+                <span className="value">{harvestDate}</span>
               </div>
               <div className="info-row">
                 <span className="label">Growth Duration</span>
-                <span className="value">{detail.growthDuration}</span>
+                <span className="value">{growthDuration}</span>
               </div>
               <div className="info-row">
                 <span className="label">Days Until Harvest</span>
-                <span className="value">{detail.daysRemaining}</span>
+                <span className="value">{daysRemaining}</span>
               </div>
             </div>
           </div>
 
           <div className="detail-card">
             <div className="card-header">
-              <h3>Health & Progress</h3>
+              <h3>Health &amp; Progress</h3>
             </div>
             <div className="card-body">
               <div className="health-display">
                 <div className="health-circle">
-                  <svg viewBox="0 0 36 36" className="circular-chart" aria-label={`${detail.healthScore}% health score`}>
+                  <svg viewBox="0 0 36 36" className="circular-chart" aria-label={`${healthScore}% health score`}>
                     <path className="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     <path
                       className="circle"
                       d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      strokeDasharray={`${detail.healthScore}, 100`}
+                      strokeDasharray={`${healthScore}, 100`}
                     />
-                    <text x="18" y="20.35" className="percentage">{detail.healthScore}%</text>
+                    <text x="18" y="20.35" className="percentage">{healthScore}%</text>
                   </svg>
                 </div>
                 <span className="health-label">Crop Health Score</span>
@@ -185,11 +166,11 @@ export default function CropDetail({ cropId = 'crop-1', onBack }) {
 
               <div className="info-row">
                 <span className="label">Growth Stage</span>
-                <span className="value">{detail.growthStage}</span>
+                <span className="value">{crop.stage || crop.status || 'N/A'}</span>
               </div>
               <div className="info-row">
-                <span className="label">Last Inspection</span>
-                <span className="value">{detail.lastInspection}</span>
+                <span className="label">Timeline Status</span>
+                <span className="value">{crop.timelineStatus || 'pending'}</span>
               </div>
             </div>
           </div>
@@ -201,39 +182,39 @@ export default function CropDetail({ cropId = 'crop-1', onBack }) {
             <div className="card-body">
               <div className="info-row">
                 <span className="label">Total Area</span>
-                <span className="value">{detail.fieldArea}</span>
+                <span className="value">{areaLabel}</span>
               </div>
               <div className="info-row">
                 <span className="label">Soil Type</span>
-                <span className="value">{detail.soilType}</span>
+                <span className="value">{crop.soilType || 'N/A'}</span>
               </div>
               <div className="info-row">
                 <span className="label">Irrigation Method</span>
-                <span className="value">{detail.irrigationMethod}</span>
+                <span className="value">{crop.irrigationType || 'N/A'}</span>
               </div>
             </div>
           </div>
 
           <div className="detail-card">
             <div className="card-header">
-              <h3>Season & Category</h3>
+              <h3>Season &amp; Category</h3>
             </div>
             <div className="card-body">
               <div className="info-row">
                 <span className="label">Season</span>
-                <span className="value">{detail.season}</span>
+                <span className="value">{crop.season || 'N/A'}</span>
               </div>
               <div className="info-row">
-                <span className="label">Category</span>
-                <span className="value">{detail.category}</span>
+                <span className="label">Field</span>
+                <span className="value">{crop.field || 'N/A'}</span>
               </div>
               <div className="info-row">
                 <span className="label">Variety</span>
-                <span className="value">{detail.variety}</span>
+                <span className="value">{crop.variety || 'N/A'}</span>
               </div>
               <div className="info-row">
                 <span className="label">Expected Yield</span>
-                <span className="value">{detail.expectedYield}</span>
+                <span className="value">{crop.expectedYield ? `${crop.expectedYield} qtl` : 'N/A'}</span>
               </div>
             </div>
           </div>
@@ -245,16 +226,26 @@ export default function CropDetail({ cropId = 'crop-1', onBack }) {
           </div>
 
           <div className="activities-list">
-            {detail.activities.map((activity) => (
-              <div className="activity-item" key={`${activity.name}-${activity.date}`}>
-                <div className={`activity-icon activity-${activity.type}`} aria-hidden="true" />
+            {activities.length === 0 ? (
+              <div className="activity-item">
                 <div className="activity-details">
-                  <span className="activity-name">{activity.name}</span>
-                  <span className="activity-date">{activity.date}</span>
+                  <span className="activity-name">No scheduled activities yet.</span>
                 </div>
-                <span className="activity-status completed">{activity.status}</span>
               </div>
-            ))}
+            ) : (
+              activities.map((activity, idx) => (
+                <div className="activity-item" key={activity.id || `${activity.title || activity.name}-${idx}`}>
+                  <div className={`activity-icon activity-${activity.type || 'other'}`} aria-hidden="true" />
+                  <div className="activity-details">
+                    <span className="activity-name">{activity.title || activity.name}</span>
+                    <span className="activity-date">{activity.date || activity.start || 'N/A'}</span>
+                  </div>
+                  <span className={`activity-status ${activity.status === 'completed' ? 'completed' : ''}`}>
+                    {activity.status || 'pending'}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </main>

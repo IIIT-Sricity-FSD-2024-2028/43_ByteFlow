@@ -746,6 +746,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
                 onClick={() => {
                   setDetailsCropId(null);
                   if (onNavigate) onNavigate('crop-timeline');
+                  else navigate('/farmer/crop-timeline');
                 }}
               >
                 Open in Timeline &rarr;

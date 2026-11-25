@@ -83,6 +83,8 @@ export default function PlotsSoilCard() {
   }
 
   const editingPlot = typeof ui.dialog === 'string' && ui.dialog.startsWith('plot-') ? plots.items.find((p) => `plot-${p.id}` === ui.dialog) : null;
+  const deletingPlot = typeof ui.dialog === 'string' && ui.dialog.startsWith('delete-plot-') ? plots.items.find((p) => `delete-plot-${p.id}` === ui.dialog) : null;
+  const deletingTest = typeof ui.dialog === 'string' && ui.dialog.startsWith('delete-test-') ? soilTests.items.find((t) => `delete-test-${t.id}` === ui.dialog) : null;
 
   return (
     <div className="settings-card cp-embed">
@@ -91,7 +93,7 @@ export default function PlotsSoilCard() {
       </div>
       <p className="cp-muted">Crop planning uses each plot's soil, irrigation, latest soil test and crop history.</p>
       {ui.notice && <div className="cp-success">{ui.notice}</div>}
-      <ErrorBox message={ui.error} />
+      <ErrorBox message={ui.error || (plots.status === 'error' ? plots.error : null)} onRetry={plots.status === 'error' ? () => dispatch(fetchPlots()) : undefined} />
       {plots.status === 'loading' && <Loading />}
 
       <div className="cp-list" style={{ margin: '10px 0' }}>
@@ -115,7 +117,7 @@ export default function PlotsSoilCard() {
                   type="button"
                   className="cp-btn cp-danger"
                   disabled={ui.busy}
-                  onClick={() => window.confirm(`Delete plot "${p.name}"?`) && run(deletePlot(p.id), 'Plot deleted.', { plotId: null })}
+                  onClick={() => setUi({ dialog: `delete-plot-${p.id}`, error: null })}
                 >
                   Delete
                 </button>
@@ -181,6 +183,7 @@ export default function PlotsSoilCard() {
       {plot && (
         <div className="cp-card" style={{ marginTop: 12 }}>
           <h3>Soil tests · {plot.name}</h3>
+          <ErrorBox message={soilTests.status === 'error' ? soilTests.error : null} onRetry={() => dispatch(fetchSoilTests(plot.id))} />
           {soilTests.status === 'ready' && !soilTests.items.length && <p className="cp-check cp-check-unknown">Soil Nutrient Status Unknown — no soil test recorded.</p>}
           {soilTests.items.length > 0 && (
             <div className="cp-table-wrap">
@@ -206,7 +209,7 @@ export default function PlotsSoilCard() {
                       ))}
                       <td>{t.lab || '—'}</td>
                       <td>
-                        <button type="button" className="cp-link cp-danger" onClick={() => window.confirm('Delete this soil test?') && run(deleteSoilTest(t.id), 'Soil test deleted.')}>
+                        <button type="button" className="cp-link cp-danger" onClick={() => setUi({ dialog: `delete-test-${t.id}`, error: null })}>
                           Delete
                         </button>
                       </td>
@@ -269,6 +272,36 @@ export default function PlotsSoilCard() {
               </div>
             </form>
           )}
+        </div>
+      )}
+
+      {(deletingPlot || deletingTest) && (
+        <div className="cp-modal-backdrop" role="dialog" aria-modal="true" aria-label={deletingPlot ? `Delete plot "${deletingPlot.name}"?` : 'Delete this soil test?'}>
+          <div className="cp-modal">
+            <h3>{deletingPlot ? `Delete plot "${deletingPlot.name}"?` : 'Delete this soil test?'}</h3>
+            <p className="cp-muted">
+              {deletingPlot
+                ? 'This plot and its soil test history will be removed.'
+                : 'This soil test record will be permanently removed.'}
+            </p>
+            <div className="cp-actions">
+              <button type="button" className="cp-btn" disabled={ui.busy} onClick={() => setUi({ dialog: null })}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="cp-btn cp-danger"
+                disabled={ui.busy}
+                onClick={() =>
+                  deletingPlot
+                    ? run(deletePlot(deletingPlot.id), 'Plot deleted.', { plotId: null })
+                    : run(deleteSoilTest(deletingTest.id), 'Soil test deleted.')
+                }
+              >
+                {ui.busy ? 'Deleting…' : 'Delete'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
