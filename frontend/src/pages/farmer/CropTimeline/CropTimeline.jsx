@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import { useToast } from '../../../components/feedback/ToastProvider';
@@ -41,23 +41,20 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
   const crops = cropState.items;
   const cropPlanning = useSelector(selectCropPlanning);
   const { plans: planState, versions, progress, planUi, ui } = cropPlanning;
-  const { error: progressError, notice: progressNotice } = ui;
-
-  const [selectedCropId, setSelectedCropId] = useState(requestedCropId || null);
-  const [selectionCleared, setSelectionCleared] = useState(false);
+  const { error: progressError, notice: progressNotice, farmerTimelinePage } = ui;
+  const { selectedCropId, selectionCleared } = farmerTimelinePage;
 
   useEffect(() => {
     if (requestedCropId) {
-      setSelectedCropId(requestedCropId);
-      setSelectionCleared(false);
+      planDispatch(uiActions.selectFarmerTimelineCrop(requestedCropId));
     }
-  }, [requestedCropId]);
+  }, [planDispatch, requestedCropId]);
 
   useEffect(() => {
     if (!requestedCropId && !selectionCleared && !selectedCropId && crops.length > 0) {
-      setSelectedCropId(crops[0].id);
+      planDispatch(uiActions.selectFarmerTimelineCrop(crops[0].id));
     }
-  }, [crops, requestedCropId, selectedCropId, selectionCleared]);
+  }, [crops, planDispatch, requestedCropId, selectedCropId, selectionCleared]);
 
   const selectedCrop = crops.find((c) => String(c.id) === String(selectedCropId)) || null;
   const selectedPlan =
@@ -182,10 +179,7 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
                   <div
                     key={crop.id}
                     className={`crop-box ${isSelected ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectionCleared(false);
-                      setSelectedCropId(crop.id);
-                    }}
+                    onClick={() => planDispatch(uiActions.selectFarmerTimelineCrop(crop.id))}
                   >
                     <div className="crop-icon">{icon}</div>
                     <div className="crop-name">{crop.name}</div>
@@ -246,10 +240,7 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
               </h2>
               <button
                 className="close-timeline"
-                onClick={() => {
-                  setSelectionCleared(true);
-                  setSelectedCropId(null);
-                }}
+                onClick={() => planDispatch(uiActions.clearFarmerTimelineCrop())}
                 title="Hide Timeline"
               >
                 &times;

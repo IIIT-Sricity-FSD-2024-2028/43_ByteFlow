@@ -352,6 +352,11 @@ const farmerCropPageInitial = {
   confirmationBusy: false,
 };
 
+const farmerTimelinePageInitial = {
+  selectedCropId: null,
+  selectionCleared: false,
+};
+
 const uiInitial = {
   step: 0,
   search: '',
@@ -367,6 +372,7 @@ const uiInitial = {
   draftActivities: null,
   showForm: null,
   farmerCropPage: farmerCropPageInitial,
+  farmerTimelinePage: farmerTimelinePageInitial,
 };
 const ui = createSlice({
   name: 'cpUi',
@@ -439,6 +445,14 @@ const ui = createSlice({
     },
     setFarmerConfirmationBusy(state, { payload }) {
       state.farmerCropPage.confirmationBusy = payload;
+    },
+    selectFarmerTimelineCrop(state, { payload }) {
+      state.farmerTimelinePage.selectedCropId = payload;
+      state.farmerTimelinePage.selectionCleared = false;
+    },
+    clearFarmerTimelineCrop(state) {
+      state.farmerTimelinePage.selectedCropId = null;
+      state.farmerTimelinePage.selectionCleared = true;
     },
     resetUi() {
       return uiInitial;
