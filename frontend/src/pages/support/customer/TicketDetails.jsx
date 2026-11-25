@@ -321,11 +321,6 @@ export default function TicketDetails({ roleBase = '/farmer' }) {
                       ? 'Replies are disabled on closed tickets. Create a new ticket if you need more help.'
                       : 'Reopen the ticket to reply. You can do that from the “Was this resolved?” panel.'}
                   </p>
-                  {status === 'CLOSED' ? (
-                    <Link className="btn-secondary btn-small" to={links.create}>
-                      Create a new ticket
-                    </Link>
-                  ) : null}
                 </div>
               )}
             </div>
@@ -475,11 +470,6 @@ export default function TicketDetails({ roleBase = '/farmer' }) {
                 Replies are disabled on closed tickets. If the issue returns, create a new ticket and reference this
                 one.
               </p>
-              <div className={styles.actionRow}>
-                <Link className="btn-primary btn-small" to={links.create}>
-                  Create a new ticket
-                </Link>
-              </div>
             </section>
           ) : null}
 
@@ -512,9 +502,6 @@ export default function TicketDetails({ roleBase = '/farmer' }) {
             <div className={styles.actionRow}>
               <Link className="btn-secondary btn-small" to={links.kb}>
                 Knowledge base
-              </Link>
-              <Link className="btn-secondary btn-small" to={links.create}>
-                New ticket
               </Link>
             </div>
           </section>

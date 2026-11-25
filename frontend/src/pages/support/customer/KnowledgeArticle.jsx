@@ -50,8 +50,6 @@ export default function KnowledgeArticle({ roleBase = '/farmer' }) {
           actionLabel={notFound ? 'Browse all articles' : 'Try again'}
           actionHref={notFound ? links.kb : undefined}
           onAction={notFound ? undefined : () => articleQuery.reload()}
-          secondaryLabel={notFound ? 'Create support ticket' : undefined}
-          secondaryHref={notFound ? links.create : undefined}
         />
       </div>
     );
@@ -95,9 +93,6 @@ export default function KnowledgeArticle({ roleBase = '/farmer' }) {
           </div>
 
           <div className={styles.articleFooter}>
-            <Link className="btn-primary" to={links.create}>
-              Create support ticket
-            </Link>
             <Link className="btn-secondary" to={links.kb}>
               Browse more articles
             </Link>

@@ -79,11 +79,6 @@ export default function MyTickets({ roleBase = '/farmer' }) {
             Every ticket you have raised, with its current status and the support agent looking after it.
           </p>
         </div>
-        <div className={styles.headerActions}>
-          <Link className="btn-primary" to={links.create}>
-            Create support ticket
-          </Link>
-        </div>
       </div>
 
       <TicketFilters
@@ -121,8 +116,6 @@ export default function MyTickets({ roleBase = '/farmer' }) {
               ? 'Try widening the date range or clearing the status and priority filters.'
               : 'When you create a support ticket it will appear here with its status and the assigned agent.'
           }
-          emptyAction={hasFilters ? undefined : 'Create support ticket'}
-          emptyActionHref={hasFilters ? undefined : links.create}
         />
 
         {!ticketsQuery.loading && !ticketsQuery.error && page.items.length ? (

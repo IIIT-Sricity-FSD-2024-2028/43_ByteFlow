@@ -171,8 +171,6 @@ export default function SupportHome({ roleBase = '/farmer' }) {
           <EmptyState
             title="No support tickets yet"
             description="If something needs attention, create a ticket and the support team will pick it up."
-            actionLabel="Create support ticket"
-            actionHref={links.create}
           />
         )}
       </section>
@@ -281,8 +279,6 @@ export default function SupportHome({ roleBase = '/farmer' }) {
           <EmptyState
             title="No articles published yet"
             description="The knowledge base is empty for now. If you need help, raise a ticket and the support team will reply."
-            actionLabel="Create support ticket"
-            actionHref={links.create}
           />
         )}
       </section>

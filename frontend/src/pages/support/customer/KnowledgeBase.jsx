@@ -58,11 +58,6 @@ export default function KnowledgeBase({ roleBase = '/farmer' }) {
             help directly.
           </p>
         </div>
-        <div className={styles.headerActions}>
-          <Link className="btn-primary" to={links.create}>
-            Create support ticket
-          </Link>
-        </div>
       </div>
 
       <form className={styles.kbToolbar} onSubmit={handleSubmit} role="search" aria-label="Search help articles">
@@ -174,9 +169,8 @@ export default function KnowledgeBase({ roleBase = '/farmer' }) {
                 ? 'Try a different phrase, or clear the category filter. If you still cannot find an answer, raise a ticket.'
                 : 'The knowledge base is empty for now. Raise a ticket and the support team will reply.'
             }
-            actionLabel={hasFilters ? 'Clear search' : 'Create support ticket'}
+            actionLabel={hasFilters ? 'Clear search' : undefined}
             onAction={hasFilters ? () => setSearchParams({}, { replace: false }) : undefined}
-            actionHref={hasFilters ? undefined : links.create}
           />
         )}
       </div>
