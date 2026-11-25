@@ -5,6 +5,8 @@ import { addDays, formatDate, isIsoDate, todayIst } from './logic/sowing';
 import { EVENT_LABEL, STATUS_LABEL, STATUS_TONE, VERSION_KIND, cropIcon, money } from './labels';
 import './cropPlanning.css';
 
+const GENERAL_ACTIVITY_BASIS = 'General scheduling guidance (not from a crop-specific source); your supervisor reviews it.';
+
 export function CropWorkspaceTabs({ active }) {
   return (
     <nav className="cp-embed cp-workspace-tabs" aria-label="Crop workspace">
@@ -282,7 +284,7 @@ const CELL_FIELDS = [
  * `changed` = { activityId: [fields] } highlights what differs from the previous version.
  * `progress` + `onProgress` add the farmer's actual dates and costs.
  */
-export function TimelineTable({ activities = [], editable, onChange, changed = {}, progress, onProgress, selectable, selected = [], onSelect }) {
+export function TimelineTable({ activities = [], editable, onChange, changed = {}, progress, onProgress, completionOnly = false, cancelled = false, selectable, selected = [], onSelect }) {
   const update = (id, field, value) => onChange(activities.map((a) => (a.id === id ? { ...a, [field]: value } : a)));
   const remove = (id) => onChange(activities.filter((a) => a.id !== id));
   const progressOf = (id) => progress?.find((p) => p.activityId === id);
@@ -307,7 +309,7 @@ export function TimelineTable({ activities = [], editable, onChange, changed = {
     return value;
   };
   return (
-    <div className="cp-table-wrap">
+    <div className={`cp-table-wrap${completionOnly ? ' cp-timeline-spaced' : ''}`}>
       <table className="cp-table">
         <thead>
           <tr>
@@ -315,7 +317,7 @@ export function TimelineTable({ activities = [], editable, onChange, changed = {
             {CELL_FIELDS.map(([, label]) => (
               <th key={label}>{label}</th>
             ))}
-            {progress && <th>Actual</th>}
+            {progress && <th>{completionOnly ? 'Done' : 'Actual'}</th>}
             {editable && <th aria-label="Remove" />}
           </tr>
         </thead>
@@ -324,8 +326,9 @@ export function TimelineTable({ activities = [], editable, onChange, changed = {
             const fields = changed[a.id] || [];
             const mark = (f) => (fields.includes(f) || fields.includes('added') ? 'cp-changed' : '');
             const p = progressOf(a.id);
-            const overdue = progress && !p?.completedAt && a.end && a.end < today;
+            const overdue = !cancelled && progress && !p?.completedAt && a.end && a.end < today;
             const { minStart, maxStart, minEnd, maxEnd } = boundsOf(a, index);
+            const tooEarly = Boolean(onProgress && !p?.completedAt && a.start && today < a.start);
             return (
               <tr key={a.id} className={`${fields.includes('added') ? 'cp-row-added' : ''} ${p?.completedAt ? 'cp-row-done' : ''} ${overdue ? 'cp-row-overdue' : ''}`}>
                 {selectable && (
@@ -341,7 +344,7 @@ export function TimelineTable({ activities = [], editable, onChange, changed = {
                       <strong>{a.title}</strong>
                       <div className="cp-muted">{a.description}</div>
                       {a.actions?.length > 0 && <div className="cp-small">→ {a.actions.join(' · ')}</div>}
-                      <div className="cp-basis">{a.basis}</div>
+                      {a.basis && a.basis !== GENERAL_ACTIVITY_BASIS && <div className="cp-basis">{a.basis}</div>}
                     </>
                   )}
                   {editable && (
@@ -402,7 +405,19 @@ export function TimelineTable({ activities = [], editable, onChange, changed = {
                 </td>
                 {progress && (
                   <td>
-                    {onProgress ? <ProgressCell activity={a} row={p} onSave={onProgress} /> : p?.completedAt ? `Done ${formatDate(p.actualEnd)}` : '—'}
+                    {completionOnly ? (
+                      cancelled && !p?.completedAt ? (
+                        <span className="cp-muted">Cancelled</span>
+                      ) : (
+                        <ProgressCell activity={a} row={p} onSave={onProgress} disabled={cancelled || tooEarly || !onProgress} completionOnly />
+                      )
+                    ) : onProgress ? (
+                      <ProgressCell activity={a} row={p} onSave={onProgress} disabled={tooEarly} />
+                    ) : p?.completedAt ? (
+                      `Done ${formatDate(p.actualEnd)}`
+                    ) : (
+                      '—'
+                    )}
                     {overdue && <div className="cp-overdue">Overdue</div>}
                   </td>
                 )}
@@ -422,23 +437,46 @@ export function TimelineTable({ activities = [], editable, onChange, changed = {
   );
 }
 
-function ProgressCell({ activity, row, onSave }) {
+function ProgressCell({ activity, row, onSave, disabled, completionOnly }) {
   const done = Boolean(row?.completedAt);
+  if (completionOnly) {
+    return (
+      <div className="cp-progress-cell cp-progress-checkbox-only">
+        <input
+          type="checkbox"
+          checked={done}
+          disabled={disabled}
+          title={disabled ? `Available from ${formatDate(activity.start)}` : undefined}
+          aria-label={`Mark ${activity.title} as completed`}
+          onChange={onSave ? (e) => onSave(activity.id, { done: e.target.checked }) : undefined}
+        />
+      </div>
+    );
+  }
+
   const today = todayIst();
   const allotted = isIsoDate(activity.start) ? activity.start : null;
   const notYet = Boolean(allotted && today < allotted);
+  const unavailable = disabled || notYet;
   return (
     <div className="cp-progress-cell">
-      <label className="cp-inline" title={notYet ? `Allotted for ${formatDate(allotted)}` : undefined}>
-        <input type="checkbox" checked={done} disabled={notYet} onChange={(e) => onSave(activity.id, { done: e.target.checked })} /> Done
+      <label className="cp-inline" title={unavailable ? `Allotted for ${formatDate(allotted)}` : undefined}>
+        <input
+          type="checkbox"
+          checked={done}
+          disabled={unavailable}
+          onChange={(e) => onSave(activity.id, { done: e.target.checked })}
+        />{' '}
+        Done
       </label>
+      {done && row?.actualEnd && <span className="cp-small">Completed {formatDate(row.actualEnd)}</span>}
       <input
         type="date"
         defaultValue={row?.actualStart || ''}
         aria-label="Actual start"
         min={allotted || undefined}
         max={today}
-        disabled={notYet}
+        disabled={unavailable}
         onBlur={(e) => {
           const value = e.target.value || null;
           if (value && allotted && value < allotted) return;
@@ -451,6 +489,7 @@ function ProgressCell({ activity, row, onSave }) {
         placeholder="Actual ₹"
         defaultValue={row?.actualCost ?? ''}
         aria-label="Actual cost"
+        disabled={unavailable}
         onBlur={(e) => e.target.value !== String(row?.actualCost ?? '') && onSave(activity.id, { actualCost: e.target.value === '' ? null : Number(e.target.value) })}
       />
       {notYet && <div className="cp-small">Allotted for {formatDate(allotted)}</div>}

@@ -10,7 +10,7 @@ import { useCropPlanningPage } from '../../../features/cropPlanning/useCropPlann
 const COUNTS = [
   ['Active', ['active'], '', 'Being tracked to harvest'],
   ['Needs you', ['draft', 'changes_requested', 'pending_farmer'], 'is-amber', 'Drafts, changes or a timeline to accept'],
-  ['With supervisor', ['pending_supervisor', 'revision_requested'], 'is-mid', 'Waiting for verification'],
+  ['With supervisor', ['pending_supervisor', 'revision_requested', 'cancellation_requested'], 'is-mid', 'Waiting for verification or a decision'],
   ['Completed', ['completed'], 'is-slate', 'Harvested crop cycles'],
 ];
 

@@ -1,7 +1,10 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { request } from '../../services/apiClient';
 import { getSession } from '../../services/storage';
+import { cropsSlice } from '../crops/slices';
 import { farmerWorkersActions } from '../farmerWorkers/farmerWorkersSlice';
+
+export { cropsSlice };
 
 const errorMessage = (error, fallback) => error?.message || fallback;
 
@@ -92,7 +95,6 @@ function makeRepositorySlice({ key, basePath, listPath = basePath, updatePath })
   };
 }
 
-export const cropsSlice = makeRepositorySlice({ key: 'farmerCrops', basePath: '/crops' });
 export const tasksSlice = makeRepositorySlice({ key: 'farmerTasks', basePath: '/tasks' });
 export const usersSlice = makeRepositorySlice({
   key: 'farmerUsers',

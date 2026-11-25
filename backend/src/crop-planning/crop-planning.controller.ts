@@ -213,6 +213,12 @@ export class CropPlanningController {
     return this.plans.submit(Number(userId), id, body || {});
   }
 
+  @Post("plans/:id/withdraw")
+  @Roles(FARMER)
+  withdraw(@Headers("x-user-id") userId: string, @Param("id", ParseIntPipe) id: number, @Body() body: any) {
+    return this.plans.withdraw(Number(userId), id, body || {});
+  }
+
   @Post("plans/:id/request-changes")
   @Roles(SUPERVISOR)
   requestChanges(@Headers("x-user-id") userId: string, @Param("id", ParseIntPipe) id: number, @Body() body: any) {
@@ -236,6 +242,30 @@ export class CropPlanningController {
   @Roles(FARMER)
   requestRevision(@Headers("x-user-id") userId: string, @Param("id", ParseIntPipe) id: number, @Body() body: any) {
     return this.plans.requestRevision(Number(userId), id, body || {});
+  }
+
+  @Post("plans/:id/decline-modification")
+  @Roles(SUPERVISOR)
+  declineModification(@Headers("x-user-id") userId: string, @Param("id", ParseIntPipe) id: number, @Body() body: any) {
+    return this.plans.declineModification(Number(userId), id, body || {});
+  }
+
+  @Post("plans/:id/request-cancellation")
+  @Roles(FARMER)
+  requestCancellation(@Headers("x-user-id") userId: string, @Param("id", ParseIntPipe) id: number, @Body() body: any) {
+    return this.plans.requestCancellation(Number(userId), id, body || {});
+  }
+
+  @Post("plans/:id/approve-cancellation")
+  @Roles(SUPERVISOR)
+  approveCancellation(@Headers("x-user-id") userId: string, @Param("id", ParseIntPipe) id: number) {
+    return this.plans.approveCancellation(Number(userId), id);
+  }
+
+  @Post("plans/:id/decline-cancellation")
+  @Roles(SUPERVISOR)
+  declineCancellation(@Headers("x-user-id") userId: string, @Param("id", ParseIntPipe) id: number, @Body() body: any) {
+    return this.plans.declineCancellation(Number(userId), id, body || {});
   }
 
   @Post("plans/:id/cancel")

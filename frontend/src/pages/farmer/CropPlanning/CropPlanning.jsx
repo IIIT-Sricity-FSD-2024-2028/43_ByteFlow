@@ -1,9 +1,23 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import api from '../../../services/apiClient';
-import { cropPlanningApi } from '../../../features/cropPlanning/api';
-import { goTo } from '../../../services/navigation';
-import { CropWorkspaceTabs } from '../../../features/cropPlanning/components';
+import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { useToast } from '../../../components/feedback/ToastProvider';
+import { cropsSlice, selectCrops } from '../../../features/crops/slices';
+import { CropWorkspaceTabs, ReasonDialog } from '../../../features/cropPlanning/components';
+import { STATUS_LABEL, cropIcon } from '../../../features/cropPlanning/labels';
+import {
+  cancelPlan,
+  deletePlan,
+  fetchLand,
+  fetchPlans,
+  requestPlanCancellation,
+  requestPlanRevision,
+  selectCropPlanning,
+  withdrawPlan,
+} from '../../../features/cropPlanning/slices';
+import { useCropPlanningPage } from '../../../features/cropPlanning/useCropPlanningPage';
 import { IRRIGATION_TYPES, SOIL_TYPES } from '../../../features/farmWeather/constants';
+import { offSocket, onSocket } from '../../../services/socket';
 import { allowSaved, harvestLimits, sowingLimits } from '../../../utils/dateLimits';
 import './CropPlanning.css';
 
@@ -19,15 +33,12 @@ const cropEmojis = {
 };
 
 export default function CropPlanning({ onBack, onNavigate }) {
-  const [crops, setCrops] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  // Modal states
+  const navigate = useNavigate();
+  const { showToast } = useToast();
   const [showAddEditModal, setShowAddEditModal] = useState(false);
-  const [editingCrop, setEditingCrop] = useState(null);
-  const [detailsCrop, setDetailsCrop] = useState(null);
+  const [editingCropId, setEditingCropId] = useState(null);
+  const [detailsCropId, setDetailsCropId] = useState(null);
 
-  // Form states
   const [cropName, setCropName] = useState('');
   const [cropArea, setCropArea] = useState('');
   const [sowingDate, setSowingDate] = useState('');
@@ -37,34 +48,41 @@ export default function CropPlanning({ onBack, onNavigate }) {
   const [cropSoil, setCropSoil] = useState('');
   const [cropIrrigation, setCropIrrigation] = useState('');
   const [cropFormError, setCropFormError] = useState('');
-  const [land, setLand] = useState(null);
-
-  const fetchCrops = async () => {
-    setLoading(true);
-    try {
-      const data = await api.getCrops();
-      setCrops(data || []);
-    } catch (err) {
-      console.error('Failed to load crops:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // The farmer's registered landholding and what the other crops have left free,
-  // in acres, which is the unit this legacy form records crops in.
-  const loadLand = async (cropId) => {
-    try {
-      setLand(await cropPlanningApi.land({ unit: 'Acres', cropId }));
-    } catch {
-      setLand(null);
-    }
-  };
+  const [planDialog, setPlanDialog] = useState(null);
+  const [planActionError, setPlanActionError] = useState(null);
+  const [planActionBusy, setPlanActionBusy] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
+  const [confirmationBusy, setConfirmationBusy] = useState(false);
+  const planDispatch = useCropPlanningPage((dispatch) => {
+    dispatch(cropsSlice.fetchItems());
+    dispatch(fetchPlans());
+    dispatch(fetchLand({ unit: 'Acres' }));
+  });
+  const cropState = useSelector(selectCrops);
+  const crops = cropState.items;
+  const { plans, land: landState } = useSelector(selectCropPlanning);
+  const land = landState.status === 'ready' ? landState.data : null;
+  const editingCrop = crops.find((crop) => String(crop.id) === String(editingCropId)) || null;
+  const detailsCrop = crops.find((crop) => String(crop.id) === String(detailsCropId)) || null;
+  const confirmationCrop = confirmation?.cropId
+    ? crops.find((crop) => String(crop.id) === String(confirmation.cropId)) || null
+    : null;
+  const dialogPlan = planDialog
+    ? plans.items.find((plan) => String(plan.id) === String(planDialog.planId)) || null
+    : null;
+  const confirmationPlan = confirmation?.planId
+    ? plans.items.find((plan) => String(plan.id) === String(confirmation.planId)) || null
+    : null;
 
   useEffect(() => {
-    fetchCrops();
-    loadLand();
-  }, []);
+    const refresh = () => {
+      planDispatch(fetchPlans());
+      planDispatch(cropsSlice.fetchItems());
+      planDispatch(fetchLand({ unit: 'Acres' }));
+    };
+    onSocket('crop-plans:change', refresh);
+    return () => offSocket('crop-plans:change', refresh);
+  }, [planDispatch]);
 
   const stats = useMemo(() => {
     const total = crops.length;
@@ -80,8 +98,14 @@ export default function CropPlanning({ onBack, onNavigate }) {
     };
   }, [crops]);
 
+  const planById = useMemo(() => new Map(plans.items.map((plan) => [String(plan.id), plan])), [plans.items]);
+  const cropIds = useMemo(() => new Set(crops.map((crop) => String(crop.id))), [crops]);
+  const plansWithoutCrop =
+    cropState.status === 'ready' ? plans.items.filter((plan) => !plan.cropId || !cropIds.has(String(plan.cropId))) : [];
+  const planStatusesReady = plans.status === 'ready';
+
   const openEditModal = (crop) => {
-    setEditingCrop(crop);
+    setEditingCropId(crop.id);
     setCropName(crop.name || crop.cropName || '');
     setCropArea(crop.area || '');
     setSowingDate(crop.sowingDate || crop.plantingDate || '');
@@ -91,8 +115,23 @@ export default function CropPlanning({ onBack, onNavigate }) {
     setCropSoil(crop.soilType || '');
     setCropIrrigation(crop.irrigationType || '');
     // The crop being edited does not count against its own new area.
-    loadLand(crop.id);
+    planDispatch(fetchLand({ unit: 'Acres', cropId: crop.id }));
+    setCropFormError('');
     setShowAddEditModal(true);
+  };
+
+  const closeCropModal = () => {
+    setShowAddEditModal(false);
+    setEditingCropId(null);
+    setCropName('');
+    setCropArea('');
+    setSowingDate('');
+    setHarvestDate('');
+    setCropSeason('Rabi');
+    setCropStatus('growing');
+    setCropSoil('');
+    setCropIrrigation('');
+    setCropFormError('');
   };
 
   /** Land still free for this crop, or null when the profile has no land area yet. */
@@ -101,6 +140,10 @@ export default function CropPlanning({ onBack, onNavigate }) {
   const handleSaveCrop = async (e) => {
     e.preventDefault();
     setCropFormError('');
+    if (editingCropId && !editingCrop) {
+      setCropFormError('This crop is no longer available. Reload the crop list and try again.');
+      return;
+    }
     const name = String(cropName || '').trim();
     const area = Number(cropArea);
     if (!name) {
@@ -138,27 +181,133 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
     try {
       if (editingCrop) {
-        await api.updateCrop(editingCrop.id, payload);
-        window.showToast('Crop updated successfully!', 'success');
+        await planDispatch(cropsSlice.updateItem({ id: editingCrop.id, changes: payload })).unwrap();
+        showToast('Crop updated successfully!', 'success');
       } else {
-        await api.createCrop(payload);
-        window.showToast('Crop added successfully!', 'success');
+        await planDispatch(cropsSlice.createItem(payload)).unwrap();
+        showToast('Crop added successfully!', 'success');
       }
-      setShowAddEditModal(false);
-      fetchCrops();
+      closeCropModal();
+      planDispatch(fetchLand({ unit: 'Acres' }));
     } catch (err) {
-      setCropFormError(err?.message || 'Failed to save crop.');
+      setCropFormError(typeof err === 'string' ? err : err?.message || 'Failed to save crop.');
     }
   };
 
   const handleDelete = async (cropId) => {
-    if (!window.confirm('Are you sure you want to delete this crop cycle?')) return;
     try {
-      await api.deleteCrop(cropId);
-      alert('Crop deleted successfully.');
-      fetchCrops();
-    } catch {
-      alert('Failed to delete crop.');
+      await planDispatch(cropsSlice.deleteItem(cropId)).unwrap();
+      showToast('Crop deleted successfully.', 'success');
+      planDispatch(fetchLand({ unit: 'Acres' }));
+      return true;
+    } catch (error) {
+      showToast(typeof error === 'string' ? error : error?.message || 'Failed to delete crop.', 'error');
+      return false;
+    }
+  };
+
+  const runPlanAction = async (thunk, success) => {
+    setPlanActionBusy(true);
+    setPlanActionError(null);
+    try {
+      await planDispatch(thunk).unwrap();
+      setPlanDialog(null);
+      await Promise.all([
+        planDispatch(fetchPlans()),
+        planDispatch(cropsSlice.fetchItems()),
+        planDispatch(fetchLand({ unit: 'Acres' })),
+      ]);
+      showToast(success, 'success');
+      return true;
+    } catch (err) {
+      setPlanActionError(typeof err === 'string' ? err : err?.message || 'Could not update the crop plan.');
+      return false;
+    } finally {
+      setPlanActionBusy(false);
+    }
+  };
+
+  const removeDraftPlan = (plan) => {
+    setPlanActionError(null);
+    setConfirmation({ type: 'delete-plan', planId: plan.id });
+  };
+
+  const withdrawPendingPlan = (plan) => {
+    setPlanActionError(null);
+    setConfirmation({ type: 'withdraw-plan', planId: plan.id });
+  };
+
+  const openPlanDialog = (type, plan) => {
+    setPlanActionError(null);
+    setPlanDialog({ type, planId: plan.id });
+  };
+
+  const confirmAction = async () => {
+    setConfirmationBusy(true);
+    try {
+      if (confirmation?.type === 'delete-crop') {
+        if (await handleDelete(confirmation.cropId)) setConfirmation(null);
+        return;
+      }
+      if (!confirmationPlan) return;
+      if (confirmation.type === 'delete-plan') {
+        if (await runPlanAction(deletePlan(confirmationPlan.id), 'Draft deleted.')) setConfirmation(null);
+      } else if (confirmation.type === 'withdraw-plan') {
+        if (await runPlanAction(withdrawPlan({ id: confirmationPlan.id }), 'Plan withdrawn. You can now edit or delete it.')) {
+          setConfirmation(null);
+        }
+      }
+    } finally {
+      setConfirmationBusy(false);
+    }
+  };
+
+  const planActionButtons = (plan) => {
+    switch (plan.status) {
+      case 'draft':
+        return (
+          <>
+            <button type="button" className="btn btn-primary" onClick={() => navigate(`/farmer/crop-plans/${plan.id}/edit`)}>Edit</button>
+            <button type="button" className="btn btn-danger" onClick={() => removeDraftPlan(plan)}>Delete draft</button>
+          </>
+        );
+      case 'pending_supervisor':
+        return <button type="button" className="btn btn-outline" onClick={() => withdrawPendingPlan(plan)}>Withdraw</button>;
+      case 'pending_farmer':
+        return (
+          <>
+            <button type="button" className="btn btn-outline" onClick={() => openPlanDialog('revision', plan)}>Request changes</button>
+            <button type="button" className="btn btn-danger" onClick={() => openPlanDialog('cancel', plan)}>Cancel plan</button>
+          </>
+        );
+      case 'active':
+        return (
+          <>
+            <button type="button" className="btn btn-outline" onClick={() => openPlanDialog('modification', plan)}>Request Modification</button>
+            <button type="button" className="btn btn-danger" onClick={() => openPlanDialog('cancellation', plan)}>Request Cancellation</button>
+          </>
+        );
+      case 'changes_requested':
+        return <button type="button" className="btn btn-primary" onClick={() => navigate(`/farmer/crop-plans/${plan.id}/edit`)}>Update and resubmit</button>;
+      case 'revision_requested':
+        return <span className="crop-plan-action-note">Waiting for supervisor timeline changes.</span>;
+      case 'cancellation_requested':
+        return <span className="crop-plan-action-note">Waiting for supervisor cancellation approval.</span>;
+      default:
+        return null;
+    }
+  };
+
+  const submitPlanDialog = (formData) => {
+    if (!dialogPlan) return;
+    const { type } = planDialog;
+    const message = formData.get('message');
+    if (type === 'revision' || type === 'modification') {
+      runPlanAction(requestPlanRevision({ id: dialogPlan.id, message }), 'Change request sent to your supervisor.');
+    } else if (type === 'cancellation') {
+      runPlanAction(requestPlanCancellation({ id: dialogPlan.id, reason: message }), 'Cancellation request sent to your supervisor.');
+    } else {
+      runPlanAction(cancelPlan({ id: dialogPlan.id, reason: message }), 'Crop plan cancelled.');
     }
   };
 
@@ -170,7 +319,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
           <div className="header-left">
             <button
               className="back-btn"
-              onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : window.history.back())}
+              onClick={() => (onBack ? onBack() : onNavigate ? onNavigate('dashboard') : navigate(-1))}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
@@ -179,7 +328,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
             <h1 className="page-title">Crops</h1>
           </div>
           <div>
-            <button className="add-crop-btn" onClick={() => goTo('/farmer/crop-plans/new')}>
+            <button className="add-crop-btn" onClick={() => navigate('/farmer/crop-plans/new')}>
               <img src="/assets/farmer/add.png" alt="" style={{ width: 14, height: 14 }} />
               Plan a crop
             </button>
@@ -208,38 +357,110 @@ export default function CropPlanning({ onBack, onNavigate }) {
           </div>
         </div>
 
-        {/* Crops Grid */}
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '40px 0', color: '#6B7280' }}>
-            Loading crops...
+        {plans.status === 'error' && (
+          <div className="form-error" role="alert">
+            Crop-plan statuses could not be loaded. Plan-linked crop controls are locked until statuses load.
+            <button type="button" className="btn btn-outline" onClick={() => planDispatch(fetchPlans())}>Retry</button>
           </div>
-        ) : crops.length === 0 ? (
+        )}
+        {cropState.status === 'error' && (
+          <div className="form-error" role="alert">
+            {cropState.error || 'Could not load crops.'}
+            <button type="button" className="btn btn-outline" onClick={() => planDispatch(cropsSlice.fetchItems())}>Retry</button>
+          </div>
+        )}
+
+        {/* Crops and crop plans */}
+        {cropState.status === 'idle' || cropState.status === 'loading' || plans.status === 'idle' || plans.status === 'loading' ? (
           <div style={{ textAlign: 'center', padding: '40px 0', color: '#6B7280' }}>
-            No crops planned yet. Click "Add Crop" to plan one with your supervisor.
+            Loading crops and plans...
+          </div>
+        ) : cropState.status === 'error' ? null : crops.length === 0 && plansWithoutCrop.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '40px 0', color: '#6B7280' }}>
+            No crops planned yet. Click "Plan a crop" to get started.
           </div>
         ) : (
           <div className="crops-grid">
+            {plansWithoutCrop.map((plan) => {
+              const statusClass = ['active'].includes(plan.status)
+                ? 'badge-growing'
+                : ['completed', 'cancelled'].includes(plan.status)
+                  ? 'badge-harvested'
+                  : ['pending_supervisor', 'pending_farmer', 'revision_requested', 'cancellation_requested'].includes(plan.status)
+                    ? 'badge-ready'
+                    : 'badge-planned';
+              return (
+                <div key={`plan-${plan.id}`} className="crop-card">
+                  <div className="crop-header">
+                    <div className="crop-title-row">
+                      <div className="crop-icon-box">{cropIcon(plan.refCropId || plan.cropName)}</div>
+                      <div>
+                        <h3 className="crop-name">{plan.cropName}</h3>
+                        <p className="crop-area">{plan.area} {plan.areaUnit} · {plan.season}</p>
+                      </div>
+                    </div>
+                    <span className={`badge ${statusClass}`}>{planStatusesReady ? STATUS_LABEL[plan.status] || plan.status : 'Status unavailable'}</span>
+                  </div>
+                  <div className="crop-body">
+                    <div className="date-row">
+                      <div>
+                        <span className="date-label">Sowing Date</span>
+                        <span className="date-value">{plan.sowingDate || 'N/A'}</span>
+                      </div>
+                      <div>
+                        <span className="date-label">Budget</span>
+                        <span className="date-value">₹{Number(plan.budget || 0).toLocaleString('en-IN')}</span>
+                      </div>
+                    </div>
+                    <div className="action-buttons">
+                      {planStatusesReady ? planActionButtons(plan) : <span className="crop-plan-action-note">Actions locked until crop-plan status loads.</span>}
+                      <button type="button" className="btn btn-outline" onClick={() => navigate(`/farmer/crop-plans/${plan.id}`)}>View plan</button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
             {crops.map((crop) => {
               const name = crop.name || crop.cropName || 'Crop';
-              const emoji = cropEmojis[name] || '🌱';
-              const statusClass =
-                crop.status === 'ready'
+              const linkedToPlan = crop.planId !== null && crop.planId !== undefined;
+              const plan = linkedToPlan ? planById.get(String(crop.planId)) : null;
+              const legacyStatus = String(crop.status || '').toLowerCase();
+              const hasActivityProgress = [...(crop.timeline || []), ...(crop.activities || [])].some((activity) => {
+                const activityStatus = String(activity?.status || '').toLowerCase();
+                const notStarted = ['', 'pending', 'planned', 'upcoming', 'scheduled', 'not_started'].includes(activityStatus);
+                return !notStarted || activity?.actualStart || activity?.actualEnd || activity?.completedAt || activity?.actualCost != null;
+              });
+              const canEditLegacy = !linkedToPlan && !['harvested', 'completed', 'cancelled'].includes(legacyStatus);
+              const canDeleteLegacy = !linkedToPlan && legacyStatus === 'planned' && !hasActivityProgress;
+              const statusClass = plan
+                ? plan.status === 'active'
+                  ? 'badge-growing'
+                  : ['completed', 'cancelled'].includes(plan.status)
+                    ? 'badge-harvested'
+                    : ['pending_supervisor', 'pending_farmer', 'revision_requested', 'cancellation_requested'].includes(plan.status)
+                      ? 'badge-ready'
+                      : 'badge-planned'
+                : legacyStatus === 'ready'
                   ? 'badge-ready'
-                  : crop.status === 'harvested'
-                  ? 'badge-harvested'
-                  : 'badge-growing';
+                  : ['harvested', 'completed', 'cancelled'].includes(legacyStatus)
+                    ? 'badge-harvested'
+                    : legacyStatus === 'planned'
+                      ? 'badge-planned'
+                      : 'badge-growing';
 
               return (
                 <div key={crop.id} className="crop-card">
                   <div className="crop-header">
                     <div className="crop-title-row">
-                      <div className="crop-icon-box">{emoji}</div>
+                      <div className="crop-icon-box">{cropEmojis[name] || cropIcon(name)}</div>
                       <div>
                         <h3 className="crop-name">{name}</h3>
                         <p className="crop-area">{crop.area || 0} acres</p>
                       </div>
                     </div>
-                    <span className={`badge ${statusClass}`}>{crop.status || 'growing'}</span>
+                    <span className={`badge ${statusClass}`}>
+                      {plan && planStatusesReady ? STATUS_LABEL[plan.status] : linkedToPlan ? 'Plan status unavailable' : crop.status || 'growing'}
+                    </span>
                   </div>
 
                   <div className="crop-body">
@@ -257,22 +478,40 @@ export default function CropPlanning({ onBack, onNavigate }) {
                     <div className="action-buttons">
                       <button
                         className="btn btn-outline"
-                        onClick={() => setDetailsCrop(crop)}
+                        onClick={() => setDetailsCropId(crop.id)}
                       >
                         View Details
                       </button>
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => openEditModal(crop)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="btn btn-danger"
-                        onClick={() => handleDelete(crop.id)}
-                      >
-                        Delete
-                      </button>
+                      {plan && planStatusesReady ? (
+                        <>
+                          {planActionButtons(plan)}
+                          <button type="button" className="btn btn-outline" onClick={() => navigate(`/farmer/crop-plans/${plan.id}`)}>View plan</button>
+                        </>
+                      ) : linkedToPlan ? (
+                        <span className="crop-plan-action-note">Waiting for crop-plan status before enabling actions.</span>
+                      ) : (
+                        <>
+                          <button
+                            className="btn btn-primary"
+                            onClick={() => openEditModal(crop)}
+                            disabled={!canEditLegacy}
+                            title={!canEditLegacy ? 'Completed or cancelled crops cannot be edited.' : undefined}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className="btn btn-danger"
+                            onClick={() => {
+                              setPlanActionError(null);
+                              setConfirmation({ type: 'delete-crop', cropId: crop.id });
+                            }}
+                            disabled={!canDeleteLegacy}
+                            title={!canDeleteLegacy ? 'Only planned legacy crops without completed activities can be deleted.' : undefined}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -283,9 +522,76 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
       </div>
 
+      {planDialog && (
+        <ReasonDialog
+          title={
+            planDialog.type === 'modification'
+              ? 'Request a crop modification'
+              : planDialog.type === 'cancellation'
+                ? 'Request cancellation'
+                : planDialog.type === 'revision'
+                  ? 'Request timeline changes'
+                  : 'Cancel this crop plan?'
+          }
+          label={
+            planDialog.type === 'modification'
+              ? 'What should your supervisor change in the timeline?'
+              : planDialog.type === 'cancellation'
+                ? 'Why do you need to cancel this active crop?'
+                : planDialog.type === 'revision'
+                  ? 'What should change in the proposed timeline?'
+                  : 'Reason for cancellation'
+          }
+          confirmText={
+            planDialog.type === 'modification' || planDialog.type === 'revision'
+              ? 'Send request'
+              : planDialog.type === 'cancellation'
+                ? 'Request cancellation'
+                : 'Cancel plan'
+          }
+          busy={planActionBusy}
+          error={planActionError}
+          onCancel={() => {
+            setPlanActionError(null);
+            setPlanDialog(null);
+          }}
+          onConfirm={submitPlanDialog}
+        />
+      )}
+
+      {confirmation && (
+        <div className="modal-overlay active" onClick={() => !confirmationBusy && setConfirmation(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="modal-title">
+              {confirmation.type === 'delete-crop'
+                ? 'Delete this crop cycle?'
+                : confirmation.type === 'delete-plan'
+                  ? `Delete the ${confirmationPlan?.cropName || 'crop'} draft?`
+                  : 'Withdraw this plan?'}
+            </h3>
+            <p>
+              {confirmation.type === 'delete-crop'
+                ? `Are you sure you want to delete ${confirmationCrop?.name || confirmationCrop?.cropName || 'this crop cycle'}?`
+                : confirmation.type === 'delete-plan'
+                  ? 'This draft will be removed.'
+                  : 'Withdraw this plan from supervisor approval? You can edit or delete it after withdrawal.'}
+            </p>
+            {planActionError && <div className="form-error" role="alert">{planActionError}</div>}
+            <div className="modal-actions">
+              <button type="button" className="btn btn-outline" disabled={confirmationBusy} onClick={() => setConfirmation(null)}>
+                Keep
+              </button>
+              <button type="button" className="btn btn-danger" disabled={confirmationBusy} onClick={confirmAction}>
+                {confirmationBusy ? 'Working…' : confirmation.type === 'withdraw-plan' ? 'Withdraw' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Add / Edit Modal */}
       {showAddEditModal && (
-        <div className="modal-overlay active" onClick={() => setShowAddEditModal(false)}>
+        <div className="modal-overlay active" onClick={closeCropModal}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">{editingCrop ? 'Edit Crop' : 'Plan New Crop'}</h3>
             <form onSubmit={handleSaveCrop}>
@@ -314,6 +620,11 @@ export default function CropPlanning({ onBack, onNavigate }) {
                   <small style={{ color: '#6B7280', marginTop: 4, display: 'block' }}>
                     {land.registered.area} {land.registered.unit} registered · {land.allocated} {land.registered.unit} in use ·{' '}
                     {freeLand} {land.registered.unit} free
+                  </small>
+                )}
+                {landState.status === 'error' && (
+                  <small className="form-error" role="alert">
+                    {landState.error || 'Land availability could not be loaded.'}
                   </small>
                 )}
               </div>
@@ -389,7 +700,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
                 <button
                   type="button"
                   className="btn btn-outline"
-                  onClick={() => setShowAddEditModal(false)}
+                  onClick={closeCropModal}
                 >
                   Cancel
                 </button>
@@ -404,7 +715,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
 
       {/* Crop Details Modal */}
       {detailsCrop && (
-        <div className="modal-overlay active" onClick={() => setDetailsCrop(null)}>
+        <div className="modal-overlay active" onClick={() => setDetailsCropId(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">
               {detailsCrop.name || detailsCrop.cropName} Details
@@ -433,7 +744,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
                 type="button"
                 className="btn btn-outline"
                 onClick={() => {
-                  setDetailsCrop(null);
+                  setDetailsCropId(null);
                   if (onNavigate) onNavigate('crop-timeline');
                 }}
               >
@@ -442,7 +753,7 @@ export default function CropPlanning({ onBack, onNavigate }) {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => setDetailsCrop(null)}
+                onClick={() => setDetailsCropId(null)}
               >
                 Close
               </button>

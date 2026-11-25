@@ -125,6 +125,7 @@ function planWrite(type, call) {
 export const createPlan = planWrite('cpPlans/create', cp.createPlan);
 export const updatePlan = planWrite('cpPlans/update', cp.updatePlan);
 export const submitPlan = planWrite('cpPlans/submit', ({ id, overrides }) => cp.planAction({ id, action: 'submit', body: { overrides } }));
+export const withdrawPlan = planWrite('cpPlans/withdraw', ({ id }) => cp.planAction({ id, action: 'withdraw' }));
 export const approvePlan = planWrite('cpPlans/approve', ({ id, activities, comment }) =>
   cp.planAction({ id, action: 'approve', body: activities ? { activities, comment } : { comment } }),
 );
@@ -134,6 +135,18 @@ export const requestPlanRevision = planWrite('cpPlans/requestRevision', ({ id, m
   cp.planAction({ id, action: 'request-revision', body: { message, activityIds } }),
 );
 export const cancelPlan = planWrite('cpPlans/cancel', ({ id, reason }) => cp.planAction({ id, action: 'cancel', body: { reason } }));
+export const requestPlanCancellation = planWrite('cpPlans/requestCancellation', ({ id, reason }) =>
+  cp.planAction({ id, action: 'request-cancellation', body: { reason } }),
+);
+export const approvePlanCancellation = planWrite('cpPlans/approveCancellation', ({ id }) =>
+  cp.planAction({ id, action: 'approve-cancellation' }),
+);
+export const declinePlanCancellation = planWrite('cpPlans/declineCancellation', ({ id, reason }) =>
+  cp.planAction({ id, action: 'decline-cancellation', body: { reason } }),
+);
+export const declinePlanModification = planWrite('cpPlans/declineModification', ({ id, reason }) =>
+  cp.planAction({ id, action: 'decline-modification', body: { reason } }),
+);
 export const completePlan = planWrite('cpPlans/complete', ({ id, ...body }) => cp.planAction({ id, action: 'complete', body }));
 export const deletePlan = createWriteThunk('cpPlans/delete', cp.deletePlan, (res) => [plansRepo.actions.delete(res.id)]);
 export const saveProgress = createWriteThunk('cpProgress/save', cp.progress, (row) => [progressRepo.actions.create(row)]);

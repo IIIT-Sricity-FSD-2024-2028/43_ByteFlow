@@ -2,10 +2,15 @@ import type { PlanStatus } from "../entities/plan.entities";
 
 export type PlanAction =
   | "submit"
+  | "withdraw"
   | "request_changes"
   | "approve"
   | "accept"
   | "request_revision"
+  | "decline_modification"
+  | "request_cancellation"
+  | "approve_cancellation"
+  | "decline_cancellation"
   | "complete"
   | "cancel";
 
@@ -20,13 +25,18 @@ interface Rule {
 /** Every allowed status change. Anything not listed is refused by the backend. */
 export const TRANSITIONS: Record<PlanAction, Rule> = {
   submit: { from: ["draft", "changes_requested"], to: "pending_supervisor", by: ["farmer"] },
+  withdraw: { from: ["pending_supervisor"], to: "draft", by: ["farmer"] },
   request_changes: { from: ["pending_supervisor", "revision_requested"], to: "changes_requested", by: ["supervisor"] },
   approve: { from: ["pending_supervisor", "revision_requested"], to: "pending_farmer", by: ["supervisor"] },
   accept: { from: ["pending_farmer"], to: "active", by: ["farmer"] },
-  request_revision: { from: ["pending_farmer"], to: "revision_requested", by: ["farmer"] },
+  request_revision: { from: ["pending_farmer", "active"], to: "revision_requested", by: ["farmer"] },
+  decline_modification: { from: ["revision_requested"], to: "active", by: ["supervisor"] },
+  request_cancellation: { from: ["active"], to: "cancellation_requested", by: ["farmer"] },
+  approve_cancellation: { from: ["cancellation_requested"], to: "cancelled", by: ["supervisor"] },
+  decline_cancellation: { from: ["cancellation_requested"], to: "active", by: ["supervisor"] },
   complete: { from: ["active"], to: "completed", by: ["farmer"] },
   cancel: {
-    from: ["draft", "pending_supervisor", "changes_requested", "pending_farmer", "revision_requested", "active"],
+    from: ["draft", "changes_requested", "pending_farmer", "revision_requested"],
     to: "cancelled",
     by: ["farmer", "supervisor"],
   },
@@ -38,6 +48,7 @@ export const STATUS_LABEL: Record<PlanStatus, string> = {
   changes_requested: "Changes Requested from Farmer",
   pending_farmer: "Pending Farmer Acceptance",
   revision_requested: "Revision Requested",
+  cancellation_requested: "Cancellation Requested",
   active: "Active",
   completed: "Completed",
   cancelled: "Cancelled",

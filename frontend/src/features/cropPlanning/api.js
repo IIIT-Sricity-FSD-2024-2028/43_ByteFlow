@@ -10,8 +10,10 @@ export const cropPlanningApi = {
   refCrops: () => request(`${base}/reference/crops`),
 
   // plots and soil tests
-  land: ({ planId, unit } = {}) => {
-    const query = new URLSearchParams(Object.entries({ planId, unit }).filter(([, v]) => v !== undefined && v !== '')).toString();
+  land: ({ planId, cropId, unit } = {}) => {
+    const query = new URLSearchParams(
+      Object.entries({ planId, cropId, unit }).filter(([, v]) => v !== undefined && v !== null && v !== ''),
+    ).toString();
     return request(`${base}/land${query ? `?${query}` : ''}`);
   },
   plots: () => request(`${base}/plots`),

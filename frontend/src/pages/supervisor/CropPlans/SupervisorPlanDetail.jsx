@@ -21,7 +21,10 @@ import { changedFields } from '../../../features/cropPlanning/logic/diff';
 import { formatDate } from '../../../features/cropPlanning/logic/sowing';
 import {
   approvePlan,
+  approvePlanCancellation,
   cancelPlan,
+  declinePlanCancellation,
+  declinePlanModification,
   fetchPlanDetail,
   requestPlanChanges,
   selectCropPlanning,
@@ -74,7 +77,12 @@ export default function SupervisorPlanDetail() {
   const shown = versions.find((v) => v.id === selectedVersionId) ?? current;
   const previous = shown ? versions.find((v) => v.versionNo === shown.versionNo - 1) : null;
   const canReview = ['pending_supervisor', 'revision_requested'].includes(plan.status);
+  const activeModification = plan.status === 'revision_requested' && Boolean(plan.cropId);
+  const canCancelDirectly =
+    ['draft', 'pending_supervisor', 'changes_requested', 'pending_farmer'].includes(plan.status) ||
+    (plan.status === 'revision_requested' && !plan.cropId);
   const lastRevision = [...events].reverse().find((e) => e.action === 'revision_requested');
+  const lastCancellation = [...events].reverse().find((e) => e.action === 'cancellation_requested');
   const editing = Array.isArray(draftActivities);
   const plannedCost = (editing ? draftActivities : shown?.activities || []).reduce((sum, a) => sum + (Number(a.estimatedCost) || 0), 0);
 
@@ -149,6 +157,20 @@ export default function SupervisorPlanDetail() {
             {lastRevision.activityIds?.length > 0 && <p className="cp-small">About: {lastRevision.activityIds.join(', ')}</p>}
           </>
         )}
+        {plan.status === 'cancellation_requested' && (
+          <>
+            <p>Farmer requested cancellation:</p>
+            <div className="cp-quote">{lastCancellation?.message || 'No reason provided.'}</div>
+            <div className="cp-actions">
+              <button type="button" className="cp-btn cp-danger" disabled={busy} onClick={() => setUi({ dialog: 'approve-cancellation', error: null })}>
+                Approve cancellation
+              </button>
+              <button type="button" className="cp-btn cp-warn-btn" onClick={() => setUi({ dialog: 'decline-cancellation', error: null })}>
+                Decline with reason
+              </button>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="cp-card">
@@ -183,15 +205,24 @@ export default function SupervisorPlanDetail() {
             <button type="button" className="cp-btn" onClick={() => setUi({ draftActivities: current.activities.map((a) => ({ ...a })), selectedVersionId: null, error: null })}>
               Edit timeline
             </button>
-            <button type="button" className="cp-btn cp-primary" disabled={busy} onClick={() => setUi({ dialog: 'approve', error: null })}>
-              Approve and send
-            </button>
-            <button type="button" className="cp-btn cp-warn-btn" onClick={() => setUi({ dialog: 'changes', error: null })}>
-              Request changes
-            </button>
+            {!activeModification && (
+              <button type="button" className="cp-btn cp-primary" disabled={busy} onClick={() => setUi({ dialog: 'approve', error: null })}>
+                Approve and send
+              </button>
+            )}
+            {!activeModification && (
+              <button type="button" className="cp-btn cp-warn-btn" onClick={() => setUi({ dialog: 'changes', error: null })}>
+                Request changes
+              </button>
+            )}
+            {activeModification && (
+              <button type="button" className="cp-btn cp-warn-btn" onClick={() => setUi({ dialog: 'decline-modification', error: null })}>
+                Decline modification request
+              </button>
+            )}
           </div>
         )}
-        {!['completed', 'cancelled'].includes(plan.status) && !editing && (
+        {canCancelDirectly && !editing && (
           <div className="cp-actions">
             <button type="button" className="cp-link cp-danger" onClick={() => setUi({ dialog: 'cancel', error: null })}>
               Cancel plan
@@ -270,6 +301,40 @@ export default function SupervisorPlanDetail() {
           error={error}
           onCancel={() => setUi({ dialog: null })}
           onConfirm={(fd) => run(cancelPlan({ id: plan.id, reason: fd.get('message') }), 'Plan cancelled.')}
+        />
+      )}
+      {dialog === 'decline-modification' && (
+        <ReasonDialog
+          title="Decline modification request"
+          label="Explain why the crop timeline cannot be modified"
+          confirmText="Decline request"
+          busy={busy}
+          error={error}
+          onCancel={() => setUi({ dialog: null })}
+          onConfirm={(fd) => run(declinePlanModification({ id: plan.id, reason: fd.get('message') }), 'Modification request declined.')}
+        />
+      )}
+      {dialog === 'approve-cancellation' && (
+        <ReasonDialog
+          title="Approve crop cancellation?"
+          confirmText="Approve cancellation"
+          busy={busy}
+          error={error}
+          onCancel={() => setUi({ dialog: null })}
+          onConfirm={() => run(approvePlanCancellation({ id: plan.id }), 'Crop cancellation approved.')}
+        >
+          <p className="cp-small">Pending activities will stop. Completed activities, expenses, timeline versions, and crop history will be preserved.</p>
+        </ReasonDialog>
+      )}
+      {dialog === 'decline-cancellation' && (
+        <ReasonDialog
+          title="Decline cancellation request"
+          label="Explain why the crop must remain active"
+          confirmText="Decline request"
+          busy={busy}
+          error={error}
+          onCancel={() => setUi({ dialog: null })}
+          onConfirm={(fd) => run(declinePlanCancellation({ id: plan.id, reason: fd.get('message') }), 'Cancellation request declined.')}
         />
       )}
     </PageShell>

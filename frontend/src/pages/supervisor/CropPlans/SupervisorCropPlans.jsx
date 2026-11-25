@@ -8,7 +8,7 @@ import { fetchPlans, selectCropPlanning, uiActions } from '../../../features/cro
 import { useCropPlanningPage } from '../../../features/cropPlanning/useCropPlanningPage';
 
 const FILTERS = [
-  ['todo', 'Needs action', ['pending_supervisor', 'revision_requested']],
+  ['todo', 'Needs action', ['pending_supervisor', 'revision_requested', 'cancellation_requested']],
   ['waiting', 'Waiting for farmer', ['changes_requested', 'pending_farmer']],
   ['active', 'Active', ['active']],
   ['all', 'All', null],

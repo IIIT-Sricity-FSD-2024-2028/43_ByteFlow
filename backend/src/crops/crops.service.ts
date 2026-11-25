@@ -155,6 +155,13 @@ export class CropsService {
     const existingCrop = await this.cropsRepository.findById(id, userId, role);
     if (!existingCrop) throw new NotFoundException(`Crop #${id} not found`);
 
+    if (existingCrop.planId) {
+      throw new ForbiddenException("Plan-backed crops must be changed through the crop-plan workflow.");
+    }
+    if (["harvested", "completed", "cancelled"].includes(String(existingCrop.status).toLowerCase())) {
+      throw new ForbiddenException("Completed or cancelled crops cannot be edited.");
+    }
+
     const isOwner = existingCrop.createdBy === userId;
     const isSupervisorOfOwner =
       role === UserRole.SUPERVISOR && userId
@@ -188,6 +195,18 @@ export class CropsService {
   ): Promise<boolean> {
     const existingCrop = await this.cropsRepository.findById(id, userId, role);
     if (!existingCrop) throw new NotFoundException(`Crop #${id} not found`);
+
+    if (existingCrop.planId) {
+      throw new ForbiddenException("Plan-backed crops cannot be permanently deleted.");
+    }
+    const hasActivityProgress = [...(existingCrop.timeline || []), ...(existingCrop.activities || [])].some((activity: any) => {
+      const status = String(activity?.status || "").toLowerCase();
+      const notStarted = ["", "pending", "planned", "upcoming", "scheduled", "not_started"].includes(status);
+      return !notStarted || activity?.actualStart || activity?.actualEnd || activity?.completedAt || activity?.actualCost != null;
+    });
+    if (existingCrop.status !== CropStatus.PLANNED || hasActivityProgress) {
+      throw new ForbiddenException("Crops with ongoing or completed cultivation cannot be permanently deleted.");
+    }
 
     const isOwner = existingCrop.createdBy === userId;
     const isSupervisorOfOwner =

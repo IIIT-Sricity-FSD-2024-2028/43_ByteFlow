@@ -226,7 +226,23 @@
 
 .crop-planning-page .action-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.crop-planning-page .action-buttons .btn {
+  min-width: 120px;
+}
+
+.crop-planning-page .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.crop-planning-page .crop-plan-action-note {
+  flex-basis: 100%;
+  color: #64748B;
+  font-size: 13px;
 }
 
 .crop-planning-page .btn {

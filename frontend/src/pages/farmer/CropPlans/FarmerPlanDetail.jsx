@@ -25,11 +25,12 @@ import {
   completePlan,
   deletePlan,
   fetchPlanDetail,
+  requestPlanCancellation,
   requestPlanRevision,
-  saveProgress,
   selectCropPlanning,
   submitPlan,
   uiActions,
+  withdrawPlan,
 } from '../../../features/cropPlanning/slices';
 import { useCropPlanningPage } from '../../../features/cropPlanning/useCropPlanningPage';
 import { offSocket, onSocket } from '../../../services/socket';
@@ -121,6 +122,13 @@ export default function FarmerPlanDetail() {
           </>
         )}
         {plan.status === 'pending_supervisor' && <p>Waiting for your supervisor to verify the plan.</p>}
+        {plan.status === 'pending_supervisor' && (
+          <div className="cp-actions">
+            <button type="button" className="cp-btn cp-warn-btn" disabled={busy} onClick={() => run(withdrawPlan({ id: plan.id }), 'Plan withdrawn. You can now edit or delete it.')}>
+              Withdraw for editing
+            </button>
+          </div>
+        )}
         {plan.status === 'changes_requested' && (
           <>
             <p>Your supervisor asked for changes:</p>
@@ -145,7 +153,14 @@ export default function FarmerPlanDetail() {
             </div>
           </>
         )}
-        {plan.status === 'revision_requested' && <p>You asked for changes. Waiting for your supervisor to revise the timeline.</p>}
+        {plan.status === 'revision_requested' && (
+          <p>
+            {plan.cropId
+              ? 'Your crop modification request is with your supervisor. The current timeline and progress remain unchanged until you accept a revision.'
+              : 'You asked for changes. Waiting for your supervisor to revise the timeline.'}
+          </p>
+        )}
+        {plan.status === 'cancellation_requested' && <p>Your cancellation request is waiting for supervisor approval. The crop remains active until a decision is made.</p>}
         {isActive && (
           <>
             <div className="cp-grid">
@@ -173,6 +188,19 @@ export default function FarmerPlanDetail() {
             </div>
             {upcoming.length > 0 && <p className="cp-muted">Next: {upcoming.map((a) => `${a.title} (${formatDate(a.start)})`).join(' · ')}</p>}
             <div className="cp-actions">
+              <button type="button" className="cp-btn cp-warn-btn" onClick={() => setUi({ dialog: 'revision', error: null })}>
+                Request modification
+              </button>
+              <button type="button" className="cp-btn cp-danger" onClick={() => setUi({ dialog: 'request-cancellation', error: null })}>
+                Request cancellation
+              </button>
+              <button
+                type="button"
+                className="cp-btn"
+                onClick={() => navigate(`/farmer/crop-timeline?cropId=${encodeURIComponent(plan.cropId)}`)}
+              >
+                Track activity completion
+              </button>
               <button type="button" className="cp-btn cp-primary" onClick={() => setUi({ dialog: 'complete', error: null })}>
                 Mark crop cycle completed
               </button>
@@ -186,7 +214,7 @@ export default function FarmerPlanDetail() {
           </p>
         )}
         {plan.status === 'cancelled' && <p>This plan was cancelled.</p>}
-        {!['completed', 'cancelled', 'draft'].includes(plan.status) && (
+        {plan.status === 'pending_farmer' && (
           <div className="cp-actions">
             <button type="button" className="cp-link cp-danger" onClick={() => setUi({ dialog: 'cancel', error: null })}>
               Cancel plan
@@ -201,14 +229,17 @@ export default function FarmerPlanDetail() {
             Timeline {timeline ? `v${timeline.versionNo}` : ''}
             {isActive ? ' (accepted)' : ''}
           </h2>
-          {plan.status === 'pending_farmer' && <p className="cp-muted">Tick activities you want changed, then press “Request changes”.</p>}
+          {(plan.status === 'pending_farmer' || isActive) && (
+            <p className="cp-muted">
+              Tick activities you want changed, then send your {isActive ? 'modification' : 'change'} request to your supervisor.
+            </p>
+          )}
           {timeline && (
             <TimelineTable
               activities={timeline.activities}
               changed={previous && timeline === shown ? changedFields(previous.activities, shown.activities) : {}}
               progress={isActive || plan.status === 'completed' ? progress : undefined}
-              onProgress={isActive ? (activityId, body) => run(saveProgress({ id: plan.id, activityId, ...body }), 'Progress saved.') : undefined}
-              selectable={plan.status === 'pending_farmer'}
+              selectable={plan.status === 'pending_farmer' || isActive}
               selected={selectedActivities}
               onSelect={(id) => dispatch(uiActions.toggleActivity(id))}
             />
@@ -241,8 +272,8 @@ export default function FarmerPlanDetail() {
 
       {dialog === 'revision' && (
         <ReasonDialog
-          title="Request timeline changes"
-          label="What should change?"
+          title={isActive ? 'Request a crop modification' : 'Request timeline changes'}
+          label={isActive ? 'What should your supervisor change in the crop timeline?' : 'What should change?'}
           confirmText="Send to supervisor"
           busy={busy}
           error={error}
@@ -261,6 +292,17 @@ export default function FarmerPlanDetail() {
           error={error}
           onCancel={() => setUi({ dialog: null })}
           onConfirm={(fd) => run(cancelPlan({ id: plan.id, reason: fd.get('message') }), 'Plan cancelled.')}
+        />
+      )}
+      {dialog === 'request-cancellation' && (
+        <ReasonDialog
+          title="Request cancellation"
+          label="Why do you need to cancel this active crop?"
+          confirmText="Send request"
+          busy={busy}
+          error={error}
+          onCancel={() => setUi({ dialog: null })}
+          onConfirm={(fd) => run(requestPlanCancellation({ id: plan.id, reason: fd.get('message') }), 'Cancellation request sent to your supervisor.')}
         />
       )}
       {dialog === 'complete' && (

@@ -410,7 +410,7 @@ describe("Crop planning (database)", () => {
       const sowing = await plans.updateProgress(farmer.id, plan.id, "sowing", { done: true, actualCost: 1200 });
       expect(sowing).toMatchObject({ actualStart: today, actualEnd: today });
       const landPrep = await plans.updateProgress(farmer.id, plan.id, "land-prep", { done: true, actualCost: 3000 });
-      expect(landPrep).toMatchObject({ actualStart: allotted("land-prep").start, actualEnd: allotted("land-prep").end });
+      expect(landPrep).toMatchObject({ actualStart: allotted("land-prep").start, actualEnd: today });
 
       const done = await plans.complete(farmer.id, plan.id, { harvestDate: today, actualYield: 40, yieldUnit: "quintal" });
       expect(done.status).toBe("completed");
@@ -426,12 +426,116 @@ describe("Crop planning (database)", () => {
       expect(nextRice.rotation.status).toBe("caution");
     });
 
-    it("lets either side cancel with a reason, and only drafts can be deleted", async () => {
+    it("blocks completion before activity start and permits it on time or overdue", async () => {
+      const plan = await plans.create(farmer.id, kharifRice());
+      await plans.submit(farmer.id, plan.id);
+      await plans.approve(supervisor.id, plan.id, {});
+      const active = await plans.accept(farmer.id, plan.id);
+
+      const today = todayIst();
+      const version = await ds.getRepository(CropPlanVersion).findOneByOrFail({ id: active.acceptedVersionId! });
+      const setWindow = async (activityId: string, start: string, end: string) => {
+        version.activities = version.activities.map((activity) =>
+          activity.id === activityId ? { ...activity, start, end } : activity,
+        );
+        await ds.getRepository(CropPlanVersion).save(version);
+      };
+
+      await setWindow("sowing", addDays(today, 1), addDays(today, 2));
+      await expect(plans.updateProgress(farmer.id, plan.id, "sowing", { done: true })).rejects.toThrow(/only from that date/);
+
+      await setWindow("sowing", today, today);
+      const onTime = await plans.updateProgress(farmer.id, plan.id, "sowing", { done: true });
+      expect(onTime).toMatchObject({ actualEnd: today });
+
+      await setWindow("land-prep", addDays(today, -2), addDays(today, -1));
+      const overdue = await plans.updateProgress(farmer.id, plan.id, "land-prep", { done: true });
+      expect(overdue).toMatchObject({ actualEnd: today });
+    });
+
+    it("routes active modifications through supervisor review and farmer acceptance without losing progress", async () => {
+      const today = todayIst();
+      const plan = await plans.create(farmer.id, { cropId: "wheat", area: 2, budget: 40000, sowingDate: today });
+      await plans.submit(farmer.id, plan.id);
+      await plans.approve(supervisor.id, plan.id, {});
+      const active = await plans.accept(farmer.id, plan.id);
+      const cropId = active.cropId!;
+      const accepted = await ds.getRepository(CropPlanVersion).findOneByOrFail({ id: active.acceptedVersionId! });
+      await plans.updateProgress(farmer.id, plan.id, "sowing", { done: true, actualCost: 1200 });
+      await plans.updateProgress(farmer.id, plan.id, "land-prep", { actualCost: 800, note: "Labour booked" });
+
+      const requested = await plans.requestRevision(farmer.id, plan.id, { message: "Move land preparation earlier" });
+      expect(requested.status).toBe("revision_requested");
+      await expect(plans.cancel(farmerCaller(), plan.id, { reason: "Skip this crop cycle" })).rejects.toThrow(/cancellation request/);
+      const declined = await plans.declineModification(supervisor.id, plan.id, { reason: "The current schedule is necessary" });
+      expect(declined.status).toBe("active");
+      await plans.requestRevision(farmer.id, plan.id, { message: "Please reconsider the land preparation date" });
+
+      const revised = accepted.activities.map((activity) =>
+        activity.id === "land-prep" ? { ...activity, estimatedCost: Number(activity.estimatedCost || 0) + 100 } : activity,
+      );
+      const sent = await plans.approve(supervisor.id, plan.id, { activities: revised, comment: "Adjusted labour estimate" });
+      expect(sent.status).toBe("pending_farmer");
+      expect(sent.versions).toHaveLength(2);
+      const reaccepted = await plans.accept(farmer.id, plan.id);
+      expect(reaccepted).toMatchObject({ status: "active", cropId });
+      expect(reaccepted.versions).toHaveLength(2);
+
+      const preservedProgress = await ds.getRepository(CropPlanProgress).find({ where: { planId: plan.id } });
+      expect(preservedProgress).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ activityId: "sowing", actualCost: 1200, completedAt: expect.any(Date) }),
+          expect.objectContaining({ activityId: "land-prep", actualCost: 800, note: "Labour booked" }),
+        ]),
+      );
+      const crop = await ds.getRepository(Crop).findOneByOrFail({ id: cropId });
+      expect(crop.timeline.find((activity: any) => activity.id === "sowing").status).toBe("completed");
+      expect(crop.timeline.find((activity: any) => activity.id === "land-prep").status).toBe("pending");
+      expect(reaccepted.events.at(-1).action).toBe("accepted");
+    });
+
+    it("requires supervisor approval to cancel an active crop and preserves completed records", async () => {
+      const plan = await plans.create(farmer.id, kharifRice());
+      await plans.submit(farmer.id, plan.id);
+      await plans.approve(supervisor.id, plan.id, {});
+      const active = await plans.accept(farmer.id, plan.id);
+      const today = todayIst();
+      const accepted = await ds.getRepository(CropPlanVersion).findOneByOrFail({ id: active.acceptedVersionId! });
+      accepted.activities = accepted.activities.map((activity) =>
+        activity.id === "sowing" ? { ...activity, start: today, end: today } : activity,
+      );
+      await ds.getRepository(CropPlanVersion).save(accepted);
+      await plans.updateProgress(farmer.id, plan.id, "sowing", { done: true, actualCost: 1200 });
+
+      const request = await plans.requestCancellation(farmer.id, plan.id, { reason: "Severe water shortage" });
+      expect(request.status).toBe("cancellation_requested");
+      await expect(plans.updateProgress(farmer.id, plan.id, "land-prep", { done: true })).rejects.toThrow(/active plan/);
+      await expect(plans.cancel(farmerCaller(), plan.id, { reason: "Cancel immediately" })).rejects.toThrow(/cannot be done/);
+      const declined = await plans.declineCancellation(supervisor.id, plan.id, { reason: "Water access is expected to return" });
+      expect(declined.status).toBe("active");
+      await plans.requestCancellation(farmer.id, plan.id, { reason: "Severe water shortage continues" });
+
+      const cancelled = await plans.approveCancellation(supervisor.id, plan.id);
+      expect(cancelled.status).toBe("cancelled");
+      expect(cancelled.versions).toHaveLength(1);
+      expect(cancelled.progress).toEqual(
+        expect.arrayContaining([expect.objectContaining({ activityId: "sowing", actualCost: 1200 })]),
+      );
+      const crop = await ds.getRepository(Crop).findOneByOrFail({ id: active.cropId! });
+      expect(crop.timeline.find((activity: any) => activity.id === "sowing").status).toBe("completed");
+      expect(crop.timeline.filter((activity: any) => activity.status === "cancelled").length).toBeGreaterThan(0);
+      expect(await ds.getRepository(CropHistory).countBy({ planId: plan.id })).toBe(0);
+      expect(cancelled.events.at(-1).action).toBe("cancellation_approved");
+    });
+
+    it("requires withdrawal during supervisor approval and only permits cancellation after farmer review", async () => {
       const plan = await plans.create(farmer.id, kharifRice());
       await plans.submit(farmer.id, plan.id);
       await expect(plans.remove(farmer.id, plan.id)).rejects.toThrow(/Only a draft/);
       await expect(plans.cancel(supervisorCaller(), plan.id, {})).rejects.toThrow(/reason/);
-      const cancelled = await plans.cancel(supervisorCaller(), plan.id, { reason: "Farmer changed crop" });
+      await expect(plans.cancel(supervisorCaller(), plan.id, { reason: "Farmer changed crop" })).rejects.toThrow(/cannot be done/);
+      await plans.approve(supervisor.id, plan.id, {});
+      const cancelled = await plans.cancel(farmerCaller(), plan.id, { reason: "Farmer changed crop" });
       expect(cancelled.status).toBe("cancelled");
       const draft = await plans.create(farmer.id, kharifRice());
       await plans.remove(farmer.id, draft.id);

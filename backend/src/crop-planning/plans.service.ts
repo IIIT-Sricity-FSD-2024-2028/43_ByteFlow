@@ -359,10 +359,29 @@ export class PlansService {
     return this.fullPlan(plan);
   }
 
+  async withdraw(farmerId: number, id: number, body: { reason?: string } = {}) {
+    const { plan } = await this.access({ id: farmerId, role: "Farmer" }, id);
+    const to = this.transition("withdraw", plan.status, "farmer");
+    const reason = text(body?.reason) || null;
+    return this.move(plan, to, "withdrawn", { id: farmerId, role: "Farmer" }, reason, [], plan.currentVersionId,
+      plan.supervisorId
+        ? {
+            userId: plan.supervisorId,
+            who: "supervisor",
+            title: "Crop plan withdrawn",
+            body: `${await this.farmerName(farmerId)} withdrew the ${plan.cropName} plan before approval.`,
+          }
+        : null,
+    );
+  }
+
   async requestChanges(supervisorId: number, id: number, body: { message?: string }) {
     const message = text(body?.message);
     if (message.length < MIN_REASON) throw new BadRequestException("Tell the farmer what to change.");
     const { plan } = await this.access({ id: supervisorId, role: "Supervisor" }, id);
+    if (plan.status === "revision_requested" && plan.cropId) {
+      throw new BadRequestException("Use the active modification decision for this crop.");
+    }
     const to = this.transition("request_changes", plan.status, "supervisor");
     return this.move(plan, to, "changes_requested", { id: supervisorId, role: "Supervisor" }, message, [], plan.currentVersionId, {
       userId: plan.farmerId,
@@ -378,6 +397,10 @@ export class PlansService {
     const to = this.transition("approve", plan.status, "supervisor");
     const comment = text(body?.comment) || null;
     const caller = { id: supervisorId, role: "Supervisor" };
+    const activeModification = plan.status === "revision_requested" && Boolean(plan.cropId);
+    if (activeModification && body?.activities === undefined) {
+      throw new BadRequestException("Revise the affected timeline activities before sending them for acceptance.");
+    }
     let versionId = plan.currentVersionId;
     let action = "approved";
     const from = plan.status;
@@ -385,7 +408,9 @@ export class PlansService {
       if (body?.activities !== undefined) {
         const problems = validateActivities(body.activities);
         if (problems.length) throw new BadRequestException(problems.join(" "));
-        const version = await this.addVersion(m, plan, "supervisor_edit", cleanActivities(body.activities as any[]), caller, comment);
+        const activities = cleanActivities(body.activities as any[]);
+        if (activeModification) await this.assertCompletedActivitiesPreserved(m, plan, activities);
+        const version = await this.addVersion(m, plan, "supervisor_edit", activities, caller, comment);
         versionId = version.id;
         action = "edited_and_sent";
       }
@@ -406,38 +431,64 @@ export class PlansService {
     const plot = await this.ds.getRepository(FarmPlot).findOne({ where: { id: plan.plotId } });
     const harvest = version.activities.find((a) => a.id === "harvest");
     await this.ds.transaction(async (m) => {
-      const crop = await m.getRepository(Crop).save(
-        m.getRepository(Crop).create({
-          name: plan.cropName,
-          variety: plan.variety ?? undefined,
-          area: plan.area,
-          field: plot?.name,
-          season: plan.season,
-          sowingDate: plan.sowingDate,
-          harvestDate: harvest?.end ?? undefined,
-          status: CropStatus.PLANNED,
-          irrigationType: plot?.irrigation ?? undefined,
-          soilType: plot?.soilType ?? undefined,
-          estimatedBudget: plan.budget,
-          expectedYield: 0, // the legacy column's "not estimated" value; no sourced yield data
-          createdBy: plan.farmerId,
-          assignedSupervisorId: plan.supervisorId ?? undefined,
-          timeline: version.activities.map((a) => ({
-            id: a.id,
-            type: a.type,
-            title: a.title,
-            date: a.start,
-            endDate: a.end,
-            description: a.description,
-            status: "pending",
-          })),
-          timelineStatus: "confirmed",
-          timelineConfirmedBy: plan.supervisorId ?? undefined,
-          timelineConfirmedAt: new Date().toISOString(),
-          planId: plan.id,
-        }),
-      );
-      plan.cropId = crop.id;
+      const progress = await m.getRepository(CropPlanProgress).find({ where: { planId: plan.id } });
+      const cropRepository = m.getRepository(Crop);
+      let crop: Crop;
+      if (plan.cropId) {
+        const existingCrop = await cropRepository.findOne({ where: { id: plan.cropId } });
+        if (!existingCrop) throw new BadRequestException("The crop linked to this plan no longer exists.");
+        const completedIds = new Set([
+          ...progress.filter((row) => row.completedAt).map((row) => row.activityId),
+          ...(existingCrop.timeline || []).filter((activity: any) => activity.status === "completed").map((activity: any) => String(activity.id)),
+        ]);
+        existingCrop.harvestDate = harvest?.end ?? existingCrop.harvestDate;
+        existingCrop.timeline = version.activities.map((activity) => ({
+          id: activity.id,
+          type: activity.type,
+          title: activity.title,
+          date: activity.start,
+          endDate: activity.end,
+          description: activity.description,
+          status: completedIds.has(activity.id) ? "completed" : "pending",
+        }));
+        existingCrop.timelineStatus = "confirmed";
+        existingCrop.timelineConfirmedBy = plan.supervisorId ?? undefined;
+        existingCrop.timelineConfirmedAt = new Date().toISOString();
+        crop = await cropRepository.save(existingCrop);
+      } else {
+        crop = await cropRepository.save(
+          cropRepository.create({
+            name: plan.cropName,
+            variety: plan.variety ?? undefined,
+            area: plan.area,
+            field: plot?.name,
+            season: plan.season,
+            sowingDate: plan.sowingDate,
+            harvestDate: harvest?.end ?? undefined,
+            status: CropStatus.PLANNED,
+            irrigationType: plot?.irrigation ?? undefined,
+            soilType: plot?.soilType ?? undefined,
+            estimatedBudget: plan.budget,
+            expectedYield: 0, // the legacy column's "not estimated" value; no sourced data estimates yield
+            createdBy: plan.farmerId,
+            assignedSupervisorId: plan.supervisorId ?? undefined,
+            timeline: version.activities.map((activity) => ({
+              id: activity.id,
+              type: activity.type,
+              title: activity.title,
+              date: activity.start,
+              endDate: activity.end,
+              description: activity.description,
+              status: "pending",
+            })),
+            timelineStatus: "confirmed",
+            timelineConfirmedBy: plan.supervisorId ?? undefined,
+            timelineConfirmedAt: new Date().toISOString(),
+            planId: plan.id,
+          }),
+        );
+        plan.cropId = crop.id;
+      }
       plan.acceptedVersionId = version.id;
       plan.status = to;
       await m.getRepository(CropPlan).save(plan);
@@ -462,10 +513,97 @@ export class PlansService {
       : null);
   }
 
+  async declineModification(supervisorId: number, id: number, body: { reason?: string }) {
+    const reason = text(body?.reason);
+    if (reason.length < MIN_REASON) throw new BadRequestException("Explain why the modification cannot be approved.");
+    const { plan } = await this.access({ id: supervisorId, role: "Supervisor" }, id);
+    if (!plan.cropId) throw new BadRequestException("This is not a request to modify an active crop.");
+    const to = this.transition("decline_modification", plan.status, "supervisor");
+    return this.move(plan, to, "modification_declined", { id: supervisorId, role: "Supervisor" }, reason, [], plan.currentVersionId, {
+      userId: plan.farmerId,
+      who: "farmer",
+      title: "Crop modification request declined",
+      body: `${plan.cropName}: ${reason}`,
+    });
+  }
+
+  async requestCancellation(farmerId: number, id: number, body: { reason?: string }) {
+    const reason = text(body?.reason);
+    if (reason.length < MIN_REASON) throw new BadRequestException("Give a reason for cancelling.");
+    const { plan } = await this.access({ id: farmerId, role: "Farmer" }, id);
+    const to = this.transition("request_cancellation", plan.status, "farmer");
+    return this.move(plan, to, "cancellation_requested", { id: farmerId, role: "Farmer" }, reason, [], plan.acceptedVersionId, plan.supervisorId
+      ? {
+          userId: plan.supervisorId,
+          who: "supervisor",
+          title: "Farmer requested crop cancellation",
+          body: `${plan.cropName}: ${reason}`,
+        }
+      : null);
+  }
+
+  async approveCancellation(supervisorId: number, id: number) {
+    const { plan } = await this.access({ id: supervisorId, role: "Supervisor" }, id);
+    const to = this.transition("approve_cancellation", plan.status, "supervisor");
+    await this.ds.transaction(async (m) => {
+      plan.status = to;
+      if (plan.cropId) {
+        const cropRepository = m.getRepository(Crop);
+        const crop = await cropRepository.findOne({ where: { id: plan.cropId } });
+        if (crop) {
+          const progress = await m.getRepository(CropPlanProgress).find({ where: { planId: plan.id } });
+          const version = await m.getRepository(CropPlanVersion).findOne({ where: { id: plan.acceptedVersionId ?? 0 } });
+          const completedIds = new Set([
+            ...progress.filter((row) => row.completedAt).map((row) => row.activityId),
+            ...(crop.timeline || []).filter((activity: any) => activity.status === "completed").map((activity: any) => String(activity.id)),
+          ]);
+          if (version) {
+            crop.timeline = version.activities.map((activity) => ({
+              id: activity.id,
+              type: activity.type,
+              title: activity.title,
+              date: activity.start,
+              endDate: activity.end,
+              description: activity.description,
+              status: completedIds.has(activity.id) ? "completed" : "cancelled",
+            }));
+          } else {
+            crop.timeline = (crop.timeline || []).map((activity: any) => ({
+              ...activity,
+              status: activity.status === "completed" || completedIds.has(String(activity.id)) ? "completed" : "cancelled",
+            }));
+          }
+          crop.timelineStatus = "cancelled";
+          await cropRepository.save(crop);
+        }
+      }
+      await m.getRepository(CropPlan).save(plan);
+      await this.addEvent(m, plan, "cancellation_requested", to, "cancellation_approved", { id: supervisorId, role: "Supervisor" }, null, [], plan.acceptedVersionId);
+    });
+    await this.notify(plan.farmerId, plan, "Crop cancellation approved", "farmer", `${plan.cropName}: your supervisor approved the cancellation. Completed activities and expenses were preserved.`);
+    return this.fullPlan(plan);
+  }
+
+  async declineCancellation(supervisorId: number, id: number, body: { reason?: string }) {
+    const reason = text(body?.reason);
+    if (reason.length < MIN_REASON) throw new BadRequestException("Explain why the crop must remain active.");
+    const { plan } = await this.access({ id: supervisorId, role: "Supervisor" }, id);
+    const to = this.transition("decline_cancellation", plan.status, "supervisor");
+    return this.move(plan, to, "cancellation_declined", { id: supervisorId, role: "Supervisor" }, reason, [], plan.acceptedVersionId, {
+      userId: plan.farmerId,
+      who: "farmer",
+      title: "Crop cancellation request declined",
+      body: `${plan.cropName}: ${reason}`,
+    });
+  }
+
   async cancel(caller: Caller, id: number, body: { reason?: string }) {
     const reason = text(body?.reason);
     if (reason.length < MIN_REASON) throw new BadRequestException("Give a reason for cancelling.");
     const { plan, as } = await this.access(caller, id);
+    if (plan.status === "revision_requested" && plan.cropId) {
+      throw new BadRequestException("Active crops must use the cancellation request and approval workflow.");
+    }
     const to = this.transition("cancel", plan.status, as);
     const other = as === "farmer" ? plan.supervisorId : plan.farmerId;
     const result = await this.move(plan, to, "cancelled", caller, reason, [], plan.currentVersionId, other
@@ -483,7 +621,6 @@ export class PlansService {
     const today = todayIst();
     /** The dates the plan allots to this task. */
     const allottedStart = isIsoDate(activity.start) ? activity.start : null;
-    const allottedEnd = isIsoDate(activity.end) ? activity.end : allottedStart;
     for (const field of ["actualStart", "actualEnd"]) {
       if (body?.[field] !== undefined && body[field] !== null && body[field] !== "") {
         if (!isIsoDate(body[field])) throw new BadRequestException("Enter valid dates.");
@@ -509,14 +646,15 @@ export class PlansService {
     if (body.actualCost !== undefined) row.actualCost = pick(body.actualCost) === null ? null : Number(body.actualCost);
     if (body.note !== undefined) row.note = text(body.note, 500) || null;
     if (body.done === true) {
-      // Completed on the dates the plan allots; a window still running ends today.
       if (!row.actualStart) row.actualStart = allottedStart ?? today;
-      if (!row.actualEnd) {
-        const end = allottedEnd && allottedEnd <= today ? allottedEnd : today;
-        row.actualEnd = row.actualStart && row.actualStart > end ? row.actualStart : end;
+      if (!row.completedAt) {
+        row.actualEnd = today;
+        row.completedAt = new Date();
       }
-      row.completedAt = row.completedAt ?? new Date();
-    } else if (body.done === false) row.completedAt = null;
+    } else if (body.done === false) {
+      row.actualEnd = null;
+      row.completedAt = null;
+    }
     const saved = await this.progress.save(row);
     if (activityId === "sowing" && saved.completedAt && plan.cropId) {
       await this.ds.getRepository(Crop).update(plan.cropId, { status: CropStatus.GROWING, sowingDate: saved.actualStart ?? plan.sowingDate });
@@ -656,6 +794,48 @@ export class PlansService {
   }
 
   // ---------- helpers ----------
+
+  private async assertCompletedActivitiesPreserved(m: EntityManager, plan: CropPlan, revisedActivities: PlanActivity[]) {
+    const [acceptedVersion, progress, crop] = await Promise.all([
+      m.getRepository(CropPlanVersion).findOne({ where: { id: plan.acceptedVersionId ?? 0 } }),
+      m.getRepository(CropPlanProgress).find({ where: { planId: plan.id } }),
+      plan.cropId ? m.getRepository(Crop).findOne({ where: { id: plan.cropId } }) : Promise.resolve(null),
+    ]);
+    const activitiesWithProgress = new Set(
+      progress
+        .filter((row) => row.completedAt || row.actualStart || row.actualEnd || row.actualCost !== null || row.note)
+        .map((row) => row.activityId),
+    );
+    const completedIds = new Set([
+      ...progress.filter((row) => row.completedAt).map((row) => row.activityId),
+      ...(crop?.timeline || []).filter((activity: any) => activity.status === "completed").map((activity: any) => String(activity.id)),
+    ]);
+    const previousById = new Map((acceptedVersion?.activities ?? []).map((activity) => [activity.id, activity]));
+    const revisedById = new Map(revisedActivities.map((activity) => [activity.id, activity]));
+    for (const activityId of activitiesWithProgress) {
+      if (!revisedById.has(activityId)) {
+        throw new BadRequestException(`Keep "${previousById.get(activityId)?.title ?? activityId}" in the revised timeline because it has recorded progress or expenses.`);
+      }
+    }
+    const immutableFields: (keyof PlanActivity)[] = [
+      "type",
+      "title",
+      "description",
+      "start",
+      "end",
+      "resources",
+      "estimatedCost",
+      "actions",
+      "basis",
+    ];
+    for (const activityId of completedIds) {
+      const previous = previousById.get(activityId);
+      const revised = revisedById.get(activityId);
+      if (!previous || !revised || immutableFields.some((field) => JSON.stringify(previous[field]) !== JSON.stringify(revised[field]))) {
+        throw new BadRequestException(`Completed activity "${previous?.title ?? activityId}" cannot be removed or changed.`);
+      }
+    }
+  }
 
   private transition(action: PlanAction, from: PlanStatus, actor: PlanActor): PlanStatus {
     const result = nextStatus(action, from, actor);

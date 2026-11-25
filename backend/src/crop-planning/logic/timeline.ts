@@ -32,8 +32,6 @@ export interface TimelineInput {
   costComponents: Array<{ component: string; amount: number }>;
 }
 
-const GENERAL = "General scheduling guidance (not from a crop-specific source); your supervisor reviews it.";
-
 /** Numbers in "< 120 days", "130 - 135 days", "> 145 days": their mean, or null. */
 export function durationFromText(text: string | null): number | null {
   const nums = (text || "").match(/\d+/g)?.map(Number) ?? [];
@@ -62,7 +60,7 @@ export function generateTimeline(input: TimelineInput): { activities: TimelineAc
   const rainfed = isRainfed(input.irrigation);
   const c = input.costComponents;
   const out: TimelineActivity[] = [];
-  const add = (a: Omit<TimelineActivity, "basis"> & { basis?: string }) => out.push({ basis: GENERAL, ...a });
+  const add = (a: Omit<TimelineActivity, "basis"> & { basis?: string }) => out.push({ basis: "", ...a });
 
   if (!input.hasSoilTest) {
     add({
@@ -348,6 +346,6 @@ export function cleanActivities(activities: any[]): TimelineActivity[] {
     resources: list(a.resources),
     estimatedCost: a.estimatedCost === null || a.estimatedCost === undefined || a.estimatedCost === "" ? null : Number(a.estimatedCost),
     actions: list(a.actions),
-    basis: text(a.basis || "Edited by supervisor", 500),
+    basis: text(a.basis, 500),
   }));
 }

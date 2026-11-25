@@ -91,6 +91,7 @@ export const PLAN_STATUSES = [
   "changes_requested",
   "pending_farmer",
   "revision_requested",
+  "cancellation_requested",
   "active",
   "completed",
   "cancelled",

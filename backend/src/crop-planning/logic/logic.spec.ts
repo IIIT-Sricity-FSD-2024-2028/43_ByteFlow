@@ -241,6 +241,8 @@ describe("Timeline generation", () => {
     expect(ids).not.toContain("soil-test");
     const mid = activities.find((a) => a.id === "irrigation-mid")!;
     expect(mid.start).toBe("2027-05-16"); // pushed after the previous task ends
+    expect(activities.find((a) => a.id === "land-prep")?.basis).toBe("");
+    expect(mid.basis).not.toBe("");
     expect(harvestEnd).toBe("2027-05-19"); // pushed after the last task ends
   });
 
@@ -318,7 +320,7 @@ describe("Plan status transitions", () => {
     expect(nextStatus("approve", "pending_supervisor", "farmer")).toHaveProperty("error");
     expect(nextStatus("accept", "pending_supervisor", "farmer")).toHaveProperty("error");
     expect(nextStatus("cancel", "completed", "farmer")).toHaveProperty("error");
-    expect(Object.keys(TRANSITIONS)).toHaveLength(7);
+    expect(Object.keys(TRANSITIONS)).toHaveLength(12);
   });
 });
 
