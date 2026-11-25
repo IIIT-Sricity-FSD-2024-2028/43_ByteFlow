@@ -574,8 +574,7 @@ export function ReasonDialog({ title, label, confirmText, onCancel, onConfirm, b
               rows={4}
               required
               minLength={5}
-              value={messageValue}
-              onChange={onMessageChange}
+              {...(messageValue !== undefined ? { value: messageValue, onChange: onMessageChange } : {})}
             />
           </label>
         )}
