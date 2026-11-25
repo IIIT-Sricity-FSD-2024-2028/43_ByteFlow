@@ -357,6 +357,14 @@ const farmerTimelinePageInitial = {
   selectionCleared: false,
 };
 
+const supervisorTimelinesPageInitial = {
+  editorOpen: false,
+  editingCropId: null,
+  eventRows: [],
+  nextEventNum: 1,
+  viewModal: { open: false, cropId: null, cropName: 'Timeline Preview' },
+};
+
 const uiInitial = {
   step: 0,
   search: '',
@@ -373,6 +381,7 @@ const uiInitial = {
   showForm: null,
   farmerCropPage: farmerCropPageInitial,
   farmerTimelinePage: farmerTimelinePageInitial,
+  supervisorTimelinesPage: supervisorTimelinesPageInitial,
 };
 const ui = createSlice({
   name: 'cpUi',
@@ -453,6 +462,53 @@ const ui = createSlice({
     clearFarmerTimelineCrop(state) {
       state.farmerTimelinePage.selectedCropId = null;
       state.farmerTimelinePage.selectionCleared = true;
+    },
+    openSupervisorTimelineEditor(state, { payload: { cropId, eventRows } }) {
+      const rows = Array.isArray(eventRows) ? eventRows : [];
+      state.supervisorTimelinesPage.editorOpen = true;
+      state.supervisorTimelinesPage.editingCropId = cropId;
+      state.supervisorTimelinesPage.eventRows = rows;
+      state.supervisorTimelinesPage.nextEventNum = rows.length + 1;
+    },
+    closeSupervisorTimelineEditor(state) {
+      state.supervisorTimelinesPage.editorOpen = false;
+      state.supervisorTimelinesPage.editingCropId = null;
+      state.supervisorTimelinesPage.eventRows = [];
+      state.supervisorTimelinesPage.nextEventNum = 1;
+    },
+    addSupervisorTimelineEvent(state) {
+      const id = `evt_${state.supervisorTimelinesPage.nextEventNum}`;
+      state.supervisorTimelinesPage.nextEventNum += 1;
+      state.supervisorTimelinesPage.eventRows.push({
+        id,
+        type: 'irrigation',
+        title: 'New Activity',
+        date: '',
+        description: '',
+        status: 'pending',
+      });
+    },
+    updateSupervisorTimelineEvent(state, { payload: { index, field, value } }) {
+      const row = state.supervisorTimelinesPage.eventRows[index];
+      if (row) row[field] = value;
+    },
+    removeSupervisorTimelineEvent(state, { payload: index }) {
+      state.supervisorTimelinesPage.eventRows = state.supervisorTimelinesPage.eventRows.filter((_, idx) => idx !== index);
+    },
+    setSupervisorTimelineEvents(state, { payload }) {
+      const rows = Array.isArray(payload) ? payload : [];
+      const base = state.supervisorTimelinesPage.nextEventNum;
+      state.supervisorTimelinesPage.eventRows = rows.map((row, idx) => ({
+        ...row,
+        id: row.id || `evt_${base + idx}`,
+      }));
+      state.supervisorTimelinesPage.nextEventNum = base + rows.length;
+    },
+    openSupervisorTimelineView(state, { payload: { cropId, cropName } }) {
+      state.supervisorTimelinesPage.viewModal = { open: true, cropId, cropName };
+    },
+    closeSupervisorTimelineView(state) {
+      state.supervisorTimelinesPage.viewModal = { open: false, cropId: null, cropName: 'Timeline Preview' };
     },
     resetUi() {
       return uiInitial;

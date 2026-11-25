@@ -2,13 +2,13 @@
  * CropTimelines — Supervisor view for building, editing, and confirming
  * cultivation timelines for assigned farmers' crops.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { selectAccount } from '../../features/auth/selectors';
 import { cropsSlice, selectCrops } from '../../features/crops/slices';
-import { fetchSupervisedFarmers, selectCropPlanning } from '../../features/cropPlanning/slices';
+import { fetchSupervisedFarmers, selectCropPlanning, uiActions } from '../../features/cropPlanning/slices';
 import { useCropPlanningPage } from '../../features/cropPlanning/useCropPlanningPage';
 import { off, on } from '../../services/socket';
 import { allowSaved, isInRange, timelineLimits, today } from '../../utils/dateLimits';
@@ -53,17 +53,12 @@ export default function CropTimelines({ onNavigate }) {
   );
 
   const cropState = useSelector(selectCrops);
-  const { supervisedFarmers } = useSelector(selectCropPlanning);
+  const { supervisedFarmers, ui } = useSelector(selectCropPlanning);
+  const { editorOpen, editingCropId, eventRows, viewModal } = ui.supervisorTimelinesPage;
   const crops = cropState.items;
   const cropsLoading = cropState.status === 'idle' || cropState.status === 'loading';
   const cropsError = cropState.status === 'error';
   const saving = cropState.mutationStatus === 'saving';
-
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editingCropId, setEditingCropId] = useState(null);
-  const [eventRows, setEventRows] = useState([]);
-  const [viewModal, setViewModal] = useState({ open: false, cropId: null, cropName: 'Timeline Preview' });
-  const idCounterRef = useRef(1);
 
   useEffect(() => {
     if (!supervisorId) {
@@ -125,14 +120,12 @@ export default function CropTimelines({ onNavigate }) {
   }, [crops, cropsLoading, cropsError, farmerMap]);
 
   function closeEditor() {
-    setEditorOpen(false);
-    setEditingCropId(null);
-    setEventRows([]);
+    dispatch(uiActions.closeSupervisorTimelineEditor());
     dispatch(cropsSlice.clearDetail());
   }
 
   function closeView() {
-    setViewModal({ open: false, cropId: null, cropName: 'Timeline Preview' });
+    dispatch(uiActions.closeSupervisorTimelineView());
     dispatch(cropsSlice.clearTimeline());
   }
 
@@ -153,14 +146,11 @@ export default function CropTimelines({ onNavigate }) {
     const existing = Array.isArray(crop.timeline)
       ? crop.timeline.map((e) => ({ ...e, savedDate: e.date }))
       : [];
-    idCounterRef.current = existing.length + 1;
-    setEditingCropId(crop.id);
-    setEventRows(existing);
-    setEditorOpen(true);
+    dispatch(uiActions.openSupervisorTimelineEditor({ cropId: crop.id, eventRows: existing }));
   }
 
   async function openView(cropId, cropName) {
-    setViewModal({ open: true, cropId, cropName: `${cropName} - Timeline` });
+    dispatch(uiActions.openSupervisorTimelineView({ cropId, cropName: `${cropName} - Timeline` }));
     try {
       await dispatch(cropsSlice.fetchTimeline(cropId)).unwrap();
     } catch (error) {
@@ -170,26 +160,15 @@ export default function CropTimelines({ onNavigate }) {
   }
 
   function addEventRow() {
-    const id = 'evt_' + (idCounterRef.current++);
-    setEventRows((prev) => [
-      ...prev,
-      {
-        id,
-        type: 'irrigation',
-        title: 'New Activity',
-        date: '',
-        description: '',
-        status: 'pending',
-      },
-    ]);
+    dispatch(uiActions.addSupervisorTimelineEvent());
   }
 
   function updateEventField(index, field, value) {
-    setEventRows((prev) => prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row)));
+    dispatch(uiActions.updateSupervisorTimelineEvent({ index, field, value }));
   }
 
   function removeEventRow(index) {
-    setEventRows((prev) => prev.filter((_, idx) => idx !== index));
+    dispatch(uiActions.removeSupervisorTimelineEvent(index));
   }
 
   function buildSuggestedTimeline(crop) {
@@ -216,7 +195,6 @@ export default function CropTimelines({ onNavigate }) {
     return templates
       .filter((e) => e.date <= harvest)
       .map((e) => ({
-        id: 'evt_' + (idCounterRef.current++) + '_' + Math.random().toString(36).slice(2, 7),
         ...e,
         status: 'pending',
       }));
@@ -224,7 +202,7 @@ export default function CropTimelines({ onNavigate }) {
 
   function suggestStandard() {
     if (editingCrop) {
-      setEventRows(buildSuggestedTimeline(editingCrop));
+      dispatch(uiActions.setSupervisorTimelineEvents(buildSuggestedTimeline(editingCrop)));
       showToast('Standard timeline suggested. Adjust dates and confirm.', 'success');
     }
   }
@@ -232,8 +210,8 @@ export default function CropTimelines({ onNavigate }) {
   function collectEvents() {
     return eventRows
       .filter((e) => e.title && e.title.trim() && e.date)
-      .map((e) => ({
-        id: e.id || 'evt_' + (idCounterRef.current++),
+      .map((e, idx) => ({
+        id: e.id || `evt_${idx + 1}`,
         type: e.type || 'irrigation',
         title: e.title.trim(),
         date: e.date,
