@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../../services/endpoints';
 import styles from './SupervisorSettings.module.css';
 import { getSession, patchSessionUser } from '../../services/storage';
+import WorkplaceLocationCard from './WorkplaceLocationCard';
 
 function showDialog(kind, message, options) {
   if (typeof window !== 'undefined' && window.dialog && typeof window.dialog[kind] === 'function') {
@@ -148,6 +149,10 @@ export default function SupervisorSettings({ onNavigate }) {
 
       <main className={styles.mainContent}>
         <div className={styles.settingsContainer}>
+          {/* Where farmers' 15 km search is measured from. Kept first because
+              without it the supervisor is invisible to nearby farmers. */}
+          <WorkplaceLocationCard />
+
           <div className={styles.settingsCard}>
             <h2 className={styles.cardTitle}>Account Settings</h2>
             <div className={styles.settingsForm}>

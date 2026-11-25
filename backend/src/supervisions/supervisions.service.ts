@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  ConflictException,
   OnModuleInit,
   OnModuleDestroy,
 } from "@nestjs/common";
@@ -26,6 +27,11 @@ import { User } from "../users/entities/user.entity";
 import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
 import { BILLING_CYCLES, getFarmSize, pricePlan } from "../plans/plan-pricing";
 import { NotificationsService } from "../notifications/notifications.service";
+import { FarmLocationService } from "../farm-weather/farm-location.service";
+import {
+  MAX_NEARBY_RADIUS_KM,
+  haversineKm,
+} from "../common/geo/distance";
 
 export interface RequestSupervisionDto {
   planId?: number;
@@ -67,6 +73,7 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
     @InjectRepository(SupervisorVerification)
     private readonly verifications: Repository<SupervisorVerification>,
     private readonly plansService: PlansService,
+    private readonly farmLocations: FarmLocationService,
     private readonly broadcastGateway: BroadcastGateway,
     private readonly dataSource: DataSource,
     private readonly notifications: NotificationsService,
@@ -279,6 +286,34 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
+    // Geographic eligibility is re-checked here from the persisted farm
+    // location and the supervisor's persisted workplace. The distance the
+    // browser displayed is never trusted.
+    const farmCoordinates = await this.farmLocations.getCoordinates(farmerId);
+    if (!farmCoordinates) {
+      throw new BadRequestException(
+        "Confirm your farm location before requesting a supervisor.",
+      );
+    }
+    const workplace = {
+      latitude: Number(supervisor.workplaceLatitude),
+      longitude: Number(supervisor.workplaceLongitude),
+    };
+    if (
+      !Number.isFinite(workplace.latitude) ||
+      !Number.isFinite(workplace.longitude)
+    ) {
+      throw new BadRequestException(
+        "This supervisor has no verified workplace location and cannot accept requests.",
+      );
+    }
+    const distanceKm = haversineKm(farmCoordinates, workplace);
+    if (distanceKm > MAX_NEARBY_RADIUS_KM + 0.001) {
+      throw new BadRequestException(
+        `This supervisor's workplace is ${Math.round(distanceKm * 10) / 10} km from your farm, outside the ${MAX_NEARBY_RADIUS_KM} km service limit. Choose a supervisor nearer your farm.`,
+      );
+    }
+
     // Priced here from the saved profile; amounts sent by the browser are ignored.
     const price = pricePlan(plan.price, farmer.farmerProfile, dto.billingCycle || undefined);
     const startDate =
@@ -310,6 +345,21 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
       }
 
       const repo = manager.getRepository(Supervision);
+
+      // The database enforces one accepted agreement per farmer
+      // (supervisions_accepted_farmer_uq). Refuse a new request up front with an
+      // actionable message instead of letting the accept step fail later.
+      const activeAgreement = await repo.findOne({
+        where: { farmerId, status: "accepted" as any },
+      });
+      if (activeAgreement) {
+        throw new ConflictException(
+          activeAgreement.supervisorId === plan.supervisorId
+            ? "You already have an active supervision agreement with this supervisor. Open My Plans to see it."
+            : `You already have an active supervision agreement with ${activeAgreement.supervisorName || "another supervisor"}. A farmer can hold one active agreement at a time; cancel or finish it before requesting another.`,
+        );
+      }
+
       const duplicate = await repo
         .createQueryBuilder("s")
         .where("s.farmer_id = :farmerId", { farmerId })
@@ -438,9 +488,20 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
     return pricePlan(plan.price, farmer?.farmerProfile, billingCycle || undefined);
   }
 
-  async getFarmerSupervisions(farmerId: number) {
+  /**
+   * A farmer's supervision history.
+   *
+   * `forSupervisorId` scopes the read to that supervisor's own relationship
+   * with the farmer. Without it a supervisor could read a different
+   * supervisor's request — including the plan, price and the farmer's soil and
+   * irrigation profile — by passing any farmer id.
+   */
+  async getFarmerSupervisions(farmerId: number, forSupervisorId?: number) {
     return this.repository.find({
-      where: { farmerId },
+      where:
+        forSupervisorId !== undefined
+          ? { farmerId, supervisorId: forSupervisorId }
+          : { farmerId },
       order: { createdAt: "DESC" },
     });
   }
@@ -577,7 +638,7 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException("Status must be 'accepted' or 'rejected'.");
     }
 
-    const { request, farmer } = await this.dataSource.transaction(
+    const result = await this.dataSource.transaction(
       async (manager) => {
         await manager.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
           `supervision:${supervisorId}`,
@@ -620,6 +681,17 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
         });
 
         if (dto.status === "accepted") {
+          // A farmer can hold one active agreement. Checked inside the lock so a
+          // concurrent accept cannot slip past it.
+          const existing = await manager.getRepository(Supervision).findOne({
+            where: { farmerId: request.farmerId, status: "accepted" as any },
+          });
+          if (existing && Number(existing.id) !== Number(request.id)) {
+            throw new ConflictException(
+              "This farmer already has an active supervision agreement with another supervisor.",
+            );
+          }
+
           const plan = await this.plansService.resolvePlan({
             planId: request.planId,
             supervisorId: request.supervisorId,
@@ -671,7 +743,24 @@ export class SupervisionsService implements OnModuleInit, OnModuleDestroy {
 
         return { request: await repo.save(request), farmer };
       },
-    );
+    ).catch((error: any) => {
+      // Last line of defence: the unique index is the only guarantee against a
+      // second active agreement, so translate its violation into a conflict the
+      // supervisor can understand instead of a 500.
+      if (
+        error?.code === "23505" &&
+        /supervisions_accepted_farmer_uq/.test(
+          `${error?.constraint || ""} ${error?.detail || ""}`,
+        )
+      ) {
+        throw new ConflictException(
+          "This farmer already has an active supervision agreement with another supervisor.",
+        );
+      }
+      throw error;
+    });
+
+    const { request, farmer } = result;
 
     this.broadcastGateway.broadcastSupervisionChange("updated", request);
     if (farmer) this.broadcastGateway.broadcastUserChange("updated", farmer);

@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import * as api from '../../../services/endpoints';
 import { showToast } from '../../../components/feedback/Toast';
-import FarmGpsButton from '../../../features/farmWeather/FarmGpsButton';
-import { saveFarmCoordinates } from '../../../features/farmWeather/api';
 import { AREA_UNITS, INDIAN_STATES } from '../../../features/farmWeather/constants';
 import './CompleteFarmerProfile.css';
 import { getSession, patchSessionUser } from '../../../services/storage';
 import { goTo } from '../../../services/navigation';
+import FarmLocationPicker from './FarmLocationPicker';
+import {
+  confirmFarmLocation,
+  getFarmLocation,
+} from '../../../features/farmLocation/api';
 
 const toast = (msg, type) => (window.showToast || showToast)(msg, type);
 
@@ -62,6 +65,21 @@ export default function CompleteFarmerProfile({ onNavigate }) {
         farmArea: fp?.farmArea !== undefined && fp?.farmArea !== null ? String(fp.farmArea) : '',
         farmAreaUnit: fp?.farmAreaUnit || 'Acres',
       });
+
+      // Hydrate an already-confirmed position so editing shows the real point
+      // rather than starting blank.
+      try {
+        const saved = await getFarmLocation();
+        if (saved && saved.confirmed) {
+          setCoordinates({
+            latitude: saved.latitude,
+            longitude: saved.longitude,
+            source: saved.source || 'MANUAL',
+          });
+        }
+      } catch {
+        // A missing location is normal on first visit.
+      }
     }
 
     loadData();
@@ -87,6 +105,24 @@ export default function CompleteFarmerProfile({ onNavigate }) {
       toast('Please enter a valid farm area greater than zero', 'error');
       return;
     }
+    // The farm position is mandatory: discovery is matched against it.
+    const hasPoint =
+      coordinates &&
+      Number.isFinite(Number(coordinates.latitude)) &&
+      Number.isFinite(Number(coordinates.longitude)) &&
+      coordinates.latitude !== '' &&
+      coordinates.longitude !== '';
+    if (!hasPoint) {
+      toast('Set your farm position with "Use my current location" or enter the coordinates manually', 'error');
+      return;
+    }
+    if (
+      Number(coordinates.latitude) < -90 || Number(coordinates.latitude) > 90 ||
+      Number(coordinates.longitude) < -180 || Number(coordinates.longitude) > 180
+    ) {
+      toast('The farm coordinates are outside the valid range', 'error');
+      return;
+    }
 
     setBusy(true);
 
@@ -105,18 +141,30 @@ export default function CompleteFarmerProfile({ onNavigate }) {
 
     try {
       if (userId) {
+        // Persist the descriptive profile first, then the authoritative
+        // coordinates. confirmFarmLocation mirrors the address into the same
+        // profile row, so the two can never disagree.
         await api.updateFarmerProfile(userId, profilePayload);
-        if (coordinates) await saveFarmCoordinates(coordinates);
+        await confirmFarmLocation({
+          latitude: Number(coordinates.latitude),
+          longitude: Number(coordinates.longitude),
+          source: coordinates.source || 'MANUAL',
+          villageTown: formData.villageTown.trim(),
+          district: formData.district.trim(),
+          state: formData.state.trim(),
+          pinCode: formData.pinCode.trim(),
+        });
       }
       patchSessionUser({ farmerProfileCompleted: true });
 
       toast('Farm location saved', 'success');
 
       setTimeout(() => {
+        // Next step is supervisor discovery, which reads the saved position.
         if (onNavigate) {
-          onNavigate('farmer-dashboard');
+          onNavigate('farmer-supervisors');
         } else {
-          goTo('/farmer/dashboard');
+          goTo('/farmer/supervisors');
         }
       }, 800);
     } catch (err) {
@@ -313,7 +361,11 @@ export default function CompleteFarmerProfile({ onNavigate }) {
                     </div>
                   </div>
 
-                  <FarmGpsButton value={coordinates} onChange={setCoordinates} />
+                  <FarmLocationPicker
+                    value={coordinates}
+                    onChange={setCoordinates}
+                    disabled={busy}
+                  />
 
                 </div>
 

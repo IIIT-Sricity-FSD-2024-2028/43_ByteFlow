@@ -83,6 +83,71 @@ export class User {
   @Column({ name: "attendance_location", type: "jsonb", nullable: true })
   attendanceLocation?: any;
 
+  // ---- supervisor workplace / service location ----
+  // The verified position a supervisor actually operates from. This is what
+  // the 15 km nearby search measures against — never a registration address or
+  // a number inferred from a phone.
+
+  @Column({
+    name: "workplace_latitude",
+    type: "numeric",
+    precision: 10,
+    scale: 7,
+    nullable: true,
+  })
+  workplaceLatitude?: string | null;
+
+  @Column({
+    name: "workplace_longitude",
+    type: "numeric",
+    precision: 10,
+    scale: 7,
+    nullable: true,
+  })
+  workplaceLongitude?: string | null;
+
+  @Column({ name: "workplace_address", type: "text", nullable: true })
+  workplaceAddress?: string | null;
+
+  // The address parts the supervisor confirmed. Kept separately from the free
+  // text line so a reviewer can see the district/state the coordinates claim
+  // to be in, instead of one opaque string.
+  @Column({ name: "workplace_locality", type: "text", nullable: true })
+  workplaceLocality?: string | null;
+
+  @Column({ name: "workplace_city", type: "text", nullable: true })
+  workplaceCity?: string | null;
+
+  @Column({ name: "workplace_district", type: "text", nullable: true })
+  workplaceDistrict?: string | null;
+
+  @Column({ name: "workplace_state", type: "varchar", length: 60, nullable: true })
+  workplaceState?: string | null;
+
+  @Column({ name: "workplace_pin", type: "varchar", length: 10, nullable: true })
+  workplacePin?: string | null;
+
+  /** How the coordinates were obtained: GPS, MANUAL or LEGACY. */
+  @Column({ name: "workplace_source", type: "varchar", length: 20, nullable: true })
+  workplaceSource?: string | null;
+
+  /** The supervisor explicitly confirmed this point in the settings UI. */
+  @Column({ name: "workplace_confirmed", type: "boolean", nullable: true })
+  workplaceConfirmed?: boolean | null;
+
+  @Column({
+    name: "service_radius_km",
+    type: "numeric",
+    precision: 5,
+    scale: 1,
+    nullable: true,
+    default: 15,
+  })
+  serviceRadiusKm?: string | null;
+
+  @Column({ name: "workplace_set_at", type: "timestamptz", nullable: true })
+  workplaceSetAt?: Date | null;
+
   @Column({
     name: "daily_wage_rate",
     type: "numeric",

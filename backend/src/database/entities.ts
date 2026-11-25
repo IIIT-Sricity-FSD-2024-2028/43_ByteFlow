@@ -34,6 +34,13 @@ import { Payment } from "../payments/entities/payment.entity";
 import { Notification } from "../notifications/entities/notification.entity";
 import { WorkerFarmerRequest } from "../worker-farmer-requests/entities/worker-farmer-request.entity";
 import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
+import { VerificationDocument } from "../verifications/entities/verification-document.entity";
+import { VerificationSubmission } from "../verifications/entities/verification-submission.entity";
+import { VerificationDocumentReview } from "../verifications/entities/verification-document-review.entity";
+import { VerificationIdentityCheck } from "../verifications/entities/verification-identity-check.entity";
+import { VerificationInfoRequest } from "../verifications/entities/verification-info-request.entity";
+import { ReferenceDegree } from "../reference/entities/reference-degree.entity";
+import { ReferenceInstitution } from "../reference/entities/reference-institution.entity";
 import { AdminAuditLog } from "../admin/entities/admin-audit-log.entity";
 import { Escalation } from "../admin/entities/escalation.entity";
 import { VerificationAuditLog } from "../verification-admin/entities/verification-audit-log.entity";
@@ -89,6 +96,13 @@ export const ALL_ENTITIES = [
   Notification,
   WorkerFarmerRequest,
   SupervisorVerification,
+  VerificationDocument,
+  VerificationSubmission,
+  VerificationDocumentReview,
+  VerificationIdentityCheck,
+  VerificationInfoRequest,
+  ReferenceDegree,
+  ReferenceInstitution,
   AdminAuditLog,
   Escalation,
   VerificationAuditLog,

@@ -268,9 +268,9 @@ display: none;
 background: white;
   border-radius: 16px;
   padding: 32px;
-  max-width: 600px;
-  width: 90%;
-  max-height: 80vh;
+  max-width: 980px;
+  width: 92%;
+  max-height: 88vh;
   overflow-y: auto;
 }
 .verification-admin-page .va-detail-header {
@@ -1038,4 +1038,116 @@ background: #14532D;
   background: #fee2e2;
   color: #991b1b;
   font-size: 13px;
+}
+
+/* ---- structured review workflow (claim / blockers / review panel) ---- */
+.verification-admin-page .va-detail-subtitle {
+  font-size: 13px;
+  color: #6B7280;
+  margin-top: 4px;
+}
+.verification-admin-page .va-claim-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  margin-bottom: 16px;
+}
+.verification-admin-page .va-claim-state {
+  font-size: 13px;
+  font-weight: 600;
+}
+.verification-admin-page .va-claim-state.mine { color: #15803D; }
+.verification-admin-page .va-claim-state.other { color: #B45309; }
+.verification-admin-page .va-claim-state.free { color: #4B5563; }
+.verification-admin-page .va-claim-actions {
+  display: flex;
+  gap: 8px;
+}
+.verification-admin-page .va-detail-error,
+.verification-admin-page .va-modal-error {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #991B1B;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+.verification-admin-page .va-blockers {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #92400E;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.verification-admin-page .va-blockers.warning {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #991B1B;
+}
+.verification-admin-page .va-blockers ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.verification-admin-page .va-muted {
+  color: #6B7280;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.verification-admin-page .va-inline-flag {
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #B45309;
+}
+.verification-admin-page .va-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.verification-admin-page .va-mini-table th {
+  text-align: left;
+  color: #6B7280;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-bottom: 1px solid #E5E7EB;
+}
+.verification-admin-page .va-mini-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #F3F4F6;
+  vertical-align: top;
+}
+.verification-admin-page .va-info-form {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #E5E7EB;
+  border-radius: 10px;
+  background: #F9FAFB;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+.verification-admin-page .va-info-form textarea {
+  width: 100%;
+  border: 1px solid #D1D5DB;
+  border-radius: 8px;
+  padding: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.verification-admin-page .va-status-reason.info {
+  background: #EFF6FF;
+  border-color: #BFDBFE;
 }

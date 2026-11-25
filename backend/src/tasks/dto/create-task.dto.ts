@@ -95,6 +95,15 @@ export class CreateTaskDto {
   @IsOptional()
   cropId?: number;
 
+  @ApiPropertyOptional({
+    example: "land-prep",
+    description:
+      "Activity id from the accepted crop-plan timeline. Required for farmer-created tasks together with cropId.",
+  })
+  @IsString()
+  @IsOptional()
+  planActivityId?: string;
+
   @ApiPropertyOptional({ example: 4 })
   @IsNumber()
   @IsOptional()

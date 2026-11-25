@@ -247,20 +247,47 @@ export class UsersController {
 
   @Get("farmers/overview")
   @Roles(UserRole.SUPERVISOR)
-  @ApiOperation({ summary: "Get farmers overview for supervisor" })
+  @ApiOperation({ summary: "Get farmers overview for the signed-in supervisor" })
   @ApiResponse({ status: 200, description: "Farmer overview retrieved" })
-  async getFarmersOverview(@Query("supervisorId") supervisorId: string) {
-    return this.usersService.getFarmersOverviewForSupervisor(
-      supervisorId ? +supervisorId : undefined,
-    );
+  async getFarmersOverview(
+    @Request() req: any,
+    @Query("supervisorId") supervisorId: string,
+  ) {
+    // A supervisor may only read their own farmer overview. Without this, the
+    // omitted-id branch fell through to "every farmer in the system", and an
+    // explicit id let any supervisor read another supervisor's farmers.
+    const callerId = Number(req.user.id || req.user.sub);
+    const requested = supervisorId ? Number(supervisorId) : callerId;
+    if (!Number.isInteger(requested) || requested <= 0) {
+      throw new BadRequestException("A valid supervisor ID is required.");
+    }
+    if (requested !== callerId) {
+      throw new ForbiddenException(
+        "You can only view your own assigned farmers.",
+      );
+    }
+    return this.usersService.getFarmersOverviewForSupervisor(callerId);
   }
 
   @Get("supervisor/:supervisorId/farmers")
   @Roles(UserRole.SUPERVISOR)
-  @ApiOperation({ summary: "Get farmers assigned to supervisor" })
+  @ApiOperation({ summary: "Get farmers actively assigned to me" })
   @ApiResponse({ status: 200, description: "Farmers list retrieved" })
-  async getFarmersBySupervisor(@Param("supervisorId") supervisorId: string) {
-    return this.usersService.getFarmersBySupervisor(+supervisorId);
+  async getFarmersBySupervisor(
+    @Request() req: any,
+    @Param("supervisorId") supervisorId: string,
+  ) {
+    const callerId = Number(req.user.id || req.user.sub);
+    const requested = Number(supervisorId);
+    if (!Number.isInteger(requested) || requested <= 0) {
+      throw new BadRequestException("A valid supervisor ID is required.");
+    }
+    if (requested !== callerId) {
+      throw new ForbiddenException(
+        "You can only view your own assigned farmers.",
+      );
+    }
+    return this.usersService.getFarmersBySupervisor(callerId);
   }
 
   @Post()
@@ -433,5 +460,77 @@ export class UsersController {
       targetId,
     );
     return this.usersService.updateFarmerProfile(targetId, profileData);
+  }
+
+  @Get("me/workplace")
+  @Roles(UserRole.SUPERVISOR)
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: "Read my saved workplace/service location (identity from the session)",
+  })
+  async getWorkplace(@Request() req: any) {
+    const supervisorId = Number(req.user.id || req.user.sub);
+    if (!Number.isInteger(supervisorId) || supervisorId <= 0) {
+      throw new BadRequestException("Authenticated supervisor identity is missing.");
+    }
+    const user = await this.usersService.getUserById(supervisorId);
+    const latitude = user?.workplaceLatitude ?? null;
+    const longitude = user?.workplaceLongitude ?? null;
+    return {
+      latitude: latitude === null ? null : Number(latitude),
+      longitude: longitude === null ? null : Number(longitude),
+      address: user?.workplaceAddress ?? null,
+      locality: user?.workplaceLocality ?? null,
+      city: user?.workplaceCity ?? null,
+      district: user?.workplaceDistrict ?? null,
+      state: user?.workplaceState ?? null,
+      pinCode: user?.workplacePin ?? null,
+      source: user?.workplaceSource ?? null,
+      confirmed: Boolean(user?.workplaceConfirmed) && latitude !== null && longitude !== null,
+      serviceRadiusKm:
+        user?.serviceRadiusKm === null || user?.serviceRadiusKm === undefined
+          ? null
+          : Number(user.serviceRadiusKm),
+      setAt: user?.workplaceSetAt ?? null,
+      // A saved location only reaches farmers once the account is approved and
+      // the point itself is confirmed — coordinates alone are not enough.
+      discoverable:
+        latitude !== null &&
+        longitude !== null &&
+        Boolean(user?.workplaceConfirmed) &&
+        Boolean(user?.approvedByAdmin) &&
+        Boolean(user?.isVerified) &&
+        user?.isActive !== false,
+    };
+  }
+
+  @Put("me/workplace")
+  @Roles(UserRole.SUPERVISOR)
+  @ApiOperation({
+    summary:
+      "Set my verified workplace/service location — what the 15 km farmer search measures from",
+  })
+  @UseGuards(JwtAuthGuard)
+  async updateWorkplace(
+    @Request() req: any,
+    @Body()
+    body: {
+      latitude: number;
+      longitude: number;
+      address?: string;
+      locality?: string;
+      city?: string;
+      district?: string;
+      state?: string;
+      pinCode?: string;
+      source?: string;
+      serviceRadiusKm?: number;
+    },
+  ) {
+    const supervisorId = Number(req.user.id || req.user.sub);
+    if (!Number.isInteger(supervisorId) || supervisorId <= 0) {
+      throw new BadRequestException("Authenticated supervisor identity is missing.");
+    }
+    return this.usersService.updateSupervisorWorkplace(supervisorId, body);
   }
 }

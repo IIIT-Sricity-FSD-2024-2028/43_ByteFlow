@@ -18,7 +18,7 @@ import {
 import { IsString, IsNotEmpty, IsOptional, IsIn } from "class-validator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
-import { Roles } from "../common/decorators/roles.decorator";
+import { StrictRoles } from "../common/decorators/roles.decorator";
 import { UserRole } from "../common/enums/role.enum";
 import { VerificationAdminService } from "./verification-admin.service";
 
@@ -35,6 +35,10 @@ class ProcessVerificationDto {
   @IsOptional()
   @IsString()
   infoRequestReason?: string;
+
+  @IsOptional()
+  @IsString()
+  reviewerNotes?: string;
 }
 
 class HistoryQueryDto {
@@ -73,7 +77,7 @@ export class VerificationAdminController {
   ) {}
 
   @Get("stats")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get verification statistics" })
   @ApiResponse({
     status: 200,
@@ -84,7 +88,7 @@ export class VerificationAdminController {
   }
 
   @Get("queue")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get full verification queue with all types" })
   @ApiResponse({ status: 200, description: "Verification queue retrieved" })
   async getQueue(@Query("status") status?: string) {
@@ -95,7 +99,7 @@ export class VerificationAdminController {
   }
 
   @Get("supervisors")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get all supervisors with approval status" })
   @ApiResponse({ status: 200, description: "Supervisors retrieved" })
   async getAllSupervisors(@Query("status") status?: string) {
@@ -106,7 +110,7 @@ export class VerificationAdminController {
   }
 
   @Get("verification/:id")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get verification details by ID" })
   @ApiResponse({ status: 200, description: "Verification details retrieved" })
   async getVerification(@Param("id", ParseIntPipe) id: number) {
@@ -114,11 +118,16 @@ export class VerificationAdminController {
   }
 
   @Patch("verification/:id/process")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({
     summary: "Process verification (approve/reject/request_info)",
   })
   @ApiResponse({ status: 200, description: "Verification processed" })
+  @ApiResponse({
+    status: 400,
+    description: "Validation failed or approval blockers remain",
+  })
+  @ApiResponse({ status: 409, description: "Invalid state transition" })
   async processVerification(
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: ProcessVerificationDto,
@@ -130,13 +139,47 @@ export class VerificationAdminController {
       {
         rejectionReason: dto.rejectionReason,
         infoRequestReason: dto.infoRequestReason,
+        reviewerNotes: dto.reviewerNotes,
       },
-      req.user.id,
+      { id: req.user.id, role: req.user.role },
     );
   }
 
+  @Patch("verification/:id/claim")
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Claim an application for review" })
+  async claimVerification(
+    @Param("id", ParseIntPipe) id: number,
+    @Request() req: any,
+  ) {
+    return this.verificationAdminService.claim(id, {
+      id: req.user.id,
+      role: req.user.role,
+    });
+  }
+
+  @Patch("verification/:id/release")
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @ApiOperation({ summary: "Release a review claim" })
+  async releaseVerification(
+    @Param("id", ParseIntPipe) id: number,
+    @Request() req: any,
+  ) {
+    return this.verificationAdminService.release(id, {
+      id: req.user.id,
+      role: req.user.role,
+    });
+  }
+
+  @Get("verification/:id/blockers")
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @ApiOperation({ summary: "List the conditions blocking approval" })
+  async getBlockers(@Param("id", ParseIntPipe) id: number) {
+    return { blockers: await this.verificationAdminService.getApprovalBlockers(id) };
+  }
+
   @Get("certifications")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get certification verification queue" })
   @ApiResponse({ status: 200, description: "Certification queue retrieved" })
   async getCertifications() {
@@ -144,7 +187,7 @@ export class VerificationAdminController {
   }
 
   @Get("documents")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get document review queue" })
   @ApiResponse({ status: 200, description: "Document review queue retrieved" })
   async getDocuments() {
@@ -152,7 +195,7 @@ export class VerificationAdminController {
   }
 
   @Get("history")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get verification history/audit trail" })
   @ApiResponse({ status: 200, description: "Verification history retrieved" })
   async getHistory(@Query() query: HistoryQueryDto) {
@@ -167,7 +210,7 @@ export class VerificationAdminController {
   }
 
   @Get("supervisors/pending")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Get pending supervisors" })
   @ApiResponse({ status: 200, description: "Pending supervisors retrieved" })
   async getPendingSupervisors() {
@@ -175,7 +218,7 @@ export class VerificationAdminController {
   }
 
   @Patch("supervisors/:id/approve")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Approve supervisor" })
   @ApiResponse({ status: 200, description: "Supervisor approved" })
   async approveSupervisor(
@@ -186,7 +229,7 @@ export class VerificationAdminController {
   }
 
   @Patch("supervisors/:id/reject")
-  @Roles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
+  @StrictRoles(UserRole.SUPERVISOR_VERIFICATION_ADMIN, UserRole.SUPERUSER)
   @ApiOperation({ summary: "Reject supervisor with reason" })
   @ApiResponse({ status: 200, description: "Supervisor rejected" })
   async rejectSupervisor(

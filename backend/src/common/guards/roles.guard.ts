@@ -7,7 +7,7 @@ import {
 } from "@nestjs/common";
 import { Reflector, ModuleRef } from "@nestjs/core";
 import { UserRole } from "../enums/role.enum";
-import { ROLES_KEY } from "../decorators/roles.decorator";
+import { ROLES_KEY, STRICT_ROLES_KEY } from "../decorators/roles.decorator";
 import { UsersService } from "../../users/users.service";
 
 @Injectable()
@@ -78,9 +78,17 @@ export class RolesGuard implements CanActivate {
 
     const hasRole = requiredRoles.includes(userRole as UserRole);
 
+    // Endpoints that expose identity documents or review decisions declare
+    // StrictRoles: there the requested role list is authoritative and the
+    // admin-equivalence rule below must not widen it.
+    const strict = this.reflector.getAllAndOverride<boolean>(STRICT_ROLES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+
     let finalHasRole = hasRole;
     // Treat admin roles as equivalent to Superuser or Admin for authorization
-    if (!finalHasRole) {
+    if (!finalHasRole && !strict) {
       const allAdminRoles = [
         UserRole.ADMIN,
         UserRole.ADMIN1,

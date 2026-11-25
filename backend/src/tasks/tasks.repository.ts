@@ -124,7 +124,11 @@ export class TasksRepository {
   }
 
   async findById(id: number): Promise<Task | null> {
-    const task = await this.repository.findOne({ where: { id } });
+    // A malformed path param ("NaN") used to reach Postgres and surface as a
+    // 500. It is simply "no such task" — the service turns null into a 404.
+    const numeric = Number(id);
+    if (!Number.isInteger(numeric) || numeric <= 0) return null;
+    const task = await this.repository.findOne({ where: { id: numeric } });
     if (!task) return null;
     return (await this.hydrate([task]))[0];
   }

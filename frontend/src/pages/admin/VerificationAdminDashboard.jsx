@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
+import { request as apiRequest } from '../../services/apiClient';
 import { dashboardCleared, ticketClosed } from '../../features/verificationAdmin/lifecycle';
 import { refreshActiveSection, useSection } from '../../features/verificationAdmin/sections';
 import {
@@ -16,9 +17,7 @@ import {
 import {
   closeVerification,
   fetchVerification,
-  processVerification,
 } from '../../features/verificationAdmin/slices/verificationsSlice';
-import { approveSupervisor, rejectSupervisor } from '../../features/verificationAdmin/slices/supervisorsSlice';
 import { openTicket } from '../../features/verificationAdmin/slices/ticketsSlice';
 import { fetchTicketDetail, sendTicketResponse } from '../../features/verificationAdmin/slices/ticketMessagesSlice';
 import { downloadTicketAttachment } from '../../features/verificationAdmin/slices/ticketAttachmentsSlice';
@@ -36,7 +35,14 @@ import {
   setSection,
   setSuccessMessage,
 } from '../../features/verificationAdmin/slices/uiSlice';
+import VerificationReviewPanel from './VerificationReviewPanel';
 import './VerificationAdminDashboard.css';
+
+/** The verification record `id` behind whatever row opened a decision modal. */
+function verificationIdOf(target) {
+  if (!target) return null;
+  return target.verificationId || target.id || null;
+}
 
 // All data on this screen is read with useSelector and changed with dispatch.
 export default function VerificationAdminDashboard() {
@@ -47,6 +53,10 @@ export default function VerificationAdminDashboard() {
     useSelector(selectUi);
   const selectedVerification = useSelector(selectVerifications).current;
   const selectedTicket = useSelector(selectTickets).current;
+  // Decision state lives here, not in Redux: the store only holds data that
+  // came back from the backend, and an in-flight PATCH is not data.
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     dispatch(dashboardOpened());
@@ -70,59 +80,110 @@ export default function VerificationAdminDashboard() {
 
   // Open detail modal by fetching fresh data from backend
   async function handleReview(id) {
+    setActionError('');
     const result = await dispatch(fetchVerification(id));
     if (result.error) alert('Unable to load verification details. Please check the network.');
   }
 
-  // Supervisor rows carry userId/verificationId but no record `id`; queue
-  // rows carry the verification record `id`. Send each to its own thunk.
-  const isSupervisorRow = (target) => Boolean(target.userId) && !target.id;
+  /** Reload the open application and the active list from the backend. */
+  async function refreshAfterAction(id) {
+    dispatch(refreshActiveSection());
+    if (id) await dispatch(fetchVerification(id));
+  }
+
+  async function handleClaim(id) {
+    if (busy) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      await apiRequest(`/verifications/${id}/claim`, { method: 'PATCH' });
+      await refreshAfterAction(id);
+    } catch (error) {
+      setActionError(error.message || 'The application could not be claimed.');
+      // 409: someone else holds the claim — reload so the UI shows the truth.
+      if (error.status === 409) await dispatch(fetchVerification(id));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRelease(id) {
+    if (busy) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      await apiRequest(`/verifications/${id}/release`, { method: 'PATCH' });
+      await refreshAfterAction(id);
+    } catch (error) {
+      setActionError(error.message || 'The claim could not be released.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function confirmApprove() {
-    const result = await dispatch(
-      isSupervisorRow(approvalTarget)
-        ? approveSupervisor(approvalTarget.userId)
-        : processVerification({ id: approvalTarget.id, action: 'APPROVED' }),
-    );
-    if (result.error) {
-      alert(result.payload || 'Failed to approve supervisor.');
-      return;
+    const id = verificationIdOf(approvalTarget);
+    if (!id || busy) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      await apiRequest(`/verifications/${id}/approve`, {
+        method: 'PATCH',
+        body: { reviewerNotes: approvalTarget?.reviewerNotes || undefined },
+      });
+      dispatch(setApprovalTarget(null));
+      dispatch(
+        setSuccessMessage('Supervisor verification request has been successfully approved.'),
+      );
+      await refreshAfterAction(id);
+    } catch (error) {
+      setActionError(error.message || 'Failed to approve supervisor.');
+    } finally {
+      setBusy(false);
     }
-    dispatch(setApprovalTarget(null));
-    dispatch(setSuccessMessage('Supervisor verification request has been successfully approved.'));
-    dispatch(refreshActiveSection());
   }
 
   async function confirmReject() {
+    const id = verificationIdOf(rejectTarget);
     const rejectionReason = rejectReason.trim();
+    if (!id || busy) return;
     if (!rejectionReason) {
-      alert('Please provide a reason for rejection.');
+      setActionError('Please provide a reason for rejection.');
       return;
     }
-    const result = await dispatch(
-      isSupervisorRow(rejectTarget)
-        ? rejectSupervisor({ userId: rejectTarget.userId, rejectionReason })
-        : processVerification({ id: rejectTarget.id, action: 'REJECTED', rejectionReason }),
-    );
-    if (result.error) {
-      alert(result.payload || 'Failed to reject supervisor.');
-      return;
+    setBusy(true);
+    setActionError('');
+    try {
+      await apiRequest(`/verifications/${id}/reject`, {
+        method: 'PATCH',
+        body: { rejectionReason },
+      });
+      dispatch(setRejectTarget(null));
+      dispatch(setSuccessMessage('Supervisor verification has been rejected.'));
+      await refreshAfterAction(id);
+    } catch (error) {
+      setActionError(error.message || 'Failed to reject supervisor.');
+    } finally {
+      setBusy(false);
     }
-    dispatch(setRejectTarget(null));
-    alert('Supervisor verification has been rejected.');
-    dispatch(refreshActiveSection());
   }
 
-  async function handleRequestInfo(id) {
-    const infoRequestReason = prompt('Please specify what additional information is required:');
-    if (!infoRequestReason) return;
-    const result = await dispatch(processVerification({ id, action: 'REQUEST_INFO', infoRequestReason }));
-    if (result.error) {
-      alert(result.payload || 'Failed to request info.');
-      return;
+  async function handleRequestInfo(id, reason) {
+    if (!id || busy) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      await apiRequest(`/verifications/${id}/request-info`, {
+        method: 'PATCH',
+        body: { infoRequestReason: reason },
+      });
+      dispatch(setSuccessMessage('Request for additional information sent.'));
+      await refreshAfterAction(id);
+    } catch (error) {
+      setActionError(error.message || 'Failed to request more information.');
+    } finally {
+      setBusy(false);
     }
-    alert('Request for additional information sent.');
-    dispatch(refreshActiveSection());
   }
 
   function handleViewDoc(doc) {
@@ -178,22 +239,29 @@ export default function VerificationAdminDashboard() {
       {/* Detail Review Modal */}
       {selectedVerification && (
         <VerificationDetailModal
-          onRequestInfo={() => handleRequestInfo(selectedVerification.id)}
+          busy={busy}
+          actionError={actionError}
+          onClaim={handleClaim}
+          onRelease={handleRelease}
+          onRequestInfo={handleRequestInfo}
           onViewDoc={handleViewDoc}
+          onReload={handleReview}
         />
       )}
 
       {/* Customer Care Ticket Review & Respond Modal */}
       {selectedTicket && <SupportTicketDetailModal key={selectedTicket.id} />}
 
-      {/* User Submitted Document Preview Lightbox Modal */}
+      {/* User Submitted Document Preview Lightbox Modal (legacy inline documents) */}
       {previewDoc && <DocumentPreviewModal />}
 
       {/* Approval Confirmation Modal */}
-      {approvalTarget && <ApprovalModal onConfirm={confirmApprove} />}
+      {approvalTarget && (
+        <ApprovalModal onConfirm={confirmApprove} busy={busy} error={actionError} />
+      )}
 
       {/* Reject Modal */}
-      {rejectTarget && <RejectModal onConfirm={confirmReject} />}
+      {rejectTarget && <RejectModal onConfirm={confirmReject} busy={busy} error={actionError} />}
 
       {/* Success Modal */}
       {successMessage && <SuccessModal />}
@@ -718,26 +786,90 @@ function HistorySection() {
 
 // ===================== 5. Verification Detail & Documents Modal =====================
 
-function VerificationDetailModal({ onRequestInfo, onViewDoc }) {
+const DEGREE_LABELS = { UG: 'Undergraduate', PG: 'Postgraduate', PhD: 'Doctorate', Diploma: 'Diploma' };
+
+const RAW_OPEN_STATUSES = ['PENDING_VERIFICATION', 'UNDER_REVIEW', 'INFO_REQUESTED'];
+
+function VerificationDetailModal({
+  busy,
+  actionError,
+  onClaim,
+  onRelease,
+  onRequestInfo,
+  onViewDoc,
+  onReload,
+}) {
   const dispatch = useDispatch();
   const v = useSelector(selectVerifications).current;
-  const { saving } = useSelector(selectUi);
+  const { user } = useAuth();
+  const [blockers, setBlockers] = useState([]);
+  const [infoReason, setInfoReason] = useState('');
+  const [showInfoForm, setShowInfoForm] = useState(false);
+
+  const id = v?.id;
+
+  // Blockers are computed by the backend from the live record, so they refresh
+  // with the record instead of being derived in the browser.
+  useEffect(() => {
+    if (!id) return undefined;
+    let cancelled = false;
+    apiRequest(`/verification-admin/verification/${id}/blockers`)
+      .then((data) => {
+        if (!cancelled) setBlockers(Array.isArray(data?.blockers) ? data.blockers : []);
+      })
+      .catch(() => {
+        if (!cancelled) setBlockers([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, v?.updatedAt]);
+
+  useEffect(() => {
+    setInfoReason('');
+    setShowInfoForm(false);
+  }, [id]);
+
+  if (!v) return null;
+
   const onClose = () => dispatch(closeVerification());
   const onApprove = () => dispatch(setApprovalTarget(v));
   const onReject = () => dispatch(setRejectTarget(v));
   const status = normalizeStatus(v.status);
-  const isPending = status === 'pending';
+  const rawStatus = String(v.status || '').toUpperCase();
+  const isOpen = RAW_OPEN_STATUSES.includes(rawStatus);
+  const claimedByMe = v.claimedBy !== null && v.claimedBy !== undefined && Number(v.claimedBy) === Number(user?.id);
+  const claimedByOther = v.claimedBy !== null && v.claimedBy !== undefined && !claimedByMe;
+  const canDecide = claimedByMe && isOpen;
+  const duplicateFlags = Array.isArray(v.duplicateFlags) ? v.duplicateFlags : [];
 
-  const documents = Array.isArray(v.documents) ? v.documents : [];
+  const education = v.education || {};
+  const experience = v.experience || {};
+  const identity = v.identity || {};
   const certs = Array.isArray(v.certifications) ? v.certifications : [];
-  const edu = v.education || {};
-  const exp = v.experience || {};
+  const submissions = Array.isArray(v.submissions) ? v.submissions : [];
+  // Older records stored inline data: URLs; the structured workflow stores
+  // private files that only the review panel can fetch with a session.
+  const inlineDocs = (Array.isArray(v.documents) ? v.documents : []).filter((d) => d.url && !d.docType);
+  const auditLog = Array.isArray(v.auditLog) ? v.auditLog : [];
+
+  function submitInfoRequest() {
+    const reason = infoReason.trim();
+    if (!reason) return;
+    onRequestInfo(id, reason);
+  }
 
   return (
     <div id="vaDetailModal" className="va-detail-modal" style={{ display: 'flex' }}>
       <div className="va-detail-content">
         <div className="va-detail-header">
-          <h2 id="vaModalTitle">Supervisor Verification Details #{v.id}</h2>
+          <div>
+            <h2 id="vaModalTitle">Supervisor Verification Details #{v.id}</h2>
+            <p className="va-detail-subtitle">
+              Submission version {v.currentSubmissionVersion ?? '—'}
+              {v.approvedSubmissionVersion ? ` · approved v${v.approvedSubmissionVersion}` : ''}
+            </p>
+          </div>
           <button
             onClick={onClose}
             style={{ background: 'none', border: 'none', fontSize: 26, cursor: 'pointer', color: '#6B7280' }}
@@ -747,13 +879,75 @@ function VerificationDetailModal({ onRequestInfo, onViewDoc }) {
           </button>
         </div>
 
+        <div className="va-claim-bar">
+          <span className={`va-claim-state ${claimedByMe ? 'mine' : claimedByOther ? 'other' : 'free'}`}>
+            {v.claimedBy === null || v.claimedBy === undefined
+              ? 'Unclaimed — claim it to start a review'
+              : claimedByMe
+                ? `Claimed by you${v.claimedAt ? ` at ${formatDateTime(v.claimedAt)}` : ''}`
+                : `Claimed by reviewer #${v.claimedBy}`}
+          </span>
+          <div className="va-claim-actions">
+            {isOpen && !v.claimedBy ? (
+              <button className="va-btn va-btn-approve" onClick={() => onClaim(id)} disabled={busy}>
+                {busy ? 'Claiming…' : 'Claim for review'}
+              </button>
+            ) : null}
+            {isOpen && claimedByMe ? (
+              <button className="va-btn va-btn-secondary" onClick={() => onRelease(id)} disabled={busy}>
+                Release claim
+              </button>
+            ) : null}
+            <button className="va-btn va-btn-secondary" onClick={() => onReload(id)} disabled={busy}>
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        {actionError ? (
+          <p className="va-detail-error" role="alert">
+            {actionError}
+          </p>
+        ) : null}
+
         <div id="vaModalBody">
-          {v.status === 'REJECTED' && v.rejectionReason && (
+          {rawStatus === 'REJECTED' && v.rejectionReason ? (
             <div className="va-status-reason">
               <div className="va-status-reason-label">Rejection Reason</div>
-              <div className="va-status-reason-text">{escapeHtml(v.rejectionReason)}</div>
+              <div className="va-status-reason-text">{v.rejectionReason}</div>
             </div>
-          )}
+          ) : null}
+
+          {rawStatus === 'INFO_REQUESTED' && v.infoRequestReason ? (
+            <div className="va-status-reason info">
+              <div className="va-status-reason-label">Additional information requested</div>
+              <div className="va-status-reason-text">{v.infoRequestReason}</div>
+            </div>
+          ) : null}
+
+          {isOpen && blockers.length > 0 ? (
+            <div className="va-blockers">
+              <strong>Approval blocked until:</strong>
+              <ul>
+                {blockers.map((blocker, index) => (
+                  <li key={index}>{blocker}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {duplicateFlags.length > 0 ? (
+            <div className="va-blockers warning">
+              <strong>Duplicate identity indicators</strong>
+              <ul>
+                {duplicateFlags.map((flag, index) => (
+                  <li key={index}>
+                    {flag.type}: {flag.detail}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           {/* Basic Information */}
           <div className="va-modal-section">
@@ -761,99 +955,169 @@ function VerificationDetailModal({ onRequestInfo, onViewDoc }) {
             <div className="va-detail-grid">
               <div className="va-detail-grid-item">
                 <span className="va-detail-label">Full Name</span>
-                <span className="va-detail-value"><strong>{escapeHtml(getDisplayName(v))}</strong></span>
+                <span className="va-detail-value"><strong>{getDisplayName(v)}</strong></span>
               </div>
               <div className="va-detail-grid-item">
                 <span className="va-detail-label">Email</span>
-                <span className="va-detail-value">{escapeHtml(v.email || v.user?.email || 'N/A')}</span>
+                <span className="va-detail-value">{v.email || v.user?.email || 'N/A'}</span>
               </div>
               <div className="va-detail-grid-item">
                 <span className="va-detail-label">Phone</span>
-                <span className="va-detail-value">{escapeHtml(v.phone || v.user?.phone || 'N/A')}</span>
+                <span className="va-detail-value">{v.phone || v.user?.phone || 'N/A'}</span>
               </div>
               <div className="va-detail-grid-item">
                 <span className="va-detail-label">Current Status</span>
                 <span className="va-detail-value">
-                  <span className={`va-badge ${status}`}>{status}</span>
+                  <span className={`va-badge ${status}`}>{String(v.status || 'NONE')}</span>
                 </span>
               </div>
               <div className="va-detail-grid-item">
-                <span className="va-detail-label">Submitted Date &amp; Time</span>
+                <span className="va-detail-label">Date of birth</span>
+                <span className="va-detail-value">{v.personal?.dob || '—'}</span>
+              </div>
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Submitted</span>
                 <span className="va-detail-value">{formatDateTime(v.createdAt)}</span>
               </div>
               <div className="va-detail-grid-item">
-                <span className="va-detail-label">Last Updated</span>
+                <span className="va-detail-label">Last updated</span>
                 <span className="va-detail-value">{formatDateTime(v.updatedAt)}</span>
+              </div>
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Verification expires</span>
+                <span className="va-detail-value">{v.expiresAt ? formatDateTime(v.expiresAt) : '—'}</span>
               </div>
             </div>
           </div>
 
-          {/* User Submitted Documents (Crucial Feature) */}
+          {/* Identity (masked) */}
           <div className="va-modal-section">
-            <div className="va-modal-section-title" style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>User Submitted Documents ({documents.length})</span>
-              <span style={{ fontSize: 12, fontWeight: 'normal', color: '#15803D' }}>Click "View Document" to inspect</span>
-            </div>
-
-            {documents.length === 0 ? (
-              <p style={{ color: '#6B7280', fontSize: 13, fontStyle: 'italic', padding: '8px 0' }}>
-                No verification documents submitted.
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {documents.map((doc, idx) => (
-                  <div className="va-doc-card" key={idx} style={{ background: '#F0FDF4', borderColor: '#BBF7D0' }}>
-                    <div className="va-doc-card-header">
-                      <span className="va-doc-type" style={{ background: '#DCFCE7', color: '#15803D' }}>
-                        {escapeHtml(doc.typeLabel || doc.type || 'Identity Proof / Land Record')}
-                      </span>
-                      <span style={{ fontSize: 12, color: '#6B7280' }}>Document #{idx + 1}</span>
-                    </div>
-                    <div className="va-doc-name" style={{ fontSize: 15, fontWeight: 600, color: '#111827', margin: '4px 0' }}>
-                      📄 {escapeHtml(doc.name || 'Submitted Document')}
-                    </div>
-                    <div className="va-doc-actions" style={{ marginTop: 10 }}>
-                      <button
-                        className="va-doc-btn va-doc-btn-view"
-                        onClick={() => onViewDoc(doc)}
-                        style={{ padding: '6px 16px', fontSize: 13 }}
-                      >
-                        👁 View Document
-                      </button>
-                      <button
-                        className="va-doc-btn va-doc-btn-download"
-                        onClick={() => openDocumentInNewTab(doc.url, doc.name)}
-                        style={{ padding: '6px 16px', fontSize: 13 }}
-                      >
-                        ↗ Open in New Tab
-                      </button>
-                    </div>
-                  </div>
-                ))}
+            <div className="va-modal-section-title">Government identity</div>
+            {identity.governmentIdType ? (
+              <div className="va-detail-grid">
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Document type</span>
+                  <span className="va-detail-value">{identity.governmentIdType}</span>
+                </div>
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Number</span>
+                  <span className="va-detail-value">{identity.governmentIdMasked || '—'}</span>
+                </div>
               </div>
+            ) : (
+              <p className="va-muted">No government ID details on this record.</p>
             )}
+            <p className="va-muted">
+              Only the masked number is stored. Compare the uploaded ID with the passport photograph and
+              live selfie below.
+            </p>
+          </div>
+
+          {/* Education */}
+          <div className="va-modal-section">
+            <div className="va-modal-section-title">Education &amp; Qualifications</div>
+            {education.degreeLevel || education.program || education.institution || education.legacyValue ? (
+              <div className="va-detail-grid">
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Degree level</span>
+                  <span className="va-detail-value">
+                    {DEGREE_LABELS[education.degreeLevel] || education.degreeLevel || '—'}
+                  </span>
+                </div>
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Programme</span>
+                  <span className="va-detail-value">{education.program || education.legacyValue?.highestQualification || '—'}</span>
+                </div>
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Specialisation</span>
+                  <span className="va-detail-value">{education.specialization || '—'}</span>
+                </div>
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Institution</span>
+                  <span className="va-detail-value">
+                    {education.institution || '—'}
+                    {education.institutionListed === false && education.institution ? (
+                      <span className="va-inline-flag">not in the catalogue</span>
+                    ) : null}
+                  </span>
+                </div>
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Institution state</span>
+                  <span className="va-detail-value">{education.state || '—'}</span>
+                </div>
+                <div className="va-detail-grid-item">
+                  <span className="va-detail-label">Graduation year</span>
+                  <span className="va-detail-value">{education.graduationYear || '—'}</span>
+                </div>
+              </div>
+            ) : (
+              <p className="va-muted">No education information submitted.</p>
+            )}
+          </div>
+
+          {/* Experience */}
+          <div className="va-modal-section">
+            <div className="va-modal-section-title">Professional Experience</div>
+            <div className="va-detail-grid">
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Years of experience</span>
+                <span className="va-detail-value">
+                  {experience.years !== undefined && experience.years !== null
+                    ? `${experience.years} year${Number(experience.years) === 1 ? '' : 's'}`
+                    : experience.legacyValue?.yearsOfExperience || '0 years'}
+                </span>
+              </div>
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Most recent employer</span>
+                <span className="va-detail-value">{experience.employer || experience.legacyValue?.previousEmployers || '—'}</span>
+              </div>
+              <div className="va-detail-grid-item">
+                <span className="va-detail-label">Started practising</span>
+                <span className="va-detail-value">{experience.startDate || '—'}</span>
+              </div>
+              <div className="va-detail-grid-item va-detail-full">
+                <span className="va-detail-label">Skills</span>
+                <span className="va-detail-value">{experience.skills || experience.legacyValue?.skills || '—'}</span>
+              </div>
+            </div>
           </div>
 
           {/* Certifications */}
           <div className="va-modal-section">
             <div className="va-modal-section-title">Certifications &amp; Accreditations ({certs.length})</div>
             {certs.length === 0 ? (
-              <p style={{ color: '#6B7280', fontSize: 13 }}>No certifications submitted</p>
+              <p className="va-muted">No certifications submitted.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {certs.map((cert, idx) => (
                   <div className="va-cert-card" key={idx}>
-                    <div className="va-cert-name">🏆 {escapeHtml(cert.name || 'Unnamed Certification')}</div>
-                    <div className="va-cert-desc">{escapeHtml(cert.description || 'No description provided')}</div>
-                    {cert.documentUrl ? (
+                    <div className="va-cert-name">
+                      {cert.name || cert.type || 'Certification'}
+                      {cert.type ? <span className="va-inline-flag">{cert.type}</span> : null}
+                    </div>
+                    <div className="va-cert-desc">
+                      {cert.issuer ? `${cert.issuer} · ` : ''}
+                      {cert.issueDate ? `issued ${cert.issueDate}` : 'issue date not recorded'}
+                      {cert.expiryDate ? ` · expires ${cert.expiryDate}` : cert.noExpiry ? ' · no expiry' : ''}
+                    </div>
+                    {cert.description ? <div className="va-cert-desc">{cert.description}</div> : null}
+                    {cert.documentUrl && String(cert.documentUrl).startsWith('data:') ? (
                       <button
                         className="va-doc-btn va-doc-btn-view"
-                        onClick={() => onViewDoc({ url: cert.documentUrl, name: cert.documentName || cert.name, typeLabel: 'Certificate' })}
+                        onClick={() =>
+                          onViewDoc({
+                            url: cert.documentUrl,
+                            name: cert.documentName || cert.name,
+                            typeLabel: 'Certificate',
+                          })
+                        }
                       >
-                        👁 View Certificate Document
+                        View certificate document
                       </button>
+                    ) : cert.documentName ? (
+                      <span className="va-muted">Attached: {cert.documentName}</span>
                     ) : (
-                      <span style={{ fontSize: 12, color: '#9ca3af' }}>No document attached to certificate</span>
+                      <span className="va-muted">No document attached to this certification.</span>
                     )}
                   </div>
                 ))}
@@ -861,69 +1125,134 @@ function VerificationDetailModal({ onRequestInfo, onViewDoc }) {
             )}
           </div>
 
-          {/* Education & Qualifications */}
-          <div className="va-modal-section">
-            <div className="va-modal-section-title">Education &amp; Qualifications</div>
-            {Object.keys(edu).some((k) => edu[k]) ? (
-              <div className="va-detail-grid">
-                <div className="va-detail-grid-item">
-                  <span className="va-detail-label">Highest Qualification</span>
-                  <span className="va-detail-value">{escapeHtml(edu.highestQualification || '—')}</span>
-                </div>
-                <div className="va-detail-grid-item">
-                  <span className="va-detail-label">Institution</span>
-                  <span className="va-detail-value">{escapeHtml(edu.institution || '—')}</span>
-                </div>
-                <div className="va-detail-grid-item">
-                  <span className="va-detail-label">Field of Study</span>
-                  <span className="va-detail-value">{escapeHtml(edu.fieldOfStudy || '—')}</span>
-                </div>
-                <div className="va-detail-grid-item">
-                  <span className="va-detail-label">Graduation Year</span>
-                  <span className="va-detail-value">{escapeHtml(edu.graduationYear || '—')}</span>
-                </div>
+          {/* Submission history */}
+          {submissions.length > 0 ? (
+            <div className="va-modal-section">
+              <div className="va-modal-section-title">Submission history</div>
+              <table className="va-mini-table">
+                <thead>
+                  <tr>
+                    <th>Version</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {submissions.map((s) => (
+                    <tr key={s.id}>
+                      <td>
+                        v{s.version}
+                        {Number(s.version) === Number(v.currentSubmissionVersion) ? (
+                          <span className="va-inline-flag">current</span>
+                        ) : null}
+                      </td>
+                      <td>{formatDateTime(s.submittedAt)}</td>
+                      <td>{s.status || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+
+          {/* Legacy inline documents */}
+          {inlineDocs.length > 0 ? (
+            <div className="va-modal-section">
+              <div className="va-modal-section-title">
+                Legacy uploaded documents ({inlineDocs.length})
               </div>
-            ) : (
-              <p style={{ color: '#6B7280', fontSize: 13 }}>No education information submitted</p>
-            )}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {inlineDocs.map((doc, idx) => (
+                  <div className="va-doc-card" key={idx}>
+                    <div className="va-doc-card-header">
+                      <span className="va-doc-type">{doc.typeLabel || doc.type || 'Document'}</span>
+                    </div>
+                    <div className="va-doc-name">{doc.name || 'Submitted document'}</div>
+                    <div className="va-doc-actions">
+                      <button className="va-doc-btn va-doc-btn-view" onClick={() => onViewDoc(doc)}>
+                        View document
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Structured review: identity comparison, per-document decisions, notes */}
+          <div className="va-modal-section">
+            <div className="va-modal-section-title">Review</div>
+            {!claimedByMe && isOpen ? (
+              <p className="va-muted">
+                Claim this application to record document decisions. Evidence can only be opened by
+                authorised verification administrators.
+              </p>
+            ) : null}
+            <VerificationReviewPanel
+              verification={v}
+              readOnly={!claimedByMe}
+              onChanged={() => onReload(id)}
+            />
           </div>
 
-          {/* Professional Experience */}
-          <div className="va-modal-section">
-            <div className="va-modal-section-title">Professional Experience</div>
-            {Object.keys(exp).some((k) => exp[k]) ? (
-              <div className="va-detail-grid">
-                <div className="va-detail-grid-item va-detail-full">
-                  <span className="va-detail-label">Previous Employers</span>
-                  <span className="va-detail-value">{escapeHtml(exp.previousEmployers || '—')}</span>
-                </div>
-                <div className="va-detail-grid-item">
-                  <span className="va-detail-label">Years of Experience</span>
-                  <span className="va-detail-value">{escapeHtml(exp.yearsOfExperience || '—')}</span>
-                </div>
-                <div className="va-detail-grid-item va-detail-full">
-                  <span className="va-detail-label">Skills</span>
-                  <span className="va-detail-value">{escapeHtml(exp.skills || '—')}</span>
-                </div>
-              </div>
-            ) : (
-              <p style={{ color: '#6B7280', fontSize: 13 }}>No experience information submitted</p>
-            )}
-          </div>
+          {/* Audit trail */}
+          {auditLog.length > 0 ? (
+            <div className="va-modal-section">
+              <div className="va-modal-section-title">Audit trail</div>
+              <table className="va-mini-table">
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>Action</th>
+                    <th>By</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditLog.map((entry) => (
+                    <tr key={entry.id}>
+                      <td>{formatDateTime(entry.timestamp)}</td>
+                      <td>{entry.action}</td>
+                      <td>
+                        {entry.performedByRole || 'System'}
+                        {entry.performedBy ? ` #${entry.performedBy}` : ''}
+                      </td>
+                      <td style={{ maxWidth: 320, wordBreak: 'break-word' }}>{entry.details || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </div>
 
         {/* Modal Action Buttons */}
         <div className="va-detail-actions">
-          {isPending ? (
+          {isOpen ? (
             <>
-              <button className="va-btn va-btn-approve" onClick={onApprove}>
-                ✓ Approve Supervisor
+              <button
+                className="va-btn va-btn-approve"
+                onClick={onApprove}
+                disabled={!canDecide || busy}
+                title={canDecide ? undefined : 'Claim this application before approving'}
+              >
+                Approve Supervisor
               </button>
-              <button className="va-btn va-btn-secondary" onClick={onRequestInfo} disabled={saving}>
-                ✉ Request More Info
+              <button
+                className="va-btn va-btn-secondary"
+                onClick={() => setShowInfoForm((open) => !open)}
+                disabled={!canDecide || busy}
+                title={canDecide ? undefined : 'Claim this application first'}
+              >
+                Request More Info
               </button>
-              <button className="va-btn va-btn-reject" onClick={onReject}>
-                ✕ Reject
+              <button
+                className="va-btn va-btn-reject"
+                onClick={onReject}
+                disabled={!canDecide || busy}
+                title={canDecide ? undefined : 'Claim this application first'}
+              >
+                Reject
               </button>
             </>
           ) : (
@@ -932,6 +1261,32 @@ function VerificationDetailModal({ onRequestInfo, onViewDoc }) {
             </button>
           )}
         </div>
+
+        {showInfoForm && canDecide ? (
+          <div className="va-info-form">
+            <label htmlFor="va-info-reason">What does the supervisor need to supply?</label>
+            <textarea
+              id="va-info-reason"
+              rows={3}
+              value={infoReason}
+              onChange={(event) => setInfoReason(event.target.value)}
+              placeholder="e.g. the CCA certificate is unreadable — upload a clearer scan."
+            />
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="va-btn va-btn-secondary" onClick={() => setShowInfoForm(false)}>
+                Cancel
+              </button>
+              <button
+                id="va-send-info-request"
+                className="va-btn va-btn-approve"
+                onClick={submitInfoRequest}
+                disabled={busy || !infoReason.trim()}
+              >
+                {busy ? 'Sending…' : 'Send request'}
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -1110,11 +1465,12 @@ function downloadDocument(url, name) {
 
 // ===================== 7. Confirmation Modals =====================
 
-function ApprovalModal({ onConfirm }) {
+function ApprovalModal({ onConfirm, busy, error }) {
   const dispatch = useDispatch();
-  const { approvalTarget: target, saving: inProgress } = useSelector(selectUi);
+  const { approvalTarget: target } = useSelector(selectUi);
   const onCancel = () => dispatch(setApprovalTarget(null));
   const name = getDisplayName(target);
+  const inProgress = Boolean(busy);
   return (
     <div className="va-approval-modal-overlay active">
       <div className="va-approval-modal">
@@ -1125,8 +1481,15 @@ function ApprovalModal({ onConfirm }) {
         </div>
         <h3 className="va-approval-title">Approve Supervisor Verification?</h3>
         <p className="va-approval-message">
-          You are about to approve <strong>{escapeHtml(name)}</strong>. Make sure you have reviewed the submitted documents and qualifications.
+          You are about to approve <strong>{escapeHtml(name)}</strong>
+          {target?.currentSubmissionVersion ? ` (submission v${target.currentSubmissionVersion})` : ''}.
+          Every required document must already be reviewed and the identity comparison recorded.
         </p>
+        {error ? (
+          <p className="va-modal-error" role="alert">
+            {error}
+          </p>
+        ) : null}
         <div className="va-approval-actions">
           <button className="va-approval-btn va-approval-btn-cancel" onClick={onCancel} disabled={inProgress}>
             Cancel
@@ -1140,11 +1503,12 @@ function ApprovalModal({ onConfirm }) {
   );
 }
 
-function RejectModal({ onConfirm }) {
+function RejectModal({ onConfirm, busy, error }) {
   const dispatch = useDispatch();
-  const { rejectTarget: target, rejectReason: reason, saving: inProgress } = useSelector(selectUi);
+  const { rejectTarget: target, rejectReason: reason } = useSelector(selectUi);
   const onCancel = () => dispatch(setRejectTarget(null));
   const name = getDisplayName(target);
+  const inProgress = Boolean(busy);
   return (
     <div className="va-reject-modal">
       <div className="va-reject-content">
@@ -1152,6 +1516,11 @@ function RejectModal({ onConfirm }) {
         <p style={{ fontSize: 14, color: '#6B7280', marginBottom: 16 }}>
           Please provide a reason for rejecting this supervisor's verification request. This reason will be recorded in the audit log.
         </p>
+        {error ? (
+          <p className="va-modal-error" role="alert">
+            {error}
+          </p>
+        ) : null}
         <textarea
           className="va-reject-textarea"
           placeholder="Enter reason for rejection (e.g. invalid identification document, missing certification)..."
@@ -1162,7 +1531,11 @@ function RejectModal({ onConfirm }) {
           <button className="va-btn va-btn-secondary" onClick={onCancel} disabled={inProgress}>
             Cancel
           </button>
-          <button className="va-btn va-btn-reject" onClick={onConfirm} disabled={inProgress}>
+          <button
+            className="va-btn va-btn-reject"
+            onClick={onConfirm}
+            disabled={inProgress || !String(reason || '').trim()}
+          >
             {inProgress ? 'Rejecting...' : 'Reject Supervisor'}
           </button>
         </div>

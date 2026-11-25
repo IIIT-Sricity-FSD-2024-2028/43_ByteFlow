@@ -4,12 +4,15 @@ import { PlansService } from "../plans/plans.service";
 import { User } from "../users/entities/user.entity";
 import { Supervision } from "../supervisions/entities/supervision.entity";
 import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
+import { FarmLocation } from "../farm-weather/entities/farm-location.entity";
+import { FarmLocationService } from "../farm-weather/farm-location.service";
 import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
 
 describe("SupervisionsService (database)", () => {
   let ds: DataSource;
   let users: Repository<User>;
   let supervisions: Repository<Supervision>;
+  let farmLocations: FarmLocationService;
   let service: SupervisionsService;
 
   const broadcastGateway: any = {
@@ -22,12 +25,19 @@ describe("SupervisionsService (database)", () => {
     await ds.initialize();
     users = ds.getRepository(User);
     supervisions = ds.getRepository(Supervision);
+    // A real FarmLocationService: the 15 km gate must be exercised, not stubbed.
+    farmLocations = new FarmLocationService(
+      ds.getRepository(FarmLocation),
+      users,
+      { locate: async () => null } as any,
+    );
     const plans = new PlansService(supervisions);
     service = new SupervisionsService(
       supervisions,
       users,
       ds.getRepository(SupervisorVerification),
       plans,
+      farmLocations,
       broadcastGateway,
       ds,
       { create: jest.fn(async () => ({})), createForUsers: jest.fn(async () => []), createForRole: jest.fn(async () => []) } as any,

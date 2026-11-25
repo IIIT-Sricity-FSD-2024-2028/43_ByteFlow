@@ -7,6 +7,7 @@ import {
   Param,
   Headers,
   Query,
+  Req,
   UseGuards,
   BadRequestException,
   ForbiddenException,
@@ -28,6 +29,7 @@ import {
   RequestSupervisionDto,
   RespondSupervisionDto,
 } from "./supervisions.service";
+import { NearbySupervisorsService } from "./nearby-supervisors.service";
 
 @ApiTags("Supervisions")
 @Controller("supervisions")
@@ -44,7 +46,20 @@ import {
   required: false,
 })
 export class SupervisionsController {
-  constructor(private readonly supervisionsService: SupervisionsService) {}
+  constructor(
+    private readonly supervisionsService: SupervisionsService,
+    private readonly nearbyService: NearbySupervisorsService,
+  ) {}
+
+  /** Farmer-only identity resolution; admins are rejected by the role guard. */
+  private requireUserId(req: any): number {
+    const raw = req?.user?.id ?? req?.user?.sub ?? req?.headers?.["x-user-id"];
+    const userId = Number(raw);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      throw new BadRequestException("Authenticated user identity is missing.");
+    }
+    return userId;
+  }
 
   private getAuthenticatedFarmerId(req: any): number {
     const role = req.user?.role;
@@ -66,6 +81,47 @@ export class SupervisionsController {
       throw new BadRequestException("Authenticated user identity is missing.");
     }
     return userId;
+  }
+
+  @Get("nearby")
+  @Roles(UserRole.FARMER)
+  @ApiOperation({
+    summary:
+      "Supervisors whose verified workplace is within 15 km of the caller's saved farm location",
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      "Nearby supervisors, nearest first. radiusKm is clamped to 15 server-side.",
+  })
+  async nearbySupervisors(
+    @Req() req: any,
+    @Query("radiusKm") radiusKm?: string,
+    @Query("limit") limit?: string,
+    @Query("offset") offset?: string,
+  ) {
+    // The farmer identity comes from the session, never from the query string,
+    // so a client cannot read another farmer's location by changing an id.
+    const farmerId = this.requireUserId(req);
+    return this.nearbyService.findNearby(farmerId, { radiusKm, limit, offset });
+  }
+
+  @Get("nearby/:supervisorId/eligible")
+  @Roles(UserRole.FARMER)
+  @ApiOperation({
+    summary:
+      "Re-check that one supervisor is inside the radius before selecting them",
+  })
+  async checkSupervisorEligibility(
+    @Req() req: any,
+    @Param("supervisorId") supervisorId: string,
+  ) {
+    const farmerId = this.requireUserId(req);
+    const { distanceKm } = await this.nearbyService.assertSelectable(
+      farmerId,
+      Number(supervisorId),
+    );
+    return { supervisorId: Number(supervisorId), distanceKm, selectable: true };
   }
 
   @Get("discover")
@@ -176,6 +232,16 @@ export class SupervisionsController {
       throw new ForbiddenException(
         "You can only read your own supervision requests.",
       );
+    }
+    // A supervisor may only see their own relationship with this farmer: the
+    // history includes the plan, price and the farmer's land profile, so an
+    // unscoped read leaked a competitor's request to any supervisor.
+    if (callerRole === UserRole.SUPERVISOR) {
+      const own = await this.supervisionsService.getFarmerSupervisions(
+        farmerId,
+        callerId,
+      );
+      return own;
     }
     return this.supervisionsService.getFarmerSupervisions(farmerId);
   }

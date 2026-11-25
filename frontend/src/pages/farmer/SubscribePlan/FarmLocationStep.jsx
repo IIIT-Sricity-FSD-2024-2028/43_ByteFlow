@@ -6,8 +6,8 @@
 import { useEffect, useState } from 'react';
 import * as api from '../../../services/endpoints';
 import FarmGpsButton from '../../../features/farmWeather/FarmGpsButton';
-import { saveFarmCoordinates } from '../../../features/farmWeather/api';
 import { AREA_UNITS, INDIAN_STATES } from '../../../features/farmWeather/constants';
+import { confirmFarmLocation, getFarmLocation } from '../../../features/farmLocation/api';
 import { getSession, patchSessionUser } from '../../../services/storage';
 import styles from './SubscribePlan.module.css';
 
@@ -25,8 +25,17 @@ function fromProfile(fp) {
   };
 }
 
-function problems(form) {
+function problems(form, coordinates) {
   const errors = [];
+  const hasPoint =
+    coordinates &&
+    Number.isFinite(Number(coordinates.latitude)) &&
+    Number.isFinite(Number(coordinates.longitude)) &&
+    coordinates.latitude !== '' &&
+    coordinates.longitude !== '';
+  if (!hasPoint) {
+    errors.push('Set your farm position — use your current location or enter the coordinates.');
+  }
   if (!form.villageTown.trim()) errors.push('Village / town is required.');
   if (!form.district.trim()) errors.push('District is required.');
   if (!form.state) errors.push('Please select your state.');
@@ -55,8 +64,40 @@ export default function FarmLocationStep({ onReady }) {
       }
       if (cancelled) return;
       const loaded = fromProfile(profile);
+      // The confirmed farm location is the authoritative record. A farmer's
+      // `GET /users/:id` payload is sanitised and may not carry `farmerProfile`,
+      // so deriving readiness from it alone left returning farmers stuck on
+      // this step even though their location was already saved.
+      let savedLocation = null;
+      try {
+        savedLocation = await getFarmLocation();
+      } catch {
+        savedLocation = null;
+      }
+      if (cancelled) return;
+
+      if (savedLocation?.confirmed) {
+        const confirmedForm = {
+          villageTown: savedLocation.villageTown || loaded.villageTown,
+          district: savedLocation.district || loaded.district,
+          state: savedLocation.state || loaded.state,
+          pinCode: savedLocation.pinCode || loaded.pinCode,
+          farmArea: loaded.farmArea,
+          farmAreaUnit: loaded.farmAreaUnit,
+        };
+        setForm(confirmedForm);
+        setCoordinates({
+          latitude: savedLocation.latitude,
+          longitude: savedLocation.longitude,
+          source: savedLocation.source || 'MANUAL',
+        });
+        setStatus('saved');
+        onReady(true);
+        return;
+      }
+
       setForm(loaded);
-      const complete = problems(loaded).length === 0;
+      const complete = problems(loaded, null).length === 0;
       setStatus(complete ? 'saved' : 'editing');
       onReady(complete);
     })();
@@ -75,7 +116,7 @@ export default function FarmLocationStep({ onReady }) {
 
   async function save(e) {
     e.preventDefault();
-    const found = problems(form);
+    const found = problems(form, coordinates);
     setErrors(found);
     if (found.length) return;
     setSaving(true);
@@ -90,7 +131,17 @@ export default function FarmLocationStep({ onReady }) {
         farmArea: Number(form.farmArea),
         farmAreaUnit: form.farmAreaUnit,
       });
-      if (coordinates) await saveFarmCoordinates(coordinates);
+      // Confirm, do not merely record: only a confirmed pair is used for the
+      // 15 km supervisor search.
+      await confirmFarmLocation({
+        latitude: Number(coordinates.latitude),
+        longitude: Number(coordinates.longitude),
+        source: coordinates.source || 'MANUAL',
+        villageTown: form.villageTown.trim(),
+        district: form.district.trim(),
+        state: form.state,
+        pinCode: form.pinCode.trim(),
+      });
       patchSessionUser({ farmerProfileCompleted: true });
       setStatus('saved');
       onReady(true);
@@ -107,9 +158,10 @@ export default function FarmLocationStep({ onReady }) {
     return (
       <div className={styles.locationSummary}>
         <div>
-          <strong>Farm location:</strong> {[form.villageTown, form.district, form.state].join(', ')} – {form.pinCode}
-          {' · '}
-          {form.farmArea} {form.farmAreaUnit}
+          <strong>Farm location:</strong>{' '}
+          {[form.villageTown, form.district, form.state].filter(Boolean).join(', ')}
+          {form.pinCode ? ` – ${form.pinCode}` : ''}
+          {form.farmArea ? ` · ${form.farmArea} ${form.farmAreaUnit}` : ''}
         </div>
         <button type="button" className={styles.linkBtn} onClick={edit}>
           Change

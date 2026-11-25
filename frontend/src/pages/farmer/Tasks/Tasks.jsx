@@ -96,6 +96,7 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
           if (!activity.title || activity.status === 'completed' || !date || date < today || date > lastDay) return [];
           return [{
             id: `${crop.id}:${index}`,
+            activityId: activity.id || null,
             cropId: crop.id,
             cropName: crop.name || crop.cropName || `Crop #${crop.id}`,
             cropLocation: crop.field || crop.fieldLocation || '',
@@ -297,6 +298,9 @@ export default function Tasks({ onBack, onNavigate, embedded = false }) {
         location: activity.cropLocation,
         ...(activity.date ? { deadline: activity.date } : {}),
         cropId: Number(activity.cropId),
+        // The API verifies this id against the plan's accepted timeline; the
+        // dropdown value alone is not proof of a valid activity.
+        ...(activity.activityId ? { planActivityId: String(activity.activityId) } : {}),
       };
     }
     // The backend links assigned task ownership to registered worker IDs.

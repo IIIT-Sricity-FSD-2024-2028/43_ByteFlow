@@ -1,14 +1,20 @@
-import { Injectable } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
-import {
-  VerificationsService,
-  SupervisorVerificationRecord,
-} from "../verifications/verifications.service";
+import { VerificationsService } from "../verifications/verifications.service";
 import { UsersService } from "../users/users.service";
 import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
+import { VerificationSubmission } from "../verifications/entities/verification-submission.entity";
 import { User } from "../users/entities/user.entity";
 import { VerificationAuditLog } from "./entities/verification-audit-log.entity";
+import {
+  VERIFICATION_STATUS,
+  VerificationStatus,
+} from "../verifications/verification.constants";
 
 export interface VerificationAuditEntry {
   id: number;
@@ -24,7 +30,24 @@ export interface VerificationAuditEntry {
 export interface ProcessVerificationOptions {
   rejectionReason?: string;
   infoRequestReason?: string;
+  reviewerNotes?: string;
 }
+
+export interface Actor {
+  id: number;
+  role: string;
+}
+
+/** Queue buckets the admin console exposes. */
+const QUEUE_BUCKETS: Record<string, VerificationStatus[]> = {
+  pending: [VERIFICATION_STATUS.PENDING],
+  under_review: [VERIFICATION_STATUS.UNDER_REVIEW],
+  info_requested: [VERIFICATION_STATUS.INFO_REQUESTED],
+  rejected: [VERIFICATION_STATUS.REJECTED],
+  verified: [VERIFICATION_STATUS.VERIFIED],
+  suspended: [VERIFICATION_STATUS.SUSPENDED],
+  expired: [VERIFICATION_STATUS.EXPIRED],
+};
 
 @Injectable()
 export class VerificationAdminService {
@@ -33,6 +56,8 @@ export class VerificationAdminService {
     private readonly usersService: UsersService,
     @InjectRepository(SupervisorVerification)
     private readonly verifications: Repository<SupervisorVerification>,
+    @InjectRepository(VerificationSubmission)
+    private readonly submissions: Repository<VerificationSubmission>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
     @InjectRepository(VerificationAuditLog)
@@ -41,12 +66,17 @@ export class VerificationAdminService {
 
   async getStats(): Promise<{
     pending: number;
+    underReview: number;
+    infoRequested: number;
     approvedToday: number;
     rejectedToday: number;
     totalApproved: number;
     totalRejected: number;
+    totalSuspended: number;
+    totalExpired: number;
     totalVerifications: number;
     todayTotal: number;
+    duplicateFlagged: number;
     byType: Record<string, number>;
   }> {
     const now = new Date();
@@ -54,51 +84,71 @@ export class VerificationAdminService {
     const todayEnd = new Date(todayStart.getTime() + 86400000 - 1);
     const all = await this.verifications.find();
 
-    const pending = all.filter((v) => v.status === "PENDING_VERIFICATION").length;
-    const totalApproved = all.filter((v) => v.status === "VERIFIED").length;
-    const totalRejected = all.filter((v) => v.status === "REJECTED").length;
+    const count = (status: string) =>
+      all.filter((v) => v.status === status).length;
     const withinToday = (d: Date) => {
       const t = new Date(d);
       return t >= todayStart && t <= todayEnd;
     };
-    const approvedToday = all.filter(
-      (v) => v.status === "VERIFIED" && withinToday(v.updatedAt),
-    ).length;
-    const rejectedToday = all.filter(
-      (v) => v.status === "REJECTED" && withinToday(v.updatedAt),
-    ).length;
-    const todayTotal = all.filter((v) => withinToday(v.createdAt)).length;
+
+    const pending = count(VERIFICATION_STATUS.PENDING);
+    const underReview = count(VERIFICATION_STATUS.UNDER_REVIEW);
+    const infoRequested = count(VERIFICATION_STATUS.INFO_REQUESTED);
+    const totalApproved = count(VERIFICATION_STATUS.VERIFIED);
+    const totalRejected = count(VERIFICATION_STATUS.REJECTED);
 
     return {
       pending,
-      approvedToday,
-      rejectedToday,
+      underReview,
+      infoRequested,
+      approvedToday: all.filter(
+        (v) =>
+          v.status === VERIFICATION_STATUS.VERIFIED && withinToday(v.updatedAt),
+      ).length,
+      rejectedToday: all.filter(
+        (v) =>
+          v.status === VERIFICATION_STATUS.REJECTED && withinToday(v.updatedAt),
+      ).length,
       totalApproved,
       totalRejected,
+      totalSuspended: count(VERIFICATION_STATUS.SUSPENDED),
+      totalExpired: count(VERIFICATION_STATUS.EXPIRED),
       totalVerifications: all.length,
-      todayTotal,
+      todayTotal: all.filter((v) => withinToday(v.createdAt)).length,
+      duplicateFlagged: all.filter(
+        (v) => Array.isArray(v.duplicateFlags) && v.duplicateFlags.length > 0,
+      ).length,
       byType: {
         PENDING_VERIFICATION: pending,
-        APPROVED: totalApproved,
+        UNDER_REVIEW: underReview,
+        INFO_REQUESTED: infoRequested,
+        VERIFIED: totalApproved,
         REJECTED: totalRejected,
+        SUSPENDED: count(VERIFICATION_STATUS.SUSPENDED),
+        EXPIRED: count(VERIFICATION_STATUS.EXPIRED),
       },
     };
   }
 
-  async getQueue(): Promise<any[]> {
-    return this.verificationsService.getAllVerifications();
+  /**
+   * The review queue. Rows carry structured education, submission version,
+   * review aging and claim ownership; document bodies are never included.
+   */
+  async getQueue(bucket?: string): Promise<any[]> {
+    const normalised = String(bucket || "").toLowerCase().replace(/[\s-]+/g, "_");
+    const statuses =
+      normalised && normalised !== "all" ? QUEUE_BUCKETS[normalised] : undefined;
+
+    const rows = statuses
+      ? await this.verificationsService.getVerificationsByStatus(statuses[0])
+      : await this.verificationsService.getAllVerifications();
+
+    if (!statuses) return rows;
+    return rows.filter((r: any) => statuses.includes(r.status));
   }
 
   async getQueueByStatus(status?: string): Promise<any[]> {
-    const all = await this.verificationsService.getAllVerifications();
-    if (!status || status === "all") return all;
-    const statusMap: Record<string, string> = {
-      pending: "PENDING_VERIFICATION",
-      approved: "VERIFIED",
-      rejected: "REJECTED",
-    };
-    const targetStatus = statusMap[status.toLowerCase()] || status;
-    return all.filter((v: any) => v.status === targetStatus);
+    return this.getQueue(status);
   }
 
   async getAllSupervisorsWithStatus(): Promise<any[]> {
@@ -118,78 +168,71 @@ export class VerificationAdminService {
   }
 
   async getVerificationDetails(id: number): Promise<any> {
-    const record = await this.verifications.findOne({ where: { id } });
-    if (!record) throw new Error(`Verification record #${id} not found`);
-
-    const user = await this.usersService.getUserById(record.userId).catch(() => null);
-    const displayName = user
-      ? user.name ||
-        `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
-        user.email ||
-        `User #${user.id}`
-      : null;
-
-    return {
-      id: record.id,
-      userId: record.userId,
-      status: record.status,
-      rejectionReason: record.rejectionReason,
-      createdAt: record.createdAt,
-      updatedAt: record.updatedAt,
-      name: displayName,
-      email: user?.email || null,
-      phone: user?.phone || null,
-      firstName: user?.firstName || null,
-      lastName: user?.lastName || null,
-      user: user
-        ? {
-            id: user.id,
-            name: displayName,
-            email: user.email,
-            phone: user.phone,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            createdAt: user.createdAt,
-          }
-        : null,
-      documents: record.documents || [],
-      certifications: record.certifications || [],
-      education: record.education || null,
-      experience: record.experience || null,
-    };
+    return this.verificationsService.getVerificationDetails(id);
   }
+
+  // ------------------------------------------------------------------
+  // Decisions
+  // ------------------------------------------------------------------
 
   async processVerification(
     id: number,
     action: "APPROVED" | "REJECTED" | "REQUEST_INFO",
     options: ProcessVerificationOptions,
-    performedBy: number,
+    actor: Actor,
   ): Promise<any> {
-    const record = await this.verifications.findOne({ where: { id } });
-    if (!record) throw new Error(`Verification record #${id} not found`);
-
     if (action === "APPROVED") {
-      await this.verificationsService.approveVerification(id);
-    } else if (action === "REJECTED") {
-      await this.verificationsService.rejectVerification(id, options.rejectionReason);
-    } else if (action === "REQUEST_INFO") {
-      record.status = "PENDING_VERIFICATION";
-      await this.verifications.save(record);
+      return this.verificationsService.approveVerification(
+        id,
+        actor,
+        options.reviewerNotes,
+      );
     }
-
-    await this.logAudit({
-      verificationId: id,
-      userId: record.userId,
-      action,
-      performedBy,
-      details:
-        action === "REJECTED"
-          ? options.rejectionReason
-          : options.infoRequestReason,
-    });
-
-    return this.getVerificationDetails(id);
+    if (action === "REJECTED") {
+      return this.verificationsService.rejectVerification(
+        id,
+        options.rejectionReason,
+        actor,
+        options.reviewerNotes,
+      );
+    }
+    if (action === "REQUEST_INFO") {
+      const reason = options.infoRequestReason || options.rejectionReason;
+      return this.verificationsService.requestMoreInformation(
+        id,
+        reason as string,
+        actor,
+        options.reviewerNotes,
+      );
+    }
+    throw new BadRequestException(`Unsupported action: ${action}`);
   }
+
+  async claim(id: number, actor: Actor): Promise<any> {
+    return this.verificationsService.claimForReview(id, actor);
+  }
+
+  async release(id: number, actor: Actor): Promise<any> {
+    return this.verificationsService.releaseClaim(id, actor);
+  }
+
+  async suspend(id: number, reason: string, actor: Actor): Promise<any> {
+    return this.verificationsService.suspendVerification(id, reason, actor);
+  }
+
+  /**
+   * The blockers that currently prevent approval, so the console can disable
+   * the approve button and show the reviewer what is missing.
+   */
+  async getApprovalBlockers(id: number): Promise<string[]> {
+    const record = await this.verifications.findOne({ where: { id } });
+    if (!record) throw new NotFoundException(`Verification record #${id} not found`);
+    return this.verificationsService.getApprovalBlockers(record);
+  }
+
+  // ------------------------------------------------------------------
+  // Queues used by the secondary tabs
+  // ------------------------------------------------------------------
 
   private async enrichWithUsers(records: SupervisorVerification[]) {
     const userIds = [...new Set(records.map((r) => Number(r.userId)))];
@@ -205,8 +248,15 @@ export class VerificationAdminService {
           user.email ||
           `User #${user.id}`
         : null;
+      const docs = Array.isArray(v.documents) ? v.documents : [];
       return {
         ...v,
+        // Metadata only: file bodies never travel in a list payload.
+        documents: docs.map((d: any) => ({
+          id: d.id ?? null,
+          name: d.name ?? d.originalName ?? null,
+          type: d.type ?? d.docType ?? null,
+        })),
         name: displayName,
         user: user
           ? {
@@ -224,7 +274,9 @@ export class VerificationAdminService {
   async getCertificationQueue(): Promise<any[]> {
     const all = await this.verifications.find();
     return this.enrichWithUsers(
-      all.filter((v) => Array.isArray(v.certifications) && v.certifications.length > 0),
+      all.filter(
+        (v) => Array.isArray(v.certifications) && v.certifications.length > 0,
+      ),
     );
   }
 
@@ -252,15 +304,14 @@ export class VerificationAdminService {
     const total = await qb.getCount();
     const entries = await qb
       .orderBy("a.timestamp", "DESC")
+      .addOrderBy("a.id", "DESC")
       .skip(filters.offset || 0)
-      .take(filters.limit || 100)
+      .take(Math.min(filters.limit || 100, 500))
       .getMany();
 
     const userIds = [
-      ...new Set(
-        entries.flatMap((e) => [Number(e.userId), Number(e.performedBy)]),
-      ),
-    ].filter((n) => Number.isFinite(n));
+      ...new Set(entries.flatMap((e) => [Number(e.userId), Number(e.performedBy)])),
+    ].filter((n) => Number.isFinite(n) && n > 0);
     const users = userIds.length
       ? await this.users.find({ where: { id: In(userIds) } })
       : [];
@@ -279,8 +330,9 @@ export class VerificationAdminService {
           performedByName:
             performedByUser?.name || performedByUser?.email || "System",
           performedByRole:
-            performedByUser?.role || entry.performedByRole || "System",
+            entry.performedByRole || performedByUser?.role || "System",
           details: entry.details,
+          submissionVersion: entry.submissionVersion ?? null,
           timestamp: entry.timestamp,
           userName:
             user?.name ||
@@ -301,31 +353,40 @@ export class VerificationAdminService {
     return this.verificationsService.getPendingSupervisors();
   }
 
-  async approveSupervisor(userId: number, performedBy: number): Promise<any> {
-    await this.logAudit({
-      verificationId: 0,
-      userId,
-      action: "SUPERVISOR_APPROVED",
-      performedBy,
-    });
-    return this.verificationsService.approveSupervisor(userId);
+  // ------------------------------------------------------------------
+  // Supervisor-id entry points (legacy API compatibility)
+  // ------------------------------------------------------------------
+
+  async approveSupervisor(userId: number, actor: Actor): Promise<any> {
+    const record = await this.verifications.findOne({ where: { userId } });
+    if (!record) {
+      throw new BadRequestException(
+        "This supervisor has not submitted a verification application, so they cannot be approved.",
+      );
+    }
+    return this.verificationsService.approveVerification(record.id, actor);
   }
 
   async rejectSupervisor(
     userId: number,
     rejectionReason: string | undefined,
-    performedBy: number,
+    actor: Actor,
   ): Promise<any> {
-    await this.logAudit({
-      verificationId: 0,
-      userId,
-      action: "SUPERVISOR_REJECTED",
-      performedBy,
-      details: rejectionReason,
-    });
-    return this.verificationsService.rejectSupervisor(userId, rejectionReason);
+    const record = await this.verifications.findOne({ where: { userId } });
+    if (!record) {
+      throw new BadRequestException(
+        "This supervisor has not submitted a verification application.",
+      );
+    }
+    return this.verificationsService.rejectVerification(
+      record.id,
+      rejectionReason,
+      actor,
+    );
   }
 
+  // Kept for callers that still import the helper; the audit writer now lives
+  // in VerificationsService so every transition logs in one place.
   private async logAudit(
     entry: Omit<VerificationAuditEntry, "id" | "timestamp">,
   ): Promise<void> {

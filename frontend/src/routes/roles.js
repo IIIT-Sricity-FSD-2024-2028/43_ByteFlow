@@ -38,8 +38,9 @@ export function roleHome(role, user) {
       user && user.farmerProfileCompleted !== undefined
         ? Boolean(user.farmerProfileCompleted)
         : getSession().farmerProfileCompleted !== false;
-    // No farm location yet: choose a supervisor first; the plan page asks for the location.
-    if (!completed) return '/farmer/supervisors';
+    // Onboarding starts with the farm position: the 15 km supervisor search is
+    // measured from it, so a farmer without one is sent there first.
+    if (!completed) return '/farmer/complete-profile';
   }
   return HOME_BY_ROLE[role] || '/login';
 }

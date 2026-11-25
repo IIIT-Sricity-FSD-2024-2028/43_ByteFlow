@@ -10,12 +10,15 @@ import { Supervision } from "../supervisions/entities/supervision.entity";
 import { Payment } from "../payments/entities/payment.entity";
 import { Crop } from "../crops/entities/crop.entity";
 import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
+import { FarmLocation } from "../farm-weather/entities/farm-location.entity";
+import { FarmLocationService } from "../farm-weather/farm-location.service";
 import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
 
 describe("Farmer Full Lifecycle & Access Control E2E Flow (database)", () => {
   let ds: DataSource;
   let users: Repository<User>;
   let supervisions: Repository<Supervision>;
+  let farmLocations: FarmLocationService;
   let onboardingService: OnboardingService;
   let supervisionsService: SupervisionsService;
   let paymentsService: PaymentsService;
@@ -26,6 +29,12 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow (database)", () => {
     await ds.initialize();
     users = ds.getRepository(User);
     supervisions = ds.getRepository(Supervision);
+    // A real FarmLocationService: the 15 km gate must be exercised, not stubbed.
+    farmLocations = new FarmLocationService(
+      ds.getRepository(FarmLocation),
+      users,
+      { locate: async () => null } as any,
+    );
     const plans = new PlansService(supervisions);
     const broadcast: any = {
       broadcastSupervisionChange: jest.fn(),
@@ -33,12 +42,13 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow (database)", () => {
       broadcastUserChange: jest.fn(),
       broadcastMessage: jest.fn(),
     };
-    onboardingService = new OnboardingService(users, supervisions, plans);
+    onboardingService = new OnboardingService(users, supervisions, plans, farmLocations);
     supervisionsService = new SupervisionsService(
       supervisions,
       users,
       ds.getRepository(SupervisorVerification),
       plans,
+      farmLocations,
       broadcast,
       ds,
       { create: jest.fn(async () => ({})), createForUsers: jest.fn(async () => []), createForRole: jest.fn(async () => []) } as any,
@@ -95,6 +105,9 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow (database)", () => {
         email: "arvind@farmops.com",
         role: "Supervisor" as any,
         status: "VERIFIED",
+        workplaceLatitude: "15.8500000",
+        workplaceLongitude: "78.0500000",
+        approvedByAdmin: true,
         isVerified: true,
       } as any) as unknown as User,
     );
@@ -128,13 +141,23 @@ describe("Farmer Full Lifecycle & Access Control E2E Flow (database)", () => {
     };
     await users.save(farmer);
 
+    await farmLocations.confirm(farmerRecord.id, {
+      latitude: 15.8281,
+      longitude: 78.0373,
+      source: "MANUAL",
+      villageTown: "Kurnool",
+      district: "Kurnool",
+      state: "Andhra Pradesh",
+      pinCode: "518001",
+    });
+
     // Step 2: no supervisor
     status = await supervisionsService.getMySupervisionStatus(farmerRecord.id);
     expect(status.state).toBe("no_supervisor");
     expect(status.locked).toBe(true);
     expect(status.showChooseBanner).toBe(true);
     await expect(guard.canActivate(createMockContext(farmerRecord.id))).rejects.toThrow(
-      "Please choose a supervisor first to access this feature.",
+      "Choose a supervisor near your farm to access this feature.",
     );
 
     // Step 3: discover and request

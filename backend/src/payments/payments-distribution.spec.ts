@@ -7,12 +7,15 @@ import { Supervision } from "../supervisions/entities/supervision.entity";
 import { Payment } from "./entities/payment.entity";
 import { Crop } from "../crops/entities/crop.entity";
 import { SupervisorVerification } from "../verifications/entities/supervisor-verification.entity";
+import { FarmLocation } from "../farm-weather/entities/farm-location.entity";
+import { FarmLocationService } from "../farm-weather/farm-location.service";
 import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
 
 describe("Payment Distribution & Transaction Tracking Flow (database)", () => {
   let ds: DataSource;
   let users: Repository<User>;
   let supervisions: Repository<Supervision>;
+  let farmLocations: FarmLocationService;
   let paymentsService: PaymentsService;
   let supervisionsService: SupervisionsService;
 
@@ -21,6 +24,12 @@ describe("Payment Distribution & Transaction Tracking Flow (database)", () => {
     await ds.initialize();
     users = ds.getRepository(User);
     supervisions = ds.getRepository(Supervision);
+    // A real FarmLocationService: the 15 km gate must be exercised, not stubbed.
+    farmLocations = new FarmLocationService(
+      ds.getRepository(FarmLocation),
+      users,
+      { locate: async () => null } as any,
+    );
     const plans = new PlansService(supervisions);
     const broadcast: any = {
       broadcastSupervisionChange: jest.fn(),
@@ -33,6 +42,7 @@ describe("Payment Distribution & Transaction Tracking Flow (database)", () => {
       users,
       ds.getRepository(SupervisorVerification),
       plans,
+      farmLocations,
       broadcast,
       ds,
       { create: jest.fn(async () => ({})), createForUsers: jest.fn(async () => []), createForRole: jest.fn(async () => []) } as any,
@@ -74,6 +84,9 @@ describe("Payment Distribution & Transaction Tracking Flow (database)", () => {
         email: "sharma@farmops.com",
         role: "Supervisor" as any,
         status: "VERIFIED",
+        workplaceLatitude: "15.8500000",
+        workplaceLongitude: "78.0500000",
+        approvedByAdmin: true,
         isVerified: true,
       } as any) as unknown as User,
     );
@@ -101,6 +114,17 @@ describe("Payment Distribution & Transaction Tracking Flow (database)", () => {
       }),
     ).rejects.toThrow("Add your farm location before requesting a supervisor.");
     await users.update(farmer.id, { farmerProfile: { farmArea: 2, location: { villageTown: "Kurnool", district: "Kurnool", state: "Andhra Pradesh", pinCode: "518001" } } } as any);
+
+    // Confirm the farm position: discovery and selection both measure from it.
+    await farmLocations.confirm(farmer.id, {
+      latitude: 15.8281,
+      longitude: 78.0373,
+      source: "MANUAL",
+      villageTown: "Kurnool",
+      district: "Kurnool",
+      state: "Andhra Pradesh",
+      pinCode: "518001",
+    });
 
     const request = await supervisionsService.requestSupervision(farmer.id, {
       supervisorId: supervisor.id,

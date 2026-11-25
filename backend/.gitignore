@@ -24,6 +24,11 @@ uploads/
 data/issue-uploads/
 data/payment-proofs/
 
+# Supervisor verification identity documents: sensitive, never commit.
+# The wildcard also covers per-run test directories (verification-docs-vtest).
+data/verification-docs/
+data/verification-docs-*/
+
 # Support attachments are private: served only by the authorised API endpoint
 data/support-uploads/
 

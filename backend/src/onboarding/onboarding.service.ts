@@ -4,6 +4,7 @@ import { Repository } from "typeorm";
 import { User } from "../users/entities/user.entity";
 import { Supervision } from "../supervisions/entities/supervision.entity";
 import { PlansService } from "../plans/plans.service";
+import { FarmLocationService } from "../farm-weather/farm-location.service";
 
 export const FARMOPS_UPI_ID = "farmops@demo";
 export const FARMOPS_COMPANY_NAME = "FarmOps (Demo)";
@@ -23,6 +24,10 @@ export interface FarmerOnboarding {
   farmerId: number;
   farmerName: string | null;
   profileCompleted: boolean;
+  /** A confirmed farm coordinate pair exists — the discovery precondition. */
+  farmLocationConfirmed: boolean;
+  /** Coordinates of the confirmed farm, when there is one. */
+  farmLocation: { latitude: number; longitude: number } | null;
   hasRequestedSupervisor: boolean;
   allocationAccepted: boolean;
   paymentStatus: "paid" | "unpaid";
@@ -48,6 +53,7 @@ export class OnboardingService {
     @InjectRepository(Supervision)
     private readonly supervisions: Repository<Supervision>,
     private readonly plansService: PlansService,
+    private readonly farmLocations: FarmLocationService,
   ) {}
 
   /**
@@ -82,6 +88,10 @@ export class OnboardingService {
   ): Promise<FarmerOnboarding> {
     const user = await this.users.findOne({ where: { id: farmerId } });
     const profileCompleted = !!user?.farmerProfileCompleted;
+    const farmLocation = await this.farmLocations
+      .getCoordinates(farmerId)
+      .catch(() => null);
+    const farmLocationConfirmed = farmLocation !== null;
 
     const supervisions = await this.supervisions.find({
       where: { farmerId },
@@ -99,16 +109,19 @@ export class OnboardingService {
 
     let state: FarmerOnboarding["state"] = "unlocked";
     let message = "";
-    // The farm location is asked on the plan page, together with the first
-    // supervisor request, so a new farmer is sent to choose a supervisor.
-    if (!hasRequestedSupervisor) {
-      state = "no_supervisor";
-      message = profileCompleted
-        ? "Please choose a supervisor first to access this feature."
-        : "Please choose a supervisor. You will enter your farm location when you request a plan.";
-    } else if (!profileCompleted) {
+    // Onboarding order: the farm position comes first, because the 15 km
+    // supervisor search is measured from it. A farmer who has not confirmed a
+    // position is sent to location onboarding even if they previously chose a
+    // supervisor under the old plan-page flow.
+    const needsFarmLocation = !farmLocationConfirmed || !profileCompleted;
+    if (needsFarmLocation && !allocationAccepted) {
       state = "profile_incomplete";
-      message = "Please add your farm location.";
+      message = farmLocationConfirmed
+        ? "Add your farm details to continue."
+        : "Set your farm location so supervisors within 15 km can be matched to you.";
+    } else if (!hasRequestedSupervisor) {
+      state = "no_supervisor";
+      message = "Choose a supervisor near your farm to access this feature.";
     } else if (!allocationAccepted) {
       state = "request_pending";
       message = "Your supervisor request is pending approval.";
@@ -127,7 +140,11 @@ export class OnboardingService {
         : null;
 
     const steps: OnboardingStep[] = [
-      { key: "profile", label: "Add Your Farm Location", completed: profileCompleted },
+      {
+        key: "profile",
+        label: "Add Your Farm Location",
+        completed: profileCompleted && farmLocationConfirmed,
+      },
       {
         key: "chooseSupervisor",
         label: "Choose a Supervisor & Plan",
@@ -154,6 +171,10 @@ export class OnboardingService {
       farmerId: Number(farmerId),
       farmerName: user?.name || null,
       profileCompleted,
+      farmLocationConfirmed,
+      farmLocation: farmLocation
+        ? { latitude: farmLocation.latitude, longitude: farmLocation.longitude }
+        : null,
       hasRequestedSupervisor,
       allocationAccepted,
       paymentStatus,

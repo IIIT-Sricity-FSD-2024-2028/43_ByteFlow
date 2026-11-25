@@ -9,6 +9,12 @@ import {
 } from "@nestjs/common";
 import * as bcrypt from "bcryptjs";
 import * as crypto from "crypto";
+import {
+  MAX_NEARBY_RADIUS_KM,
+  isValidLatitude,
+  isValidLongitude,
+} from "../common/geo/distance";
+import { INDIAN_STATES } from "../verifications/verification.constants";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, Not, Repository } from "typeorm";
 import { UsersRepository } from "./users.repository";
@@ -232,6 +238,93 @@ export class UsersService {
     return next ? Number(next.farmerId) : null;
   }
 
+  /**
+   * Set a supervisor's verified workplace.
+   *
+   * This is the only way a supervisor enters the 15 km farmer search, so the
+   * coordinates are validated here. Saving a workplace does NOT make the
+   * supervisor discoverable on its own — the nearby query additionally requires
+   * an approved, verified, active supervisor with a complete plan catalogue.
+   */
+  async updateSupervisorWorkplace(
+    supervisorId: number,
+    input: {
+      latitude: number;
+      longitude: number;
+      address?: string;
+      locality?: string;
+      city?: string;
+      district?: string;
+      state?: string;
+      pinCode?: string;
+      source?: string;
+      sourceLabel?: string;
+      serviceRadiusKm?: number;
+    },
+  ): Promise<User> {
+    const supervisor = await this.usersRepository.findById(supervisorId);
+    if (!supervisor) {
+      throw new NotFoundException(`Supervisor #${supervisorId} not found`);
+    }
+    if (supervisor.role !== UserRole.SUPERVISOR) {
+      throw new ForbiddenException("Only a supervisor has a workplace location.");
+    }
+    if (!isValidLatitude(input?.latitude) || !isValidLongitude(input?.longitude)) {
+      throw new BadRequestException(
+        "Latitude must be between -90 and 90 and longitude between -180 and 180.",
+      );
+    }
+    if (
+      input.serviceRadiusKm !== undefined &&
+      (!Number.isFinite(Number(input.serviceRadiusKm)) ||
+        Number(input.serviceRadiusKm) < 1 ||
+        Number(input.serviceRadiusKm) > MAX_NEARBY_RADIUS_KM)
+    ) {
+      throw new BadRequestException(
+        `Service radius must be between 1 and ${MAX_NEARBY_RADIUS_KM} km.`,
+      );
+    }
+
+    const text = (value: unknown, max: number): string | null => {
+      if (value === undefined || value === null) return null;
+      const trimmed = String(value).trim();
+      return trimmed ? trimmed.slice(0, max) : null;
+    };
+
+    const pinCode = text(input.pinCode, 10);
+    if (pinCode !== null && !/^[1-9][0-9]{5}$/.test(pinCode)) {
+      throw new BadRequestException("PIN code must be 6 digits.");
+    }
+    const state = text(input.state, 60);
+    if (state !== null && !(INDIAN_STATES as unknown as string[]).includes(state)) {
+      throw new BadRequestException("Select a valid Indian state or union territory.");
+    }
+    const source =
+      input.source === "GPS" || input.source === "MANUAL" ? input.source : "MANUAL";
+
+    await this.usersRepository.update(supervisorId, {
+      workplaceLatitude: Number(input.latitude).toFixed(7),
+      workplaceLongitude: Number(input.longitude).toFixed(7),
+      workplaceAddress: text(input.address, 300),
+      workplaceLocality: text(input.locality, 120),
+      workplaceCity: text(input.city, 120),
+      workplaceDistrict: text(input.district, 120),
+      workplaceState: state,
+      workplacePin: pinCode,
+      workplaceSource: source,
+      workplaceConfirmed: true,
+      serviceRadiusKm:
+        input.serviceRadiusKm !== undefined
+          ? String(Number(input.serviceRadiusKm))
+          : supervisor.serviceRadiusKm ?? "15",
+      workplaceSetAt: new Date(),
+    } as any);
+
+    const updated = await this.usersRepository.findById(supervisorId);
+    this.broadcastGateway.broadcastUserChange("updated", updated);
+    return updated;
+  }
+
   async unassignWorker(workerId: number, farmerId: number): Promise<User> {
     const worker = await this.usersRepository.findById(workerId);
     if (!worker || worker.role !== UserRole.WORKER) {
@@ -300,14 +393,16 @@ export class UsersService {
     return result;
   }
 
-  async getFarmersOverviewForSupervisor(supervisorId?: number): Promise<any> {
-    let farmers: User[];
-
-    if (supervisorId) {
-      farmers = await this.usersRepository.findBySupervisor(supervisorId);
-    } else {
-      farmers = await this.usersRepository.findByRole(UserRole.FARMER);
+  async getFarmersOverviewForSupervisor(supervisorId: number): Promise<any> {
+    // A supervisor id is required. There is deliberately no "no id means every
+    // farmer" fallback: that branch leaked the whole farmer table to any
+    // authenticated supervisor and must never come back.
+    if (!Number.isInteger(Number(supervisorId)) || Number(supervisorId) <= 0) {
+      throw new BadRequestException("A valid supervisor ID is required.");
     }
+    const farmers: User[] = await this.usersRepository.findBySupervisor(
+      Number(supervisorId),
+    );
 
     const farmerIds = farmers.map((f) => f.id);
 

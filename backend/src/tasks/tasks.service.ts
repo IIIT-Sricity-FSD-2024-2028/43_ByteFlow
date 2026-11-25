@@ -28,6 +28,8 @@ import { UserRole } from "../common/enums/role.enum";
 import { EntityManager } from "typeorm";
 import { InspectionRequest } from "../inspections/entities/inspection-request.entity";
 import { User } from "../users/entities/user.entity";
+import { Crop } from "../crops/entities/crop.entity";
+import { CropPlan, CropPlanProgress, CropPlanVersion } from "../crop-planning/entities/plan.entities";
 import { ClockService } from "../common/clock/clock.service";
 import { checkedInWorkerIds } from "./worker-presence";
 import { blockingIssues, holdMessage } from "./task-issues";
@@ -166,6 +168,141 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     assertNumber(dto.workerId, "Worker ID", { min: 1, max: 10_000_000 });
   }
 
+  /**
+   * A farmer's task must be work that belongs to an authorised crop plan.
+   *
+   * The frontend already restricts the form to confirmed-timeline activities,
+   * but the API used to accept any title with no crop at all (and an arbitrary
+   * `cropId` belonging to another farmer). This enforces the chain
+   * Farm → Plot → Crop Plan → Plan Activity → Task before anything is written.
+   *
+   * Supervisors and admins manage the work queue and keep their existing rules;
+   * a plan-backed task is still validated when they supply a crop.
+   */
+  private async assertFarmerTaskFollowsCropPlan(
+    payload: any,
+    farmerId: number,
+    ignoreTaskId?: number,
+  ): Promise<void> {
+    const cropId = Number(payload.cropId);
+    const activityId = payload.planActivityId === undefined || payload.planActivityId === null
+      ? null
+      : String(payload.planActivityId).trim();
+
+    if (!Number.isInteger(cropId) || cropId <= 0) {
+      throw new BadRequestException(
+        "Select a crop-plan activity. A task must belong to one of your crop plans.",
+      );
+    }
+    if (!activityId) {
+      throw new BadRequestException(
+        "Select the crop-plan activity this task executes.",
+      );
+    }
+    if (!this.users) {
+      throw new BadRequestException("The crop plan could not be verified.");
+    }
+
+    const crop = await this.users.manager.getRepository(Crop).findOne({
+      where: { id: cropId },
+    });
+    if (!crop) {
+      throw new BadRequestException("That crop does not exist.");
+    }
+    if (Number(crop.createdBy) !== Number(farmerId)) {
+      throw new ForbiddenException(
+        "That crop belongs to another farmer and cannot be used for your tasks.",
+      );
+    }
+    if (!crop.planId) {
+      throw new BadRequestException(
+        "This crop is not linked to a crop plan. Create a crop plan and accept its timeline before assigning work.",
+      );
+    }
+
+    const plan = await this.users.manager.getRepository(CropPlan).findOne({
+      where: { id: Number(crop.planId) },
+    });
+    if (!plan) {
+      throw new BadRequestException("The crop plan behind this crop no longer exists.");
+    }
+    if (Number(plan.farmerId) !== Number(farmerId)) {
+      throw new ForbiddenException("That crop plan belongs to another farmer.");
+    }
+    if (plan.status !== "active") {
+      throw new BadRequestException(
+        `This crop plan is '${plan.status}'. Tasks can only be assigned while the plan is active.`,
+      );
+    }
+
+    const versionId = Number(plan.acceptedVersionId ?? plan.currentVersionId ?? 0);
+    const version = versionId
+      ? await this.users.manager.getRepository(CropPlanVersion).findOne({ where: { id: versionId } })
+      : null;
+    const activities = Array.isArray(version?.activities) ? version.activities : [];
+    const activity = activities.find((a: any) => String(a?.id) === activityId);
+    if (!activity) {
+      throw new BadRequestException(
+        "That activity is not in the accepted timeline of this crop plan.",
+      );
+    }
+    // A plan activity the farmer already recorded as completed in the plan's
+    // progress ledger must not be handed out again.
+    const progressRow = await this.users.manager
+      .getRepository(CropPlanProgress)
+      .findOne({ where: { planId: Number(plan.id), activityId } });
+    if (progressRow?.completedAt) {
+      throw new BadRequestException("That plan activity is already completed.");
+    }
+
+    // The scheduled date must sit inside the plan's own date range. Preparation
+    // activities legitimately start before sowing, so the lower bound is the
+    // earliest activity start, not the sowing date.
+    const scheduled = payload.deadline || payload.dueDate;
+    if (scheduled) {
+      const earliest = activities
+        .map((a: any) => a?.start)
+        .filter((d: any) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d))
+        .sort()[0];
+      const latest = [plan.harvestDate, ...activities.map((a: any) => a?.end)]
+        .filter((d: any) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d))
+        .sort()
+        .pop();
+      if (earliest && String(scheduled) < earliest) {
+        throw new BadRequestException(
+          `The scheduled date ${scheduled} is before this plan starts (${earliest}).`,
+        );
+      }
+      if (latest && String(scheduled) > latest) {
+        throw new BadRequestException(
+          `The scheduled date ${scheduled} is after this plan's harvest (${latest}).`,
+        );
+      }
+    }
+
+    // One open task per plan activity: assigning the same activity twice to the
+    // same worker is always a duplicate, and a duplicate activity row splits the
+    // completion record across two tasks.
+    const existingQb = this.users.manager
+      .getRepository(Task)
+      .createQueryBuilder("t")
+      .where("t.crop_id = :cropId", { cropId })
+      .andWhere("t.plan_activity_id = :activityId", { activityId })
+      .andWhere("t.status NOT IN (:...closed)", {
+        closed: [TaskStatus.CANCELLED, TaskStatus.COMPLETED],
+      });
+    if (ignoreTaskId) existingQb.andWhere("t.id <> :ignoreTaskId", { ignoreTaskId });
+    const existing = await existingQb.getCount();
+    if (existing > 0) {
+      throw new BadRequestException(
+        "This plan activity already has an open task. Finish or cancel it before assigning it again.",
+      );
+    }
+
+    // Persist the resolved linkage so the row is self-describing afterwards.
+    payload.planActivityId = activityId;
+  }
+
   private async assertFarmerCanAssignWorkers(
     payload: any,
     farmerId: number,
@@ -223,7 +360,19 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     const normalizedDto = normalizeTaskInput(dto);
     this.validateTaskPayload({ ...normalizedDto, ...dto } as any);
     if (role === UserRole.FARMER && creatorId) {
+      await this.assertFarmerTaskFollowsCropPlan(normalizedDto, creatorId);
       await this.assertFarmerCanAssignWorkers(normalizedDto, creatorId);
+    } else if (role !== UserRole.ADMIN) {
+      // Non-farmer creators (supervisors) may keep unassigned to-dos, but work
+      // sent to a worker must belong to a crop plan so the worker's schedule
+      // is always traceable to a plan.
+      const requested = normalizedDto.assignedWorkers ?? normalizedDto.workerId ?? normalizedDto.assignedTo;
+      const ids = (Array.isArray(requested) ? requested : [requested]).map(Number).filter(Boolean);
+      if (ids.length && (normalizedDto.cropId == null || normalizedDto.planActivityId == null)) {
+        throw new BadRequestException(
+          "A task assigned to a worker must belong to a crop-plan activity.",
+        );
+      }
     }
     const task = await this.tasksRepository.create(normalizedDto, creatorId);
     this.broadcastGateway.broadcastTaskChange("created", task);
@@ -374,14 +523,39 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     }
 
     const normalizedDto = normalizeTaskInput(dto);
-    if (
-      role === UserRole.FARMER &&
-      userId &&
-      ["assignedWorkers", "workerId", "assignedTo"].some((key) =>
-        Object.prototype.hasOwnProperty.call(dto, key),
-      )
-    ) {
+    const assigningWorkers = ["assignedWorkers", "workerId", "assignedTo"].some((key) =>
+      Object.prototype.hasOwnProperty.call(dto, key),
+    );
+    if (role === UserRole.FARMER && userId) {
+      // Assignment and re-linking must satisfy the same crop-plan rule as
+      // creation: an existing task cannot be moved to another farmer's crop,
+      // and a legacy task cannot gain workers without plan context.
+      const effective = {
+        ...normalizedDto,
+        cropId: dto.cropId !== undefined ? dto.cropId : existingTask.cropId,
+        planActivityId:
+          dto.planActivityId !== undefined ? dto.planActivityId : existingTask.planActivityId,
+      };
+      await this.assertFarmerTaskFollowsCropPlan(effective, userId, existingTask.id);
       await this.assertFarmerCanAssignWorkers(normalizedDto, userId, (existingTask.assignedWorkers || []).map(Number));
+      normalizedDto.cropId = effective.cropId;
+      normalizedDto.planActivityId = effective.planActivityId;
+    } else if (
+      assigningWorkers &&
+      role !== UserRole.ADMIN &&
+      (existingTask.cropId == null || existingTask.planActivityId == null)
+    ) {
+      // A supervisor (or any non-farmer) must not be able to park unrelated
+      // work on a worker either: giving a task to a worker requires the task
+      // to already belong to a crop plan. Unassigned to-dos stay allowed.
+      const requested = normalizedDto.assignedWorkers ?? normalizedDto.workerId ?? normalizedDto.assignedTo;
+      const ids = (Array.isArray(requested) ? requested : [requested]).map(Number).filter(Boolean);
+      if (ids.length) {
+        throw new BadRequestException(
+          "This task is not linked to a crop plan, so it cannot be assigned to a worker. "
+            + "Create the task from a crop-plan activity instead.",
+        );
+      }
     }
 
     // `inspectionRequestId` is server-owned: it is the link the completion
@@ -507,6 +681,15 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       !existingTask.assignedWorkers?.includes(userId)
     ) {
       throw new ForbiddenException("You can only update tasks assigned to you");
+    }
+
+    // Cancelled is a terminal state: a cancelled task is part of the work
+    // history and cannot be restarted, completed or reopened by anyone except
+    // an admin restoring it deliberately.
+    if (existingTask.status === TaskStatus.CANCELLED && role !== UserRole.ADMIN) {
+      throw new BadRequestException(
+        "This task is cancelled and cannot be changed. Assign a new task instead.",
+      );
     }
 
     // Workers can't close a task themselves: "done" goes to the farmer for review.

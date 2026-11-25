@@ -45,6 +45,7 @@ import { AdminModule } from "./admin/admin.module";
 import { OperationsModule } from "./operations/operations.module";
 import { SystemErrorsRepository } from "./operations/system-errors.repository";
 import { VerificationAdminModule } from "./verification-admin/verification-admin.module";
+import { ReferenceModule } from "./reference/reference.module";
 import { SystemMonitorModule } from "./system-monitor/system-monitor.module";
 import { TechnicalAdminModule } from "./technical-admin/technical-admin.module";
 import { SecurityEventsModule } from "./security-events/security-events.module";
@@ -95,6 +96,7 @@ import { RatingsModule } from "./ratings/ratings.module";
     SecurityEventsModule,
     AuthModule,
     VerificationsModule,
+    ReferenceModule,
     PlansModule,
     SupervisionsModule,
     RateLimitModule,

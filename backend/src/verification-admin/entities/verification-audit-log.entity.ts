@@ -42,6 +42,10 @@ export class VerificationAuditLog {
   @Column({ type: "text", nullable: true })
   details?: string;
 
+  /** Submission version the action applied to, when relevant. */
+  @Column({ name: "submission_version", type: "int", nullable: true })
+  submissionVersion?: number | null;
+
   @CreateDateColumn({ name: "timestamp", type: "timestamptz" })
   timestamp: Date;
 }

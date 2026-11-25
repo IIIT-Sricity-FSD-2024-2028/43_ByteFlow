@@ -104,8 +104,10 @@ export default function Register({ onNavigate }) {
 
     toast('Registration successful!', 'success');
     if (role === 'Supervisor') navigate('/supervisor/verification');
-    // A farmer gives the farm location on the plan page, when requesting a supervisor.
-    else if (role === 'Farmer') navigate('/farmer/supervisors');
+    // A farmer confirms the farm location first: supervisor discovery is
+    // matched geographically against those coordinates, so it cannot come
+    // before them.
+    else if (role === 'Farmer') navigate('/farmer/complete-profile');
     else navigate('/worker/dashboard');
   }
 

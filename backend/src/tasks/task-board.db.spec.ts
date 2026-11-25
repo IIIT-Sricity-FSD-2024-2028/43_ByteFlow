@@ -14,6 +14,8 @@ import { TasksRepository } from "./tasks.repository";
 import { TasksService } from "./tasks.service";
 import { InspectionRequest } from "../inspections/entities/inspection-request.entity";
 import { UserRole } from "../common/enums/role.enum";
+import { Crop } from "../crops/entities/crop.entity";
+import { CropPlan, CropPlanVersion, FarmPlot } from "../crop-planning/entities/plan.entities";
 
 describe("Task board (database)", () => {
   let ds: DataSource;
@@ -215,6 +217,7 @@ describe("Direct task assignment needs a checked-in worker (database)", () => {
   let farmer: User;
   let present: User;
   let absent: User;
+  let cropLink: { cropId: number; planActivityId: string };
 
   beforeAll(async () => {
     ds = createTestDataSource();
@@ -243,23 +246,53 @@ describe("Direct task assignment needs a checked-in worker (database)", () => {
     await ds.getRepository(Attendance).save({
       userId: present.id, farmerId: farmer.id, date: new Date().toISOString().slice(0, 10), checkIn: "08:00", status: "present", hoursWorked: 0,
     } as any);
+
+    // A farmer's task must belong to an accepted crop-plan activity, so the
+    // assignment fixtures carry a real plan + activity.
+    const plot = await ds.getRepository(FarmPlot).save({
+      farmerId: farmer.id, name: "Main farm", area: 10, areaUnit: "Acres", soilType: null, irrigation: null, isDefault: true,
+    } as any);
+    const crop = await ds.getRepository(Crop).save({
+      name: "Bajra", area: 2, status: "planned", estimatedBudget: 0, expectedYield: 0, createdBy: farmer.id, timelineStatus: "confirmed",
+    } as any);
+    const plan = await ds.getRepository(CropPlan).save({
+      farmerId: farmer.id, plotId: plot.id, supervisorId: null, refCropId: "bajra", cropName: "Bajra", variety: null,
+      season: "Zaid", seasonVerified: true, sowingDate: "2027-02-01", area: 2, areaUnit: "Acres", budget: 20000,
+      status: "active", assessment: {}, overrides: {}, needsVerification: false, datasetVersion: "test",
+      currentVersionId: null, acceptedVersionId: null, cropId: crop.id, harvestDate: "2027-05-10",
+    } as any);
+    const version = await ds.getRepository(CropPlanVersion).save({
+      planId: plan.id, versionNo: 1, kind: "supervisor_approved", authorId: null, authorRole: "Supervisor",
+      comment: null, datasetVersion: "test",
+      activities: [
+        { id: "land-prep", type: "land-preparation", title: "Land preparation", description: "", start: "2027-01-10", end: "2027-01-31", resources: [], estimatedCost: null, actions: [], basis: "test" },
+        { id: "sowing", type: "sowing", title: "Sowing", description: "", start: "2027-02-01", end: "2027-02-03", resources: [], estimatedCost: null, actions: [], basis: "test" },
+      ],
+    } as any);
+    plan.currentVersionId = version.id;
+    plan.acceptedVersionId = version.id;
+    await ds.getRepository(CropPlan).save(plan);
+    crop.planId = plan.id;
+    await ds.getRepository(Crop).save(crop);
+    cropLink = { cropId: Number(crop.id), planActivityId: "land-prep" };
   });
 
   it("assigns a task to a checked-in worker and refuses one who is not checked in", async () => {
-    const task = await service.createTask({ title: "Spray neem oil", workerId: present.id } as any, farmer.id, UserRole.FARMER);
+    const task = await service.createTask({ title: "Spray neem oil", ...cropLink, workerId: present.id } as any, farmer.id, UserRole.FARMER);
     expect(task.assignedWorkers).toEqual([present.id]);
+    // A second activity so this probe is not a duplicate of the open task above.
     await expect(
-      service.createTask({ title: "Spray neem oil", workerId: absent.id } as any, farmer.id, UserRole.FARMER),
+      service.createTask({ title: "Sow the seed", ...cropLink, planActivityId: "sowing", workerId: absent.id } as any, farmer.id, UserRole.FARMER),
     ).rejects.toThrow(/Absent Worker is not checked in today/);
   });
 
   it("still creates a task with no worker, for announcing", async () => {
-    const task = await service.createTask({ title: "Clear the canal" } as any, farmer.id, UserRole.FARMER);
+    const task = await service.createTask({ title: "Clear the canal", ...cropLink } as any, farmer.id, UserRole.FARMER);
     expect(task.assignedWorkers ?? []).toEqual([]);
   });
 
   it("lets the farmer edit a task whose worker has since checked out", async () => {
-    const task = await service.createTask({ title: "Spray neem oil", workerId: present.id } as any, farmer.id, UserRole.FARMER);
+    const task = await service.createTask({ title: "Spray neem oil", ...cropLink, workerId: present.id } as any, farmer.id, UserRole.FARMER);
     await ds.getRepository(Attendance).update({ userId: present.id } as any, { checkOut: "16:00", status: "pending_checkout" } as any);
     await expect(
       service.updateTask(task.id, { title: "Spray neem oil twice", workerId: present.id } as any, farmer.id, UserRole.FARMER),

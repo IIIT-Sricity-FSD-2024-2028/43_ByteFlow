@@ -77,6 +77,15 @@ export class Task {
   @Column({ name: "crop_id", type: "int", nullable: true })
   cropId?: number;
 
+  /**
+   * The activity of the crop plan's accepted timeline that this task executes.
+   * A farmer's task must carry both `cropId` and this id: the service checks
+   * the crop belongs to the farmer, came from an active plan, and that the
+   * activity exists in that plan's accepted version.
+   */
+  @Column({ name: "plan_activity_id", type: "varchar", length: 60, nullable: true })
+  planActivityId?: string | null;
+
   @Column({ name: "inspection_request_id", type: "int", nullable: true })
   inspectionRequestId?: number;
 

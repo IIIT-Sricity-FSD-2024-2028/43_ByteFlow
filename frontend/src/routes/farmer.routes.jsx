@@ -1,5 +1,6 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import RoleRoute from './RoleRoute';
+import FarmerOnboardingGate from './FarmerOnboardingGate';
 import { ROLES } from './roles';
 
 // P1 (farmer core)
@@ -11,6 +12,7 @@ import CropPlanWizard from '../pages/farmer/CropPlans/CropPlanWizard';
 import FarmerPlanDetail from '../pages/farmer/CropPlans/FarmerPlanDetail';
 import FinanceManagement from '../pages/farmer/FinanceManagement/FinanceManagement';
 import FindSupervisor from '../pages/farmer/FindSupervisor/FindSupervisor';
+import NearbySupervisors from '../pages/FindSupervisors/NearbySupervisors';
 import Issues from '../pages/farmer/Issues/Issues';
 import RatingPage from '../pages/Ratings/RatingPage';
 
@@ -50,6 +52,8 @@ const VIEW_PATHS = {
   'farmer-wages-management': '/farmer/workers',
   'report-analytics': '/farmer/report-analytics',
   'find-supervisor': '/farmer/supervisors',
+  'farmer-supervisors': '/farmer/supervisors',
+  'farmer-supervisor': '/farmer/supervisors',
   'find-supervisors': '/farmer/supervisors',
   'choose-supervisor': '/farmer/supervisors',
   supervisors: '/farmer/supervisors',
@@ -130,6 +134,7 @@ const FarmCrops = withFarmerNav(CropPlanning);
 const FarmCropTimeline = withFarmerNav(CropTimeline);
 const FarmFinance = withFarmerNav(FinanceManagement);
 const FarmSupervisors = withFarmerNav(FindSupervisor);
+const FarmNearbySupervisors = withFarmerNav(NearbySupervisors);
 const FarmIssues = withFarmerNav(Issues);
 const FarmResources = withFarmerNav(ResourceManagement);
 const FarmAddResource = withFarmerNav(AddNewResource);
@@ -153,6 +158,26 @@ const FarmInspections = withFarmerNav(FarmerInspections);
 
 const guard = (element) => <RoleRoute roles={[ROLES.FARMER]}>{element}</RoleRoute>;
 
+// The plan/request step needs a confirmed farm position (discovery is measured
+// from it) and a supervisor picked from the nearby list. Direct URL entry is
+// redirected to the missing step instead of reaching a form the API will refuse.
+const subscribeGuard = (element) =>
+  guard(
+    <FarmerOnboardingGate requireSupervisor>
+      {element}
+    </FarmerOnboardingGate>,
+  );
+
+// Crop planning and task scheduling only work after the supervisor accepted and
+// the plan is paid (the API enforces it too). A locked farmer is sent to the
+// step they are missing instead of a form that cannot succeed.
+const unlockedGuard = (element) =>
+  guard(
+    <FarmerOnboardingGate requireUnlocked>
+      {element}
+    </FarmerOnboardingGate>,
+  );
+
 export default [
   { path: '/farmer/dashboard', element: guard(<FarmDashboard />) },
   { path: '/farmer/attendance', element: guard(<Navigate to="/farmer/workers?section=attendance" replace />) },
@@ -160,13 +185,14 @@ export default [
   { path: '/farmer/crop-planning', element: guard(<FarmCrops />) },
   { path: '/crop-planning', element: guard(<FarmCrops />) },
   { path: '/farmer/crop-timeline', element: guard(<FarmCropTimeline />) },
-  { path: '/farmer/crop-plans', element: guard(<FarmerCropPlans />) },
-  { path: '/farmer/crop-plans/new', element: guard(<CropPlanWizard />) },
-  { path: '/farmer/crop-plans/:planId', element: guard(<FarmerPlanDetail />) },
-  { path: '/farmer/crop-plans/:planId/edit', element: guard(<CropPlanWizard />) },
+  { path: '/farmer/crop-plans', element: unlockedGuard(<FarmerCropPlans />) },
+  { path: '/farmer/crop-plans/new', element: unlockedGuard(<CropPlanWizard />) },
+  { path: '/farmer/crop-plans/:planId', element: unlockedGuard(<FarmerPlanDetail />) },
+  { path: '/farmer/crop-plans/:planId/edit', element: unlockedGuard(<CropPlanWizard />) },
   { path: '/farmer/finance', element: guard(<FarmFinance />) },
-  { path: '/farmer/supervisors', element: guard(<FarmSupervisors />) },
-  { path: '/farmer/find-supervisors', element: guard(<FarmSupervisors />) },
+  // Nearby discovery: 15 km from the SAVED farm location.
+  { path: '/farmer/supervisors', element: guard(<FarmNearbySupervisors />) },
+  { path: '/farmer/find-supervisors', element: guard(<FarmNearbySupervisors />) },
   { path: '/farmer/find-supervisor', element: guard(<FarmSupervisors />) },
   { path: '/farmer/choose-supervisor', element: guard(<FarmSupervisors />) },
   { path: '/farmer/find-supervisors/index.html', element: guard(<FarmSupervisors />) },
@@ -198,11 +224,11 @@ export default [
   // Farmer supervision plans / payment-gating page (was mis-mounted under the
   // supervisor role where its farmer-only endpoints return 403).
   { path: '/farmer/my-plans', element: guard(<FarmMyPlans />) },
-  { path: '/farmer/subscribe', element: guard(<FarmSubscribe />) },
-  { path: '/farmer/select-subscription', element: guard(<FarmSubscribe />) },
-  { path: '/farmer/select-subscription/index.html', element: guard(<FarmSubscribe />) },
-  { path: '/select-subscription', element: guard(<FarmSubscribe />) },
-  { path: '/select-subscription/index.html', element: guard(<FarmSubscribe />) },
+  { path: '/farmer/subscribe', element: subscribeGuard(<FarmSubscribe />) },
+  { path: '/farmer/select-subscription', element: subscribeGuard(<FarmSubscribe />) },
+  { path: '/farmer/select-subscription/index.html', element: subscribeGuard(<FarmSubscribe />) },
+  { path: '/select-subscription', element: subscribeGuard(<FarmSubscribe />) },
+  { path: '/select-subscription/index.html', element: subscribeGuard(<FarmSubscribe />) },
   { path: '/farmer/payment', element: guard(<FarmPayment />) },
   { path: '/farmer-payment', element: guard(<FarmPayment />) },
   { path: '/farmer-payment/index.html', element: guard(<FarmPayment />) },

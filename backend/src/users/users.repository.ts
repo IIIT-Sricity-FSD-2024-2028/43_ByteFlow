@@ -189,6 +189,18 @@ export class UsersRepository {
     return users.map(sanitizeUser);
   }
 
+  /**
+   * Farmers with an ACTIVE supervision relationship with this supervisor.
+   *
+   * An active relationship exists only once the supervisor has accepted the
+   * request: the accept path sets `users.assignedSupervisorId`, and this query
+   * additionally unions farmers who hold an `accepted` supervision row.
+   *
+   * `pending` / `changes_requested` / `rejected` / `cancelled` / `expired`
+   * requests are deliberately excluded — a submitted request is not a
+   * relationship. Including them here was why a farmer appeared under the
+   * supervisor's Farmers section the moment they sent a plan request.
+   */
   async findBySupervisor(supervisorId: number): Promise<User[]> {
     const directFarmers = await this.repository.find({
       where: {
@@ -197,12 +209,12 @@ export class UsersRepository {
       },
     });
 
-    const supervisionRows = await this.supervisions.find({
-      where: { supervisorId },
+    const acceptedRows = await this.supervisions.find({
+      where: { supervisorId, status: "accepted" as any },
       select: ["farmerId"],
     });
     const supervisedIds = [
-      ...new Set(supervisionRows.map((s) => Number(s.farmerId))),
+      ...new Set(acceptedRows.map((s) => Number(s.farmerId))),
     ].filter((id) => Number.isFinite(id));
     const directIds = new Set(directFarmers.map((u) => Number(u.id)));
     const extraIds = supervisedIds.filter((id) => !directIds.has(id));

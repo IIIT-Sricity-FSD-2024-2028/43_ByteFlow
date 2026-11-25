@@ -9,13 +9,17 @@ describe("OnboardingService State Machine (database)", () => {
   let users: Repository<User>;
   let supervisions: Repository<Supervision>;
   let service: OnboardingService;
+  // The confirmed farm position is owned by FarmLocationService; this suite
+  // controls it directly so each state-machine branch can be exercised.
+  let confirmedFarm: { latitude: number; longitude: number } | null = null;
+  const farmLocations = { getCoordinates: async () => confirmedFarm } as any;
 
   beforeAll(async () => {
     ds = createTestDataSource();
     await ds.initialize();
     users = ds.getRepository(User);
     supervisions = ds.getRepository(Supervision);
-    service = new OnboardingService(users, supervisions, {} as any);
+    service = new OnboardingService(users, supervisions, {} as any, farmLocations);
   });
 
   afterAll(async () => {
@@ -24,6 +28,7 @@ describe("OnboardingService State Machine (database)", () => {
 
   beforeEach(async () => {
     await resetTestDatabase(ds);
+    confirmedFarm = null;
   });
 
   async function seedSupervisor() {
@@ -51,24 +56,40 @@ describe("OnboardingService State Machine (database)", () => {
     );
   }
 
-  it("sends a new farmer without a location to choose a supervisor", async () => {
+  it("sends a new farmer to farm-location onboarding before supervisor discovery", async () => {
     const farmer = await seedFarmer({ farmerProfileCompleted: false });
     const onboarding = await service.getFarmerOnboarding(farmer.id);
-    expect(onboarding.state).toBe("no_supervisor");
+    // Location first: the 15 km search has nothing to measure from otherwise.
+    expect(onboarding.state).toBe("profile_incomplete");
+    expect(onboarding.farmLocationConfirmed).toBe(false);
     expect(onboarding.locked).toBe(true);
     expect(onboarding.message).toBe(
-      "Please choose a supervisor. You will enter your farm location when you request a plan.",
+      "Set your farm location so supervisors within 15 km can be matched to you.",
     );
+    expect(onboarding.steps[0].completed).toBe(false);
   });
 
-  it("returns no_supervisor when the profile is complete but no request exists", async () => {
+  it("does not treat a completed profile without coordinates as location-complete", async () => {
+    const farmer = await seedFarmer({ farmerProfileCompleted: true });
+    const onboarding = await service.getFarmerOnboarding(farmer.id);
+    expect(onboarding.state).toBe("profile_incomplete");
+    expect(onboarding.farmLocationConfirmed).toBe(false);
+    expect(onboarding.steps[0].completed).toBe(false);
+  });
+
+  it("returns no_supervisor once the farm location is confirmed but no request exists", async () => {
+    confirmedFarm = { latitude: 13.6288, longitude: 79.4192 };
     const farmer = await seedFarmer({ farmerProfileCompleted: true });
     const onboarding = await service.getFarmerOnboarding(farmer.id);
     expect(onboarding.state).toBe("no_supervisor");
+    expect(onboarding.farmLocationConfirmed).toBe(true);
+    expect(onboarding.farmLocation).toEqual({ latitude: 13.6288, longitude: 79.4192 });
+    expect(onboarding.steps[0].completed).toBe(true);
     expect(onboarding.locked).toBe(true);
   });
 
   it("returns request_pending for a pending supervision request", async () => {
+    confirmedFarm = { latitude: 13.6288, longitude: 79.4192 };
     const supervisor = await seedSupervisor();
     const farmer = await seedFarmer({ farmerProfileCompleted: true });
     await supervisions.save(
@@ -86,6 +107,7 @@ describe("OnboardingService State Machine (database)", () => {
   });
 
   it("returns payment_pending for an accepted request with unpaid payment", async () => {
+    confirmedFarm = { latitude: 13.6288, longitude: 79.4192 };
     const supervisor = await seedSupervisor();
     const farmer = await seedFarmer({
       farmerProfileCompleted: true,
@@ -108,6 +130,7 @@ describe("OnboardingService State Machine (database)", () => {
   });
 
   it("returns unlocked when the request is accepted and payment is paid", async () => {
+    confirmedFarm = { latitude: 13.6288, longitude: 79.4192 };
     const supervisor = await seedSupervisor();
     const farmer = await seedFarmer({
       farmerProfileCompleted: true,
