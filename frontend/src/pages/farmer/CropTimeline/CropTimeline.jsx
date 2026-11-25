@@ -1,14 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
-import api from '../../../services/apiClient';
-import './CropTimeline.css';
-import { goTo } from '../../../services/navigation';
-import { fetchPlanDetail, fetchPlans, saveProgress, selectCropPlanning } from '../../../features/cropPlanning/slices';
-import { useCropPlanningPage } from '../../../features/cropPlanning/useCropPlanningPage';
-import { formatDate } from '../../../features/cropPlanning/logic/sowing';
+import { useToast } from '../../../components/feedback/ToastProvider';
+import { cropsSlice, selectCrops } from '../../../features/crops/slices';
 import { TimelineTable } from '../../../features/cropPlanning/components';
+import { formatDate } from '../../../features/cropPlanning/logic/sowing';
+import { fetchPlanDetail, fetchPlans, saveProgress, selectCropPlanning, uiActions } from '../../../features/cropPlanning/slices';
+import { useCropPlanningPage } from '../../../features/cropPlanning/useCropPlanningPage';
+import { goTo } from '../../../services/navigation';
 import { offSocket, onSocket } from '../../../services/socket';
+import './CropTimeline.css';
 
 const cropIcons = {
   Wheat: '🌾',
@@ -30,39 +31,33 @@ const stageIcons = {
 
 export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
   const [searchParams] = useSearchParams();
+  const { showToast } = useToast();
   const requestedCropId = initialCropId || searchParams.get('cropId');
-  const planDispatch = useCropPlanningPage((dispatch) => dispatch(fetchPlans()));
+  const planDispatch = useCropPlanningPage((dispatch) => {
+    dispatch(cropsSlice.fetchItems());
+    dispatch(fetchPlans());
+  });
+  const cropState = useSelector(selectCrops);
+  const crops = cropState.items;
   const cropPlanning = useSelector(selectCropPlanning);
-  const { plans: planState, versions, progress, planUi } = cropPlanning;
-  const [crops, setCrops] = useState([]);
+  const { plans: planState, versions, progress, planUi, ui } = cropPlanning;
+  const { error: progressError, notice: progressNotice } = ui;
+
   const [selectedCropId, setSelectedCropId] = useState(requestedCropId || null);
-  const [loading, setLoading] = useState(true);
-  const [requesting, setRequesting] = useState(false);
-  const [progressError, setProgressError] = useState(null);
-  const [progressNotice, setProgressNotice] = useState(null);
+  const [selectionCleared, setSelectionCleared] = useState(false);
 
   useEffect(() => {
-    const fetchCrops = async () => {
-      setLoading(true);
-      try {
-        const data = await api.getCrops();
-        setCrops(data || []);
-        if (data && data.length > 0) {
-          if (requestedCropId) {
-            setSelectedCropId(requestedCropId);
-          } else {
-            setSelectedCropId(data[0].id);
-          }
-        }
-      } catch (err) {
-        console.error('Failed to load crops for timeline:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCrops();
+    if (requestedCropId) {
+      setSelectedCropId(requestedCropId);
+      setSelectionCleared(false);
+    }
   }, [requestedCropId]);
+
+  useEffect(() => {
+    if (!requestedCropId && !selectionCleared && !selectedCropId && crops.length > 0) {
+      setSelectedCropId(crops[0].id);
+    }
+  }, [crops, requestedCropId, selectedCropId, selectionCleared]);
 
   const selectedCrop = crops.find((c) => String(c.id) === String(selectedCropId)) || null;
   const selectedPlan =
@@ -79,34 +74,48 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
 
   useEffect(() => {
     if (selectedCrop?.planId) {
-      setProgressError(null);
-      setProgressNotice(null);
+      planDispatch(uiActions.setUi({ error: null, notice: null }));
       planDispatch(fetchPlanDetail(selectedCrop.planId));
     }
   }, [planDispatch, selectedCrop?.planId]);
 
   useEffect(() => {
-    if (!selectedCrop?.planId) return undefined;
-    const refresh = (payload) => {
-      if (String(payload?.id) === String(selectedCrop.planId)) {
+    const refreshPlan = (payload) => {
+      if (selectedCrop?.planId && String(payload?.id) === String(selectedCrop.planId)) {
         planDispatch(fetchPlanDetail(selectedCrop.planId));
       }
+      planDispatch(fetchPlans());
     };
-    onSocket('crop-plans:change', refresh);
-    return () => offSocket('crop-plans:change', refresh);
+    const refreshCrops = () => {
+      planDispatch(cropsSlice.fetchItems());
+    };
+    onSocket('crop-plans:change', refreshPlan);
+    onSocket('crops:change', refreshCrops);
+    return () => {
+      offSocket('crop-plans:change', refreshPlan);
+      offSocket('crops:change', refreshCrops);
+    };
   }, [planDispatch, selectedCrop?.planId]);
 
   const saveActivityProgress = async (activityId, body) => {
     if (!selectedPlan) return;
-    setProgressError(null);
-    setProgressNotice(null);
+    planDispatch(uiActions.setUi({ error: null, notice: null }));
     try {
       await planDispatch(saveProgress({ id: selectedPlan.id, activityId, ...body })).unwrap();
-      setProgressNotice('Activity progress saved.');
+      planDispatch(uiActions.setUi({ notice: 'Activity progress saved.' }));
     } catch (error) {
-      setProgressError(typeof error === 'string' ? error : error?.message || 'Could not save activity progress.');
+      planDispatch(
+        uiActions.setUi({
+          error: typeof error === 'string' ? error : error?.message || 'Could not save activity progress.',
+        }),
+      );
     }
   };
+
+  const requesting =
+    selectedCrop != null &&
+    cropState.mutationStatus === 'saving' &&
+    String(cropState.requestingTimelineId) === String(selectedCrop.id);
 
   const handleRequestTimeline = async () => {
     if (
@@ -117,19 +126,15 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
     ) {
       return;
     }
-    setRequesting(true);
     try {
-      await api.requestCropTimeline(selectedCrop.id);
-      setCrops((prev) =>
-        prev.map((c) => (c.id === selectedCrop.id ? { ...c, timelineStatus: 'requested' } : c))
-      );
-      window.showToast('Timeline request sent to your supervisor!', 'success');
+      await planDispatch(cropsSlice.requestTimeline(selectedCrop.id)).unwrap();
+      showToast('Timeline request sent to your supervisor!', 'success');
     } catch (err) {
-      window.showToast(err?.message || 'Failed to send timeline request.', 'error');
-    } finally {
-      setRequesting(false);
+      showToast(typeof err === 'string' ? err : err?.message || 'Failed to send timeline request.', 'error');
     }
   };
+
+  const cropsLoading = cropState.status === 'idle' || cropState.status === 'loading';
 
   return (
     <div className="crop-timeline-view-page">
@@ -159,8 +164,15 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
         {/* Crop Selection Boxes */}
         <div className="crops-section">
           <h2 className="section-title">All Crops</h2>
-          {loading ? (
+          {cropsLoading ? (
             <div style={{ padding: '20px', color: '#64748B' }}>Loading crops...</div>
+          ) : cropState.status === 'error' ? (
+            <div className="returned-plans-state returned-plans-error" role="alert">
+              <span>{cropState.error || 'Failed to load crops for timeline.'}</span>
+              <button type="button" onClick={() => planDispatch(cropsSlice.fetchItems())}>
+                Try again
+              </button>
+            </div>
           ) : (
             <div className="crops-container">
               {crops.map((crop) => {
@@ -170,7 +182,10 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
                   <div
                     key={crop.id}
                     className={`crop-box ${isSelected ? 'active' : ''}`}
-                    onClick={() => setSelectedCropId(crop.id)}
+                    onClick={() => {
+                      setSelectionCleared(false);
+                      setSelectedCropId(crop.id);
+                    }}
                   >
                     <div className="crop-icon">{icon}</div>
                     <div className="crop-name">{crop.name}</div>
@@ -231,7 +246,10 @@ export default function CropTimeline({ onBack, onNavigate, initialCropId }) {
               </h2>
               <button
                 className="close-timeline"
-                onClick={() => setSelectedCropId(null)}
+                onClick={() => {
+                  setSelectionCleared(true);
+                  setSelectedCropId(null);
+                }}
                 title="Hide Timeline"
               >
                 &times;

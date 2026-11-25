@@ -6,8 +6,17 @@ const initialState = {
   status: 'idle',
   error: null,
   readRequestId: null,
+  current: null,
+  detailRequestId: null,
+  detailStatus: 'idle',
+  detailError: null,
+  timelinePreview: null,
+  timelineRequestId: null,
+  timelineStatus: 'idle',
+  timelineError: null,
   // Late writes after a session reset must not repopulate the previous farmer's crops.
   activeMutationIds: [],
+  requestingTimelineId: null,
   mutationStatus: 'idle',
   mutationError: null,
 };
@@ -27,6 +36,22 @@ export const fetchCrops = createAsyncThunk(
       return crops;
     } catch (error) {
       return rejectWithValue(errorMessage(error, 'Failed to load crops.'));
+    }
+  },
+);
+
+export const fetchCropById = createAsyncThunk(
+  'farmerCrops/readOne',
+  async (id, { dispatch, getState, requestId, rejectWithValue }) => {
+    try {
+      const crop = await cropsApi.getOne(id);
+      if (getState().farmerCrops.detailRequestId === requestId && crop && typeof crop === 'object') {
+        dispatch(actions.open(crop));
+        dispatch(actions.update(crop));
+      }
+      return crop;
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Could not load crop.'));
     }
   },
 );
@@ -74,6 +99,76 @@ export const deleteCrop = createAsyncThunk(
   },
 );
 
+export const fetchCropTimeline = createAsyncThunk(
+  'farmerCrops/readTimeline',
+  async (id, { dispatch, getState, requestId, rejectWithValue }) => {
+    try {
+      const timeline = await cropsApi.getTimeline(id);
+      if (getState().farmerCrops.timelineRequestId === requestId) {
+        dispatch(actions.readTimeline(timeline));
+      }
+      return timeline;
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Failed to load timeline.'));
+    }
+  },
+);
+
+export const requestCropTimeline = createAsyncThunk(
+  'farmerCrops/requestTimeline',
+  async (id, { dispatch, getState, requestId, rejectWithValue }) => {
+    try {
+      const crop = await cropsApi.requestTimeline(id);
+      if (getState().farmerCrops.activeMutationIds.includes(requestId)) {
+        dispatch(actions.update({ ...(crop || {}), id: crop?.id ?? id, timelineStatus: crop?.timelineStatus || 'requested' }));
+      }
+      return crop;
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Failed to send timeline request.'));
+    }
+  },
+);
+
+export const saveCropTimeline = createAsyncThunk(
+  'farmerCrops/saveTimeline',
+  async ({ id, timeline }, { dispatch, getState, requestId, rejectWithValue }) => {
+    try {
+      const crop = await cropsApi.saveTimeline({ id, timeline });
+      if (getState().farmerCrops.activeMutationIds.includes(requestId) && crop && typeof crop === 'object') {
+        dispatch(actions.update(crop));
+      }
+      return crop;
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Failed to save timeline. Please try again.'));
+    }
+  },
+);
+
+export const confirmCropTimeline = createAsyncThunk(
+  'farmerCrops/confirmTimeline',
+  async ({ id, timeline }, { dispatch, getState, requestId, rejectWithValue }) => {
+    try {
+      const crop = await cropsApi.confirmTimeline({ id, timeline });
+      if (getState().farmerCrops.activeMutationIds.includes(requestId) && crop && typeof crop === 'object') {
+        dispatch(actions.update(crop));
+      }
+      return crop;
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Failed to confirm timeline. Please try again.'));
+    }
+  },
+);
+
+const isMutationThunk = (type, status) =>
+  [
+    'farmerCrops/create',
+    'farmerCrops/update',
+    'farmerCrops/delete',
+    'farmerCrops/requestTimeline',
+    'farmerCrops/saveTimeline',
+    'farmerCrops/confirmTimeline',
+  ].some((prefix) => type === `${prefix}/${status}`);
+
 const slice = createSlice({
   name: 'farmerCrops',
   initialState,
@@ -89,9 +184,32 @@ const slice = createSlice({
     update(state, { payload }) {
       const item = state.items.find((record) => idOf(record) === idOf(payload));
       if (item) Object.assign(item, payload);
+      if (state.current && idOf(state.current) === idOf(payload)) {
+        Object.assign(state.current, payload);
+      }
     },
     delete(state, { payload: id }) {
       state.items = state.items.filter((item) => idOf(item) !== String(id));
+      if (state.current && idOf(state.current) === String(id)) state.current = null;
+      if (state.timelinePreview && String(state.timelinePreview.cropId) === String(id)) state.timelinePreview = null;
+    },
+    open(state, { payload }) {
+      state.current = payload;
+    },
+    readTimeline(state, { payload }) {
+      state.timelinePreview = payload || null;
+    },
+    clearDetail(state) {
+      state.current = null;
+      state.detailRequestId = null;
+      state.detailStatus = 'idle';
+      state.detailError = null;
+    },
+    clearTimeline(state) {
+      state.timelinePreview = null;
+      state.timelineRequestId = null;
+      state.timelineStatus = 'idle';
+      state.timelineError = null;
     },
     reset() {
       return initialState;
@@ -120,54 +238,70 @@ const slice = createSlice({
         state.status = 'error';
         state.error = payload || error.message;
       })
-      .addCase(createCrop.pending, (state, { meta }) => {
-        state.activeMutationIds.push(meta.requestId);
-        state.mutationStatus = 'saving';
-        state.mutationError = null;
+      .addCase(fetchCropById.pending, (state, { meta }) => {
+        state.detailRequestId = meta.requestId;
+        state.detailStatus = 'loading';
+        state.detailError = null;
       })
-      .addCase(createCrop.fulfilled, (state, { meta }) => {
-        if (!state.activeMutationIds.includes(meta.requestId)) return;
-        state.activeMutationIds = state.activeMutationIds.filter((id) => id !== meta.requestId);
-        state.mutationStatus = 'idle';
+      .addCase(fetchCropById.fulfilled, (state, { meta }) => {
+        if (state.detailRequestId !== meta.requestId) return;
+        state.detailStatus = 'ready';
+        state.detailError = null;
       })
-      .addCase(createCrop.rejected, (state, { meta, payload, error }) => {
-        if (!state.activeMutationIds.includes(meta.requestId)) return;
-        state.activeMutationIds = state.activeMutationIds.filter((id) => id !== meta.requestId);
-        state.mutationStatus = 'error';
-        state.mutationError = payload || error.message;
+      .addCase(fetchCropById.rejected, (state, { meta, payload, error }) => {
+        if (state.detailRequestId !== meta.requestId) return;
+        state.detailStatus = 'error';
+        state.detailError = payload || error.message;
       })
-      .addCase(updateCrop.pending, (state, { meta }) => {
-        state.activeMutationIds.push(meta.requestId);
-        state.mutationStatus = 'saving';
-        state.mutationError = null;
+      .addCase(fetchCropTimeline.pending, (state, { meta }) => {
+        state.timelineRequestId = meta.requestId;
+        state.timelineStatus = 'loading';
+        state.timelineError = null;
       })
-      .addCase(updateCrop.fulfilled, (state, { meta }) => {
-        if (!state.activeMutationIds.includes(meta.requestId)) return;
-        state.activeMutationIds = state.activeMutationIds.filter((id) => id !== meta.requestId);
-        state.mutationStatus = 'idle';
+      .addCase(fetchCropTimeline.fulfilled, (state, { meta }) => {
+        if (state.timelineRequestId !== meta.requestId) return;
+        state.timelineStatus = 'ready';
+        state.timelineError = null;
       })
-      .addCase(updateCrop.rejected, (state, { meta, payload, error }) => {
-        if (!state.activeMutationIds.includes(meta.requestId)) return;
-        state.activeMutationIds = state.activeMutationIds.filter((id) => id !== meta.requestId);
-        state.mutationStatus = 'error';
-        state.mutationError = payload || error.message;
+      .addCase(fetchCropTimeline.rejected, (state, { meta, payload, error }) => {
+        if (state.timelineRequestId !== meta.requestId) return;
+        state.timelineStatus = 'error';
+        state.timelineError = payload || error.message;
       })
-      .addCase(deleteCrop.pending, (state, { meta }) => {
-        state.activeMutationIds.push(meta.requestId);
-        state.mutationStatus = 'saving';
-        state.mutationError = null;
+      .addCase(requestCropTimeline.pending, (state, { meta }) => {
+        state.requestingTimelineId = meta.arg;
       })
-      .addCase(deleteCrop.fulfilled, (state, { meta }) => {
-        if (!state.activeMutationIds.includes(meta.requestId)) return;
-        state.activeMutationIds = state.activeMutationIds.filter((id) => id !== meta.requestId);
-        state.mutationStatus = 'idle';
+      .addCase(requestCropTimeline.fulfilled, (state) => {
+        state.requestingTimelineId = null;
       })
-      .addCase(deleteCrop.rejected, (state, { meta, payload, error }) => {
-        if (!state.activeMutationIds.includes(meta.requestId)) return;
-        state.activeMutationIds = state.activeMutationIds.filter((id) => id !== meta.requestId);
-        state.mutationStatus = 'error';
-        state.mutationError = payload || error.message;
-      });
+      .addCase(requestCropTimeline.rejected, (state) => {
+        state.requestingTimelineId = null;
+      })
+      .addMatcher(
+        (action) => isMutationThunk(action.type, 'pending'),
+        (state, { meta }) => {
+          state.activeMutationIds.push(meta.requestId);
+          state.mutationStatus = 'saving';
+          state.mutationError = null;
+        },
+      )
+      .addMatcher(
+        (action) => isMutationThunk(action.type, 'fulfilled'),
+        (state, { meta }) => {
+          if (!state.activeMutationIds.includes(meta.requestId)) return;
+          state.activeMutationIds = state.activeMutationIds.filter((id) => id !== meta.requestId);
+          state.mutationStatus = 'idle';
+        },
+      )
+      .addMatcher(
+        (action) => isMutationThunk(action.type, 'rejected'),
+        (state, { meta, payload, error }) => {
+          if (!state.activeMutationIds.includes(meta.requestId)) return;
+          state.activeMutationIds = state.activeMutationIds.filter((id) => id !== meta.requestId);
+          state.mutationStatus = 'error';
+          state.mutationError = payload || error.message;
+        },
+      );
   },
 });
 
@@ -177,9 +311,14 @@ export const cropsSlice = {
   ...slice.actions,
   reducer: slice.reducer,
   fetchItems: fetchCrops,
+  fetchOne: fetchCropById,
   createItem: createCrop,
   updateItem: updateCrop,
   deleteItem: deleteCrop,
+  fetchTimeline: fetchCropTimeline,
+  requestTimeline: requestCropTimeline,
+  saveTimeline: saveCropTimeline,
+  confirmTimeline: confirmCropTimeline,
 };
 
 export const selectCrops = (state) => state.farmerCrops;
