@@ -11,9 +11,11 @@ const KEYS = {
 export const LANDING_URL = '/login';
 
 /*
- * These roles have no localStorage: their session lives in the Redux store (see
- * app/store.js). A copy is kept in sessionStorage so a page refresh can restore
- * the store instead of signing the user out. The other roles are not converted yet.
+ * These roles have no localStorage and no sessionStorage: their session lives
+ * only in the Redux store (see app/store.js), with the token kept in memoryToken
+ * below so it never enters Redux state. A browser refresh therefore requires a
+ * new sign-in for these roles — the documented rule in LOGIN_REDUX.md.
+ * The other roles are not converted yet and still use localStorage.
  */
 const MEMORY_ONLY_ROLES = ['Farmer', 'Worker', 'Supervisor', 'SupervisorVerificationAdmin', 'TechnicalAdmin', 'OperationsAdmin', 'Superuser'];
 let memory = null;

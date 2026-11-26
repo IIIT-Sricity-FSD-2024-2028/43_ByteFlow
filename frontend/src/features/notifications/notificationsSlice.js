@@ -30,10 +30,31 @@ export const readNotification = createWriteThunk(
 export const readAllNotifications = createWriteThunk(
   'adminNotifications/markAllRead',
   notificationApi.markAllRead,
+  // createWriteThunk passes getState() itself, so this is the state object.
   (_, __, state) => [
     ...state.notifications.items.map(({ id }) => updateNotification({ id, read: true })),
     readUnreadCount(0),
   ],
+);
+
+/**
+ * One socket push. Idempotent by notification id, so a poll, a socket delivery
+ * and a reconnect cannot render the same row twice or inflate the badge.
+ */
+export const notificationReceived = createAsyncThunk(
+  'adminNotifications/received',
+  async (notification, { dispatch, getState, rejectWithValue }) => {
+    if (!notification || notification.id === undefined || notification.id === null) {
+      return rejectWithValue('A pushed notification must carry an id.');
+    }
+    const exists = getState().notifications.items.some(
+      (item) => String(item.id) === String(notification.id),
+    );
+    if (exists) return undefined; // re-delivery of a row already held: no change
+    dispatch(createNotification(notification));
+    if (!notification.read) dispatch(unreadIncreased());
+    return undefined;
+  },
 );
 
 const initialState = { ...listState, unread: 0, countId: null, open: false };
@@ -48,10 +69,13 @@ const notificationsSlice = createSlice({
     deleteNotification: deleteRecord(),
 
     readUnreadCount(state, { payload }) {
-      state.unread = payload;
+      state.unread = Math.max(0, Number(payload) || 0);
     },
     unreadDecreased(state) {
       state.unread = Math.max(0, state.unread - 1);
+    },
+    unreadIncreased(state) {
+      state.unread += 1;
     },
     setBellOpen(state, { payload }) {
       state.open = payload;
@@ -75,6 +99,7 @@ export const {
   deleteNotification,
   readUnreadCount,
   unreadDecreased,
+  unreadIncreased,
   setBellOpen,
   clearNotifications,
 } = notificationsSlice.actions;

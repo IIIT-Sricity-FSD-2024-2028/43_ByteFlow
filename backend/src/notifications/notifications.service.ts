@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Notification } from "./entities/notification.entity";
 import { User } from "../users/entities/user.entity";
+import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 
 export interface AppNotification {
   id: number;
@@ -49,7 +50,24 @@ export class NotificationsService {
     private readonly repository: Repository<Notification>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
+    // Optional so unit tests can build the service without a socket server.
+    @Optional()
+    @Inject(BroadcastGateway)
+    private readonly broadcast?: BroadcastGateway,
   ) {}
+
+  /**
+   * Tell the recipient's open tab that a row exists, so the bell and any
+   * dashboard list update without waiting for the 30 s poll. A delivery failure
+   * must never fail the write that produced the notification.
+   */
+  private push(notification: AppNotification) {
+    try {
+      this.broadcast?.notifyUser(Number(notification.userId), "notifications:change", notification);
+    } catch {
+      /* the row is persisted; the next poll will still surface it */
+    }
+  }
 
   async create(input: CreateNotificationInput): Promise<AppNotification> {
     const userId = Number(input.userId);
@@ -76,7 +94,11 @@ export class NotificationsService {
       read: false,
     } as any);
     try {
-      return (await this.repository.save(notification)) as any;
+      const saved = (await this.repository.save(notification)) as any;
+      // Push only a genuinely new row: a deduplicated retry returns above, so
+      // the recipient cannot receive the same notification twice.
+      this.push(saved);
+      return saved;
     } catch (error) {
       // Lost a race against a retry: return the row that won.
       if (dedupeKey) {

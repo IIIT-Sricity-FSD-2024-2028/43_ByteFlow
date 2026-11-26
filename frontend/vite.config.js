@@ -13,4 +13,12 @@ export default defineConfig({
       '/socket.io': { target: backend, ws: true },
     },
   },
+  // Vitest reuses this config; the red-green loop for slices/thunks lives in src/**/__tests__.
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./src/test/setup.js'],
+    include: ['src/**/*.{test,spec}.{js,jsx}'],
+    restoreMocks: true,
+  },
 })
