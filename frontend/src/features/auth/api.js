@@ -2,7 +2,12 @@
 // AuthController: login, register, forgot-password, reset-password.
 // UsersController: DELETE /users/me.
 import { request } from '../../services/apiClient';
-import { deleteAccount, forgotPassword, resetPassword } from '../../services/endpoints';
+import {
+  changePassword as changePasswordRequest,
+  deleteAccount,
+  forgotPassword,
+  resetPassword,
+} from '../../services/endpoints';
 
 export const authApi = {
   login({ identifier, password }) {
@@ -13,5 +18,7 @@ export const authApi = {
   forgotPassword: (identifier) => forgotPassword(identifier),
   resetPassword: ({ identifier, code, password }) =>
     resetPassword({ identifier, resetToken: code, newPassword: password }),
+  changePassword: (currentPassword, newPassword) =>
+    changePasswordRequest(currentPassword, newPassword),
   deleteAccount,
 };

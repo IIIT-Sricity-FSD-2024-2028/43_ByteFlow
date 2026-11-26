@@ -10,6 +10,11 @@ import {
   resetWorkerAccountPassword,
 } from '../farmerWorkers/workerCredentials';
 import { resetFarmerWorkerRepositories } from '../farmerWorkers/repositories';
+import {
+  respondToTaskAssignment as respondToTaskAssignmentRequest,
+  setTaskStatus as setTaskStatusRequest,
+  submitForReview as submitTaskForReviewRequest,
+} from '../tasks/api';
 
 export { cropsSlice };
 
@@ -74,6 +79,30 @@ function makeRepositorySlice({
           state.mutationError = null;
         }
       },
+      create(state, { payload }) {
+        const index = state.items.findIndex((item) => String(item.id) === String(payload?.id));
+        if (index >= 0) state.items[index] = { ...state.items[index], ...payload };
+        else state.items.unshift(payload);
+      },
+      read(state, { payload }) {
+        state.items = Array.isArray(payload) ? payload : payload?.items || payload?.data || [];
+      },
+      update(state, { payload }) {
+        const index = state.items.findIndex((item) => String(item.id) === String(payload?.id));
+        if (index >= 0) state.items[index] = { ...state.items[index], ...payload };
+        else if (payload?.id != null) state.items.unshift(payload);
+      },
+      delete(state, { payload }) {
+        state.items = state.items.filter((item) => String(item.id) !== String(payload));
+      },
+      mergeItems(state, { payload }) {
+        (Array.isArray(payload) ? payload : []).forEach((item) => {
+          if (item?.id == null) return;
+          const index = state.items.findIndex((entry) => String(entry.id) === String(item.id));
+          if (index >= 0) state.items[index] = { ...state.items[index], ...item };
+          else state.items.unshift(item);
+        });
+      },
     },
     extraReducers: (builder) => {
       builder
@@ -108,6 +137,7 @@ function makeRepositorySlice({
     reducer: slice.reducer,
     reset: slice.actions.reset,
     clearMutationState: slice.actions.clearMutationState,
+    actions: slice.actions,
     fetchItems,
     createItem,
     updateItem,
@@ -116,17 +146,47 @@ function makeRepositorySlice({
 }
 
 const reviewFarmerTask = createAsyncThunk(
-  'farmerTasks/review',
+  'tasks/review',
   async ({ taskId, decision, reason }, { rejectWithValue }) => {
     try { return await api.reviewTask(taskId, decision, reason); }
     catch (error) { return rejectWithValue(errorMessage(error, 'Could not review the task.')); }
   },
 );
 const cancelFarmerTask = createAsyncThunk(
-  'farmerTasks/cancel',
+  'tasks/cancel',
   async ({ taskId, reason }, { rejectWithValue }) => {
     try { return await api.cancelTask(taskId, reason); }
     catch (error) { return rejectWithValue(errorMessage(error, 'Failed to cancel the task.')); }
+  },
+);
+const updateWorkerTaskStatus = createAsyncThunk(
+  'tasks/updateWorkerStatus',
+  async ({ taskId, status, progress, startLocation }, { rejectWithValue }) => {
+    try {
+      return await setTaskStatusRequest(taskId, status, progress, startLocation);
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Could not update the task.'));
+    }
+  },
+);
+const respondToWorkerTaskAssignment = createAsyncThunk(
+  'tasks/respondToWorkerAssignment',
+  async ({ taskId, accepted }, { rejectWithValue }) => {
+    try {
+      return await respondToTaskAssignmentRequest(taskId, accepted);
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Could not respond to this assignment.'));
+    }
+  },
+);
+const submitWorkerTaskForReview = createAsyncThunk(
+  'tasks/submitWorkerForReview',
+  async ({ taskId, note }, { rejectWithValue }) => {
+    try {
+      return await submitTaskForReviewRequest(taskId, { note });
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Could not request the inspection.'));
+    }
   },
 );
 const unassignFarmerWorker = createAsyncThunk(
@@ -138,9 +198,11 @@ const unassignFarmerWorker = createAsyncThunk(
 );
 
 export const tasksSlice = makeRepositorySlice({
-  key: 'farmerTasks',
+  key: 'tasks',
   basePath: '/tasks',
-  readService: () => api.getTasks(),
+  readService: ({ workerId } = {}) => (
+    workerId ? api.getWorkerTasks(workerId) : api.getTasks()
+  ),
   createService: (payload) => api.createTask(payload),
   updateService: (id, changes) => api.updateTask(id, changes),
   deleteService: (id) => api.deleteTask(id),
@@ -160,17 +222,37 @@ export const tasksSlice = makeRepositorySlice({
       state.mutationStatus = 'error';
       state.mutationError = action.payload || action.error.message;
     };
+    const updatedTask = (state, action) => {
+      state.mutationStatus = 'idle';
+      const task = action.payload;
+      if (!task?.id) return;
+      const index = state.items.findIndex((item) => String(item.id) === String(task.id));
+      if (index >= 0) state.items[index] = { ...state.items[index], ...task };
+      else state.items.unshift(task);
+    };
     builder
       .addCase(reviewFarmerTask.pending, pending)
       .addCase(reviewFarmerTask.fulfilled, fulfilled)
       .addCase(reviewFarmerTask.rejected, rejected)
       .addCase(cancelFarmerTask.pending, pending)
       .addCase(cancelFarmerTask.fulfilled, fulfilled)
-      .addCase(cancelFarmerTask.rejected, rejected);
+      .addCase(cancelFarmerTask.rejected, rejected)
+      .addCase(updateWorkerTaskStatus.pending, pending)
+      .addCase(updateWorkerTaskStatus.fulfilled, updatedTask)
+      .addCase(updateWorkerTaskStatus.rejected, rejected)
+      .addCase(respondToWorkerTaskAssignment.pending, pending)
+      .addCase(respondToWorkerTaskAssignment.fulfilled, updatedTask)
+      .addCase(respondToWorkerTaskAssignment.rejected, rejected)
+      .addCase(submitWorkerTaskForReview.pending, pending)
+      .addCase(submitWorkerTaskForReview.fulfilled, updatedTask)
+      .addCase(submitWorkerTaskForReview.rejected, rejected);
   },
 });
 tasksSlice.reviewTask = reviewFarmerTask;
 tasksSlice.cancelTask = cancelFarmerTask;
+tasksSlice.setWorkerTaskStatus = updateWorkerTaskStatus;
+tasksSlice.respondToWorkerAssignment = respondToWorkerTaskAssignment;
+tasksSlice.submitWorkerForReview = submitWorkerTaskForReview;
 export const usersSlice = makeRepositorySlice({
   key: 'farmerUsers',
   basePath: '/users',
@@ -383,7 +465,7 @@ export const supervisionStatusSlice = {
 };
 
 export const fetchCurrentUser = createAsyncThunk(
-  'farmerCurrentUser/read',
+  'currentUser/read',
   async (_, { rejectWithValue }) => {
     const expectedUserId = getSession().userId;
     try {
@@ -400,17 +482,31 @@ export const fetchCurrentUser = createAsyncThunk(
     catch (error) { return rejectWithValue(errorMessage(error, 'Failed to load current user.')); }
   },
   {
-    condition: (_, { getState }) => getState().farmerCurrentUser?.status !== 'loading',
+    condition: (_, { getState }) => getState().currentUser?.status !== 'loading',
   },
 );
 
 export const updateCurrentUserFarmerProfile = createAsyncThunk(
-  'farmerCurrentUser/updateFarmerProfile',
+  'currentUser/updateFarmerProfile',
   async ({ id, profile }, { rejectWithValue }) => {
     try {
       return await request(`/users/${id}/farmer-profile`, { method: 'PUT', body: profile });
     } catch (error) {
       return rejectWithValue(errorMessage(error, 'Failed to update farmer profile.'));
+    }
+  },
+);
+
+export const updateCurrentUserProfile = createAsyncThunk(
+  'currentUser/updateProfile',
+  async ({ id, changes }, { getState, rejectWithValue }) => {
+    try {
+      const role = getState().currentUser?.user?.role;
+      if (role === 'Worker') return await api.updateMyProfile(changes);
+      if (role === 'Supervisor') return await updateUser(id, changes);
+      return rejectWithValue('This account cannot update its profile here.');
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Failed to update your profile.'));
     }
   },
 );
@@ -553,7 +649,7 @@ export const farmerOnboardingSlice = {
 };
 
 const currentUserSliceInternal = createSlice({
-  name: 'farmerCurrentUser',
+  name: 'currentUser',
   initialState: {
     user: null,
     status: 'idle',
@@ -582,6 +678,26 @@ const currentUserSliceInternal = createSlice({
       state.status = 'ready';
       state.error = null;
       state.requestId = null;
+    },
+    create(state, { payload }) {
+      state.user = payload;
+      state.status = 'ready';
+      state.error = null;
+    },
+    read(state, { payload }) {
+      if (payload) {
+        state.user = payload;
+        state.status = 'ready';
+        state.error = null;
+      }
+    },
+    update(state, { payload }) {
+      state.user = state.user ? { ...state.user, ...payload } : payload;
+      state.status = 'ready';
+    },
+    delete(state) {
+      state.user = null;
+      state.status = 'idle';
     },
   },
   extraReducers: (builder) => builder
@@ -616,17 +732,45 @@ const currentUserSliceInternal = createSlice({
       if (Number(state.user?.id) !== Number(action.meta.arg.id)) return;
       state.mutationStatus = 'error';
       state.mutationError = action.payload || action.error.message;
+    })
+    .addCase(updateCurrentUserProfile.pending, (state) => {
+      state.mutationStatus = 'saving';
+      state.mutationError = null;
+    })
+    .addCase(updateCurrentUserProfile.fulfilled, (state, action) => {
+      if (Number(state.user?.id) !== Number(action.meta.arg.id)) return;
+      state.user = { ...state.user, ...action.payload };
+      state.status = 'ready';
+      state.mutationStatus = 'idle';
+    })
+    .addCase(updateCurrentUserProfile.rejected, (state, action) => {
+      if (Number(state.user?.id) !== Number(action.meta.arg.id)) return;
+      state.mutationStatus = 'error';
+      state.mutationError = action.payload || action.error.message;
     }),
 });
 
 export const currentUserSlice = {
   reducer: currentUserSliceInternal.reducer,
+  actions: currentUserSliceInternal.actions,
   reset: currentUserSliceInternal.actions.reset,
   clearMutationState: currentUserSliceInternal.actions.clearMutationState,
   setUser: currentUserSliceInternal.actions.setUser,
+  create: currentUserSliceInternal.actions.create,
+  read: currentUserSliceInternal.actions.read,
+  update: currentUserSliceInternal.actions.update,
+  delete: currentUserSliceInternal.actions.delete,
   fetchCurrentUser,
   updateFarmerProfile: updateCurrentUserFarmerProfile,
+  updateProfile: updateCurrentUserProfile,
 };
+
+export const selectCurrentUserState = (state) => state.currentUser;
+export const selectCurrentUser = (state) => state.currentUser?.user;
+export const selectCurrentUserStatus = (state) => state.currentUser?.status;
+export const selectCurrentUserError = (state) => state.currentUser?.error;
+export const selectCurrentUserMutationStatus = (state) => state.currentUser?.mutationStatus;
+export const selectCurrentUserMutationError = (state) => state.currentUser?.mutationError;
 
 export const resetFarmerSession = () => (dispatch) => {
   [

@@ -77,7 +77,7 @@ const routeMap = {
 const selectDashboardData = createSelector(
   [
     (state) => state.farmerCrops.items,
-    (state) => state.farmerTasks.items,
+    (state) => state.tasks.items,
     (state) => state.farmerUsers.items,
     (state) => state.farmerIssues.items,
     (state) => state.farmerSuggestions.items,
@@ -123,7 +123,7 @@ export default function FarmerDashboard({ onNavigate }) {
   const dispatch = useDispatch();
   const { signOut } = useAuth();
   const dashboardData = useSelector(selectDashboardData);
-  const currentUserState = useSelector((state) => state.farmerCurrentUser);
+  const currentUserState = useSelector((state) => state.currentUser);
   const supervisionState = useSelector((state) => state.farmerSupervision);
   const inspectionState = useSelector((state) => state.farmerInspectionRequests);
   const visitQuota = useSelector((state) => state.farmerVisitQuota.quota);

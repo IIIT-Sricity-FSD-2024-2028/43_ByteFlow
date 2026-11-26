@@ -8,8 +8,13 @@ import {
   resourcesSlice,
   warningsPageSlice,
 } from '../../features/farmerDashboard/farmerDashboardSlices';
+import {
+  deleteWeatherWarningFromState,
+  fetchLocalWeatherForecast,
+  selectFarmWeather,
+  updateWeatherWarning,
+} from '../../features/farmWeather/weatherSlice';
 import FarmerWarningBanner from '../../features/farmWeather/FarmerWarningBanner';
-import { fetchFarmWeather } from './weatherWarnings';
 import './WarningsAlerts.css';
 import { goTo } from '../../services/navigation';
 
@@ -21,17 +26,24 @@ export default function WarningsAlerts({ onNavigate }) {
   const resourcesState = useSelector((state) => state.farmerResources);
   const warningsPageState = useSelector((state) => state.farmerWarningsPage);
   const farmLocationState = useSelector((state) => state.farmerAttendanceLocation);
+  const { localForecast } = useSelector(selectFarmWeather);
 
   const issues = issuesState.items;
   const resources = resourcesState.items;
 
   const completedWarningIds = warningsPageState.completedWarningIds;
   const activeFilter = warningsPageState.activeFilter;
-  const [weatherWarnings, setWeatherWarnings] = useState([]);
-  const [weatherStatus, setWeatherStatus] = useState('idle');
-  const [weatherError, setWeatherError] = useState(null);
-  const [weatherUpdatedAt, setWeatherUpdatedAt] = useState(null);
   const [weatherRefreshKey, setWeatherRefreshKey] = useState(0);
+  const weatherWarnings = localForecast.warnings;
+  const weatherUpdatedAt = localForecast.updatedAt;
+  const weatherStatus = farmLocationState.location?.configured && farmLocationState.location?.location
+    ? localForecast.status
+    : farmLocationState.status === 'loading'
+      ? 'loading'
+      : farmLocationState.status === 'error'
+        ? 'location-error'
+        : 'unconfigured';
+  const weatherError = weatherStatus === 'error' ? localForecast.error : null;
 
   const loading = issuesState.status === 'loading' || resourcesState.status === 'loading';
   const loadError = issuesState.error || resourcesState.error;
@@ -58,48 +70,21 @@ export default function WarningsAlerts({ onNavigate }) {
   useSocketEvent(['issues:change', 'resources:change'], loadWarnings);
 
   useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-
-    async function refreshWeather() {
-      if (!farmLocationState.location?.configured || !farmLocationState.location?.location) {
-        setWeatherWarnings([]);
-        setWeatherStatus(
-          farmLocationState.status === 'loading'
-            ? 'loading'
-            : farmLocationState.status === 'error'
-              ? 'location-error'
-              : 'unconfigured',
-        );
-        setWeatherError(null);
-        return;
-      }
-      setWeatherStatus('loading');
-      setWeatherError(null);
-      try {
-        const result = await fetchFarmWeather(
-          farmLocationState.location.location,
-          controller.signal,
-        );
-        if (!active) return;
-        setWeatherWarnings(result.warnings);
-        setWeatherUpdatedAt(result.updatedAt);
-        setWeatherStatus('ready');
-      } catch (error) {
-        if (!active || error.name === 'AbortError') return;
-        setWeatherError(error.message || 'Could not load local weather advisories.');
-        setWeatherStatus('error');
-      }
-    }
-
-    refreshWeather();
-    const interval = window.setInterval(refreshWeather, 30 * 60 * 1000);
-    return () => {
-      active = false;
-      controller.abort();
-      window.clearInterval(interval);
+    const location = farmLocationState.location?.configured
+      ? farmLocationState.location.location
+      : null;
+    if (!location) return undefined;
+    let activeRequest;
+    const refreshWeather = () => {
+      activeRequest = dispatch(fetchLocalWeatherForecast({ location }));
     };
-  }, [farmLocationState.location, farmLocationState.status, weatherRefreshKey]);
+    refreshWeather();
+    const interval = setInterval(refreshWeather, 30 * 60 * 1000);
+    return () => {
+      clearInterval(interval);
+      activeRequest?.abort();
+    };
+  }, [dispatch, farmLocationState.location, weatherRefreshKey]);
 
   // Build warnings from Redux-backed issues/resources data.
   const warnings = useMemo(
@@ -154,7 +139,19 @@ export default function WarningsAlerts({ onNavigate }) {
   }
 
   async function handleDismiss(warning) {
-    if (warning.source === 'weather') return;
+    if (warning.source === 'weather') {
+      try {
+        if (warning.sourceId) {
+          await dispatch(updateWeatherWarning(warning.sourceId)).unwrap();
+        }
+        dispatch(deleteWeatherWarningFromState(warning.id));
+        dispatch(warningsPageSlice.toggleCompletedWarning(warning.id));
+        showToast('Weather alert dismissed.', 'success');
+      } catch (error) {
+        showToast(error?.message || 'Could not acknowledge this weather alert.', 'error');
+      }
+      return;
+    }
     if (warning.source === 'issue') {
       try {
         await dispatch(

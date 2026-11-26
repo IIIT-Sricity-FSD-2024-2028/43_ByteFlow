@@ -53,7 +53,7 @@ function attendanceHours(record, currentTime) {
 export default function WorkerDetails({ workerId, onBack, onNavigate }) {
   const dispatch = useDispatch();
   const workersState = useSelector((state) => state.farmerUsers);
-  const tasksState = useSelector((state) => state.farmerTasks);
+  const tasksState = useSelector((state) => state.tasks);
   const attendanceState = useSelector((state) => state.farmerAttendance);
   const paymentsState = useSelector((state) => state.farmerWorkerPayments);
   const wagesState = useSelector((state) => state.workerWages);

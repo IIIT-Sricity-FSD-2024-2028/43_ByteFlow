@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
+import { useToast } from '../../components/feedback/ToastProvider';
 import { useAuth } from '../../features/auth/useAuth';
 import { useMyWorkerPayments } from '../../features/payments/hooks';
-import useAsyncData from '../../hooks/useAsyncData';
-import { api } from '../../services/apiClient';
-import { downloadWageSlip } from '../../services/endpoints';
-import { saveBlob } from '../../utils/download';
-import { on, registerSocket } from '../../services/socket';
+import useSocketEvent from '../../hooks/useSocketEvent';
+import { workerPaymentsRepository, workerWagesRepository } from '../../features/farmerWorkers/repositories';
 
 function amountOf(record) {
   return Number(
@@ -17,18 +16,22 @@ function amountOf(record) {
 
 export default function Wages() {
   const { user } = useAuth();
+  const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const { payments, loading: paymentsLoading, error: paymentsError, reload: reloadPayments } = useMyWorkerPayments();
-  const { data: wages, loading: wagesLoading, error: wagesError } = useAsyncData(
-    useCallback(() => (user?.id ? api.getWages(user.id) : Promise.resolve([])), [user?.id]),
-    [user?.id],
+  const { items: wages, status: wagesStatus, error: wagesError } = useSelector((state) => state.workerWages);
+  const { downloadError, downloadingId } = useSelector((state) => state.farmerWorkerPayments);
+  const reloadWages = useCallback(
+    () => (user?.id ? dispatch(workerWagesRepository.readAll(user.id)) : null),
+    [dispatch, user?.id],
   );
 
   useEffect(() => {
-    if (!user?.id) return undefined;
-    registerSocket(user.role || 'Worker', user.id);
-    return on('worker-payment:confirmed', reloadPayments);
-  }, [user?.id, user?.role, reloadPayments]);
+    if (user?.id) reloadWages();
+  }, [user?.id, reloadWages]);
+
+  useSocketEvent(['attendance:change', 'tasks:change', 'wages:change'], reloadWages);
 
   const entries = useMemo(() => {
     const list = [...(payments || []), ...(wages || [])];
@@ -52,13 +55,14 @@ export default function Wages() {
   }, [payments, wages]);
 
   useEffect(() => {
-    const timer = window.setInterval(reloadPayments, 15000);
-    window.addEventListener('focus', reloadPayments);
+    const timer = setInterval(() => {
+      reloadPayments();
+      reloadWages();
+    }, 15000);
     return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', reloadPayments);
+      clearInterval(timer);
     };
-  }, [reloadPayments]);
+  }, [reloadPayments, reloadWages]);
 
   const totals = useMemo(() => {
     const paid = entries.filter((entry) => ['paid', 'confirmed', 'completed'].includes(String(entry.status).toLowerCase()));
@@ -70,19 +74,16 @@ export default function Wages() {
     };
   }, [entries]);
 
-  const loading = paymentsLoading || wagesLoading;
-  const error = paymentsError || wagesError;
-  const [downloadingId, setDownloadingId] = useState(null);
+  const loading = paymentsLoading || wagesStatus === 'loading';
+  const error = paymentsError || wagesError || downloadError;
 
   async function handleDownloadSlip(entry) {
     try {
-      setDownloadingId(entry.id);
-      const blob = await downloadWageSlip(entry.raw.id);
-      saveBlob(blob, `ByteFlow-wage-slip-${entry.raw.id}.pdf`);
+      await dispatch(workerPaymentsRepository.downloadSlip(entry.raw.id)).unwrap();
     } catch (downloadError) {
-      window.showToast?.(downloadError?.message || 'Could not download the wage slip', 'error');
-    } finally {
-      setDownloadingId(null);
+      showToast(typeof downloadError === 'string'
+        ? downloadError
+        : downloadError?.message || 'Could not download the wage slip', 'error');
     }
   }
 

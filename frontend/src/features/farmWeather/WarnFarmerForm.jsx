@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { sendWeatherWarning } from './api';
+import { useDispatch, useSelector } from 'react-redux';
 import { HAZARD_ADVICE, HAZARD_LABEL, LEVELS, RISK_LABEL } from './constants';
+import { createWeatherWarning, selectFarmWeather } from './weatherSlice';
 import styles from './FarmWeather.module.css';
 
 function initialForm(hazard) {
@@ -17,9 +18,9 @@ function initialForm(hazard) {
 }
 
 export default function WarnFarmerForm({ farmer, hazard, onClose, onSent }) {
+  const dispatch = useDispatch();
+  const { createStatus, createError } = useSelector(selectFarmWeather);
   const [form, setForm] = useState(() => initialForm(hazard));
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const formRef = useRef(null);
 
@@ -42,16 +43,13 @@ export default function WarnFarmerForm({ farmer, hazard, onClose, onSent }) {
 
   async function submit(event) {
     event.preventDefault();
-    setSending(true);
-    setError('');
-    try {
-      await sendWeatherWarning(farmer.id, { ...form, validHours: Number(form.validHours) });
+    const result = await dispatch(createWeatherWarning({
+      farmerId: farmer.id,
+      warning: { ...form, validHours: Number(form.validHours) },
+    }));
+    if (createWeatherWarning.fulfilled.match(result)) {
       setSent(true);
       onSent();
-    } catch (err) {
-      setError(err?.message || 'The warning was not sent.');
-    } finally {
-      setSending(false);
     }
   }
 
@@ -95,10 +93,12 @@ export default function WarnFarmerForm({ farmer, hazard, onClose, onSent }) {
         What should the farmer do?
         <textarea rows={5} maxLength={1000} required value={form.message} onChange={set('message')} />
       </label>
-      {error && <p className={styles.error} role="alert">{error}</p>}
+      {createError && <p className={styles.error} role="alert">{createError}</p>}
       <div className={styles.actions}>
         <button type="button" className={styles.secondary} onClick={onClose}>Cancel</button>
-        <button type="submit" className={styles.danger} disabled={sending}>{sending ? 'Sending…' : 'Send notification'}</button>
+        <button type="submit" className={styles.danger} disabled={createStatus === 'saving'}>
+          {createStatus === 'saving' ? 'Sending…' : 'Send notification'}
+        </button>
       </div>
     </form>
   );

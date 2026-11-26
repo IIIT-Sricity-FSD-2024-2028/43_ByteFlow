@@ -9,6 +9,8 @@ import {
   fetchConversationMessages,
   markConversationAsRead,
   resetChat,
+  selectChat,
+  selectConversationMessages,
   setChatDraft,
   sendChatMessage,
 } from '../../features/chat/chatSlice';
@@ -22,13 +24,13 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
     supervisorId,
     supervisorName,
     planTitle,
-    messages,
     isLoading,
     isSending,
     error,
     chatAvailable,
     draft,
-  } = useSelector((state) => state.chat);
+  } = useSelector(selectChat);
+  const messages = useSelector(selectConversationMessages);
   const [searchParams] = useSearchParams();
   const peerId = searchParams.get('peerId');
   const peerName = searchParams.get('peerName');
@@ -46,12 +48,6 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
     if (!timestamp) return '';
     const date = new Date(timestamp);
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const escapeHtml = (text) => {
-    const div = document.createElement('div');
-    div.textContent = text || '';
-    return div.innerHTML;
   };
 
   const loadMessages = useCallback(async () => {
@@ -246,7 +242,7 @@ export default function ChatWithSupervisor({ onBack, onNavigate }) {
                   {!isYou && (
                     <p className="sender-name">{supervisorName}</p>
                   )}
-                  <p className="message-text">{escapeHtml(msg.content)}</p>
+                  <p className="message-text">{msg.content || ''}</p>
                   <p className="message-time">{formatTime(msg.timestamp)}</p>
                 </div>
               </div>

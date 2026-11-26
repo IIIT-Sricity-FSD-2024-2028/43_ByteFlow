@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { submitForReview } from './api';
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { tasksSlice } from '../farmerDashboard/farmerDashboardSlices';
 import styles from './SubmitForReviewModal.module.css';
 
 /**
@@ -7,22 +8,34 @@ import styles from './SubmitForReviewModal.module.css';
  * The farmer approves it or sends it back. Render with a task to open it.
  */
 export default function SubmitForReviewModal({ task, onClose, onSubmitted }) {
+  const dispatch = useDispatch();
+  const { mutationStatus, mutationError } = useSelector((state) => state.tasks);
   const [note, setNote] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [unexpectedError, setUnexpectedError] = useState('');
+  const busy = mutationStatus === 'saving';
+
+  useEffect(() => {
+    if (task) {
+      dispatch(tasksSlice.clearMutationState());
+      setUnexpectedError('');
+      setNote('');
+    }
+  }, [dispatch, task?.id]);
 
   if (!task) return null;
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setBusy(true);
-    setError('');
     try {
-      const updated = await submitForReview(task.id, { note: note.trim() });
+      const updated = await dispatch(tasksSlice.submitWorkerForReview({
+        taskId: task.id,
+        note: note.trim(),
+      })).unwrap();
       onSubmitted?.(updated);
     } catch (err) {
-      setError(err?.message || 'Could not request the inspection. Please try again.');
-      setBusy(false);
+      if (typeof err !== 'string') {
+        setUnexpectedError(err?.message || 'Could not request the inspection. Please try again.');
+      }
     }
   }
 
@@ -45,7 +58,9 @@ export default function SubmitForReviewModal({ task, onClose, onSubmitted }) {
           onChange={(e) => setNote(e.target.value)}
         />
 
-        {error && <div className={styles.error} role="alert">{error}</div>}
+        {(mutationError || unexpectedError) && (
+          <div className={styles.error} role="alert">{mutationError || unexpectedError}</div>
+        )}
 
         <div className={styles.actions}>
           <button type="button" className={styles.secondary} onClick={onClose} disabled={busy}>Cancel</button>

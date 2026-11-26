@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import ChangePasswordSection from '../../components/Security/ChangePasswordSection';
 import DeleteAccountCard from '../../components/Settings/DeleteAccountCard';
-import { getSession, setSessionUser } from '../../services/storage';
-import { api } from '../../services/apiClient';
+import { useAuth } from '../../features/auth/useAuth';
+import {
+  currentUserSlice,
+  fetchCurrentUser,
+  selectCurrentUser,
+  selectCurrentUserState,
+} from '../../features/farmerDashboard/farmerDashboardSlices';
 import styles from './WorkerSettings.module.css';
 
 const ROLE_LABEL = {
@@ -12,55 +18,49 @@ const ROLE_LABEL = {
 };
 
 export default function WorkerSettings() {
-  const session = getSession();
-  const [profile, setProfile] = useState(null);
-  const [form, setForm] = useState({ name: session.name || '', phone: '' });
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const dispatch = useDispatch();
+  const { syncUser, session } = useAuth();
+  const userState = useSelector(selectCurrentUserState);
+  const profile = useSelector(selectCurrentUser);
+  const [form, setForm] = useState({ name: '', phone: '' });
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    let cancelled = false;
-    api
-      .getMyProfile()
-      .then((response) => {
-        if (cancelled) return;
-        const user = response?.data || response;
-        setProfile(user);
-        setForm({ name: user?.name || '', phone: user?.phone || '' });
-        setError('');
-      })
-      .catch((err) => !cancelled && setError(err?.message || 'Could not load your profile.'))
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    dispatch(fetchCurrentUser());
+  }, [dispatch]);
 
-  const email = profile?.email || session.email || '—';
-  const role = ROLE_LABEL[profile?.role || session.role] || profile?.role || session.role || 'Worker';
-  const name = profile?.name || session.name || 'Worker';
+  useEffect(() => {
+    if (!profile) return;
+    setForm({ name: profile.name || '', phone: profile.phone || '' });
+  }, [profile?.id, profile?.name, profile?.phone]);
+
+  useEffect(() => {
+    dispatch(currentUserSlice.clearMutationState());
+    return () => dispatch(currentUserSlice.clearMutationState());
+  }, [dispatch]);
+
+  const loading = userState.status === 'idle' || userState.status === 'loading';
+  const saving = userState.mutationStatus === 'saving';
+  const error = userState.error || userState.mutationError;
+  const email = profile?.email || '—';
+  const role = ROLE_LABEL[profile?.role] || profile?.role || 'Worker';
+  const name = profile?.name || 'Worker';
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setSaving(true);
+    if (!profile?.id) return;
     setNotice('');
-    setError('');
-    try {
-      const response = await api.updateMyProfile({
+    const result = await dispatch(currentUserSlice.updateProfile({
+      id: profile.id,
+      changes: {
         name: form.name.trim(),
         phone: form.phone.trim(),
-      });
-      const updated = response?.data || response;
-      setProfile((current) => ({ ...(current || {}), ...updated }));
-      setForm({ name: updated?.name ?? form.name, phone: updated?.phone ?? form.phone });
-      setSessionUser(updated || {});
+      },
+    }));
+    if (result.meta.requestStatus === 'fulfilled') {
+      syncUser(result.payload);
+      setForm({ name: result.payload?.name ?? form.name, phone: result.payload?.phone ?? form.phone });
       setNotice('Profile saved.');
-    } catch (err) {
-      setError(err?.message || 'Could not save your profile.');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -87,7 +87,7 @@ export default function WorkerSettings() {
               <span className={styles.label}>Name</span>
               <input
                 id="worker-profile-name"
-                value={form.name || name}
+                value={form.name}
                 minLength={2}
                 maxLength={80}
                 required
@@ -115,7 +115,7 @@ export default function WorkerSettings() {
             {error && <p className={styles.error} role="alert">{error}</p>}
             {notice && <p className={styles.notice} role="status">{notice}</p>}
             <div className={styles.actions}>
-              <button type="submit" className={styles.saveButton} disabled={saving}>
+              <button type="submit" className={styles.saveButton} disabled={saving || !profile?.id}>
                 {saving ? 'Saving…' : 'Save profile'}
               </button>
             </div>
@@ -133,7 +133,7 @@ export default function WorkerSettings() {
             Change password
           </h2>
         </div>
-        <ChangePasswordSection role={session.role || 'Worker'} />
+        <ChangePasswordSection role={session?.role || profile?.role || 'Worker'} />
       </section>
 
       <section className={styles.card} aria-labelledby="worker-delete-heading">

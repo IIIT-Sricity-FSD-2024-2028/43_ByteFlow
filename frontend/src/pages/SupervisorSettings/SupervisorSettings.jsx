@@ -4,46 +4,48 @@
  * Update Password button (dead in the original) now changes the password.
  */
 import { useEffect, useState } from 'react';
-import * as api from '../../services/endpoints';
+import { useDispatch, useSelector } from 'react-redux';
+import { changeAccountPassword } from '../../features/auth/slices/accountSlice';
+import { useAuth } from '../../features/auth/useAuth';
+import {
+  currentUserSlice,
+  fetchCurrentUser,
+  selectCurrentUser,
+  selectCurrentUserState,
+} from '../../features/farmerDashboard/farmerDashboardSlices';
 import styles from './SupervisorSettings.module.css';
-import { getSession, patchSessionUser } from '../../services/storage';
 import WorkplaceLocationCard from './WorkplaceLocationCard';
-
-function showDialog(kind, message, options) {
-  if (typeof window !== 'undefined' && window.dialog && typeof window.dialog[kind] === 'function') {
-    return window.dialog[kind](message, options);
-  }
-  return Promise.resolve(false);
-}
+import { goTo } from '../../services/navigation';
 
 export default function SupervisorSettings({ onNavigate }) {
-  const [fullName, setFullName] = useState('John Supervisor');
-  const [email, setEmail] = useState('john.supervisor@email.com');
-  const [phone, setPhone] = useState('+91 9876543210');
+  const dispatch = useDispatch();
+  const { syncUser, signOut } = useAuth();
+  const userState = useSelector(selectCurrentUserState);
+  const passwordState = useSelector((state) => state.auth.account);
+  const user = useSelector(selectCurrentUser);
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [invalid, setInvalid] = useState({});
-  const [saving, setSaving] = useState(false);
-  const [changingPassword, setChangingPassword] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const saving = userState.mutationStatus === 'saving';
+  const changingPassword = passwordState.passwordStatus === 'saving';
 
   useEffect(() => {
-    let cancelled = false;
-    async function loadProfile() {
-      const userId = getSession().userId;
-      try {
-        const user = await api.getUser(userId);
-        if (cancelled || !user) return;
-        if (user.name) setFullName(user.name);
-        if (user.email) setEmail(user.email);
-        if (user.phone) setPhone(user.phone);
-      } catch (err) {
-        console.error('Failed to load profile:', err);
-      }
-    }
-    loadProfile();
-    return () => { cancelled = true; };
-  }, []);
+    dispatch(fetchCurrentUser());
+    dispatch(currentUserSlice.clearMutationState());
+    return () => dispatch(currentUserSlice.clearMutationState());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!user) return;
+    setFullName(user.name || '');
+    setEmail(user.email || '');
+    setPhone(user.phone || '');
+  }, [user?.id, user?.name, user?.email, user?.phone]);
 
   function clearInvalid(key) {
     setInvalid((prev) => {
@@ -63,27 +65,33 @@ export default function SupervisorSettings({ onNavigate }) {
       if (!String(value || '').trim()) bad[key] = true;
     });
     setInvalid(bad);
-    if (Object.keys(bad).length > 0) return;
+    if (Object.keys(bad).length > 0) {
+      setFeedback({ type: 'error', message: 'Please fill in all required fields.' });
+      return;
+    }
 
     const name = fullName.trim();
     const mail = email.trim();
     const tel = phone.trim();
     if (!name || !mail || !tel) {
-      await showDialog('warning', 'Please fill in all required fields', { title: 'Required' });
+      setFeedback({ type: 'error', message: 'Please fill in all required fields.' });
       return;
     }
 
-    const userId = getSession().userId;
-    try {
-      setSaving(true);
-      await api.updateUser(userId, { name, email: mail, phone: tel });
-      patchSessionUser({ name, email: mail });
-      await showDialog('success', 'Settings saved successfully!', { title: 'Success' });
-    } catch (err) {
-      console.error('Failed to save settings:', err);
-      await showDialog('error', 'Failed to save settings: ' + (err.message || 'Unknown error'), { title: 'Error' });
-    } finally {
-      setSaving(false);
+    if (!user?.id) {
+      setFeedback({ type: 'error', message: 'Could not identify the signed-in supervisor.' });
+      return;
+    }
+    setFeedback(null);
+    const result = await dispatch(currentUserSlice.updateProfile({
+      id: user.id,
+      changes: { name, email: mail, phone: tel },
+    }));
+    if (result.meta.requestStatus === 'fulfilled') {
+      syncUser(result.payload);
+      setFeedback({ type: 'success', message: 'Settings saved successfully!' });
+    } else {
+      setFeedback({ type: 'error', message: result.payload || 'Failed to save settings.' });
     }
   }
 
@@ -94,39 +102,45 @@ export default function SupervisorSettings({ onNavigate }) {
       if (!String(value || '').trim()) bad[key] = true;
     });
     setInvalid(bad);
-    if (Object.keys(bad).length > 0) return;
+    if (Object.keys(bad).length > 0) {
+      setFeedback({ type: 'error', message: 'Please fill in all password fields.' });
+      return;
+    }
 
-    if (newPassword.length < 6) {
+    if (
+      newPassword.length < 8 ||
+      newPassword.length > 72 ||
+      !/[A-Za-z]/.test(newPassword) ||
+      !/[0-9]/.test(newPassword)
+    ) {
       setInvalid({ newPassword: true });
-      await showDialog('warning', 'New password must be at least 6 characters', { title: 'Password' });
+      setFeedback({ type: 'error', message: 'Use 8–72 characters, including at least one letter and one number.' });
       return;
     }
     if (newPassword !== confirmPassword) {
       setInvalid({ newPassword: true, confirmPassword: true });
-      await showDialog('warning', 'New password and confirmation do not match', { title: 'Password' });
+      setFeedback({ type: 'error', message: 'New password and confirmation do not match.' });
       return;
     }
 
-    try {
-      setChangingPassword(true);
-      await api.changePassword(currentPassword, newPassword);
+    setFeedback(null);
+    const result = await dispatch(changeAccountPassword(currentPassword, newPassword));
+    if (result.meta.requestStatus === 'fulfilled') {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      await showDialog('success', 'Password updated successfully!', { title: 'Success' });
-    } catch (err) {
-      await showDialog('error', err.message || 'Failed to update password', { title: 'Error' });
-    } finally {
-      setChangingPassword(false);
+      setFeedback({ type: 'success', message: 'Password updated. Signing you out…' });
+      setTimeout(() => {
+        signOut();
+        goTo('/login');
+      }, 1600);
+    } else {
+      setFeedback({ type: 'error', message: result.payload || 'Failed to update password.' });
     }
   }
 
   function handleCancel() {
     if (onNavigate) onNavigate('supervisor-dashboard');
-  }
-
-  function handleToggle(e) {
-    console.log('Notification setting changed:', e.target.checked);
   }
 
   const border = (key) => (invalid[key] ? { borderColor: '#EF4444' } : undefined);
@@ -149,6 +163,13 @@ export default function SupervisorSettings({ onNavigate }) {
 
       <main className={styles.mainContent}>
         <div className={styles.settingsContainer}>
+          {userState.status === 'loading' && <p role="status">Loading your profile…</p>}
+          {userState.error && <p role="alert">{userState.error}</p>}
+          {feedback && (
+            <p role={feedback.type === 'error' ? 'alert' : 'status'} aria-live="polite">
+              {feedback.message}
+            </p>
+          )}
           {/* Where farmers' 15 km search is measured from. Kept first because
               without it the supervisor is invisible to nearby farmers. */}
           <WorkplaceLocationCard />
@@ -164,6 +185,7 @@ export default function SupervisorSettings({ onNavigate }) {
                     id="fullName"
                     className={styles.formInput}
                     value={fullName}
+                    disabled={userState.status === 'loading' || !user}
                     style={border('fullName')}
                     onFocus={() => clearInvalid('fullName')}
                     onChange={(e) => setFullName(e.target.value)}
@@ -176,6 +198,7 @@ export default function SupervisorSettings({ onNavigate }) {
                     id="email"
                     className={styles.formInput}
                     value={email}
+                    disabled={userState.status === 'loading' || !user}
                     style={border('email')}
                     onFocus={() => clearInvalid('email')}
                     onChange={(e) => setEmail(e.target.value)}
@@ -190,6 +213,7 @@ export default function SupervisorSettings({ onNavigate }) {
                     id="phone"
                     className={styles.formInput}
                     value={phone}
+                    disabled={userState.status === 'loading' || !user}
                     style={border('phone')}
                     onFocus={() => clearInvalid('phone')}
                     onChange={(e) => setPhone(e.target.value)}
@@ -202,7 +226,7 @@ export default function SupervisorSettings({ onNavigate }) {
               </div>
               <div className={styles.formActions}>
                 <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={handleCancel}>Cancel</button>
-                <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleSave} disabled={saving}>
+                <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleSave} disabled={saving || !user}>
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
@@ -220,6 +244,7 @@ export default function SupervisorSettings({ onNavigate }) {
                   className={styles.formInput}
                   placeholder="Enter current password"
                   value={currentPassword}
+                  autoComplete="current-password"
                   style={border('currentPassword')}
                   onFocus={() => clearInvalid('currentPassword')}
                   onChange={(e) => setCurrentPassword(e.target.value)}
@@ -234,6 +259,7 @@ export default function SupervisorSettings({ onNavigate }) {
                     className={styles.formInput}
                     placeholder="Enter new password"
                     value={newPassword}
+                    autoComplete="new-password"
                     style={border('newPassword')}
                     onFocus={() => clearInvalid('newPassword')}
                     onChange={(e) => setNewPassword(e.target.value)}
@@ -247,6 +273,7 @@ export default function SupervisorSettings({ onNavigate }) {
                     className={styles.formInput}
                     placeholder="Confirm new password"
                     value={confirmPassword}
+                    autoComplete="new-password"
                     style={border('confirmPassword')}
                     onFocus={() => clearInvalid('confirmPassword')}
                     onChange={(e) => setConfirmPassword(e.target.value)}
@@ -274,7 +301,7 @@ export default function SupervisorSettings({ onNavigate }) {
                   <span className={styles.notificationDesc}>Receive notifications for new task assignments</span>
                 </div>
                 <label className={styles.toggle}>
-                  <input type="checkbox" defaultChecked onChange={handleToggle} />
+                  <input type="checkbox" defaultChecked />
                   <span className={styles.toggleSlider}></span>
                 </label>
               </div>
@@ -284,7 +311,7 @@ export default function SupervisorSettings({ onNavigate }) {
                   <span className={styles.notificationDesc}>Get notified about new reported issues</span>
                 </div>
                 <label className={styles.toggle}>
-                  <input type="checkbox" defaultChecked onChange={handleToggle} />
+                  <input type="checkbox" defaultChecked />
                   <span className={styles.toggleSlider}></span>
                 </label>
               </div>
@@ -294,7 +321,7 @@ export default function SupervisorSettings({ onNavigate }) {
                   <span className={styles.notificationDesc}>Receive weather alerts and forecasts</span>
                 </div>
                 <label className={styles.toggle}>
-                  <input type="checkbox" onChange={handleToggle} />
+                  <input type="checkbox" />
                   <span className={styles.toggleSlider}></span>
                 </label>
               </div>

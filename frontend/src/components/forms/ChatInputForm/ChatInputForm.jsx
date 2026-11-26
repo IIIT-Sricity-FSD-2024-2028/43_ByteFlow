@@ -1,4 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  selectChatDraft,
+  selectChatIsSending,
+  selectChatSupervisorId,
+  sendChatMessage,
+  setChatDraft,
+} from '../../../features/chat/chatSlice';
 import './ChatInputForm.css';
 
 export default function ChatInputForm({ 
@@ -10,27 +18,60 @@ export default function ChatInputForm({
   showVoice = false,
   disabled = false
 }) {
-  const [message, setMessage] = useState('');
+  const dispatch = useDispatch();
+  const reduxUser = useSelector((state) => state.auth?.account?.user || state.currentUser?.user);
+  const reduxDraft = useSelector(selectChatDraft);
+  const reduxIsSending = useSelector(selectChatIsSending);
+  const supervisorId = useSelector(selectChatSupervisorId);
+
+  const [message, setMessage] = useState(reduxDraft || '');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [attachments, setAttachments] = useState([]);
   const textareaRef = useRef(null);
   const emojiPickerRef = useRef(null);
 
+  // Keep local message state synchronized with Redux chat draft
+  useEffect(() => {
+    if (reduxDraft !== undefined && reduxDraft !== message) {
+      setMessage(reduxDraft);
+    }
+  }, [reduxDraft]);
+
+  const effectiveRole = userRole || reduxUser?.role || 'Worker';
+  const isInputDisabled = disabled || reduxIsSending;
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!message.trim() && attachments.length === 0) return;
-    if (disabled) return;
+    if (isInputDisabled) return;
     
-    onSendMessage({
+    const payload = {
       text: message.trim(),
       attachments: [...attachments],
       timestamp: new Date().toISOString(),
-      role: userRole
-    });
+      role: effectiveRole,
+    };
+
+    if (onSendMessage) {
+      onSendMessage(payload);
+    } else if (reduxUser?.id && supervisorId && message.trim()) {
+      dispatch(sendChatMessage({
+        senderId: Number(reduxUser.id),
+        receiverId: Number(supervisorId),
+        content: message.trim(),
+      }));
+    }
     
     setMessage('');
+    dispatch(setChatDraft(''));
     setAttachments([]);
     textareaRef.current?.focus();
+  };
+
+  const handleMessageChange = (e) => {
+    const val = e.target.value;
+    setMessage(val);
+    dispatch(setChatDraft(val));
   };
 
   const handleKeyDown = (e) => {
@@ -130,7 +171,7 @@ export default function ChatInputForm({
               accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx"
               onChange={handleFileSelect}
               className="file-input"
-              disabled={disabled}
+              disabled={isInputDisabled}
             />
           </label>
         )}
@@ -139,11 +180,11 @@ export default function ChatInputForm({
           ref={textareaRef}
           className="chat-textarea"
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          onChange={handleMessageChange}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           maxLength={maxLength}
-          disabled={disabled}
+          disabled={isInputDisabled}
           rows={1}
           aria-label="Chat message"
         />
@@ -157,7 +198,9 @@ export default function ChatInputForm({
                   type="button"
                   className="emoji-btn"
                   onClick={() => {
-                    setMessage(prev => prev + emoji);
+                    const next = message + emoji;
+                    setMessage(next);
+                    dispatch(setChatDraft(next));
                     textareaRef.current?.focus();
                   }}
                   role="option"
@@ -196,7 +239,7 @@ export default function ChatInputForm({
           <button
             type="submit"
             className="send-btn"
-            disabled={disabled || (!message.trim() && attachments.length === 0)}
+            disabled={isInputDisabled || (!message.trim() && attachments.length === 0)}
             aria-label="Send message"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

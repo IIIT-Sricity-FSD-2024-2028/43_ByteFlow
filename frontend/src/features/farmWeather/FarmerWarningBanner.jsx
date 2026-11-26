@@ -1,28 +1,32 @@
-import { useState } from 'react';
-import { acknowledgeWeatherWarning, getMyWeatherWarnings } from './api';
+import { useCallback, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import useSocketEvent from '../../hooks/useSocketEvent';
 import { RISK_LABEL, formatDateTime } from './constants';
-import useLiveData from './useLiveData';
+import {
+  fetchMyWeatherWarnings,
+  selectFarmWeather,
+  updateWeatherWarning,
+} from './weatherSlice';
 import styles from './FarmWeather.module.css';
 
 const REFRESH_MS = 60_000;
 
 /** Farmer side: warnings from the supervisor, shown even before payment. */
 export default function FarmerWarningBanner() {
-  const { data, error, reload } = useLiveData(getMyWeatherWarnings, REFRESH_MS);
-  const [ackError, setAckError] = useState('');
+  const dispatch = useDispatch();
+  const { myWarnings: data, myWarningsStatus, myWarningsError, acknowledgeStatusById, acknowledgeError } =
+    useSelector(selectFarmWeather);
+  const reload = useCallback(() => dispatch(fetchMyWeatherWarnings()), [dispatch]);
 
-  async function acknowledge(id) {
-    setAckError('');
-    try {
-      await acknowledgeWeatherWarning(id);
-      await reload();
-    } catch (err) {
-      setAckError(err?.message || 'Could not confirm. Try again.');
-    }
-  }
+  useEffect(() => {
+    reload();
+    const timer = setInterval(reload, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [reload]);
+  useSocketEvent('weather-warnings:change', reload);
 
-  if (error && !data) {
-    return <p className={styles.notice} role="status">Weather warnings could not be loaded. Retrying shortly.</p>;
+  if (myWarningsStatus === 'error' && !data) {
+    return <p className={styles.notice} role="status">{myWarningsError || 'Weather warnings could not be loaded. Retrying shortly.'}</p>;
   }
   if (!data?.length) return null;
 
@@ -45,11 +49,18 @@ export default function FarmerWarningBanner() {
           {warning.acknowledgedAt ? (
             <span className={styles.muted}>✓ You confirmed this</span>
           ) : (
-            <button type="button" className={styles.danger} onClick={() => acknowledge(warning.id)}>I have seen this</button>
+            <button
+              type="button"
+              className={styles.danger}
+              disabled={acknowledgeStatusById[String(warning.id)] === 'saving'}
+              onClick={() => dispatch(updateWeatherWarning(warning.id))}
+            >
+              {acknowledgeStatusById[String(warning.id)] === 'saving' ? 'Confirming…' : 'I have seen this'}
+            </button>
           )}
         </article>
       ))}
-      {ackError && <p className={styles.error} role="alert">{ackError}</p>}
+      {acknowledgeError && <p className={styles.error} role="alert">{acknowledgeError}</p>}
     </div>
   );
 }

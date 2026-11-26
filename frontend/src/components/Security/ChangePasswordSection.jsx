@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { changePassword } from '../../services/endpoints';
 import { clearSession, getSession } from '../../services/storage';
 import { resetFarmerSession } from '../../features/farmerDashboard/farmerDashboardSlices';
+import { changeAccountPassword } from '../../features/auth/slices/accountSlice';
 import styles from './ChangePasswordSection.module.css';
 
 const LOGIN_BY_ROLE = {
@@ -47,8 +47,8 @@ export default function ChangePasswordSection({ role }) {
     if (Object.keys(next).length > 0) return;
 
     setBusy(true);
-    try {
-      await changePassword(currentPassword, newPassword);
+    const result = await dispatch(changeAccountPassword(currentPassword, newPassword));
+    if (result.meta.requestStatus === 'fulfilled') {
       setDone(true);
       setCurrentPassword('');
       setNewPassword('');
@@ -60,11 +60,10 @@ export default function ChangePasswordSection({ role }) {
         clearSession();
         window.location.assign(LOGIN_BY_ROLE[effectiveRole] || '/login');
       }, 1600);
-    } catch (err) {
-      setErrors({ form: err?.message || 'Could not change the password. Please try again.' });
-    } finally {
-      setBusy(false);
+    } else {
+      setErrors({ form: result.payload || result.error?.message || 'Could not change the password. Please try again.' });
     }
+    setBusy(false);
   }
 
   if (done) {

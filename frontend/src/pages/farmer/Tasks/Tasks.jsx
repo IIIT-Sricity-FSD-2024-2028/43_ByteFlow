@@ -76,7 +76,7 @@ function errorMessage(error, fallback) {
 export default function Tasks({ onBack, onNavigate, embedded = false }) {
   const dispatch = useDispatch();
   const cropsState = useSelector((state) => state.farmerCrops);
-  const tasksState = useSelector((state) => state.farmerTasks);
+  const tasksState = useSelector((state) => state.tasks);
   const usersState = useSelector((state) => state.farmerUsers);
   const tasks = tasksState.items;
   const workerRoster = useMemo(() => usersState.items

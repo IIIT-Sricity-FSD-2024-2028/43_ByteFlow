@@ -1,13 +1,29 @@
 // Repository: User (the signed-in account). Memory only: never localStorage.
 // All four CRUD reducers are dispatched after a backend call.
 import { createAction, createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { clearSession } from '../../../services/storage';
+import { clearSession, saveSession } from '../../../services/storage';
 import { authApi } from '../api';
 import { withSecrets } from '../secrets';
 
 export const sessionEnded = createAction('account/sessionEnded'); // logout
 
-const initialState = { token: null, user: null };
+const initialState = {
+  user: null,
+  passwordStatus: 'idle',
+  passwordError: null,
+};
+
+const changePasswordThunk = createAsyncThunk(
+  'account/changePassword',
+  async (arg, { rejectWithValue }) => {
+    try {
+      await authApi.changePassword(arg.currentPassword, arg.newPassword);
+      return undefined;
+    } catch (error) {
+      return rejectWithValue(error.message || 'Could not change the password.');
+    }
+  },
+);
 
 const accountSlice = createSlice({
   name: 'account',
@@ -15,12 +31,10 @@ const accountSlice = createSlice({
   reducers: {
     // C: POST /auth/register
     createAccount(state, { payload }) {
-      state.token = payload.accessToken;
       state.user = payload.user;
     },
     // R: POST /auth/login
     readAccount(state, { payload }) {
-      state.token = payload.accessToken;
       state.user = payload.user;
     },
     // U: GET /auth/me and the profile updates
@@ -31,17 +45,32 @@ const accountSlice = createSlice({
     deleteAccount: () => initialState,
   },
   extraReducers(builder) {
-    builder.addCase(sessionEnded, () => initialState);
+    builder
+      .addCase(sessionEnded, () => initialState)
+      .addCase(changePasswordThunk.pending, (state) => {
+        state.passwordStatus = 'saving';
+        state.passwordError = null;
+      })
+      .addCase(changePasswordThunk.fulfilled, (state) => {
+        state.passwordStatus = 'ready';
+      })
+      .addCase(changePasswordThunk.rejected, (state, action) => {
+        state.passwordStatus = 'error';
+        state.passwordError = action.payload || action.error.message;
+      });
   },
 });
 
 export const { createAccount, readAccount, updateAccount, deleteAccount } = accountSlice.actions;
 
-const registerThunk = createAsyncThunk('auth/register', async (arg, { dispatch, rejectWithValue }) => {
+export const changeAccountPassword = (currentPassword, newPassword) => (dispatch) =>
+  dispatch(changePasswordThunk(withSecrets({}, { currentPassword, newPassword })));
+
+const registerThunk = createAsyncThunk('auth/register', async (arg, { rejectWithValue }) => {
   try {
     const result = await authApi.register({ ...arg, password: arg.password });
     clearSession(); // nothing of a previous account survives
-    dispatch(createAccount(result));
+    saveSession(result);
     return undefined;
   } catch (error) {
     return rejectWithValue(error.message || 'Registration failed. Please try again.');

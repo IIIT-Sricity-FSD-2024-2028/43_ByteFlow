@@ -5,9 +5,10 @@
  * values say so instead of showing a plausible default.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import * as api from '../../services/endpoints';
 import FarmConditions from '../../features/farmWeather/FarmConditions';
-import { getFarmDetails } from '../../features/farmWeather/api';
+import { fetchFarmDetails } from '../../features/farmWeather/weatherSlice';
 import { formatArea } from '../../features/farmWeather/constants';
 import useSocketEvent from '../../hooks/useSocketEvent';
 import styles from './FarmerDetails.module.css';
@@ -20,41 +21,38 @@ function fmtINR(n) {
 }
 
 export default function FarmerDetails({ onBack, onNavigate, params }) {
-  const [state, setState] = useState({ status: 'loading', data: null, error: null });
+  const dispatch = useDispatch();
+  const [connectedState, setConnectedState] = useState({ data: null, error: null });
+  const farmWeatherState = useSelector((state) => state.farmWeather);
 
   const farmerId = parseInt(params?.id ?? params?.farmerId, 10);
+  const farmerKey = String(farmerId);
+  const farm = farmWeatherState.farmDetailsById[farmerKey];
+  const farmStatus = farmWeatherState.farmDetailsStatusById[farmerKey] || 'idle';
+  const farmError = farmWeatherState.farmDetailsErrorById[farmerKey];
 
   const load = useCallback(async () => {
     if (!farmerId) {
-      setState({
-        status: 'error',
+      setConnectedState({
         data: null,
         error: { title: 'Invalid Farmer ID', message: 'No valid farmer identifier was provided in the request URL.' },
       });
       return;
     }
+    dispatch(fetchFarmDetails(farmerId));
     try {
-      const [farm, connectedList] = await Promise.all([
-        getFarmDetails(farmerId),
-        api.getSupervisorConnectedFarmers().catch(() => []),
-      ]);
+      const connectedList = await api.getSupervisorConnectedFarmers();
       const connectedInfo = Array.isArray(connectedList)
         ? connectedList.find((f) => Number(f.farmerId) === farmerId) || null
         : null;
-      setState({ status: 'ready', data: { farm, connectedInfo }, error: null });
+      setConnectedState({ data: connectedInfo, error: null });
     } catch (err) {
-      // A failed refresh keeps what is on screen, unless access has ended.
-      setState((prev) =>
-        prev.status === 'ready' && err.status !== 403 && prev.data.farm.farmer.id === farmerId
-          ? prev
-          : {
-              status: 'error',
-              data: null,
-              error: { title: 'Could Not Load Farmer', message: err.message || 'An unexpected error occurred while fetching farmer data.' },
-            },
-      );
+      setConnectedState((previous) => ({
+        data: previous.data,
+        error: { title: 'Could Not Load Farmer', message: err.message || 'Could not load payment details.' },
+      }));
     }
-  }, [farmerId]);
+  }, [dispatch, farmerId]);
 
   useEffect(() => {
     load();
@@ -69,7 +67,7 @@ export default function FarmerDetails({ onBack, onNavigate, params }) {
     else goTo('/supervisor/dashboard');
   }
 
-  if (state.status === 'loading') {
+  if ((farmStatus === 'idle' || farmStatus === 'loading') && !farm) {
     return (
       <div className={styles['farmer-details-wrapper']}>
         <Header name="Farmer Details" meta="Loading farmer information..." pill="Loading..." pillClass="" onBack={goDashboard} />
@@ -84,15 +82,19 @@ export default function FarmerDetails({ onBack, onNavigate, params }) {
     );
   }
 
-  if (state.status === 'error') {
+  if (!farm || farmStatus === 'error' || connectedState.error) {
+    const error = connectedState.error || {
+      title: 'Could Not Load Farmer',
+      message: farmError || 'An unexpected error occurred while fetching farmer data.',
+    };
     return (
       <div className={styles['farmer-details-wrapper']}>
         <Header name="Farmer Details" meta="Loading farmer information..." pill="Loading..." pillClass="" onBack={goDashboard} />
         <main className={styles['details-content']} id="detailsContent">
           <div className={styles['error-box']}>
             <div className={styles['error-icon']}>⚠️</div>
-            <h2>{state.error.title}</h2>
-            <p>{state.error.message}</p>
+            <h2>{error.title}</h2>
+            <p>{error.message}</p>
             <button className={styles['back-link-btn']} onClick={goDashboard}>← Return to Dashboard</button>
           </div>
         </main>
@@ -101,7 +103,7 @@ export default function FarmerDetails({ onBack, onNavigate, params }) {
     );
   }
 
-  const { farm, connectedInfo } = state.data;
+  const connectedInfo = connectedState.data;
   const { farmer, crops } = farm;
   const address = farmer.address || {};
   const locationStr = [address.villageTown, address.district, address.state, address.pinCode].filter(Boolean).join(', ') || 'Not provided';

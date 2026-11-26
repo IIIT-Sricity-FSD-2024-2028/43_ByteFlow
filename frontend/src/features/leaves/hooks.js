@@ -1,38 +1,43 @@
-import { useCallback, useState } from 'react';
-import useAsyncData from '../../hooks/useAsyncData';
+import { useCallback, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import useSocketEvent from '../../hooks/useSocketEvent';
-import { createLeave, fetchLeaves } from './api';
+import { farmerLeavesRepository } from '../farmerWorkers/repositories';
 
 const LEAVE_EVENTS = ['leave:change', 'leave:approved', 'leave:rejected'];
 
 export function useLeaves(userId) {
-  const loader = useCallback(
-    () => (userId ? fetchLeaves(userId) : Promise.resolve([])),
-    [userId],
+  const dispatch = useDispatch();
+  const { items, status, error } = useSelector((state) => state.farmerLeaves);
+  const reload = useCallback(
+    () => (userId ? dispatch(farmerLeavesRepository.readAll({ userId })) : null),
+    [dispatch, userId],
   );
-  const { data, loading, error, reload } = useAsyncData(loader, [userId]);
 
-  useSocketEvent(LEAVE_EVENTS, useCallback(() => { reload(); }, [reload]));
+  useEffect(() => {
+    if (userId) reload();
+  }, [userId, reload]);
 
-  return { leaves: data || [], loading, error, reload };
+  useSocketEvent(LEAVE_EVENTS, reload);
+
+  return { leaves: items, loading: status === 'loading', error, reload };
 }
 
 export function useApplyLeave() {
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+  const dispatch = useDispatch();
+  const { mutationStatus, mutationError } = useSelector((state) => state.farmerLeaves);
 
-  const submit = useCallback(async (payload) => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      return await createLeave(payload);
-    } catch (err) {
-      setError(err?.message || 'Could not submit leave request');
-      throw err;
-    } finally {
-      setSubmitting(false);
-    }
-  }, []);
+  useEffect(() => {
+    dispatch(farmerLeavesRepository.clearMutationState());
+  }, [dispatch]);
 
-  return { submit, submitting, error };
+  const submit = useCallback(
+    (payload) => dispatch(farmerLeavesRepository.createOne(payload)).unwrap(),
+    [dispatch],
+  );
+
+  return {
+    submit,
+    submitting: mutationStatus === 'saving',
+    error: mutationError,
+  };
 }

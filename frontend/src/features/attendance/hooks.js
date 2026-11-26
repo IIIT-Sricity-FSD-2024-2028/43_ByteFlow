@@ -1,31 +1,33 @@
-import { useCallback, useState } from 'react';
-import useAsyncData from '../../hooks/useAsyncData';
+import { useCallback, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import useSocketEvent from '../../hooks/useSocketEvent';
-import { fetchAttendance, sendCheckIn, sendCheckOut } from './api';
+import { farmerAttendanceRepository } from '../farmerWorkers/repositories';
 import { getCurrentPositionSafe } from '../../utils/geolocation';
 
 const ATTENDANCE_EVENTS = ['attendance:change', 'checkin:approved', 'checkout:approved', 'attendance:rejected'];
 
 export function useAttendance(userId) {
-  const loader = useCallback(
-    () => (userId ? fetchAttendance(userId) : Promise.resolve([])),
-    [userId],
+  const dispatch = useDispatch();
+  const { items, status, error } = useSelector((state) => state.farmerAttendance);
+  const reload = useCallback(
+    () => (userId ? dispatch(farmerAttendanceRepository.readAll({ userId })) : null),
+    [dispatch, userId],
   );
-  const { data, loading, error, reload } = useAsyncData(loader, [userId]);
 
-  useSocketEvent(ATTENDANCE_EVENTS, useCallback(() => { reload(); }, [reload]));
+  useEffect(() => {
+    if (userId) reload();
+  }, [userId, reload]);
 
-  return { records: data || [], loading, error, reload };
+  useSocketEvent(ATTENDANCE_EVENTS, reload);
+
+  return { records: items, loading: status === 'loading', error, reload };
 }
 
 export function useCheckInOut(userId, onSuccess) {
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
-
+  const dispatch = useDispatch();
+  const { mutationStatus, mutationError } = useSelector((state) => state.farmerAttendance);
   const run = useCallback(
     async (action) => {
-      setSubmitting(true);
-      setError(null);
       try {
         let payload = {};
         if (action === 'in') {
@@ -35,23 +37,22 @@ export function useCheckInOut(userId, onSuccess) {
             locationError: geo.location ? undefined : geo.error,
           };
         }
-        const result = action === 'in' ? await sendCheckIn(userId, payload) : await sendCheckOut();
+        const result = action === 'in'
+          ? await dispatch(farmerAttendanceRepository.createOne({ userId, payload })).unwrap()
+          : await dispatch(farmerAttendanceRepository.updateOne({ userId })).unwrap();
         await onSuccess?.(result, action);
         return result;
-      } catch (err) {
-        setError(err?.message || 'Attendance action failed');
-        throw err;
-      } finally {
-        setSubmitting(false);
+      } catch (error) {
+        throw new Error(typeof error === 'string' ? error : error?.message || 'Attendance action failed');
       }
     },
-    [userId, onSuccess],
+    [dispatch, onSuccess, userId],
   );
 
   return {
     checkIn: useCallback(() => run('in'), [run]),
     checkOut: useCallback(() => run('out'), [run]),
-    submitting,
-    error,
+    submitting: mutationStatus === 'saving',
+    error: mutationError,
   };
 }

@@ -12,6 +12,7 @@ import {
   getAttendanceByFarmer,
   getConversation,
   getFarmerRequests,
+  getMyWorkerPayments,
   getPendingLeaves,
   getWages,
   getWorkerPayments,
@@ -22,8 +23,12 @@ import {
   respondToWorkerRequest,
   sendMessage,
   updateMessage,
+  downloadWageSlip,
 } from '../../services/endpoints';
 import { sessionEnded } from '../auth/slices/accountSlice';
+import { fetchAttendance, sendCheckIn, sendCheckOut } from '../attendance/api';
+import { createLeave, fetchLeaves } from '../leaves/api';
+import { saveBlob } from '../../utils/download';
 
 const errorMessage = (error, fallback) => error?.message || fallback;
 const unwrapList = (value) => {
@@ -85,6 +90,9 @@ function createEntityRepository(name, service, extra = {}) {
       update(state, { payload }) {
         const index = state.items.findIndex((entry) => String(idOf(entry)) === String(idOf(payload)));
         if (index >= 0) state.items[index] = { ...state.items[index], ...payload };
+      },
+      merge(state, { payload }) {
+        unwrapList(payload).forEach((item) => upsert(state, item));
       },
       delete(state, { payload }) {
         state.items = state.items.filter((entry) => String(idOf(entry)) !== String(payload));
@@ -204,10 +212,15 @@ export const workerRequestsRepository = createEntityRepository(
 workerRequestsRepository.respond = (...args) => respondWorkerRequestThunk(...args);
 
 let calculateWorkerPaymentThunk;
+let downloadPaymentSlipThunk;
 export const workerPaymentsRepository = createEntityRepository(
   'farmerWorkerPayments',
   {
-    read: () => getWorkerPayments(),
+    read: (_, { getState }) => (
+      getState().auth.account.user?.role === 'Worker'
+        ? getMyWorkerPayments()
+        : getWorkerPayments()
+    ),
     create: createWorkerPayment,
     update: ({ id, changes }) => confirmWorkerPayment(id, changes),
     delete: async (id) => {
@@ -216,7 +229,15 @@ export const workerPaymentsRepository = createEntityRepository(
     },
   },
   {
-    initialState: { calculation: null, calculationStatus: 'idle', calculationError: null, calculationRequestId: null },
+    initialState: {
+      calculation: null,
+      calculationStatus: 'idle',
+      calculationError: null,
+      calculationRequestId: null,
+      downloadStatus: 'idle',
+      downloadError: null,
+      downloadingId: null,
+    },
     reducers: {
       clearCalculation(state) {
         state.calculation = null;
@@ -226,6 +247,18 @@ export const workerPaymentsRepository = createEntityRepository(
       },
     },
     addCases(builder) {
+      downloadPaymentSlipThunk = createAsyncThunk(
+        'farmerWorkerPayments/downloadSlip',
+        async (paymentId, { rejectWithValue }) => {
+          try {
+            const blob = await downloadWageSlip(paymentId);
+            saveBlob(blob, `ByteFlow-wage-slip-${paymentId}.pdf`);
+            return paymentId;
+          } catch (error) {
+            return rejectWithValue(errorMessage(error, 'Could not download the wage slip.'));
+          }
+        },
+      );
       calculateWorkerPaymentThunk = createAsyncThunk(
         'farmerWorkerPayments/calculate',
         async (workerId, { rejectWithValue }) => {
@@ -237,6 +270,20 @@ export const workerPaymentsRepository = createEntityRepository(
         },
       );
       builder
+        .addCase(downloadPaymentSlipThunk.pending, (state, action) => {
+          state.downloadStatus = 'loading';
+          state.downloadError = null;
+          state.downloadingId = action.meta.arg;
+        })
+        .addCase(downloadPaymentSlipThunk.fulfilled, (state) => {
+          state.downloadStatus = 'idle';
+          state.downloadingId = null;
+        })
+        .addCase(downloadPaymentSlipThunk.rejected, (state, action) => {
+          state.downloadStatus = 'error';
+          state.downloadError = action.payload || action.error.message;
+          state.downloadingId = null;
+        })
         .addCase(calculateWorkerPaymentThunk.pending, (state, action) => {
           state.calculationRequestId = action.meta.requestId;
           state.calculationStatus = 'loading';
@@ -258,17 +305,30 @@ export const workerPaymentsRepository = createEntityRepository(
   },
 );
 workerPaymentsRepository.calculate = (...args) => calculateWorkerPaymentThunk(...args);
+workerPaymentsRepository.downloadSlip = (...args) => downloadPaymentSlipThunk(...args);
 
 let approveAttendanceThunk;
 let rejectAttendanceThunk;
 export const farmerAttendanceRepository = createEntityRepository(
   'farmerAttendanceRecords',
   {
-    read: async (_, { getState }) => {
-      const farmerId = getState().auth.account.user?.id;
-      if (!farmerId) throw new Error('Sign in as a farmer to load attendance.');
+    read: async (args = {}, { getState }) => {
+      const currentUser = getState().auth.account.user;
+      const userId = args.userId || currentUser?.id;
+      const farmerId = args.farmerId || (
+        currentUser?.role === 'Farmer' || currentUser?.role === 'Supervisor'
+          ? userId
+          : null
+      );
+      if (currentUser?.role === 'Worker') {
+        if (!userId) throw new Error('Sign in as a worker to load attendance.');
+        return fetchAttendance(userId);
+      }
+      if (!farmerId) throw new Error('Sign in to load attendance.');
       return getAttendanceByFarmer(farmerId);
     },
+    create: ({ userId, payload }) => sendCheckIn(userId, payload),
+    update: () => sendCheckOut(),
   },
   {
     addCases(builder) {
@@ -309,7 +369,12 @@ let approveLeaveThunk;
 let rejectLeaveThunk;
 export const farmerLeavesRepository = createEntityRepository(
   'farmerLeaveRequests',
-  { read: getPendingLeaves },
+  {
+    read: (args = {}) => (
+      args.userId ? fetchLeaves(args.userId) : getPendingLeaves()
+    ),
+    create: createLeave,
+  },
   {
     addCases(builder) {
       const makeLeaveAction = (type, operation) => createAsyncThunk(
@@ -355,8 +420,8 @@ export const workerWagesRepository = createEntityRepository(
   },
 );
 
-export const farmerWorkerMessagesRepository = createEntityRepository(
-  'farmerWorkerMessages',
+export const messagesRepository = createEntityRepository(
+  'messages',
   {
     read: ({ farmerId, workerId }) => getConversation(farmerId, workerId),
     create: sendMessage,
@@ -367,6 +432,16 @@ export const farmerWorkerMessagesRepository = createEntityRepository(
     },
   },
   {
+    reducers: {
+      markConversationRead(state, { payload: { userId, peerId } }) {
+        state.items = state.items.map((message) => (
+          Number(message.senderId) === Number(peerId)
+          && Number(message.receiverId) === Number(userId)
+            ? { ...message, isRead: true }
+            : message
+        ));
+      },
+    },
   },
 );
 

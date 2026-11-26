@@ -1,166 +1,223 @@
-// Redux for the task board: a farmer announces a task to all their workers and
-// the first worker to take it gets it. One repository slice per list, each with
-// the four CRUD reducers; every backend call is a thunk; socket events dispatch
-// the same reducers so every open screen stays in step.
+// Task-board views keep list indexes and presentation state; task records live in the shared tasks repository.
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { createLifecycle } from '../shared/lifecycle';
-import { createRepositorySlice } from '../shared/repositorySlice';
+import { tasksSlice } from '../farmerDashboard/farmerDashboardSlices';
 import { taskBoardApi as api } from './api';
 
 export const taskBoardLifecycle = createLifecycle('taskBoard');
-const lifecycle = { addClearCases: taskBoardLifecycle.addClearCases };
-const root = (state) => state.taskBoard;
-const none = async () => null;
-
-/** Farmer: the tasks they announced (open, taken, tipped). */
-export const farmerTasksRepo = createRepositorySlice({ name: 'tbFarmerTasks', select: (s) => root(s).farmerTasks, lifecycle, getOne: none });
-/** Worker: tasks still open on their farmer's board. */
-export const openTasksRepo = createRepositorySlice({ name: 'tbOpenTasks', select: (s) => root(s).openTasks, lifecycle, getOne: none });
-/** Worker: tasks they took. */
-export const myClaimsRepo = createRepositorySlice({ name: 'tbMyClaims', select: (s) => root(s).myClaims, lifecycle, getOne: none });
-
 export const MAX_TIP = 5000;
 
-const uiInitial = {
-  workerCount: null,
-  checkedInWorkers: null, // farmer: workers checked in today [{ id, name }]; null = not known (backend did not say)
-  checkedIn: null, // worker: am I checked in today?
-  tipDrafts: {}, // task id -> text typed in the tip box
-  busy: null, // `announce:<id>` | `claim:<id>` | `tip:<id>`
-  error: null,
-  notice: null,
+const initialState = {
+  farmerTasks: { ids: [], status: 'idle', error: null },
+  openTasks: { ids: [], status: 'idle', error: null },
+  myClaims: { ids: [] },
+  ui: {
+    workerCount: null,
+    checkedInWorkers: null,
+    checkedIn: null,
+    tipDrafts: {},
+    busy: null,
+    error: null,
+    notice: null,
+  },
 };
-const ui = createSlice({
-  name: 'tbUi',
-  initialState: uiInitial,
+
+export const fetchFarmerBoard = createAsyncThunk(
+  'taskBoard/readFarmerBoard',
+  async (_, { dispatch, rejectWithValue }) => {
+    try {
+      const data = await api.farmerBoard();
+      if (!Array.isArray(data?.tasks)) {
+        return rejectWithValue('The task board response did not contain a task list.');
+      }
+      dispatch(tasksSlice.actions.mergeItems(data.tasks));
+      return {
+        ids: data.tasks.map((task) => task.id),
+        workerCount: data.workerCount,
+        checkedInWorkers: Array.isArray(data.checkedInWorkers) ? data.checkedInWorkers : null,
+      };
+    } catch (error) {
+      return rejectWithValue(error?.message || 'Could not load the task board.');
+    }
+  },
+);
+
+export const fetchWorkerBoard = createAsyncThunk(
+  'taskBoard/readWorkerBoard',
+  async (_, { dispatch, rejectWithValue }) => {
+    try {
+      const data = await api.workerBoard();
+      if (!Array.isArray(data?.open) || !Array.isArray(data?.mine)) {
+        return rejectWithValue('The worker task board response was invalid.');
+      }
+      dispatch(tasksSlice.actions.mergeItems([...data.open, ...data.mine]));
+      return {
+        openIds: data.open.map((task) => task.id),
+        claimIds: data.mine.map((task) => task.id),
+        checkedIn: data.checkedIn,
+      };
+    } catch (error) {
+      return rejectWithValue(error?.message || 'Could not load the worker task board.');
+    }
+  },
+);
+
+const boardSlice = createSlice({
+  name: 'taskBoard',
+  initialState,
   reducers: {
     setUi(state, { payload }) {
-      Object.assign(state, payload);
+      Object.assign(state.ui, payload);
     },
     setTipDraft(state, { payload: { id, value } }) {
-      state.tipDrafts[id] = value;
+      if (value === undefined) delete state.ui.tipDrafts[id];
+      else state.ui.tipDrafts[id] = value;
+    },
+    setListIds(state, { payload: { list, ids } }) {
+      state[list].ids = ids;
+    },
+    addListId(state, { payload: { list, id } }) {
+      if (!state[list].ids.some((item) => String(item) === String(id))) state[list].ids.unshift(id);
+    },
+    removeListId(state, { payload: { list, id } }) {
+      state[list].ids = state[list].ids.filter((item) => String(item) !== String(id));
     },
   },
   extraReducers(builder) {
-    taskBoardLifecycle.addClearCases(builder, uiInitial);
+    taskBoardLifecycle.addClearCases(builder, initialState);
+    builder
+      .addCase(fetchFarmerBoard.pending, (state) => {
+        state.farmerTasks.status = 'loading';
+        state.farmerTasks.error = null;
+      })
+      .addCase(fetchFarmerBoard.fulfilled, (state, { payload }) => {
+        state.farmerTasks.ids = payload.ids;
+        state.farmerTasks.status = 'ready';
+        state.ui.workerCount = payload.workerCount;
+        state.ui.checkedInWorkers = payload.checkedInWorkers;
+      })
+      .addCase(fetchFarmerBoard.rejected, (state, { payload, error }) => {
+        state.farmerTasks.status = 'error';
+        state.farmerTasks.error = payload || error.message;
+      })
+      .addCase(fetchWorkerBoard.pending, (state) => {
+        state.openTasks.status = 'loading';
+        state.openTasks.error = null;
+      })
+      .addCase(fetchWorkerBoard.fulfilled, (state, { payload }) => {
+        state.openTasks.ids = payload.openIds;
+        state.myClaims.ids = payload.claimIds;
+        state.openTasks.status = 'ready';
+        state.ui.checkedIn = payload.checkedIn;
+      })
+      .addCase(fetchWorkerBoard.rejected, (state, { payload, error }) => {
+        state.openTasks.status = 'error';
+        state.openTasks.error = payload || error.message;
+      });
   },
 });
-export const uiActions = ui.actions;
 
-// ---------- reads ----------
-
-/** Farmer board: announced tasks, plus how many workers an announcement reaches. */
-export const fetchFarmerBoard = () => async (dispatch) => {
-  let meta = null;
-  await dispatch(
-    farmerTasksRepo.fetchList({
-      call: async () => {
-        const data = await api.farmerBoard();
-        meta = { workerCount: data.workerCount, checkedInWorkers: Array.isArray(data.checkedInWorkers) ? data.checkedInWorkers : null };
-        return data.tasks;
-      },
-    }),
-  );
-  if (meta) dispatch(uiActions.setUi(meta));
-};
-
-/** Worker board: open tasks of their farmer, and the ones they took. */
-export const fetchWorkerBoard = () => async (dispatch) => {
-  let mine = [];
-  let checkedIn = null;
-  await dispatch(
-    openTasksRepo.fetchList({
-      call: async () => {
-        const data = await api.workerBoard();
-        mine = data.mine;
-        checkedIn = data.checkedIn;
-        return data.open;
-      },
-    }),
-  );
-  dispatch(myClaimsRepo.actions.read(mine));
-  if (checkedIn !== null) dispatch(uiActions.setUi({ checkedIn }));
-};
-
-// ---------- writes (store changes only after the backend succeeded) ----------
+export const uiActions = boardSlice.actions;
+export const taskBoardReducer = boardSlice.reducer;
 
 const message = (error, fallback) => error?.message || fallback;
 
-/** Announces a task the farmer already created (unassigned, pending) to all their workers. */
-export const announceTask = createAsyncThunk('taskBoard/announce', async (taskId, { dispatch, rejectWithValue }) => {
-  dispatch(uiActions.setUi({ busy: `announce:${taskId}`, error: null, notice: null }));
-  try {
-    const card = await api.announce(taskId);
-    dispatch(farmerTasksRepo.actions.create(card));
-    dispatch(
-      uiActions.setUi({
+export const announceTask = createAsyncThunk(
+  'taskBoard/announce',
+  async (taskId, { dispatch, rejectWithValue }) => {
+    dispatch(uiActions.setUi({ busy: `announce:${taskId}`, error: null, notice: null }));
+    try {
+      const card = await api.announce(taskId);
+      dispatch(tasksSlice.actions.update(card));
+      dispatch(uiActions.addListId({ list: 'farmerTasks', id: card.id }));
+      dispatch(uiActions.setUi({
         busy: null,
         notice: `“${card.title}” announced to ${card.announcedTo} worker${card.announcedTo === 1 ? '' : 's'}. The first to take it gets it.`,
-      }),
-    );
-    return card;
-  } catch (error) {
-    dispatch(uiActions.setUi({ busy: null, error: message(error, 'Could not announce the task.') }));
-    return rejectWithValue(message(error));
-  }
-});
-
-export const setTaskTip = createAsyncThunk('taskBoard/tip', async ({ id, amount }, { dispatch, rejectWithValue }) => {
-  dispatch(uiActions.setUi({ busy: `tip:${id}`, error: null, notice: null }));
-  try {
-    const card = await api.setTip({ id, amount });
-    dispatch(farmerTasksRepo.actions.update(card));
-    dispatch(uiActions.setTipDraft({ id, value: undefined }));
-    const who = card.claimedBy ? `${card.claimedByName || 'the worker'}'s next wage` : 'the wage of whoever takes the task';
-    dispatch(uiActions.setUi({ busy: null, notice: amount > 0 ? `Tip of ₹${amount.toLocaleString('en-IN')} saved. It goes into ${who}.` : 'Tip removed.' }));
-    return card;
-  } catch (error) {
-    dispatch(uiActions.setUi({ busy: null, error: message(error, 'Could not save the tip.') }));
-    return rejectWithValue(message(error));
-  }
-});
-
-/** First claim wins. If someone else was faster the card is removed and the worker is told. */
-export const claimTask = createAsyncThunk('taskBoard/claim', async (id, { dispatch, rejectWithValue }) => {
-  dispatch(uiActions.setUi({ busy: `claim:${id}`, error: null, notice: null }));
-  try {
-    const card = await api.claim(id);
-    dispatch(openTasksRepo.actions.delete(id));
-    dispatch(myClaimsRepo.actions.create(card));
-    dispatch(uiActions.setUi({ busy: null, notice: `“${card.title}” is yours.` }));
-    return card;
-  } catch (error) {
-    if (error?.status === 409 || error?.status === 404) dispatch(openTasksRepo.actions.delete(id));
-    dispatch(uiActions.setUi({ busy: null, error: message(error, 'Could not take the task.') }));
-    return rejectWithValue(message(error));
-  }
-});
-
-// ---------- live updates (socket events -> CRUD reducers) ----------
-
-export const liveEvents = {
-  /** Worker: a new task was announced. */
-  'task-board:announced': (card) => openTasksRepo.actions.create(card),
-  /** Worker: a task was taken (by anyone); farmer: full card with who took it. */
-  'task-board:claimed': (card) => (dispatch, getState) => {
-    dispatch(openTasksRepo.actions.delete(card.id));
-    if (card.title && root(getState()).farmerTasks.items.some((t) => t.id === card.id)) {
-      dispatch(farmerTasksRepo.actions.update(card));
+      }));
+      return card;
+    } catch (error) {
+      const errorText = message(error, 'Could not announce the task.');
+      dispatch(uiActions.setUi({ busy: null, error: errorText }));
+      return rejectWithValue(errorText);
     }
   },
-  /** Both: a tip changed (also on a task that is still open). */
+);
+
+export const setTaskTip = createAsyncThunk(
+  'taskBoard/tip',
+  async ({ id, amount }, { dispatch, rejectWithValue }) => {
+    dispatch(uiActions.setUi({ busy: `tip:${id}`, error: null, notice: null }));
+    try {
+      const card = await api.setTip({ id, amount });
+      dispatch(tasksSlice.actions.update(card));
+      dispatch(uiActions.setTipDraft({ id, value: undefined }));
+      const who = card.claimedBy ? `${card.claimedByName || 'the worker'}'s next wage` : 'the wage of whoever takes the task';
+      dispatch(uiActions.setUi({
+        busy: null,
+        notice: amount > 0
+          ? `Tip of ₹${amount.toLocaleString('en-IN')} saved. It goes into ${who}.`
+          : 'Tip removed.',
+      }));
+      return card;
+    } catch (error) {
+      const errorText = message(error, 'Could not save the tip.');
+      dispatch(uiActions.setUi({ busy: null, error: errorText }));
+      return rejectWithValue(errorText);
+    }
+  },
+);
+
+export const claimTask = createAsyncThunk(
+  'taskBoard/claim',
+  async (id, { dispatch, rejectWithValue }) => {
+    dispatch(uiActions.setUi({ busy: `claim:${id}`, error: null, notice: null }));
+    try {
+      const card = await api.claim(id);
+      dispatch(tasksSlice.actions.update(card));
+      dispatch(uiActions.removeListId({ list: 'openTasks', id }));
+      dispatch(uiActions.addListId({ list: 'myClaims', id }));
+      dispatch(uiActions.setUi({ busy: null, notice: `“${card.title}” is yours.` }));
+      return card;
+    } catch (error) {
+      if (error?.status === 409 || error?.status === 404) {
+        dispatch(uiActions.removeListId({ list: 'openTasks', id }));
+      }
+      const errorText = message(error, 'Could not take the task.');
+      dispatch(uiActions.setUi({ busy: null, error: errorText }));
+      return rejectWithValue(errorText);
+    }
+  },
+);
+
+export const liveEvents = {
+  'task-board:announced': (card) => (dispatch) => {
+    dispatch(tasksSlice.actions.mergeItems([card]));
+    dispatch(uiActions.addListId({ list: 'openTasks', id: card.id }));
+  },
+  'task-board:claimed': (card) => (dispatch, getState) => {
+    dispatch(tasksSlice.actions.mergeItems([card]));
+    dispatch(uiActions.removeListId({ list: 'openTasks', id: card.id }));
+    if (getState().taskBoard.farmerTasks.ids.some((id) => String(id) === String(card.id))) {
+      dispatch(uiActions.addListId({ list: 'farmerTasks', id: card.id }));
+    }
+  },
   'task-board:tip': (card) => (dispatch) => {
-    dispatch(farmerTasksRepo.actions.update(card));
-    dispatch(openTasksRepo.actions.update(card));
-    dispatch(myClaimsRepo.actions.update(card));
+    dispatch(tasksSlice.actions.mergeItems([card]));
   },
 };
 
-export const taskBoardReducers = {
-  farmerTasks: farmerTasksRepo.reducer,
-  openTasks: openTasksRepo.reducer,
-  myClaims: myClaimsRepo.reducer,
-  ui: ui.reducer,
-};
+function selectTasks(state, list) {
+  const taskMap = new Map(state.tasks.items.map((task) => [String(task.id), task]));
+  const { ids, ...metadata } = state.taskBoard[list];
+  return {
+    ...metadata,
+    items: ids.map((id) => taskMap.get(String(id))).filter(Boolean),
+  };
+}
 
-export const selectTaskBoard = (state) => root(state);
+export const selectTaskBoard = (state) => ({
+  farmerTasks: selectTasks(state, 'farmerTasks'),
+  openTasks: selectTasks(state, 'openTasks'),
+  myClaims: selectTasks(state, 'myClaims'),
+  ui: state.taskBoard.ui,
+});

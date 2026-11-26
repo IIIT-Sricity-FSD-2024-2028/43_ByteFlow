@@ -4,6 +4,7 @@ import BackButton from '../../components/BackButton/BackButton';
 import useSocketEvent from '../../hooks/useSocketEvent';
 import { buildFarmWarnings } from './warningData';
 import { issuesSlice, resourcesSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
+import { selectFarmWeather } from '../../features/farmWeather/weatherSlice';
 import './WarningsAlerts.css';
 import { goTo } from '../../services/navigation';
 
@@ -67,9 +68,11 @@ export default function WarningsViewDetails({ onNavigate, warningId }) {
   const dispatch = useDispatch();
   const issuesState = useSelector((state) => state.farmerIssues);
   const resourcesState = useSelector((state) => state.farmerResources);
+  const { localForecast } = useSelector(selectFarmWeather);
+  const weatherWarnings = localForecast?.warnings || [];
   const warnings = useMemo(
-    () => buildFarmWarnings({ issues: issuesState.items, resources: resourcesState.items }),
-    [issuesState.items, resourcesState.items],
+    () => [...buildFarmWarnings({ issues: issuesState.items, resources: resourcesState.items }), ...weatherWarnings],
+    [issuesState.items, resourcesState.items, weatherWarnings],
   );
   const loading = issuesState.status === 'loading' || resourcesState.status === 'loading';
   const loadError = issuesState.error || resourcesState.error;

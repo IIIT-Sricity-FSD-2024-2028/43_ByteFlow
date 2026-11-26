@@ -4,12 +4,12 @@
  * history with status badges, and a payment-details modal.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getWages } from '../../services/endpoints';
-import { on, registerSocket } from '../../services/socket';
+import { useDispatch, useSelector } from 'react-redux';
 import { dialog } from '../../components/feedback/Dialog';
-import { showToast } from '../../components/feedback/Toast';
+import { useAuth } from '../../features/auth/useAuth';
+import { workerWagesRepository } from '../../features/farmerWorkers/repositories';
+import useSocketEvent from '../../hooks/useSocketEvent';
 import './WorkerWages.css';
-import { getSession } from '../../services/storage';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -29,39 +29,25 @@ function statusOf(item) {
   return (item.paymentStatus ?? item.status ?? 'pending').toLowerCase();
 }
 
-function getWorkerId() {
-  return Number(getSession().userId);
-}
-
 export default function WorkerWages({ onNavigate }) {
-  const [wages, setWages] = useState([]);
+  const { user } = useAuth();
+  const dispatch = useDispatch();
+  const { items: wages, status, error } = useSelector((state) => state.workerWages);
   const [filter, setFilter] = useState('all');
-  const [detail, setDetail] = useState(null); // { date, days, rate, amount, status }
-  const [loading, setLoading] = useState(true);
-
-  const loadWages = useCallback(async () => {
-    const workerId = getWorkerId();
-    try {
-      const data = workerId ? await getWages(workerId) : [];
-      setWages(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Failed to load wages:', error);
-      setWages([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [detailId, setDetailId] = useState(null);
+  const loading = status === 'loading';
+  const loadWages = useCallback(
+    () => (user?.id ? dispatch(workerWagesRepository.readAll(user.id)) : null),
+    [dispatch, user?.id],
+  );
 
   useEffect(() => {
-    loadWages();
-    const offWages = on('wages:change', loadWages);
-    registerSocket(getSession().role || 'Worker', getWorkerId());
+    if (user?.id) loadWages();
     const pollId = setInterval(loadWages, 30000);
-    return () => {
-      offWages();
-      clearInterval(pollId);
-    };
-  }, [loadWages]);
+    return () => clearInterval(pollId);
+  }, [loadWages, user?.id]);
+
+  useSocketEvent('wages:change', loadWages);
 
   const summary = useMemo(() => {
     const total = wages.reduce((sum, item) => sum + amountOf(item), 0);
@@ -83,21 +69,18 @@ export default function WorkerWages({ onNavigate }) {
     [wages, filter],
   );
 
-  const openDetails = (item) => {
-    const date = item.createdAt
-      ? new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
-      : item.date || item.month || 'N/A';
-    const days =
-      item.daysWorked ?? item.workingDays ?? item.hoursWorked ?? 0;
-    const unit = item.daysWorked !== undefined || item.workingDays !== undefined ? 'days' : 'hours';
-    setDetail({
-      date,
-      days: `${days} ${unit}`,
-      rate: item.dailyRate || 0,
-      amount: amountOf(item),
-      status: statusOf(item),
-    });
-  };
+  const selectedWage = wages.find((item) => String(item.id) === String(detailId));
+  const detail = selectedWage ? {
+    date: selectedWage.createdAt
+      ? new Date(selectedWage.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+      : selectedWage.date || selectedWage.month || 'N/A',
+    days: `${selectedWage.daysWorked ?? selectedWage.workingDays ?? selectedWage.hoursWorked ?? 0} ${
+      selectedWage.daysWorked !== undefined || selectedWage.workingDays !== undefined ? 'days' : 'hours'
+    }`,
+    rate: selectedWage.dailyRate || 0,
+    amount: amountOf(selectedWage),
+    status: statusOf(selectedWage),
+  } : null;
 
   const handleDownload = () => {
     dialog.info('Downloading wage report...', { title: 'Info' });
@@ -142,6 +125,8 @@ export default function WorkerWages({ onNavigate }) {
           </div>
         </div>
       </div>
+
+      {error && <div className="error-banner" role="alert">{error}</div>}
 
       <div className="history-section">
         <div className="section-header">
@@ -201,7 +186,7 @@ export default function WorkerWages({ onNavigate }) {
                     </div>
                   </div>
                   <div className="wage-action">
-                    <button className="btn-view-details" onClick={() => openDetails(item)}>
+                    <button className="btn-view-details" onClick={() => setDetailId(item.id)}>
                       View Details
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M5 12h14M12 5l7 7-7 7" />
@@ -217,11 +202,11 @@ export default function WorkerWages({ onNavigate }) {
 
       {/* Payment Details Modal */}
       {detail && (
-        <div className="modal-overlay active" onClick={(e) => e.target === e.currentTarget && setDetail(null)}>
+        <div className="modal-overlay active" onClick={(e) => e.target === e.currentTarget && setDetailId(null)}>
           <div className="modal">
             <div className="modal-header">
               <h3 className="modal-title">Payment Details</h3>
-              <button className="modal-close" onClick={() => setDetail(null)}>
+              <button className="modal-close" onClick={() => setDetailId(null)}>
                 &times;
               </button>
             </div>
@@ -252,7 +237,7 @@ export default function WorkerWages({ onNavigate }) {
               </div>
             </div>
             <div className="modal-footer">
-              <button className="modal-btn" onClick={() => setDetail(null)}>
+              <button className="modal-btn" onClick={() => setDetailId(null)}>
                 Close
               </button>
             </div>

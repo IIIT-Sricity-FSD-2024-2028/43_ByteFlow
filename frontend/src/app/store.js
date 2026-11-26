@@ -16,10 +16,11 @@ import {
   warningsPageSlice,
 } from '../features/farmerDashboard/farmerDashboardSlices';
 import { agriCatalogReducer } from '../features/resources/agriCatalogSlice';
+import farmWeatherReducer from '../features/farmWeather/weatherSlice';
 import {
   farmerAttendanceRepository,
   farmerLeavesRepository,
-  farmerWorkerMessagesRepository,
+  messagesRepository,
   workerManagementUiReducer,
   workerPaymentsRepository,
   workerRequestsRepository,
@@ -40,7 +41,7 @@ import { connectMemorySession } from '../services/storage';
 const appReducer = combineReducers({
   chat: chatReducer,
   farmerCrops: cropsSlice.reducer,
-  farmerTasks: tasksSlice.reducer,
+  tasks: tasksSlice.reducer,
   farmerUsers: usersSlice.reducer,
   farmerIssues: issuesSlice.reducer,
   farmerResources: resourcesSlice.reducer,
@@ -48,18 +49,19 @@ const appReducer = combineReducers({
   farmerInspectionRequests: inspectionRequestsSlice.reducer,
   farmerVisitQuota: visitQuotaSlice.reducer,
   farmerSupervision: supervisionStatusSlice.reducer,
-  farmerCurrentUser: currentUserSlice.reducer,
+  currentUser: currentUserSlice.reducer,
   farmerAttendanceLocation: farmerAttendanceLocationSlice.reducer,
   farmerWorkerRequests: workerRequestsRepository.reducer,
   farmerWorkerPayments: workerPaymentsRepository.reducer,
   farmerAttendance: farmerAttendanceRepository.reducer,
   farmerLeaves: farmerLeavesRepository.reducer,
   workerWages: workerWagesRepository.reducer,
-  farmerWorkerMessages: farmerWorkerMessagesRepository.reducer,
+  messages: messagesRepository.reducer,
   farmerWorkersUi: workerManagementUiReducer,
   farmerOnboarding: farmerOnboardingSlice.reducer,
   farmerWarningsPage: warningsPageSlice.reducer,
   agriCatalog: agriCatalogReducer,
+  farmWeather: farmWeatherReducer,
   verificationAdmin: verificationAdminReducer,
   technicalAdmin: technicalAdminReducer,
   operationsAdmin: operationsAdminReducer,
@@ -87,7 +89,7 @@ connectMemorySession({
   read: () => store.getState().auth.account,
   testDate: () => store.getState().auth.clock.testDate,
   subscribe: (listener) => store.subscribe(listener),
-  start: (session) => store.dispatch(readAccount(session)),
+  start: (session) => store.dispatch(readAccount({ user: session.user })),
   update: (user) => store.dispatch(updateAccount(user)),
   end: () => store.dispatch(sessionEnded()),
 });

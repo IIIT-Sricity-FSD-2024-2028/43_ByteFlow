@@ -5,11 +5,12 @@
  * Mark Complete actions plus socket + polling refresh.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getWorkerTasks, getTasks, updateTaskStatus } from '../../services/endpoints';
-import { on, registerSocket } from '../../services/socket';
+import { useDispatch, useSelector } from 'react-redux';
+import { useAuth } from '../../features/auth/useAuth';
+import { tasksSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
+import useSocketEvent from '../../hooks/useSocketEvent';
 import { showToast } from '../../components/feedback/Toast';
 import './MySchedule.css';
-import { getSession } from '../../services/storage';
 
 const statusLabels = {
   pending: 'Not Started',
@@ -22,58 +23,48 @@ function getStatusLabel(status) {
   return statusLabels[status] || status || 'Pending';
 }
 
-function getWorkerId() {
-  return Number(getSession().userId);
-}
-
 export default function MySchedule({ onNavigate }) {
-  const [tasks, setTasks] = useState(null); // null = loading
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const { items: tasks, status } = useSelector((state) => state.tasks);
   const [currentDate, setCurrentDate] = useState('');
   const [expandedId, setExpandedId] = useState(null);
 
-  const loadTasks = useCallback(async () => {
-    const workerId = getWorkerId();
-    let list = [];
-    try {
-      if (workerId) list = await getWorkerTasks(workerId);
-      if (!list || list.length === 0) list = await getTasks();
-    } catch (error) {
-      console.error('Failed to load tasks:', error);
-      list = [];
+  const loadTasks = useCallback(() => {
+    if (user?.id) {
+      dispatch(tasksSlice.fetchItems({ workerId: user.id }));
+    } else {
+      dispatch(tasksSlice.fetchItems());
     }
-    setTasks(Array.isArray(list) ? list : []);
-  }, []);
+  }, [dispatch, user?.id]);
 
   useEffect(() => {
     setCurrentDate(
       new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
     );
     loadTasks();
-
-    const offTasks = on('tasks:change', loadTasks);
-    registerSocket(getSession().role || 'Worker', getWorkerId());
     const pollId = setInterval(loadTasks, 10000);
-    return () => {
-      offTasks();
-      clearInterval(pollId);
-    };
+    return () => clearInterval(pollId);
   }, [loadTasks]);
+
+  useSocketEvent('tasks:change', loadTasks);
 
   const markTaskComplete = useCallback(
     async (taskId) => {
       try {
-        await updateTaskStatus(taskId, 'completed');
-        showToast('Task marked as complete!', 'success');
-        await loadTasks();
+        const task = tasks.find((t) => String(t.id) === String(taskId));
+        const nextStatus = task?.status === 'in-progress' || task?.status === 'in_progress' ? 'completed' : 'in-progress';
+        await dispatch(tasksSlice.setWorkerTaskStatus({ taskId, status: nextStatus })).unwrap();
+        showToast(nextStatus === 'completed' ? 'Task marked as complete!' : 'Task started!', 'success');
       } catch (error) {
-        console.error('Failed to update task:', error);
-        showToast('Failed to update task status', 'error');
+        showToast(typeof error === 'string' ? error : error?.message || 'Failed to update task status', 'error');
       }
     },
-    [loadTasks],
+    [dispatch, tasks],
   );
 
   const taskCount = useMemo(() => (Array.isArray(tasks) ? tasks.length : 0), [tasks]);
+  const isLoading = status === 'loading' && (!tasks || tasks.length === 0);
 
   return (
     <div className="page worker-schedule-page">
@@ -96,7 +87,7 @@ export default function MySchedule({ onNavigate }) {
 
       <main className="main-content">
         <div className="tasks-container">
-          {tasks === null ? (
+          {isLoading ? (
             <div className="loading">Loading tasks...</div>
           ) : tasks.length === 0 ? (
             <div className="no-tasks">No tasks assigned yet.</div>

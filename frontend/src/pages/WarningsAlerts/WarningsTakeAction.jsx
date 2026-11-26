@@ -8,6 +8,11 @@ import {
   resourcesSlice,
   warningsPageSlice,
 } from '../../features/farmerDashboard/farmerDashboardSlices';
+import {
+  deleteWeatherWarningFromState,
+  selectFarmWeather,
+  updateWeatherWarning,
+} from '../../features/farmWeather/weatherSlice';
 import './WarningsAlerts.css';
 import { goTo } from '../../services/navigation';
 
@@ -32,9 +37,11 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
   const dispatch = useDispatch();
   const issuesState = useSelector((state) => state.farmerIssues);
   const resourcesState = useSelector((state) => state.farmerResources);
+  const { localForecast } = useSelector(selectFarmWeather);
+  const weatherWarnings = localForecast?.warnings || [];
   const warnings = useMemo(
-    () => buildFarmWarnings({ issues: issuesState.items, resources: resourcesState.items }),
-    [issuesState.items, resourcesState.items],
+    () => [...buildFarmWarnings({ issues: issuesState.items, resources: resourcesState.items }), ...weatherWarnings],
+    [issuesState.items, resourcesState.items, weatherWarnings],
   );
   const loading = issuesState.status === 'loading' || resourcesState.status === 'loading';
   const loadError = issuesState.error || resourcesState.error;
@@ -142,9 +149,14 @@ export default function WarningsTakeAction({ onNavigate, warningId }) {
     const actionSummary = [selectedActions.join(', '), notes].filter(Boolean).join('. ');
     setSubmitError('');
     try {
-      // Only issue-backed warnings have a server record to update; resource
-      // warnings are informational and keep the acknowledgement locally.
-      if (warningData.source === 'issue') {
+      if (warningData.source === 'weather') {
+        if (warningData.sourceId) {
+          await dispatch(updateWeatherWarning(warningData.sourceId)).unwrap();
+        }
+        dispatch(deleteWeatherWarningFromState(warningData.id));
+        dispatch(warningsPageSlice.toggleCompletedWarning(warningData.id));
+        setResolvedWarning(warningData);
+      } else if (warningData.source === 'issue') {
         const nextStatus = status === 'completed' ? 'resolved' : 'in-progress';
         // The issue API stores priority as "Low" / "Medium" / "High".
         const issuePriority = priority ? priority.charAt(0).toUpperCase() + priority.slice(1) : undefined;

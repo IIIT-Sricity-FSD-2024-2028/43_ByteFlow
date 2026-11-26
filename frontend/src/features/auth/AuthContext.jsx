@@ -5,6 +5,7 @@ import {
   fetchCurrentUser,
   resetFarmerSession,
 } from '../farmerDashboard/farmerDashboardSlices';
+import { updateAccount } from './slices/accountSlice';
 import { login as loginRequest } from '../../services/apiClient';
 import { disconnectSocket } from '../../services/socket';
 import { clearSession, getSession, hasValidToken, isMemoryOnlyRole, setSessionUser } from '../../services/storage';
@@ -14,7 +15,7 @@ export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const dispatch = useDispatch();
-  const currentUser = useSelector((state) => state.farmerCurrentUser.user);
+  const currentUser = useSelector((state) => state.currentUser.user);
   const accountUser = useSelector(selectAccount).user;
   const [storedUser, setUser] = useState(() => {
     if (!hasValidToken()) {
@@ -95,6 +96,7 @@ export function AuthProvider({ children }) {
     setUser(fresh);
     setSessionUser(fresh);
     dispatch(currentUserSlice.setUser(fresh));
+    dispatch(updateAccount(fresh));
   }, [dispatch]);
 
   const signOut = useCallback(() => {

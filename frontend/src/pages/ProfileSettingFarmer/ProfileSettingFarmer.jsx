@@ -12,6 +12,8 @@ import {
   currentUserSlice,
   fetchCurrentUser,
   fetchMyFarmerSupervisions,
+  selectCurrentUser,
+  selectCurrentUserState,
 } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './ProfileSettingFarmer.css';
 import { goTo } from '../../services/navigation';
@@ -43,9 +45,9 @@ function formatLocation(location) {
 export default function ProfileSettingFarmer({ onNavigate }) {
   const dispatch = useDispatch();
   const { syncUser } = useContext(AuthContext);
-  const currentUserState = useSelector((state) => state.farmerCurrentUser);
+  const currentUserState = useSelector(selectCurrentUserState);
   const supervisionState = useSelector((state) => state.farmerSupervision);
-  const userData = currentUserState.user || {};
+  const userData = useSelector(selectCurrentUser) || {};
   const farmerProfile = userData.farmerProfile && typeof userData.farmerProfile === 'object'
     ? userData.farmerProfile
     : {};

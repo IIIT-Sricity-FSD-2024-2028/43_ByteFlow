@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { farmerWorkerMessagesRepository } from '../../../features/farmerWorkers/repositories';
+import { messagesRepository } from '../../../features/farmerWorkers/repositories';
 import './MessageWorkerPanel.css';
 
 const MAX_LENGTH = 500;
@@ -21,7 +21,7 @@ function formatTime(value) {
 
 export default function MessageWorkerPanel({ farmerId, worker }) {
   const dispatch = useDispatch();
-  const messagesState = useSelector((state) => state.farmerWorkerMessages);
+  const messagesState = useSelector((state) => state.messages);
   const [text, setText] = useState('');
   const [sentNote, setSentNote] = useState(false);
   const sending = messagesState.mutationStatus === 'saving';
@@ -33,7 +33,7 @@ export default function MessageWorkerPanel({ farmerId, worker }) {
 
   const loadHistory = useCallback(async () => {
     if (!canMessage) return;
-    return dispatch(farmerWorkerMessagesRepository.readAll({ farmerId, workerId: worker.id }));
+    return dispatch(messagesRepository.readAll({ farmerId, workerId: worker.id }));
   }, [canMessage, farmerId, worker?.id]);
 
   useEffect(() => {
@@ -55,10 +55,10 @@ export default function MessageWorkerPanel({ farmerId, worker }) {
     if (!content) {
       return;
     }
-    dispatch(farmerWorkerMessagesRepository.actions.reset());
+    dispatch(messagesRepository.clearMutationState());
     setSentNote(false);
     try {
-      await dispatch(farmerWorkerMessagesRepository.createOne({
+      await dispatch(messagesRepository.createOne({
         senderId: Number(farmerId),
         receiverId: Number(worker.id),
         content,

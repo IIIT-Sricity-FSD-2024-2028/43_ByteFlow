@@ -1,25 +1,9 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSelector, createSlice } from '@reduxjs/toolkit';
 import { apiClient } from '../../services/apiClient';
+import { messagesRepository } from '../farmerWorkers/repositories';
 
 function errorMessage(error, fallback) {
   return error?.message || fallback;
-}
-
-function uniqueMessages(messages) {
-  const byId = new Map();
-  (Array.isArray(messages) ? messages : []).forEach((message) => {
-    if (message?.id !== undefined && message?.id !== null) {
-      byId.set(String(message.id), message);
-    }
-  });
-  return [...byId.values()].sort((a, b) => {
-    const timeDifference = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
-    return timeDifference || Number(a.id) - Number(b.id);
-  });
-}
-
-function mergeMessages(current, incoming) {
-  return uniqueMessages([...current, ...(Array.isArray(incoming) ? incoming : [])]);
 }
 
 export const fetchChatInfo = createAsyncThunk(
@@ -75,9 +59,13 @@ export const fetchChatInfo = createAsyncThunk(
 
 export const fetchConversationMessages = createAsyncThunk(
   'chat/fetchConversationMessages',
-  async ({ userId, peerId }, { rejectWithValue }) => {
+  async ({ userId, peerId }, { dispatch, getState, rejectWithValue }) => {
     try {
-      return await apiClient.getConversation(userId, peerId);
+      const messages = await apiClient.getConversation(userId, peerId);
+      if (Number(getState().chat.supervisorId) === Number(peerId)) {
+        dispatch(messagesRepository.actions.merge(messages));
+      }
+      return messages;
     } catch (error) {
       return rejectWithValue(errorMessage(error, 'Failed to load messages.'));
     }
@@ -86,9 +74,11 @@ export const fetchConversationMessages = createAsyncThunk(
 
 export const sendChatMessage = createAsyncThunk(
   'chat/sendChatMessage',
-  async ({ senderId, receiverId, content }, { rejectWithValue }) => {
+  async ({ senderId, receiverId, content }, { dispatch, rejectWithValue }) => {
     try {
-      return await apiClient.sendMessage({ senderId, receiverId, content });
+      const message = await apiClient.sendMessage({ senderId, receiverId, content });
+      dispatch(messagesRepository.actions.create(message));
+      return message;
     } catch (error) {
       return rejectWithValue(errorMessage(error, 'Failed to send message.'));
     }
@@ -98,9 +88,11 @@ export const sendChatMessage = createAsyncThunk(
 // The backend update DTO currently supports read status only.
 export const updateChatMessage = createAsyncThunk(
   'chat/updateMessage',
-  async ({ id, changes }, { rejectWithValue }) => {
+  async ({ id, changes }, { dispatch, rejectWithValue }) => {
     try {
-      return await apiClient.updateMessage(id, changes);
+      const message = await apiClient.updateMessage(id, changes);
+      dispatch(messagesRepository.actions.update(message));
+      return message;
     } catch (error) {
       return rejectWithValue(errorMessage(error, 'Failed to update message.'));
     }
@@ -109,9 +101,10 @@ export const updateChatMessage = createAsyncThunk(
 
 export const deleteChatMessage = createAsyncThunk(
   'chat/deleteMessage',
-  async (id, { rejectWithValue }) => {
+  async (id, { dispatch, rejectWithValue }) => {
     try {
       await apiClient.deleteMessage(id);
+      dispatch(messagesRepository.actions.delete(id));
       return id;
     } catch (error) {
       return rejectWithValue(errorMessage(error, 'Failed to delete message.'));
@@ -121,9 +114,10 @@ export const deleteChatMessage = createAsyncThunk(
 
 export const markConversationAsRead = createAsyncThunk(
   'chat/markConversationAsRead',
-  async ({ userId, peerId }, { rejectWithValue }) => {
+  async ({ userId, peerId }, { dispatch, rejectWithValue }) => {
     try {
       await apiClient.markConversationAsRead(userId, peerId);
+      dispatch(messagesRepository.actions.markConversationRead({ userId, peerId }));
       return { userId, peerId };
     } catch (error) {
       return rejectWithValue(errorMessage(error, 'Failed to mark messages as read.'));
@@ -132,7 +126,6 @@ export const markConversationAsRead = createAsyncThunk(
 );
 
 const initialState = {
-  messages: [],
   supervisorId: null,
   supervisorName: 'Supervisor',
   planTitle: '',
@@ -160,12 +153,29 @@ const chatSlice = createSlice({
     resetChat(state) {
       Object.assign(state, initialState, { isLoading: false });
     },
+    // 4 CRUD reducer operations
+    create(state, action) {
+      // Reducer operation for optimistic / client-created chat draft/message
+      state.draft = action.payload?.content || '';
+    },
+    read(state, action) {
+      if (action.payload) {
+        state.draft = action.payload.draft ?? state.draft;
+      }
+    },
+    update(state, action) {
+      if (action.payload?.draft !== undefined) {
+        state.draft = action.payload.draft;
+      }
+    },
+    delete(state) {
+      state.draft = '';
+    },
   },
   extraReducers: (builder) => {
     builder
       .addCase(fetchChatInfo.pending, (state, action) => {
         state.fetchChatInfoRequestId = action.meta.requestId;
-        state.messages = [];
         state.supervisorId = null;
         state.supervisorName = 'Supervisor';
         state.planTitle = '';
@@ -205,7 +215,6 @@ const chatSlice = createSlice({
           Number(action.meta.arg.peerId) !== Number(state.supervisorId)
         ) return;
         state.fetchMessagesRequestId = null;
-        state.messages = mergeMessages(state.messages, action.payload);
         state.messagesLoaded = true;
         state.isLoading = false;
         state.error = null;
@@ -222,9 +231,6 @@ const chatSlice = createSlice({
       })
       .addCase(sendChatMessage.fulfilled, (state, action) => {
         state.isSending = false;
-        if (Number(action.meta.arg.receiverId) === Number(state.supervisorId)) {
-          state.messages = mergeMessages(state.messages, [action.payload]);
-        }
       })
       .addCase(sendChatMessage.rejected, (state, action) => {
         state.isSending = false;
@@ -236,10 +242,6 @@ const chatSlice = createSlice({
       })
       .addCase(updateChatMessage.fulfilled, (state, action) => {
         state.isUpdatingMessage = false;
-        state.messages = mergeMessages(
-          state.messages.filter((message) => String(message.id) !== String(action.payload.id)),
-          [action.payload],
-        );
       })
       .addCase(updateChatMessage.rejected, (state, action) => {
         state.isUpdatingMessage = false;
@@ -251,7 +253,6 @@ const chatSlice = createSlice({
       })
       .addCase(deleteChatMessage.fulfilled, (state, action) => {
         state.isDeletingMessage = false;
-        state.messages = state.messages.filter((message) => String(message.id) !== String(action.payload));
       })
       .addCase(deleteChatMessage.rejected, (state, action) => {
         state.isDeletingMessage = false;
@@ -264,12 +265,6 @@ const chatSlice = createSlice({
       .addCase(markConversationAsRead.fulfilled, (state, action) => {
         state.isMarkingRead = false;
         state.readError = null;
-        if (Number(action.payload.peerId) !== Number(state.supervisorId)) return;
-        state.messages = state.messages.map((message) =>
-          Number(message.senderId) === Number(action.payload.peerId)
-            ? { ...message, isRead: true }
-            : message,
-        );
       })
       .addCase(markConversationAsRead.rejected, (state, action) => {
         state.isMarkingRead = false;
@@ -279,5 +274,56 @@ const chatSlice = createSlice({
   },
 });
 
-export const { setChatDraft, resetChat } = chatSlice.actions;
+export const {
+  setChatDraft,
+  resetChat,
+  create: createChatDraft,
+  read: readChatState,
+  update: updateChatDraft,
+  delete: deleteChatDraft,
+} = chatSlice.actions;
+
+export const selectChat = (state) => state.chat;
+export const selectChatSupervisorId = (state) => state.chat.supervisorId;
+export const selectChatSupervisorName = (state) => state.chat.supervisorName;
+export const selectChatPlanTitle = (state) => state.chat.planTitle;
+export const selectChatIsLoading = (state) => state.chat.isLoading;
+export const selectChatIsSending = (state) => state.chat.isSending;
+export const selectChatError = (state) => state.chat.error;
+export const selectChatAvailable = (state) => state.chat.chatAvailable;
+export const selectChatDraft = (state) => state.chat.draft;
+
+export const selectAllMessages = (state) => state.messages?.items || [];
+
+export const selectConversationMessages = createSelector(
+  [
+    selectAllMessages,
+    (state) => state.auth?.account?.user?.id,
+    (state) => state.chat?.supervisorId,
+  ],
+  (items, userId, supervisorId) => {
+    if (!userId || !supervisorId) return [];
+    const uid = Number(userId);
+    const sid = Number(supervisorId);
+    return items
+      .filter((message) => (
+        (Number(message.senderId) === uid && Number(message.receiverId) === sid) ||
+        (Number(message.senderId) === sid && Number(message.receiverId) === uid)
+      ))
+      .sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
+  },
+);
+
+export const selectUnreadMessageCount = createSelector(
+  [
+    selectAllMessages,
+    (state) => state.auth?.account?.user?.id,
+  ],
+  (items, userId) => {
+    if (!userId) return 0;
+    const uid = Number(userId);
+    return items.filter((m) => Number(m.receiverId) === uid && !m.isRead).length;
+  },
+);
+
 export default chatSlice.reducer;

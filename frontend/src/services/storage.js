@@ -16,8 +16,8 @@ export const LANDING_URL = '/login';
  * the store instead of signing the user out. The other roles are not converted yet.
  */
 const MEMORY_ONLY_ROLES = ['Farmer', 'Worker', 'Supervisor', 'SupervisorVerificationAdmin', 'TechnicalAdmin', 'OperationsAdmin', 'Superuser'];
-const MEMORY_SESSION_KEY = 'memorySession';
 let memory = null;
+let memoryToken = null;
 
 export const isMemoryOnlyRole = (role) => MEMORY_ONLY_ROLES.includes(role);
 
@@ -32,63 +32,9 @@ function isTokenUsable(token) {
   }
 }
 
-function readPersistedSession() {
-  try {
-    const raw = sessionStorage.getItem(MEMORY_SESSION_KEY);
-    if (!raw) return null;
-    const session = JSON.parse(raw);
-    if (!session?.accessToken || !session?.user || !isTokenUsable(session.accessToken)) {
-      sessionStorage.removeItem(MEMORY_SESSION_KEY);
-      return null;
-    }
-    return session;
-  } catch {
-    sessionStorage.removeItem(MEMORY_SESSION_KEY);
-    return null;
-  }
-}
-
-function writePersistedSession(session) {
-  try {
-    sessionStorage.setItem(MEMORY_SESSION_KEY, JSON.stringify(session));
-  } catch {
-    /* storage unavailable: the session still lives in memory */
-  }
-}
-
-function removePersistedSession() {
-  try {
-    sessionStorage.removeItem(MEMORY_SESSION_KEY);
-  } catch {
-    /* ignore */
-  }
-}
-
 export function connectMemorySession(connection) {
   memory = connection;
-  // Remove what older builds saved.
-  ['registrationUser', 'testDate'].forEach((key) => sessionStorage.removeItem(key));
   if (isMemoryOnlyRole(localStorage.getItem(KEYS.role))) clearStoredSession();
-
-  // Restore the session before the first render so the route guards see it.
-  const restored = readPersistedSession();
-  if (restored) connection.start(restored);
-
-  // Mirror every later session change (login, register, profile update, logout)
-  // into sessionStorage so a page refresh can restore it again.
-  if (typeof connection.subscribe === 'function') {
-    let lastAccount = connection.read();
-    connection.subscribe(() => {
-      const account = connection.read();
-      if (account === lastAccount) return;
-      lastAccount = account;
-      if (account?.token && account?.user && isMemoryOnlyRole(account.user.role)) {
-        writePersistedSession({ accessToken: account.token, user: account.user });
-      } else {
-        removePersistedSession();
-      }
-    });
-  }
 }
 
 function clearStoredSession() {
@@ -96,8 +42,8 @@ function clearStoredSession() {
 }
 
 function memorySession() {
-  const session = memory?.read();
-  return session?.token ? session : null;
+  const account = memory?.read();
+  return memoryToken && account?.user ? { token: memoryToken, user: account.user } : null;
 }
 
 export function getSession() {
@@ -121,10 +67,12 @@ export function getSession() {
 export function saveSession({ accessToken, user }) {
   if (isMemoryOnlyRole(user.role) && memory) {
     clearStoredSession();
-    memory.start({ accessToken, user });
+    memoryToken = accessToken || null;
+    memory.start({ user });
     return;
   }
   if (memorySession()) memory.end();
+  memoryToken = null;
   localStorage.setItem(KEYS.token, accessToken || '');
   localStorage.setItem(KEYS.userId, String(user.id));
   localStorage.setItem(KEYS.role, user.role || '');
@@ -136,6 +84,7 @@ export function saveSession({ accessToken, user }) {
 
 export function clearSession() {
   if (memorySession()) memory.end();
+  memoryToken = null;
   clearStoredSession();
 }
 

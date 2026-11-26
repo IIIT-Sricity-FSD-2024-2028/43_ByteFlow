@@ -1,47 +1,58 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import useAsyncData from '../../hooks/useAsyncData';
+import { useDispatch, useSelector } from 'react-redux';
 import useSocketEvent from '../../hooks/useSocketEvent';
-import { fetchTask, fetchWorkerTasks } from './api';
+import { tasksSlice } from '../farmerDashboard/farmerDashboardSlices';
 
 export function useWorkerTasks(workerId) {
-  const loader = useCallback(
-    () => (workerId ? fetchWorkerTasks(workerId) : Promise.resolve([])),
-    [workerId],
-  );
-  const { data, loading, error, reload } = useAsyncData(loader, [workerId]);
+  const dispatch = useDispatch();
+  const { items, status, error } = useSelector((state) => state.tasks);
   const [now, setNow] = useState(() => Date.now());
-  const hasPendingResponse = (data || []).some(
+  const reload = useCallback(
+    () => (workerId ? dispatch(tasksSlice.fetchItems({ workerId })) : null),
+    [dispatch, workerId],
+  );
+  const hasPendingResponse = items.some(
     (task) => task.acceptanceStatus === 'awaiting' && task.acceptanceDeadline,
   );
 
   useEffect(() => {
+    if (workerId) reload();
+  }, [workerId, reload]);
+
+  useEffect(() => {
     if (!hasPendingResponse) return undefined;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, [hasPendingResponse]);
 
-  useSocketEvent('tasks:change', useCallback(() => { reload(); }, [reload]));
+  useSocketEvent('tasks:change', reload);
 
   const tasks = useMemo(
-    () => (data || []).filter((task) => {
+    () => items.filter((task) => {
       if (task.acceptanceStatus !== 'awaiting' || !task.acceptanceDeadline) return true;
       const deadline = new Date(task.acceptanceDeadline).getTime();
       return !Number.isFinite(deadline) || deadline > now;
     }),
-    [data, now],
+    [items, now],
   );
 
-  return { tasks, loading, error, reload };
+  return { tasks, loading: status === 'loading', error, reload };
 }
 
-export function useTask(taskId) {
-  const loader = useCallback(
-    () => (taskId ? fetchTask(taskId) : Promise.resolve(null)),
-    [taskId],
+export function useTask(taskId, workerId) {
+  const dispatch = useDispatch();
+  const { items, status, error } = useSelector((state) => state.tasks);
+  const reload = useCallback(
+    () => (workerId ? dispatch(tasksSlice.fetchItems({ workerId })) : null),
+    [dispatch, workerId],
   );
-  const { data, loading, error, reload } = useAsyncData(loader, [taskId]);
 
-  useSocketEvent('tasks:change', useCallback(() => { reload(); }, [reload]));
+  useEffect(() => {
+    if (taskId && workerId) reload();
+  }, [taskId, workerId, reload]);
 
-  return { task: data, loading, error, reload };
+  useSocketEvent('tasks:change', reload);
+
+  const task = items.find((item) => String(item.id) === String(taskId)) || null;
+  return { task, loading: status === 'loading', error, reload };
 }

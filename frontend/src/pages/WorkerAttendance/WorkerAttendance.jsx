@@ -3,13 +3,13 @@
  * Monthly calendar view of attendance with present/absent/total-hours stats,
  * a legend, and an "Apply for Leave" modal wired to the applyLeave API.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getAttendance, applyLeave } from '../../services/endpoints';
-import { on, registerSocket } from '../../services/socket';
+import { useEffect, useMemo, useState } from 'react';
 import { showToast } from '../../components/feedback/Toast';
+import { useAuth } from '../../features/auth/useAuth';
+import { useAttendance } from '../../features/attendance/hooks';
+import { useApplyLeave } from '../../features/leaves/hooks';
 import { isValidLeaveDateRange, leaveEndLimits, leaveStartLimits } from '../../utils/dateLimits';
 import './WorkerAttendance.css';
-import { getSession } from '../../services/storage';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -19,10 +19,6 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const LEAVE_TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Other'];
 
-function getWorkerId() {
-  return Number(getSession().userId);
-}
-
 function calculateHours(checkIn, checkOut) {
   if (!checkIn || !checkOut) return 0;
   const [inH, inM] = checkIn.split(':').map(Number);
@@ -31,32 +27,18 @@ function calculateHours(checkIn, checkOut) {
 }
 
 export default function WorkerAttendance({ onNavigate }) {
-  const [records, setRecords] = useState([]);
+  const { user } = useAuth();
+  const { records, loading, error: attendanceError, reload } = useAttendance(user?.id);
+  const { submit, submitting, error: leaveError } = useApplyLeave();
   const [leaveModal, setLeaveModal] = useState(false);
   const [leaveForm, setLeaveForm] = useState({ leaveType: '', startDate: '', endDate: '', reason: '' });
-  const [submitting, setSubmitting] = useState(false);
-
-  const loadAttendance = useCallback(async () => {
-    const workerId = getWorkerId();
-    try {
-      const data = workerId ? await getAttendance(workerId) : [];
-      setRecords(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Failed to load attendance:', error);
-      setRecords([]);
-    }
-  }, []);
 
   useEffect(() => {
-    loadAttendance();
-    const offAttendance = on('attendance:change', loadAttendance);
-    registerSocket(getSession().role || 'Worker', getWorkerId());
-    const pollId = setInterval(loadAttendance, 15000);
+    const pollId = setInterval(reload, 15000);
     return () => {
-      offAttendance();
       clearInterval(pollId);
     };
-  }, [loadAttendance]);
+  }, [reload]);
 
   const calendar = useMemo(() => {
     const now = new Date();
@@ -149,10 +131,9 @@ export default function WorkerAttendance({ onNavigate }) {
       return;
     }
 
-    setSubmitting(true);
     try {
-      await applyLeave({
-        userId: getWorkerId(),
+      await submit({
+        userId: user?.id,
         leaveType,
         startDate,
         endDate,
@@ -162,9 +143,7 @@ export default function WorkerAttendance({ onNavigate }) {
       setLeaveModal(false);
       setLeaveForm({ leaveType: '', startDate: '', endDate: '', reason: '' });
     } catch (error) {
-      showToast(error.message || 'Failed to submit leave request', 'error');
-    } finally {
-      setSubmitting(false);
+      showToast(typeof error === 'string' ? error : error?.message || 'Failed to submit leave request', 'error');
     }
   };
 
@@ -203,6 +182,9 @@ export default function WorkerAttendance({ onNavigate }) {
           <span className="stat-label">TOTAL HOURS</span>
         </div>
       </div>
+
+      {attendanceError && <div className="error-banner" role="alert">{attendanceError}</div>}
+      {loading && <div className="loading-state">Loading attendance…</div>}
 
       <div className="card">
         <div className="card-header">
@@ -252,6 +234,7 @@ export default function WorkerAttendance({ onNavigate }) {
               </button>
             </div>
             <form className="modal-body" onSubmit={submitLeave}>
+              {leaveError && <div className="error-banner" role="alert">{leaveError}</div>}
               <div className="form-group">
                 <label className="form-label" htmlFor="leaveType">
                   Leave Type

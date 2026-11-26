@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
+import { useAuth } from '../../features/auth/useAuth';
+import { tasksSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
 import SubmitForReviewModal from '../../features/tasks/SubmitForReviewModal';
-import { respondToTaskAssignment, setTaskStatus } from '../../features/tasks/api';
 import { useTask } from '../../features/tasks/hooks';
 import './TaskDetails.css';
 
@@ -47,26 +49,24 @@ function progressStatusText(progress, status) {
 export default function TaskDetails() {
   const { taskId } = useParams();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { user } = useAuth();
   const { showToast } = useToast();
-  const { task, loading, error, reload } = useTask(taskId);
-  const [busy, setBusy] = useState(false);
+  const { task, loading, error, reload } = useTask(taskId, user?.id);
+  const { mutationStatus, mutationError } = useSelector((state) => state.tasks);
+  const [locating, setLocating] = useState(false);
+  const busy = mutationStatus === 'saving' || locating;
   const [progress, setProgress] = useState(0);
   const [reviewOpen, setReviewOpen] = useState(false);
 
   async function respondToAssignment(accepted) {
-    setBusy(true);
     try {
-      await respondToTaskAssignment(taskId, accepted);
+      await dispatch(tasksSlice.respondToWorkerAssignment({ taskId, accepted })).unwrap();
+      await reload();
       showToast(accepted ? 'Task accepted' : 'Task declined');
-      if (accepted) {
-        await reload();
-      } else {
-        navigate('/worker/dashboard');
-      }
+      if (!accepted) navigate('/worker/dashboard');
     } catch (err) {
-      showToast(err?.message || 'Could not respond to this assignment', 'error');
-    } finally {
-      setBusy(false);
+      showToast(typeof err === 'string' ? err : err?.message || 'Could not respond to this assignment', 'error');
     }
   }
 
@@ -75,32 +75,38 @@ export default function TaskDetails() {
   }, [task?.progress]);
 
   async function update(status, extra = {}) {
-    setBusy(true);
     try {
       // Status transitions must go through PATCH /tasks/:id/status — PUT
       // /tasks/:id is Farmer/Supervisor/Admin-only and returns 403 for
       // workers (E2E audit: "Start Task" never persisted for the worker).
-      await setTaskStatus(taskId, status, extra.progress, extra.startLocation);
+      await dispatch(tasksSlice.setWorkerTaskStatus({
+        taskId,
+        status,
+        progress: extra.progress,
+        startLocation: extra.startLocation,
+      })).unwrap();
       await reload();
       showToast('Task updated');
     } catch (err) {
-      showToast(err?.message || 'Could not update the task', 'error');
-    } finally {
-      setBusy(false);
+      showToast(typeof err === 'string' ? err : err?.message || 'Could not update the task', 'error');
     }
   }
 
   async function startTask() {
-    setBusy(true);
+    setLocating(true);
     try {
       const startLocation = await getTaskStartLocation();
-      await setTaskStatus(taskId, 'in-progress', undefined, startLocation);
+      await dispatch(tasksSlice.setWorkerTaskStatus({
+        taskId,
+        status: 'in-progress',
+        startLocation,
+      })).unwrap();
       await reload();
       showToast('Task started. Start time and location were recorded.');
     } catch (err) {
-      showToast(err?.message || 'Could not start the task', 'error');
+      showToast(typeof err === 'string' ? err : err?.message || 'Could not start the task', 'error');
     } finally {
-      setBusy(false);
+      setLocating(false);
     }
   }
 
@@ -127,7 +133,7 @@ export default function TaskDetails() {
         <h1>Task details</h1>
       </div>
 
-      {error && <div className="error-banner">{error}</div>}
+      {(error || mutationError) && <div className="error-banner">{error || mutationError}</div>}
       {loading && <div className="loading-state">Loading task…</div>}
 
       {task && (
