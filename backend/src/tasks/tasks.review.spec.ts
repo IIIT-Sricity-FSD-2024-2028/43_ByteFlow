@@ -15,12 +15,18 @@ describe("TasksService — farmer inspection", () => {
         id: 1,
         title: "Water the tomato field",
         status: TaskStatus.IN_PROGRESS,
+        progress: 100,
         assignedWorkers: [WORKER],
         createdBy: FARMER,
       },
     ];
     const repository: any = {
       findById: jest.fn(async (id: number) => tasks.find((t) => t.id === id)),
+      submitTaskForReview: jest.fn(async (id: number, patch: any) => {
+        const index = tasks.findIndex((t) => t.id === id);
+        tasks[index] = { ...tasks[index], ...patch };
+        return tasks[index];
+      }),
       update: jest.fn(async (id: number, patch: any) => {
         const index = tasks.findIndex((t) => t.id === id);
         tasks[index] = { ...tasks[index], ...patch };
@@ -55,6 +61,13 @@ describe("TasksService — farmer inspection", () => {
       submittedBy: WORKER,
       note: "Done, all rows watered",
     });
+  });
+
+  it("does not allow a task below 100% progress to be marked done", async () => {
+    tasks[0].progress = 85;
+
+    await expect(service.submitForReview(1, WORKER, {})).rejects.toThrow(/100%/);
+    expect(tasks[0].status).toBe(TaskStatus.IN_PROGRESS);
   });
 
   it("rejects submissions from workers the task is not assigned to", async () => {

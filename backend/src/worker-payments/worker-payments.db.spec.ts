@@ -8,6 +8,7 @@ import { Wage } from "../wages/entities/wage.entity";
 import { Attendance } from "../attendance/entities/attendance.entity";
 import { createTestDataSource, resetTestDatabase } from "../testing/test-db";
 import { TaskTip } from "../tasks/entities/task-tip.entity";
+import { Task, TaskWorker } from "../tasks/entities/task.entity";
 
 describe("WorkerPaymentsService (database)", () => {
   let ds: DataSource;
@@ -92,7 +93,26 @@ describe("WorkerPaymentsService (database)", () => {
     }
   });
 
-  it("calculates days, hours and amount from accepted attendance and the persisted daily rate", async () => {
+  async function addCompletedTask(duration = "8 hours", status = "completed") {
+    const task = await ds.getRepository(Task).save({
+      title: "Weed vegetable beds",
+      status,
+      priority: "medium",
+      duration,
+      currentWorkers: 1,
+      acceptanceStatus: "accepted",
+      totalWorkers: 1,
+      createdBy: farmer.id,
+      completionReport: status === "completed"
+        ? { submittedBy: worker.id, submittedAt: "2026-10-20T10:00:00.000Z", reviewedBy: farmer.id, reviewedAt: "2026-10-20T12:00:00.000Z", decision: "approved" }
+        : null,
+    } as any);
+    await ds.getRepository(TaskWorker).save({ taskId: task.id, workerId: worker.id });
+    return task;
+  }
+
+  it("weights completed task estimates at 90% and excess attendance hours at 10%", async () => {
+    await addCompletedTask();
     const result = await service.calculatePayment(
       { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
       farmer.id,
@@ -100,17 +120,41 @@ describe("WorkerPaymentsService (database)", () => {
     expect(result.wageRate).toBe(600);
     expect(result.eligibleDays).toBe(2);
     expect(result.totalHoursWorked).toBe(16);
-    expect(result.calculatedAmount).toBe(1200);
+    expect(result.completedTaskCount).toBe(1);
+    expect(result.estimatedTaskHours).toBe(8);
+    expect(result.otherHoursWorked).toBe(8);
+    expect(result.taskHoursAmount).toBe(540);
+    expect(result.otherHoursAmount).toBe(60);
+    expect(result.calculatedAmount).toBe(600);
+  });
+
+  it("does not pay attendance hours when there is no completed task", async () => {
+    const result = await service.calculatePayment(
+      { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
+      farmer.id,
+    );
+    expect(result.totalHoursWorked).toBe(16);
+    expect(result.completedTaskCount).toBe(0);
+    expect(result.calculatedAmount).toBe(0);
+
+    await expect(
+      service.createPayment(
+        { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
+        farmer.id,
+      ),
+    ).rejects.toThrow("Worker has no completed, unpaid tasks with payable hours.");
   });
 
   it("persists the computed rate and days, then confirms exactly once", async () => {
+    await addCompletedTask();
     const created = await service.createPayment(
       { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
       farmer.id,
     );
     expect(created.wageRate).toBe(600);
     expect(created.eligibleDays).toBe(2);
-    expect(created.calculatedAmount).toBe(1200);
+    expect(created.calculatedAmount).toBe(600);
+    expect(created.attendanceDetails.taskIds).toHaveLength(1);
     expect(notifications.createForUsers).toHaveBeenCalledWith(
       [worker.id],
       expect.objectContaining({
@@ -134,7 +178,7 @@ describe("WorkerPaymentsService (database)", () => {
       [worker.id],
       expect.objectContaining({
         type: "wage_payment_paid",
-        body: expect.stringContaining("₹1,200"),
+        body: expect.stringContaining("₹600"),
         link: "/worker/wages",
       }),
     );
@@ -145,6 +189,7 @@ describe("WorkerPaymentsService (database)", () => {
   });
 
   it("rejects a duplicate pending/paid payment for the same worker and period", async () => {
+    await addCompletedTask();
     await service.createPayment(
       { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
       farmer.id,
@@ -179,6 +224,7 @@ describe("WorkerPaymentsService (database)", () => {
   });
 
   it("rejects payment confirmation by another farmer", async () => {
+    await addCompletedTask();
     const created = await service.createPayment(
       { workerId: worker.id, periodStart: "2026-10-20", periodEnd: "2026-10-21" },
       farmer.id,

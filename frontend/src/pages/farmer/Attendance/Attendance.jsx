@@ -5,13 +5,9 @@ import useSocketEvent from '../../../hooks/useSocketEvent';
 import { useToast } from '../../../components/feedback/ToastProvider';
 import { usersSlice } from '../../../features/farmerDashboard/farmerDashboardSlices';
 import {
-  approveFarmerAttendance,
-  approveFarmerLeave,
-  fetchFarmerAttendance,
-  fetchFarmerPendingLeaves,
-  rejectFarmerAttendance,
-  rejectFarmerLeave,
-} from '../../../features/farmerWorkers/farmerWorkersSlice';
+  farmerAttendanceRepository,
+  farmerLeavesRepository,
+} from '../../../features/farmerWorkers/repositories';
 import './Attendance.css';
 
 // Statuses that mean the worker turned up today.
@@ -26,14 +22,17 @@ const STATUS_LABELS = {
   absent: 'Absent',
 };
 
+function errorMessage(error, fallback) {
+  return typeof error === 'string' ? error : error?.message || fallback;
+}
+
 export default function Attendance({ onBack, onNavigate, embedded = false }) {
   const dispatch = useDispatch();
   const workersState = useSelector((state) => state.farmerUsers);
-  const farmerWorkersState = useSelector((state) => state.farmerWorkers);
+  const attendanceState = useSelector((state) => state.farmerAttendance);
+  const leaveState = useSelector((state) => state.farmerLeaves);
   const { showToast } = useToast();
   const workers = workersState.items;
-  const attendanceState = farmerWorkersState.attendance;
-  const leaveState = farmerWorkersState.leaves;
   const leaveRequests = leaveState.items;
   const [filter, setFilter] = useState('all');
 
@@ -44,9 +43,9 @@ export default function Attendance({ onBack, onNavigate, embedded = false }) {
 
   const loadAttendanceData = useCallback(() => Promise.all([
     dispatch(usersSlice.fetchItems()),
-    dispatch(fetchFarmerAttendance(todayStr)),
-    dispatch(fetchFarmerPendingLeaves()),
-  ]), [dispatch, todayStr]);
+    dispatch(farmerAttendanceRepository.readAll()),
+    dispatch(farmerLeavesRepository.readAll()),
+  ]), [dispatch]);
 
   useEffect(() => {
     loadAttendanceData();
@@ -60,7 +59,7 @@ export default function Attendance({ onBack, onNavigate, embedded = false }) {
   const { attendanceRecords, workedIds, pendingRequests } = useMemo(() => {
     const workerIds = new Set(workers.map((worker) => Number(worker.id)));
     const todays = [...attendanceState.items]
-      .filter((record) => workerIds.has(Number(record.userId)))
+      .filter((record) => workerIds.has(Number(record.userId)) && String(record.date || '').slice(0, 10) === todayStr)
       .sort((a, b) => Number(a.id) - Number(b.id));
     const attendanceByWorker = new Map(todays.map((record) => [Number(record.userId), record]));
     const nameById = new Map(workers.map((worker) => [Number(worker.id), worker.name]));
@@ -126,19 +125,19 @@ export default function Attendance({ onBack, onNavigate, embedded = false }) {
 
   const handleApproveLeave = async (id) => {
     try {
-      await dispatch(approveFarmerLeave(id)).unwrap();
+      await dispatch(farmerLeavesRepository.approve(id)).unwrap();
       showToast('Leave request approved');
     } catch (error) {
-      showToast(error?.message || 'Failed to approve leave.', 'error');
+      showToast(errorMessage(error, 'Failed to approve leave.'), 'error');
     }
   };
 
   const handleRejectLeave = async (id) => {
     try {
-      await dispatch(rejectFarmerLeave(id)).unwrap();
+      await dispatch(farmerLeavesRepository.reject(id)).unwrap();
       showToast('Leave request rejected');
     } catch (error) {
-      showToast(error?.message || 'Failed to reject leave.', 'error');
+      showToast(errorMessage(error, 'Failed to reject leave.'), 'error');
     }
   };
 
@@ -149,14 +148,14 @@ export default function Attendance({ onBack, onNavigate, embedded = false }) {
     const isCheckout = record.status === 'pending_checkout';
     try {
       if (action === 'approve') {
-        await dispatch(approveFarmerAttendance(record.attendanceId)).unwrap();
+        await dispatch(farmerAttendanceRepository.approve(record.attendanceId)).unwrap();
         showToast(isCheckout ? `${record.workerName}'s check-out approved` : `${record.workerName}'s check-in approved — 8 hours counted`);
       } else {
-        await dispatch(rejectFarmerAttendance(record.attendanceId)).unwrap();
+        await dispatch(farmerAttendanceRepository.reject(record.attendanceId)).unwrap();
         showToast(`${record.workerName}'s ${isCheckout ? 'check-out' : 'check-in'} rejected — 0 hours`);
       }
     } catch (err) {
-      showToast(err?.message || `Failed to ${action} attendance.`, 'error');
+      showToast(errorMessage(err, `Failed to ${action} attendance.`), 'error');
     }
   };
 

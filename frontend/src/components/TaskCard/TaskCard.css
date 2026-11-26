@@ -37,6 +37,7 @@
 }
 .task-status-badge.in-progress { background: #fff7ed; color: #c2410c; }
 .task-status-badge.completed { background: #dcfce7; color: #166534; }
+.task-status-badge.unfinished { background: #fee2e2; color: #991b1b; }
 .task-desc {
   font-size: 14px;
   color: var(--color-text-secondary);

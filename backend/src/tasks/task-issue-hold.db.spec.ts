@@ -68,7 +68,14 @@ describe("A task is on hold while an issue about it is open (database)", () => {
       },
       by.id,
     );
-  const workerMoves = () => tasks.updateTaskStatus(task.id, TaskStatus.IN_PROGRESS, worker.id, UserRole.WORKER);
+  const workerMoves = () => tasks.updateTaskStatus(
+    task.id,
+    TaskStatus.IN_PROGRESS,
+    worker.id,
+    UserRole.WORKER,
+    undefined,
+    { latitude: 13.123, longitude: 80.234, accuracy: 18 },
+  );
 
   it("lets only a worker on the task raise an issue about it", async () => {
     await expect(report(otherWorker)).rejects.toThrow(/assigned to you/);

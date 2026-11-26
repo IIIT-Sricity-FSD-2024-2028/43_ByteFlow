@@ -34,6 +34,44 @@ interface UnpaidTip {
   date: string;
 }
 
+interface CompletedTaskWork {
+  id: number;
+  title: string;
+  estimatedHours: number;
+  completedAt: string;
+}
+
+const TASK_ESTIMATE_WEIGHT = 0.9;
+const OTHER_HOURS_WEIGHT = 0.1;
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function estimateHours(duration: unknown, workerCount: unknown): number {
+  const text = String(duration ?? "").trim().toLowerCase();
+  if (!text) return 0;
+
+  const plainNumber = Number(text);
+  let totalHours = Number.isFinite(plainNumber) && plainNumber > 0 ? plainNumber : 0;
+  if (!totalHours) {
+    const unitPattern = /(\d+(?:\.\d+)?)\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m)\b/g;
+    const matches = [...text.matchAll(unitPattern)];
+    const remainder = text.replace(unitPattern, "").replace(/[\s,+&/()-]/g, "");
+    if (!matches.length || remainder) return 0;
+    totalHours = matches.reduce((sum, match) => {
+      const amount = Number(match[1]);
+      const unit = match[2];
+      if (unit.startsWith("d")) return sum + amount * 8;
+      if (unit.startsWith("m")) return sum + amount / 60;
+      return sum + amount;
+    }, 0);
+  }
+
+  const assignedWorkers = Math.max(1, Number(workerCount) || 1);
+  return Math.round((totalHours / assignedWorkers) * 100) / 100;
+}
+
 @Injectable()
 export class WorkerPaymentsService {
   constructor(
@@ -51,16 +89,52 @@ export class WorkerPaymentsService {
     private readonly tips: Repository<TaskTip>,
   ) {}
 
-  /** Task tips from this farmer to this worker not yet in any payment (cancelled tasks excluded). */
-  private async unpaidTips(farmerId: number, workerId: number): Promise<UnpaidTip[]> {
+  /** Task tips from this farmer to this worker not yet in any payment.
+   *  A tip is payable only after the associated task is completed and approved.
+   */
+  private async unpaidCompletedTasks(
+    farmerId: number,
+    workerId: number,
+  ): Promise<CompletedTaskWork[]> {
+    const rows = await this.tips.query(
+      `SELECT t."id", t."title", t."duration", t."updated_at" AS "updatedAt",
+              t."completion_report" AS "completionReport",
+              (SELECT COUNT(*) FROM "task_workers" tw2 WHERE tw2."task_id" = t."id") AS "assignedWorkerCount"
+         FROM "tasks" t
+         JOIN "task_workers" tw ON tw."task_id" = t."id" AND tw."worker_id" = $2
+        WHERE t."created_by" = $1 AND t."status" = 'completed'
+        ORDER BY t."updated_at" ASC`,
+      [farmerId, workerId],
+    );
+
+    return rows.map((row: any) => {
+      const completedAtValue = row.completionReport?.reviewedAt || row.updatedAt;
+      const completedAt = new Date(completedAtValue);
+      return {
+        id: Number(row.id),
+        title: row.title,
+        estimatedHours: estimateHours(row.duration, row.assignedWorkerCount),
+        completedAt: Number.isNaN(completedAt.getTime())
+          ? ""
+          : completedAt.toISOString().slice(0, 10),
+      };
+    }).filter((task: CompletedTaskWork) => Boolean(task.completedAt));
+  }
+
+  private async unpaidTips(
+    farmerId: number,
+    workerId: number,
+    taskIds: number[],
+  ): Promise<UnpaidTip[]> {
+    if (!taskIds.length) return [];
     const rows = await this.tips.query(
       `SELECT tip."id", tip."task_id" AS "taskId", t."title", tip."amount", tip."created_at" AS "createdAt"
          FROM "task_tips" tip
          JOIN "tasks" t ON t."id" = tip."task_id"
         WHERE tip."farmer_id" = $1 AND tip."worker_id" = $2 AND tip."payment_id" IS NULL
-          AND tip."amount" > 0 AND t."status" <> 'cancelled'
+          AND tip."amount" > 0 AND t."status" = 'completed' AND t."id" = ANY($3::int[])
         ORDER BY tip."created_at" ASC`,
-      [farmerId, workerId],
+      [farmerId, workerId, taskIds],
     );
     return rows.map((r: any) => ({
       id: Number(r.id),
@@ -107,11 +181,28 @@ export class WorkerPaymentsService {
     const paidPayments = await this.repository.findByFarmerAndWorker(farmerId, dto.workerId);
     const paidIds = new Set<string>();
     const legacyPaidRanges: Array<{ start: string; end: string }> = [];
+    const reservedTaskIds = new Set<string>();
+    const reservedTaskRanges: Array<{ start: string; end: string }> = [];
     for (const payment of paidPayments) {
-      if (payment.status !== WorkerPaymentStatus.PAID) continue;
       const ids = payment.attendanceDetails?.attendanceRecordIds;
-      if (Array.isArray(ids)) ids.forEach((id: number | string) => paidIds.add(String(id)));
-      else legacyPaidRanges.push({ start: String(payment.periodStart).slice(0, 10), end: String(payment.periodEnd).slice(0, 10) });
+      if (payment.status === WorkerPaymentStatus.PAID) {
+        if (Array.isArray(ids)) ids.forEach((id: number | string) => paidIds.add(String(id)));
+        else legacyPaidRanges.push({ start: String(payment.periodStart).slice(0, 10), end: String(payment.periodEnd).slice(0, 10) });
+      }
+      if (
+        payment.status === WorkerPaymentStatus.PAID ||
+        payment.status === WorkerPaymentStatus.PENDING
+      ) {
+        const taskIds = payment.attendanceDetails?.taskIds;
+        if (Array.isArray(taskIds)) {
+          taskIds.forEach((id: number | string) => reservedTaskIds.add(String(id)));
+        } else {
+          reservedTaskRanges.push({
+            start: String(payment.periodStart).slice(0, 10),
+            end: String(payment.periodEnd).slice(0, 10),
+          });
+        }
+      }
     }
 
     const query = this.attendance.createQueryBuilder("a")
@@ -134,12 +225,39 @@ export class WorkerPaymentsService {
     const eligibleDays = new Set(attendanceRecords.map((record) => String(record.date).slice(0, 10))).size;
     const totalHoursWorked = attendanceRecords.reduce((sum, record) => sum + record.hoursWorked, 0);
     const hourlyWageRate = wageRate / 8;
-    const tips = await this.unpaidTips(farmerId, dto.workerId);
-    const tipsAmount = Math.round(tips.reduce((sum, tip) => sum + tip.amount, 0) * 100) / 100;
-    const hoursAmount = Math.round(totalHoursWorked * hourlyWageRate * 100) / 100;
-    const calculatedAmount = Math.round((hoursAmount + tipsAmount) * 100) / 100;
+    const completedTasks = (await this.unpaidCompletedTasks(farmerId, dto.workerId))
+      .filter((task) => {
+        if (reservedTaskIds.has(String(task.id))) return false;
+        if (dto.periodStart && task.completedAt < dto.periodStart) return false;
+        if (dto.periodEnd && task.completedAt > dto.periodEnd) return false;
+        return !reservedTaskRanges.some(
+          (range) => task.completedAt >= range.start && task.completedAt <= range.end,
+        );
+      });
+    const tips = await this.unpaidTips(
+      farmerId,
+      dto.workerId,
+      completedTasks.map((task) => task.id),
+    );
+    const tipsAmount = roundMoney(tips.reduce((sum, tip) => sum + tip.amount, 0));
+    const estimatedTaskHours = roundMoney(
+      completedTasks.reduce((sum, task) => sum + task.estimatedHours, 0),
+    );
+    const otherHoursWorked = completedTasks.length
+      ? roundMoney(Math.max(totalHoursWorked - estimatedTaskHours, 0))
+      : 0;
+    const taskHoursAmount = roundMoney(
+      estimatedTaskHours * hourlyWageRate * TASK_ESTIMATE_WEIGHT,
+    );
+    const otherHoursAmount = roundMoney(
+      otherHoursWorked * hourlyWageRate * OTHER_HOURS_WEIGHT,
+    );
+    const hoursAmount = roundMoney(taskHoursAmount + otherHoursAmount);
+    const calculatedAmount = roundMoney(hoursAmount + tipsAmount);
+    const completedTaskCount = completedTasks.length;
     const dates = [
       ...attendanceRecords.map((record) => String(record.date).slice(0, 10)),
+      ...completedTasks.map((task) => task.completedAt),
       ...tips.map((tip) => tip.date),
     ].sort();
     return {
@@ -147,25 +265,39 @@ export class WorkerPaymentsService {
       wageRate,
       eligibleDays,
       totalHoursWorked: Math.round(totalHoursWorked * 100) / 100,
+      estimatedTaskHours,
+      otherHoursWorked,
       attendanceRecords,
       attendanceDetails: {
         totalRecords: attendanceRecords.length,
         totalHoursWorked: Math.round(totalHoursWorked * 100) / 100,
+        estimatedTaskHours,
+        otherHoursWorked,
         presentDays: eligibleDays,
         wageRateUsed: wageRate,
         hourlyWageRate,
         attendanceRecordIds: attendanceRecords.map((record) => record.id),
+        taskIds: completedTasks.map((task) => task.id),
+        completedTasks,
+        taskHoursAmount,
+        otherHoursAmount,
         hoursAmount,
         tipsAmount,
         tipIds: tips.map((tip) => tip.id),
         tips,
+        completedTaskCount,
         calculation:
-          `${hourlyWageRate.toFixed(2)}/hour x ${totalHoursWorked.toFixed(2)} hours` +
-          (tipsAmount ? ` + ₹${tipsAmount.toFixed(2)} task tips` : ""),
+          `${estimatedTaskHours.toFixed(2)} estimated task hours x ₹${hourlyWageRate.toFixed(2)} x 90%` +
+          ` + ${otherHoursWorked.toFixed(2)} other hours x ₹${hourlyWageRate.toFixed(2)} x 10%` +
+          (tipsAmount ? ` + ₹${tipsAmount.toFixed(2)} for ${completedTaskCount} completed task${completedTaskCount === 1 ? "" : "s"}` : ""),
       },
       hoursAmount,
+      taskHoursAmount,
+      otherHoursAmount,
       tipsAmount,
       tips,
+      completedTasks,
+      completedTaskCount,
       calculatedAmount,
       periodStart: dto.periodStart || dates[0] || null,
       periodEnd: dto.periodEnd || dates[dates.length - 1] || null,
@@ -174,8 +306,15 @@ export class WorkerPaymentsService {
 
   async createPayment(dto: CreateWorkerPaymentDto, farmerId: number): Promise<WorkerPayment> {
     const calculation = await this.calculatePayment({ workerId: dto.workerId, periodStart: dto.periodStart, periodEnd: dto.periodEnd }, farmerId);
-    if ((!calculation.eligibleDays && !calculation.tipsAmount) || !calculation.periodStart || !calculation.periodEnd) {
-      throw new BadRequestException("Worker has no unpaid, approved attendance hours or task tips. Cannot create a payment.");
+    if (
+      !calculation.completedTaskCount ||
+      calculation.calculatedAmount <= 0 ||
+      !calculation.periodStart ||
+      !calculation.periodEnd
+    ) {
+      throw new BadRequestException(
+        "Worker has no completed, unpaid tasks with payable hours. Cannot create a payment.",
+      );
     }
     const existingPayment = await this.repository.findByWorkerAndPeriod(dto.workerId, calculation.periodStart, calculation.periodEnd);
     if (existingPayment) {
@@ -193,9 +332,22 @@ export class WorkerPaymentsService {
     }
     const wageRate = dto.overrideWageRate ?? calculation.wageRate;
     const hourlyWageRate = wageRate / 8;
-    const hoursAmount = Math.round(calculation.totalHoursWorked * hourlyWageRate * 100) / 100;
-    const calculatedAmount = Math.round((hoursAmount + calculation.tipsAmount) * 100) / 100;
-    const attendanceDetails = { ...calculation.attendanceDetails, wageRateUsed: wageRate, hourlyWageRate, hoursAmount };
+    const taskHoursAmount = roundMoney(
+      calculation.estimatedTaskHours * hourlyWageRate * TASK_ESTIMATE_WEIGHT,
+    );
+    const otherHoursAmount = roundMoney(
+      calculation.otherHoursWorked * hourlyWageRate * OTHER_HOURS_WEIGHT,
+    );
+    const hoursAmount = roundMoney(taskHoursAmount + otherHoursAmount);
+    const calculatedAmount = roundMoney(hoursAmount + calculation.tipsAmount);
+    const attendanceDetails = {
+      ...calculation.attendanceDetails,
+      wageRateUsed: wageRate,
+      hourlyWageRate,
+      taskHoursAmount,
+      otherHoursAmount,
+      hoursAmount,
+    };
     try {
       const payment = await this.repository.create(
         { ...dto, periodStart: calculation.periodStart, periodEnd: calculation.periodEnd },

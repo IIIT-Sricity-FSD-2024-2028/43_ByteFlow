@@ -21,6 +21,7 @@ import {
 } from "../common/validation/domain-validation";
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
+import { TaskStartLocationDto } from "./dto/update-task-status.dto";
 import { BroadcastGateway } from "../common/gateways/broadcast.gateway";
 import { NotificationsService } from "../notifications/notifications.service";
 import { normalizeDate } from "../common/utils/date.utils";
@@ -112,9 +113,11 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     this.expiryTimer = setInterval(() => {
       void this.expirePendingAssignments();
+      void this.expireOverdueTasks();
     }, 15_000);
     this.expiryTimer.unref?.();
     void this.expirePendingAssignments();
+    void this.expireOverdueTasks();
   }
 
   onModuleDestroy(): void {
@@ -138,6 +141,42 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       }
     } catch (error) {
       this.logger.error(`Could not expire pending task assignments: ${(error as Error)?.message ?? error}`);
+    }
+  }
+
+  private async expireOverdueTasks(): Promise<void> {
+    try {
+      const unfinished = await this.tasksRepository.markOverdueTasksUnfinished(
+        this.clock?.today() ?? new Date().toISOString().slice(0, 10),
+      );
+      for (const task of unfinished) {
+        this.broadcastGateway.broadcastTaskChange("updated", task);
+        const workers = Array.from(
+          new Set((task.assignedWorkers || []).map(Number).filter(Boolean)),
+        );
+        if (workers.length) {
+          await this.notifications.createForUsers(workers, {
+            type: "task_unfinished",
+            title: "Task marked unfinished",
+            body: `${task.title} was not marked as done before its deadline and is now unfinished.`,
+            link: `/worker/tasks/${task.id}`,
+            dedupeKey: `task:${task.id}:deadline:unfinished:worker`,
+          });
+        }
+        if (task.createdBy) {
+          await this.notifications.createForUsers([Number(task.createdBy)], {
+            type: "task_unfinished",
+            title: "Worker task unfinished",
+            body: `${task.title} was not marked as done before its deadline.`,
+            link: "/farmer/tasks",
+            dedupeKey: `task:${task.id}:deadline:unfinished:farmer`,
+          });
+        }
+      }
+    } catch (error) {
+      this.logger.error(
+        `Could not mark overdue tasks unfinished: ${(error as Error)?.message ?? error}`,
+      );
     }
   }
 
@@ -357,6 +396,11 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         "inspectionRequestId is managed by the server and cannot be set when creating a task.",
       );
     }
+    if (dto.status === TaskStatus.UNFINISHED) {
+      throw new BadRequestException(
+        "Tasks can only become unfinished after their deadline passes.",
+      );
+    }
     const normalizedDto = normalizeTaskInput(dto);
     this.validateTaskPayload({ ...normalizedDto, ...dto } as any);
     if (role === UserRole.FARMER && creatorId) {
@@ -523,6 +567,15 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     }
 
     const normalizedDto = normalizeTaskInput(dto);
+    if (
+      dto.status === TaskStatus.UNFINISHED &&
+      existingTask.status !== TaskStatus.UNFINISHED
+    ) {
+      throw new BadRequestException(
+        "Tasks can only become unfinished after their deadline passes.",
+      );
+    }
+
     const assigningWorkers = ["assignedWorkers", "workerId", "assignedTo"].some((key) =>
       Object.prototype.hasOwnProperty.call(dto, key),
     );
@@ -538,6 +591,51 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       };
       await this.assertFarmerTaskFollowsCropPlan(effective, userId, existingTask.id);
       await this.assertFarmerCanAssignWorkers(normalizedDto, userId, (existingTask.assignedWorkers || []).map(Number));
+      if (assigningWorkers) {
+        const requestedWorkers =
+          normalizedDto.assignedWorkers ??
+          normalizedDto.workerId ??
+          normalizedDto.assignedTo;
+        const requestedIds = (Array.isArray(requestedWorkers)
+          ? requestedWorkers
+          : requestedWorkers == null
+            ? []
+            : [requestedWorkers])
+          .map((worker: any) => Number(worker?.id ?? worker))
+          .filter((workerId: number) => Number.isFinite(workerId) && workerId > 0)
+          .sort((a: number, b: number) => a - b);
+        const currentIds = (existingTask.assignedWorkers || [])
+          .map((worker: any) => Number(worker?.id ?? worker))
+          .filter((workerId: number) => Number.isFinite(workerId) && workerId > 0)
+          .sort((a: number, b: number) => a - b);
+        const assignmentsChanged =
+          JSON.stringify(requestedIds) !== JSON.stringify(currentIds);
+
+        if (
+          assignmentsChanged &&
+          [TaskStatus.COMPLETED, TaskStatus.CANCELLED].includes(existingTask.status)
+        ) {
+          throw new BadRequestException(
+            "Completed and cancelled tasks cannot be reassigned.",
+          );
+        }
+        if (
+          assignmentsChanged &&
+          existingTask.status === TaskStatus.UNFINISHED
+        ) {
+          const newDeadline = assertIsoDate(
+            normalizedDto.deadline ?? normalizedDto.dueDate ?? existingTask.deadline,
+            "Deadline",
+            { required: true },
+          )!;
+          const today = this.clock?.today() ?? new Date().toISOString().slice(0, 10);
+          if (newDeadline < today) {
+            throw new BadRequestException(
+              "Set a new deadline on or after today before reassigning this task.",
+            );
+          }
+        }
+      }
       normalizedDto.cropId = effective.cropId;
       normalizedDto.planActivityId = effective.planActivityId;
     } else if (
@@ -639,10 +737,16 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     userId?: number,
     role?: UserRole,
     progress?: number,
+    startLocation?: TaskStartLocationDto,
   ): Promise<Task> {
     const existingTask = await this.tasksRepository.findById(id);
     if (!existingTask) throw new NotFoundException(`Task #${id} not found`);
     if (role === UserRole.WORKER) await this.assertNotOnHold(id);
+    if (status === TaskStatus.UNFINISHED) {
+      throw new BadRequestException(
+        "Tasks are marked unfinished automatically after their deadline.",
+      );
+    }
 
     // A request-backed task's status is owned by the inspection lifecycle: a
     // completed inspection task must never be reopened, and a task can never
@@ -720,9 +824,31 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       if (existingTask.status === TaskStatus.COMPLETED) {
         throw new BadRequestException("This task is already completed.");
       }
+      if (existingTask.status === TaskStatus.UNFINISHED) {
+        throw new BadRequestException("This task is unfinished because its deadline passed.");
+      }
+    }
+
+    const workerStartingTask =
+      role === UserRole.WORKER &&
+      status === TaskStatus.IN_PROGRESS &&
+      existingTask.status === TaskStatus.PENDING;
+    if (workerStartingTask && !startLocation) {
+      throw new BadRequestException(
+        "Location access is required to record where this task starts.",
+      );
+    }
+    if (startLocation && !workerStartingTask) {
+      throw new BadRequestException(
+        "Start location can only be recorded when a worker starts a pending task.",
+      );
     }
 
     const patch: any = { status };
+    if (workerStartingTask && startLocation) {
+      patch.startedAt = new Date();
+      patch.startLocation = startLocation;
+    }
     if (progress !== undefined && progress !== null && !Number.isNaN(Number(progress))) {
       patch.progress = Math.max(0, Math.min(100, Number(progress)));
     }
@@ -851,8 +977,22 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     if (task.status === TaskStatus.PENDING_REVIEW) {
       throw new BadRequestException("This task is already waiting for inspection.");
     }
-    if (task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED) {
+    if (
+      task.status === TaskStatus.COMPLETED ||
+      task.status === TaskStatus.CANCELLED ||
+      task.status === TaskStatus.UNFINISHED
+    ) {
       throw new BadRequestException(`This task is already ${task.status}.`);
+    }
+    const today = this.clock?.today() ?? new Date().toISOString().slice(0, 10);
+    if (task.deadline && task.deadline < today) {
+      throw new BadRequestException("The deadline passed; this task is unfinished.");
+    }
+    if (task.status !== TaskStatus.IN_PROGRESS) {
+      throw new BadRequestException("Start the task before submitting it for inspection.");
+    }
+    if (Number(task.progress) < 100) {
+      throw new BadRequestException("Save task progress at 100% before marking it done.");
     }
 
     const note = String(body?.note ?? "").trim();
@@ -860,15 +1000,24 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException("Note must be at most 1000 characters");
     }
 
-    const updated = await this.tasksRepository.update(id, {
-      status: TaskStatus.PENDING_REVIEW,
-      progress: 100,
-      completionReport: {
-        submittedBy: Number(userId),
-        submittedAt: new Date().toISOString(),
-        note: note || undefined,
+    const updated = await this.tasksRepository.submitTaskForReview(
+      id,
+      {
+        status: TaskStatus.PENDING_REVIEW,
+        progress: 100,
+        completionReport: {
+          submittedBy: Number(userId),
+          submittedAt: new Date().toISOString(),
+          note: note || undefined,
+        },
       },
-    } as any);
+      today,
+    );
+    if (!updated) {
+      throw new BadRequestException(
+        "This task changed or passed its deadline before it could be submitted.",
+      );
+    }
     this.broadcastGateway.broadcastTaskChange("updated", updated);
     await this.notifications.createForUsers([Number(updated.createdBy)], {
       type: "task_ready_for_review",

@@ -5,6 +5,7 @@ export enum TaskStatus {
   PENDING_REVIEW = "pending-review",
   COMPLETED = "completed",
   CANCELLED = "cancelled",
+  UNFINISHED = "unfinished",
 }
 
 export enum TaskPriority {

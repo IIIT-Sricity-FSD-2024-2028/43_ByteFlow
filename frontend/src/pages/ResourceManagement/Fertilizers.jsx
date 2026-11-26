@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
-import { apiClient } from '../../services/apiClient';
+import useSocketEvent from '../../hooks/useSocketEvent';
+import { resourcesSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './Fertilizers.css';
-import { getSession } from '../../services/storage';
 import { goTo } from '../../services/navigation';
 
 const CATEGORY_CONFIG = {
@@ -22,11 +23,15 @@ const TABS = [
 ];
 
 export default function Fertilizers({ onNavigate }) {
-  const [fertilizers, setFertilizers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const dispatch = useDispatch();
+  const resourcesState = useSelector((state) => state.farmerResources);
+  const fertilizers = useMemo(
+    () => resourcesState.items.filter((resource) => String(resource.type).toLowerCase() === 'fertilizer'),
+    [resourcesState.items],
+  );
+  const loading = resourcesState.status === 'idle' || resourcesState.status === 'loading';
+  const error = resourcesState.error;
   const [activeTab, setActiveTab] = useState('fertilizers');
-  const pollingIntervalRef = useState(null);
 
   const handleBack = useCallback(() => {
     if (onNavigate) {
@@ -43,63 +48,13 @@ export default function Fertilizers({ onNavigate }) {
     }
   }, [onNavigate]);
 
-  const loadFertilizers = useCallback(async () => {
-    try {
-      const data = await apiClient.getFertilizers();
-      setFertilizers(data || []);
-    } catch (err) {
-      console.error('Failed to load fertilizers:', err);
-      setError(err.message || 'Failed to load fertilizers');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  const loadResources = useCallback(() => dispatch(resourcesSlice.fetchItems()), [dispatch]);
   useEffect(() => {
-    loadFertilizers();
-  }, [loadFertilizers]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const initSocket = async () => {
-      try {
-        await apiClient.ensureSocketConnected();
-        if (mounted) {
-          console.log('Socket connected for fertilizers');
-        }
-      } catch (e) {
-        console.warn('Socket connection failed');
-      }
-
-      apiClient.on('resources:change', () => {
-        if (mounted) {
-          loadFertilizers();
-        }
-      });
-
-      const role = getSession().role;
-      const userId = getSession().userId;
-      if (role && userId) {
-        apiClient.registerSocket(role, userId);
-      }
-    };
-
-    initSocket();
-
-    pollingIntervalRef.current = setInterval(() => {
-      console.log('Auto-refreshing fertilizers...');
-      loadFertilizers();
-    }, 30000);
-
-    return () => {
-      mounted = false;
-      apiClient.off('resources:change');
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-      }
-    };
-  }, [loadFertilizers]);
+    loadResources();
+    const intervalId = window.setInterval(loadResources, 30000);
+    return () => window.clearInterval(intervalId);
+  }, [loadResources]);
+  useSocketEvent('resources:change', loadResources);
 
   const getCategory = useCallback((nutrientContent) => {
     if (!nutrientContent) return 'complex';
@@ -124,14 +79,6 @@ export default function Fertilizers({ onNavigate }) {
     }
     return 'complex';
   }, []);
-
-  const escapeHtml = useCallback((text) => {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }, []);
-
 
   if (loading) {
     return (
@@ -274,38 +221,38 @@ export default function Fertilizers({ onNavigate }) {
                         <article key={f.id || f.name} className="fertilizer-item">
                           <div className="fertilizer-header">
                             <div className="fertilizer-name-row">
-                              <h4 className="fertilizer-name">{escapeHtml(f.name || 'Unknown')}</h4>
+                              <h4 className="fertilizer-name">{f.name || 'Unknown'}</h4>
                               <span className={`nutrient-tag ${config.class}-tag`}>{config.label.split(' ')[0]}</span>
                             </div>
-                            <p className="fertilizer-formula">Formula: {escapeHtml(f.nutrientContent || 'N/A')}</p>
+                            <p className="fertilizer-formula">Formula: {f.nutrientContent || 'N/A'}</p>
                           </div>
                           <div className="nutrients-info">
-                            <span className="nutrients-label">Nutrients: {escapeHtml(f.nutrientContent || 'N/A')}</span>
+                            <span className="nutrients-label">Nutrients: {f.nutrientContent || 'N/A'}</span>
                           </div>
                           <div className="fertilizer-details">
                             <div className="detail-row">
                               <span className="detail-label">Purpose:</span>
-                              <span className="detail-text">{escapeHtml(f.cropsStage || 'General purpose')}</span>
+                              <span className="detail-text">{f.cropsStage || 'General purpose'}</span>
                             </div>
                             <div className="detail-row">
                               <span className="detail-label">Suitable Crops:</span>
-                              <span className="detail-text">{escapeHtml(f.suitableCrops || 'N/A')}</span>
+                              <span className="detail-text">{f.suitableCrops || 'N/A'}</span>
                             </div>
                             <div className="detail-row">
                               <span className="detail-label">Application Method:</span>
-                              <span className="detail-text">{escapeHtml(f.applicationMethod || 'N/A')}</span>
+                              <span className="detail-text">{f.applicationMethod || 'N/A'}</span>
                             </div>
                             <div className="detail-row">
                               <span className="detail-label">Dosage:</span>
-                              <span className="detail-text">{escapeHtml(f.dosage || 'N/A')}</span>
+                              <span className="detail-text">{f.dosage || 'N/A'}</span>
                             </div>
                             <div className="detail-row">
                               <span className="detail-label">Application Timing:</span>
-                              <span className="detail-text">{escapeHtml(f.timing || 'N/A')}</span>
+                              <span className="detail-text">{f.timing || 'N/A'}</span>
                             </div>
                             <div className="detail-row">
                               <span className="detail-label">Suitable Soil:</span>
-                              <span className="detail-text">{escapeHtml(f.notes || 'All soil types')}</span>
+                              <span className="detail-text">{f.notes || 'All soil types'}</span>
                             </div>
                           </div>
                         </article>

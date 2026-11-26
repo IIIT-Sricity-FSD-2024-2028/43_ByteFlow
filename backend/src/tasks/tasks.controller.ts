@@ -206,6 +206,7 @@ export class TasksController {
       userId || undefined,
       req.user.role as UserRole,
       body?.progress,
+      body?.startLocation,
     );
   }
 

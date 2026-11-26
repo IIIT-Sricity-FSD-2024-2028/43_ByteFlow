@@ -14,33 +14,40 @@ import Attendance from '../farmer/Attendance/Attendance';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { usersSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
 import {
-  cancelFarmerWorkerPayment,
-  confirmFarmerWorkerPayment,
-  createFarmerWorkerPayment,
-  fetchFarmerWorkerPayments,
-  fetchFarmerWorkerRequests,
-  respondToFarmerWorkerRequest,
-  unassignFarmerWorker,
-} from '../../features/farmerWorkers/farmerWorkersSlice';
+  workerManagementUiActions,
+  workerPaymentsRepository,
+  workerRequestsRepository,
+  workerManagementUiReset,
+} from '../../features/farmerWorkers/repositories';
 import { goTo } from '../../services/navigation';
 
 const MANAGEMENT_SECTIONS = ['workers', 'tasks', 'attendance', 'wages'];
 
+function errorMessage(error, fallback) {
+  return typeof error === 'string' ? error : error?.message || fallback;
+}
+
 export default function WorkerManagementFarmer({ onNavigate }) {
   const dispatch = useDispatch();
   const workersState = useSelector((state) => state.farmerUsers);
-  const farmerWorkersState = useSelector((state) => state.farmerWorkers);
+  const requestsState = useSelector((state) => state.farmerWorkerRequests);
+  const paymentsState = useSelector((state) => state.farmerWorkerPayments);
+  const workerUi = useSelector((state) => state.farmerWorkersUi);
   const workers = workersState.items;
-  const pendingRequests = farmerWorkersState.requests.items;
-  const paymentHistory = farmerWorkersState.payments.items.filter((payment) => payment.status === 'paid');
+  const pendingRequests = requestsState.items.filter((request) => request.type === 'worker_request' && request.status === 'pending');
+  const selectedPaymentWorker = workers.find((worker) => Number(worker.id) === Number(workerUi.selectedPaymentWorkerId)) || null;
+  const pendingPayment = workerUi.pendingPayment;
+  const confirmModalOpen = workerUi.confirmPaymentOpen;
+  const paymentSubmitting = paymentsState.mutationStatus === 'saving';
   const isLoading = workersState.status === 'loading';
   const error = workersState.error;
   const [searchTerm, setSearchTerm] = useState('');
-  const [paymentWorker, setPaymentWorker] = useState(null);
-  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
-  const [pendingPayment, setPendingPayment] = useState(null);
-  const [paymentSubmitting, setPaymentSubmitting] = useState(false);
-  const [paymentRefreshKey, setPaymentRefreshKey] = useState(0);
+
+  const updatePendingPayment = (changes) => {
+    if (pendingPayment) {
+      dispatch(workerManagementUiActions.setPendingPayment({ ...pendingPayment, ...changes }));
+    }
+  };
 
   const filteredWorkers = useMemo(() => {
     if (!searchTerm) return workers;
@@ -73,27 +80,27 @@ export default function WorkerManagementFarmer({ onNavigate }) {
 
   const refreshData = () => Promise.all([
     dispatch(usersSlice.fetchItems()),
-    dispatch(fetchFarmerWorkerRequests()),
-    dispatch(fetchFarmerWorkerPayments()),
+    dispatch(workerRequestsRepository.readAll()),
+    dispatch(workerPaymentsRepository.readAll()),
   ]);
 
   async function handleAcceptRequest(requestId) {
     try {
-      await dispatch(respondToFarmerWorkerRequest({ requestId, status: 'accepted' })).unwrap();
+      await dispatch(workerRequestsRepository.respond({ id: requestId, status: 'accepted' })).unwrap();
       showToast('Worker accepted!');
-      await Promise.all([dispatch(usersSlice.fetchItems()), dispatch(fetchFarmerWorkerRequests())]);
+      await Promise.all([dispatch(usersSlice.fetchItems()), dispatch(workerRequestsRepository.readAll())]);
     } catch (err) {
-      showToast(err.message || 'Failed to accept request', 'error');
+      showToast(errorMessage(err, 'Failed to accept request'), 'error');
     }
   }
 
   async function handleRejectRequest(requestId) {
     try {
-      await dispatch(respondToFarmerWorkerRequest({ requestId, status: 'rejected' })).unwrap();
+      await dispatch(workerRequestsRepository.respond({ id: requestId, status: 'rejected' })).unwrap();
       showToast('Worker rejected.');
-      await dispatch(fetchFarmerWorkerRequests());
+      await dispatch(workerRequestsRepository.readAll());
     } catch (err) {
-      showToast(err.message || 'Failed to reject request', 'error');
+      showToast(errorMessage(err, 'Failed to reject request'), 'error');
     }
   }
 
@@ -118,10 +125,6 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     }
   }
 
-  function handleClosePayments() {
-    setPaymentWorker(null);
-  }
-
   function handleSelectSection(section) {
     const params = new URLSearchParams(searchParams);
     if (section === 'workers') params.delete('section');
@@ -129,35 +132,24 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     setSearchParams(params);
   }
 
-  function handleSelectWorkerForPayment(worker) {
-    setPaymentWorker(worker);
-  }
-
   async function handleUnassign(worker) {
     const label = worker?.name || `Worker #${worker?.id}`;
     if (!window.confirm(`Unassign ${label}? Their completed tasks, attendance and wages stay in history.`)) return;
     try {
-      await dispatch(unassignFarmerWorker(worker.id)).unwrap();
-      await dispatch(usersSlice.fetchItems());
+      await dispatch(usersSlice.unassignWorker(worker.id)).unwrap();
       window.alert(`${label} has been unassigned.`);
     } catch (err) {
-      window.alert(err?.message || farmerWorkersState.unassign.error || 'Could not unassign this worker.');
+      window.alert(errorMessage(err, 'Could not unassign this worker.'));
     }
-  }
-
-  function handleCreatePayment(paymentData) {
-    setPendingPayment(paymentData);
-    setConfirmModalOpen(true);
   }
 
   async function handleConfirmPayment() {
     if (!pendingPayment || paymentSubmitting) return;
-    setPaymentSubmitting(true);
     try {
       let paymentId = pendingPayment.paymentId;
       let calculatedAmount = pendingPayment.totalAmount;
       if (!paymentId) {
-        const created = await dispatch(createFarmerWorkerPayment({
+        const created = await dispatch(workerPaymentsRepository.createOne({
           workerId: pendingPayment.workerId,
           periodStart: pendingPayment.periodStart,
           periodEnd: pendingPayment.periodEnd,
@@ -165,23 +157,26 @@ export default function WorkerManagementFarmer({ onNavigate }) {
         })).unwrap();
         paymentId = created.id;
         calculatedAmount = created.calculatedAmount;
-        setPendingPayment((current) => ({ ...current, paymentId }));
+        dispatch(workerManagementUiActions.setPendingPayment({
+          ...pendingPayment,
+          paymentId,
+          totalAmount: calculatedAmount,
+        }));
       }
-      await dispatch(confirmFarmerWorkerPayment({ paymentId, payload: {
+      await dispatch(workerPaymentsRepository.updateOne({ id: paymentId, changes: {
         actualAmount: Number(calculatedAmount ?? pendingPayment.totalAmount),
         paymentMethod: pendingPayment.paymentMethod || 'cash',
         transactionRef: pendingPayment.transactionRef || undefined,
         notes: pendingPayment.notes || undefined,
       } })).unwrap();
       showToast('Wage recorded as paid. The worker has been notified.');
-      setConfirmModalOpen(false);
-      setPendingPayment(null);
-      setPaymentRefreshKey((key) => key + 1);
-      await Promise.all([dispatch(fetchFarmerWorkerPayments()), dispatch(usersSlice.fetchItems())]);
+      dispatch(workerManagementUiActions.closePaymentConfirmation());
+      await dispatch(workerPaymentsRepository.readAll());
+      if (workerUi.selectedPaymentWorkerId) {
+        await dispatch(workerPaymentsRepository.calculate(workerUi.selectedPaymentWorkerId));
+      }
     } catch (err) {
-      showToast(err.message || 'Failed to record wage payment', 'error');
-    } finally {
-      setPaymentSubmitting(false);
+      showToast(errorMessage(err, 'Failed to record wage payment'), 'error');
     }
   }
 
@@ -189,14 +184,13 @@ export default function WorkerManagementFarmer({ onNavigate }) {
     if (paymentSubmitting) return;
     if (pendingPayment?.paymentId) {
       try {
-        await dispatch(cancelFarmerWorkerPayment(pendingPayment.paymentId)).unwrap();
+        await dispatch(workerPaymentsRepository.deleteOne(pendingPayment.paymentId)).unwrap();
       } catch (err) {
-        showToast(err.message || 'Could not cancel the pending wage record', 'error');
+        showToast(errorMessage(err, 'Could not cancel the pending wage record'), 'error');
         return;
       }
     }
-    setConfirmModalOpen(false);
-    setPendingPayment(null);
+    dispatch(workerManagementUiActions.closePaymentConfirmation());
   }
 
   function handleBack() {
@@ -209,42 +203,32 @@ export default function WorkerManagementFarmer({ onNavigate }) {
 
   useEffect(() => {
     if (workersState.status === 'idle') dispatch(usersSlice.fetchItems());
-    if (farmerWorkersState.requests.status === 'idle') dispatch(fetchFarmerWorkerRequests());
-    if (farmerWorkersState.payments.status === 'idle') dispatch(fetchFarmerWorkerPayments());
+    if (requestsState.status === 'idle') dispatch(workerRequestsRepository.readAll());
+    if (paymentsState.status === 'idle') dispatch(workerPaymentsRepository.readAll());
   }, [
     dispatch,
     workersState.status,
-    farmerWorkersState.requests.status,
-    farmerWorkersState.payments.status,
+    requestsState.status,
+    paymentsState.status,
   ]);
+
+  useEffect(() => {
+    if (activeSection !== 'wages') dispatch(workerManagementUiActions.resetPaymentSelection());
+  }, [activeSection, dispatch]);
+
+  useEffect(() => () => dispatch(workerManagementUiReset()), [dispatch]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        if (confirmModalOpen) return;
-        if (paymentWorker) handleClosePayments();
+        if (confirmModalOpen) handleClosePaymentModal();
+        else if (selectedPaymentWorker) dispatch(workerManagementUiActions.selectPaymentWorker(null));
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [confirmModalOpen, paymentWorker]);
+  }, [confirmModalOpen, selectedPaymentWorker, pendingPayment, paymentSubmitting, dispatch]);
 
-  const getInitials = (name) => {
-    if (!name) return 'UN';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-  };
-
-  const getStatusClass = (status) => {
-    if (status === 'pending' || status === 'on-leave') return 'on-leave';
-    if (status === 'active') return 'active';
-    return 'inactive';
-  };
-
-  const getStatusText = (status) => {
-    if (status === 'pending' || status === 'on-leave') return 'On Leave';
-    if (status === 'active') return 'Active';
-    return 'Inactive';
-  };
 
   return (
     <div className="worker-management-page">
@@ -339,9 +323,9 @@ export default function WorkerManagementFarmer({ onNavigate }) {
               {pendingRequests.map(req => (
                 <PendingRequestCard
                   key={req.id}
-                  request={req}
-                  onAccept={() => handleAcceptRequest(req.id)}
-                  onReject={() => handleRejectRequest(req.id)}
+                  requestId={req.id}
+                  onAccept={handleAcceptRequest}
+                  onReject={handleRejectRequest}
                 />
               ))}
             </div>
@@ -368,12 +352,9 @@ export default function WorkerManagementFarmer({ onNavigate }) {
             filteredWorkers.map(worker => (
               <WorkerCard
                 key={worker.id}
-                worker={worker}
-                initials={getInitials(worker.name)}
-                statusClass={getStatusClass(worker.status)}
-                statusText={getStatusText(worker.status)}
-                onViewDetails={() => handleViewWorker(worker.id)}
-                onAssignTask={() => handleAssignTask(worker.id)}
+                workerId={worker.id}
+                onViewDetails={handleViewWorker}
+                onAssignTask={handleAssignTask}
                 onUnassign={() => handleUnassign(worker)}
               />
             ))
@@ -394,15 +375,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
       )}
       {activeSection === 'wages' && (
         <div className="worker-management-tab-content">
-          <PaymentSection
-            workers={workers}
-            selectedWorker={paymentWorker}
-            onClose={handleClosePayments}
-            onSelectWorker={handleSelectWorkerForPayment}
-            onCreatePayment={handleCreatePayment}
-            payments={paymentHistory}
-            paymentRefreshKey={paymentRefreshKey}
-          />
+          <PaymentSection />
         </div>
       )}
       </div>
@@ -433,6 +406,16 @@ export default function WorkerManagementFarmer({ onNavigate }) {
                   <span>Hours Worked:</span>
                   <span>{pendingPayment.hoursWorked}</span>
                 </div>
+                <div className="summary-row">
+                  <span>Completed Tasks:</span>
+                  <span>{pendingPayment.completedTaskCount || 0}</span>
+                </div>
+                {(pendingPayment.tipsAmount || 0) > 0 && (
+                  <div className="summary-row">
+                    <span>Completed Task Rewards:</span>
+                    <span>₹{pendingPayment.tipsAmount}</span>
+                  </div>
+                )}
                 {pendingPayment.periodStart && pendingPayment.periodEnd && (
                   <div className="summary-row">
                     <span>Attendance Period:</span>
@@ -450,7 +433,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
               </div>
               <div className="form-group">
                 <label htmlFor="paymentMethod">Payment Method</label>
-                <select id="paymentMethod" defaultValue={pendingPayment.paymentMethod} onChange={(e) => setPendingPayment({ ...pendingPayment, paymentMethod: e.target.value })}>
+                <select id="paymentMethod" value={pendingPayment.paymentMethod || 'cash'} onChange={(e) => updatePendingPayment({ paymentMethod: e.target.value })}>
                   <option value="cash">Cash</option>
                   <option value="upi">UPI Transfer</option>
                   <option value="bank">Bank Transfer</option>
@@ -464,7 +447,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
                   id="transactionRef"
                   placeholder="Enter reference number"
                   value={pendingPayment.transactionRef || ''}
-                  onChange={(e) => setPendingPayment({ ...pendingPayment, transactionRef: e.target.value })}
+                  onChange={(e) => updatePendingPayment({ transactionRef: e.target.value })}
                 />
               </div>
               <div className="form-group">
@@ -474,7 +457,7 @@ export default function WorkerManagementFarmer({ onNavigate }) {
                   rows="2"
                   placeholder="Add any notes..."
                   value={pendingPayment.notes || ''}
-                  onChange={(e) => setPendingPayment({ ...pendingPayment, notes: e.target.value })}
+                  onChange={(e) => updatePendingPayment({ notes: e.target.value })}
                 />
               </div>
             </div>

@@ -42,6 +42,11 @@ export default function Wages() {
       createdAt: entry.paymentDate || entry.createdAt,
       isPayment: Boolean(entry.periodStart),
       hours: entry.totalHoursWorked ?? entry.hoursWorked ?? null,
+      completedTasks: entry.attendanceDetails?.completedTaskCount
+        ?? entry.completedTaskCount
+        ?? entry.attendanceDetails?.tips?.length
+        ?? 0,
+      taskRewards: entry.attendanceDetails?.tipsAmount ?? entry.tipsAmount ?? 0,
       raw: entry,
     })).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   }, [payments, wages]);
@@ -153,6 +158,7 @@ export default function Wages() {
                   <tr>
                     <th>Payment</th>
                     <th>Hours</th>
+                    <th>Completed Tasks</th>
                     <th>Amount</th>
                     <th>Status</th>
                     <th>Recorded</th>
@@ -164,6 +170,10 @@ export default function Wages() {
                     <tr key={`${entry.id}-${entry.label}`}>
                       <td>{entry.label}</td>
                       <td>{entry.hours == null ? '—' : entry.hours}</td>
+                      <td>
+                        {entry.completedTasks || '—'}
+                        {Number(entry.taskRewards) > 0 ? ` · ₹${Number(entry.taskRewards).toLocaleString('en-IN')} rewards` : ''}
+                      </td>
                       <td>₹{entry.amount.toLocaleString('en-IN')}</td>
                       <td>
                         <span

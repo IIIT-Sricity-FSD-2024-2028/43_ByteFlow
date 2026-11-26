@@ -596,7 +596,7 @@ export default function ResourceManagement({ onNavigate }) {
                   className="form-input"
                   min="0"
                   value={updateStockModal?.newQuantity || 0}
-                  onChange={(e) => setUpdateStockModal(prev => prev ? { ...prev, newQuantity: parseInt(e.target.value) || 0 } : null)}
+                  onChange={(e) => setUpdateStockModal(prev => prev ? { ...prev, newQuantity: parseFloat(e.target.value) || 0 } : null)}
                 />
                 <button className="qty-btn" onClick={() => adjustQuantity(1)}>+</button>
                 <span className="unit-label" id="quantityUnit">{stockResource?.unit}</span>

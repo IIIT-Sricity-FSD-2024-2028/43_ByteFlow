@@ -14,6 +14,7 @@ import { TasksRepository } from "./tasks.repository";
 import { TasksService } from "./tasks.service";
 import { InspectionRequest } from "../inspections/entities/inspection-request.entity";
 import { UserRole } from "../common/enums/role.enum";
+import { TaskStatus } from "../common/enums/task-status.enum";
 import { Crop } from "../crops/entities/crop.entity";
 import { CropPlan, CropPlanVersion, FarmPlot } from "../crop-planning/entities/plan.entities";
 
@@ -77,6 +78,15 @@ describe("Task board (database)", () => {
       title: "Weed the north field", priority: "high", deadline: "2099-01-01", status: "pending", createdBy: farmer.id, ...extra,
     } as any) as Promise<Task>;
   const announce = async () => board.announce(farmer.id, (await createTask()).id);
+  const markTaskCompleted = (taskId: number, duration?: string) =>
+    ds.getRepository(Task).update(taskId, {
+      status: TaskStatus.COMPLETED,
+      ...(duration ? { duration } : {}),
+      completionReport: {
+        decision: "approved",
+        reviewedAt: new Date().toISOString(),
+      },
+    } as any);
 
   it("announces a task to the farmer's checked-in workers, and only them", async () => {
     const card = await announce();
@@ -90,6 +100,58 @@ describe("Task board (database)", () => {
     await checkIn(workers[2]);
     expect((await board.workerBoard(workers[2].id)).open.map((t) => t.id)).toEqual([card.id]);
     expect((await board.workerBoard(outsider.id)).open).toEqual([]);
+  });
+
+  it("moves overdue pending and in-progress tasks to unfinished, but preserves submitted work", async () => {
+    const yesterday = new Date(`${today()}T00:00:00Z`);
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    const pastDeadline = yesterday.toISOString().slice(0, 10);
+    const overduePending = await createTask({ deadline: pastDeadline });
+    const overdueProgress = await createTask({ deadline: pastDeadline, status: "in-progress" });
+    const submitted = await createTask({ deadline: pastDeadline, status: "pending-review" });
+    const dueToday = await createTask({ deadline: today(), status: "in-progress" });
+    const noDeadline = await createTask({ deadline: "", status: "pending" });
+
+    const repository = new TasksRepository(
+      ds.getRepository(Task),
+      ds.getRepository(TaskWorker),
+      ds.getRepository(InspectionRequest),
+    );
+    const changed = await repository.markOverdueTasksUnfinished(today());
+
+    expect(changed.map((task) => task.id).sort()).toEqual([overduePending.id, overdueProgress.id].sort());
+    expect((await ds.getRepository(Task).findOneByOrFail({ id: overduePending.id })).status)
+      .toBe(TaskStatus.UNFINISHED);
+    expect((await ds.getRepository(Task).findOneByOrFail({ id: overdueProgress.id })).status)
+      .toBe(TaskStatus.UNFINISHED);
+    expect((await ds.getRepository(Task).findOneByOrFail({ id: submitted.id })).status)
+      .toBe(TaskStatus.PENDING_REVIEW);
+    expect((await ds.getRepository(Task).findOneByOrFail({ id: dueToday.id })).status)
+      .toBe(TaskStatus.IN_PROGRESS);
+    expect((await ds.getRepository(Task).findOneByOrFail({ id: noDeadline.id })).status)
+      .toBe(TaskStatus.PENDING);
+  });
+
+  it("accepts a 100% task for inspection on its due date", async () => {
+    const task = await createTask({
+      deadline: today(),
+      status: TaskStatus.IN_PROGRESS,
+      progress: 100,
+    });
+    await ds.getRepository(TaskWorker).insert({ taskId: task.id, workerId: workers[0].id });
+    const service = new TasksService(
+      new TasksRepository(
+        ds.getRepository(Task),
+        ds.getRepository(TaskWorker),
+        ds.getRepository(InspectionRequest),
+      ),
+      gateway as any,
+      notifications as any,
+      users,
+    );
+
+    await expect(service.submitForReview(task.id, workers[0].id, {}))
+      .resolves.toMatchObject({ status: TaskStatus.PENDING_REVIEW, progress: 100 });
   });
 
   it("needs at least one checked-in worker to announce", async () => {
@@ -185,12 +247,23 @@ describe("Task board (database)", () => {
     await board.claim(worker.id, card.id);
     await board.setTip(farmer.id, card.id, 250);
 
+    const beforeCompletion = await payments.calculatePayment(
+      { workerId: worker.id },
+      farmer.id,
+    );
+    expect(beforeCompletion).toMatchObject({
+      completedTaskCount: 0,
+      tipsAmount: 0,
+      calculatedAmount: 0,
+    });
+    await markTaskCompleted(card.id, "8 hours");
+
     const calc = await payments.calculatePayment({ workerId: worker.id }, farmer.id);
-    expect(calc).toMatchObject({ hoursAmount: 600, tipsAmount: 250, calculatedAmount: 850 });
+    expect(calc).toMatchObject({ hoursAmount: 540, tipsAmount: 250, calculatedAmount: 790 });
     expect(calc.tips).toEqual([expect.objectContaining({ taskId: card.id, amount: 250, title: "Weed the north field" })]);
 
     const payment = await payments.createPayment({ workerId: worker.id }, farmer.id);
-    expect(payment.calculatedAmount).toBe(850);
+    expect(payment.calculatedAmount).toBe(790);
     expect((await ds.getRepository(TaskTip).findOneByOrFail({ taskId: card.id })).paymentId).toBe(payment.id);
     await expect(board.setTip(farmer.id, card.id, 300)).rejects.toThrow(/already part of a wage payment/);
 
@@ -206,6 +279,7 @@ describe("Task board (database)", () => {
     await checkIn(workers[2]);
     await board.claim(workers[2].id, card.id);
     await board.setTip(farmer.id, card.id, 400);
+    await markTaskCompleted(card.id);
     const payment = await payments.createPayment({ workerId: workers[2].id }, farmer.id);
     expect(payment).toMatchObject({ calculatedAmount: 400, eligibleDays: 0, status: WorkerPaymentStatus.PENDING });
   });

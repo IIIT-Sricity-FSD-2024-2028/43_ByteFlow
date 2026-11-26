@@ -133,6 +133,57 @@ export class TasksRepository {
     return (await this.hydrate([task]))[0];
   }
 
+  async markOverdueTasksUnfinished(today: string): Promise<Task[]> {
+    const activeStatuses = [TaskStatus.PENDING, TaskStatus.IN_PROGRESS];
+    const candidates = await this.repository
+      .createQueryBuilder("task")
+      .select("task.id")
+      .where("task.status IN (:...activeStatuses)", { activeStatuses })
+      .andWhere("task.deadline ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'")
+      .andWhere("task.deadline < :today", { today })
+      .getMany();
+    const unfinished: Task[] = [];
+    for (const candidate of candidates) {
+      const result = await this.repository
+        .createQueryBuilder()
+        .update(Task)
+        .set({ status: TaskStatus.UNFINISHED })
+        .where(
+          '"id" = :id AND "status" IN (:...activeStatuses) AND "deadline" ~ :deadlinePattern AND "deadline" < :today',
+          {
+            id: candidate.id,
+            activeStatuses,
+            deadlinePattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            today,
+          },
+        )
+        .execute();
+      if (!result.affected) continue;
+      const task = await this.findById(candidate.id);
+      if (task) unfinished.push(task);
+    }
+    return unfinished;
+  }
+
+  async submitTaskForReview(
+    id: number,
+    patch: Partial<Task>,
+    today: string,
+  ): Promise<Task | null> {
+    const result = await this.repository
+      .createQueryBuilder()
+      .update(Task)
+      .set(patch)
+      .where('"id" = :id', { id })
+      .andWhere('"status" = :status', { status: TaskStatus.IN_PROGRESS })
+      .andWhere('("deadline" IS NULL OR "deadline" = \'\' OR "deadline" >= :today)', { today })
+      .returning("*")
+      .execute();
+    const row = result.raw?.[0];
+    if (!row) return null;
+    return this.findById(id);
+  }
+
   async findByStatus(status: TaskStatus): Promise<Task[]> {
     return this.hydrate(
       await this.repository.find({ where: { status }, order: { createdAt: "DESC" } }),
@@ -289,6 +340,8 @@ export class TasksRepository {
         task.currentWorkers = workers.length;
         if (reassigned) {
           task.status = TaskStatus.PENDING;
+          task.startedAt = null;
+          task.startLocation = null;
           task.acceptanceDeadline = workers.length
             ? new Date(Date.now() + 10 * 60 * 1000)
             : null;

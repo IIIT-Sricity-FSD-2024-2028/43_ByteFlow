@@ -1,14 +1,19 @@
+import { useSelector } from 'react-redux';
 import RatingInline from '../../../features/ratings/RatingInline';
 
 export default function WorkerCard({ 
-  worker, 
-  initials, 
-  statusClass, 
-  statusText, 
+  workerId,
   onViewDetails, 
   onAssignTask,
   onUnassign,
 }) {
+  const worker = useSelector((state) => state.farmerUsers.items.find((item) => String(item.id) === String(workerId)));
+  if (!worker) return null;
+  const statusClass = worker.status === 'pending' || worker.status === 'on-leave'
+    ? 'on-leave'
+    : worker.status === 'active' ? 'active' : 'inactive';
+  const statusText = statusClass === 'on-leave' ? 'On Leave' : statusClass === 'active' ? 'Active' : 'Inactive';
+  const initials = (worker.name || 'UN').split(' ').map((part) => part[0]).join('').toUpperCase().slice(0, 2);
   const attendanceClass = (worker.attendance || 0) >= 90 ? 'attendance-green' : '';
   const bgColor = statusClass === 'on-leave' ? 'fff3e0' : 'e8f5e9';
   const textColor = statusClass === 'on-leave' ? 'ff9800' : '2e7d32';
@@ -42,11 +47,11 @@ export default function WorkerCard({
         </div>
       </div>
       <div className="worker-actions">
-        <button className="btn btn-outline" onClick={onAssignTask}>Assign Task</button>
+        <button className="btn btn-outline" onClick={() => onAssignTask(worker.id)}>Assign Task</button>
         {onUnassign && (
           <button className="btn btn-outline" onClick={onUnassign}>Unassign</button>
         )}
-        <button className="btn btn-primary" onClick={onViewDetails}>View Details</button>
+        <button className="btn btn-primary" onClick={() => onViewDetails(worker.id)}>View Details</button>
       </div>
     </div>
   );

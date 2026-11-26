@@ -2,22 +2,18 @@ import { useState, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import useSocketEvent from '../../../hooks/useSocketEvent';
 import {
-  calculateFarmerWorkerPayment,
-  farmerWorkersActions,
-} from '../../../features/farmerWorkers/farmerWorkersSlice';
+  workerManagementUiActions,
+  workerPaymentsRepository,
+} from '../../../features/farmerWorkers/repositories';
 import '../../../components/Modal/Modal.css';
 
-export default function PaymentSection({
-  workers,
-  selectedWorker,
-  onClose,
-  onSelectWorker,
-  onCreatePayment,
-  payments = [],
-  paymentRefreshKey = 0,
-}) {
+export default function PaymentSection() {
   const dispatch = useDispatch();
-  const paymentState = useSelector((state) => state.farmerWorkers.payments);
+  const paymentState = useSelector((state) => state.farmerWorkerPayments);
+  const workers = useSelector((state) => state.farmerUsers.items);
+  const payments = paymentState.items;
+  const selectedWorkerId = useSelector((state) => state.farmerWorkersUi.selectedPaymentWorkerId);
+  const selectedWorker = workers.find((worker) => Number(worker.id) === Number(selectedWorkerId)) || null;
   const [workerSearch, setWorkerSearch] = useState('');
   const [showCalculation, setShowCalculation] = useState(false);
   const [showAttendance, setShowAttendance] = useState(false);
@@ -28,6 +24,10 @@ export default function PaymentSection({
     }
     : null;
   const attendanceRecords = calculation?.attendanceRecords || [];
+  const completedTaskCount = calculation?.completedTaskCount
+    ?? calculation?.attendanceDetails?.completedTaskCount
+    ?? calculation?.tips?.length
+    ?? 0;
   const isCalculating = paymentState.calculationStatus === 'loading';
   const error = paymentState.calculationError;
   const paidPayments = payments.filter((payment) => payment.status === 'paid');
@@ -47,22 +47,22 @@ export default function PaymentSection({
 
     setShowCalculation(false);
     try {
-      const result = await dispatch(calculateFarmerWorkerPayment(selectedWorker.id)).unwrap();
+      const result = await dispatch(workerPaymentsRepository.calculate(selectedWorker.id)).unwrap();
       setShowCalculation(true);
       return result;
     } catch {
       setShowCalculation(false);
     }
-  }, [dispatch, selectedWorker]);
+  }, [dispatch, selectedWorker?.id]);
 
   useEffect(() => {
     if (selectedWorker) {
-      dispatch(farmerWorkersActions.clearPaymentCalculation());
+      dispatch(workerPaymentsRepository.actions.clearCalculation());
       calculatePayment();
     } else {
-      dispatch(farmerWorkersActions.clearPaymentCalculation());
+      dispatch(workerPaymentsRepository.actions.clearCalculation());
     }
-  }, [selectedWorker, paymentRefreshKey, calculatePayment]);
+  }, [selectedWorker?.id, calculatePayment, dispatch]);
 
   const refreshCalculation = useCallback(() => {
     if (selectedWorker) calculatePayment();
@@ -74,19 +74,25 @@ export default function PaymentSection({
   };
 
   const handleSubmitPayment = () => {
-    if (!calculation || !selectedWorker) return;
+    if (!calculation || !selectedWorker || !completedTaskCount) return;
 
-    onCreatePayment({
+    dispatch(workerManagementUiActions.setPendingPayment({
       workerId: selectedWorker.id,
       workerName: selectedWorker.name,
       eligibleDays: calculation.eligibleDays,
       hoursWorked: calculation.totalHoursWorked ?? calculation.hoursWorked ?? 0,
+      completedTaskCount,
+      tipsAmount: calculation.tipsAmount ?? 0,
+      estimatedTaskHours: calculation.estimatedTaskHours ?? calculation.attendanceDetails?.estimatedTaskHours ?? 0,
+      taskHoursAmount: calculation.taskHoursAmount ?? calculation.attendanceDetails?.taskHoursAmount ?? 0,
+      otherHoursWorked: calculation.otherHoursWorked ?? calculation.attendanceDetails?.otherHoursWorked ?? 0,
+      otherHoursAmount: calculation.otherHoursAmount ?? calculation.attendanceDetails?.otherHoursAmount ?? 0,
       wageRate: calculation.wageRate,
       totalAmount: calculation.amount,
       periodStart: calculation.periodStart,
       periodEnd: calculation.periodEnd,
       paymentMethod: 'cash',
-    });
+    }));
   };
 
   const getInitials = (name) => {
@@ -171,7 +177,7 @@ export default function PaymentSection({
             <button
               key={worker.id}
               className={`worker-selection-item ${selectedWorker?.id === worker.id ? 'selected' : ''}`}
-              onClick={() => onSelectWorker(worker)}
+              onClick={() => dispatch(workerManagementUiActions.selectPaymentWorker(worker.id))}
             >
               <div className="worker-avatar-small">
                 {getInitials(worker.name)}
@@ -192,7 +198,7 @@ export default function PaymentSection({
         <section className="section payment-section" id="paymentSection">
           <div className="section-header">
             <h2 className="section-title">Calculate Payment</h2>
-            <button className="close-section-btn" onClick={onClose}>
+            <button className="close-section-btn" onClick={() => dispatch(workerManagementUiActions.selectPaymentWorker(null))}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />
@@ -211,7 +217,7 @@ export default function PaymentSection({
             </div>
 
             <p className="payment-period-note">
-              Payment is calculated automatically from completed, farmer-approved hours that have not already been paid.
+              Payment gives 90% weight to estimated hours on completed tasks and 10% to other approved hours. No completed task means no payment.
             </p>
 
             {error && (
@@ -252,11 +258,56 @@ export default function PaymentSection({
                     <span className="calc-label">Total Hours Worked</span>
                     <span className="calc-value" id="calcHoursWorked">{calculation.totalHoursWorked ?? calculation.hoursWorked ?? 0}</span>
                   </div>
+                  <div className="calc-row">
+                    <span className="calc-label">Completed Tasks</span>
+                    <span className="calc-value">{completedTaskCount}</span>
+                  </div>
+                  <div className="calc-row">
+                    <span className="calc-label">Completed-task estimate (90%)</span>
+                    <span className="calc-value">
+                      {Number(calculation.estimatedTaskHours ?? calculation.attendanceDetails?.estimatedTaskHours ?? 0).toFixed(2)} hours · ₹{Number(calculation.taskHoursAmount ?? calculation.attendanceDetails?.taskHoursAmount ?? 0).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="calc-row">
+                    <span className="calc-label">Other approved hours (10%)</span>
+                    <span className="calc-value">
+                      {Number(calculation.otherHoursWorked ?? calculation.attendanceDetails?.otherHoursWorked ?? 0).toFixed(2)} hours · ₹{Number(calculation.otherHoursAmount ?? calculation.attendanceDetails?.otherHoursAmount ?? 0).toFixed(2)}
+                    </span>
+                  </div>
+                  {(calculation.tipsAmount || 0) > 0 && (
+                    <div className="calc-row">
+                      <span className="calc-label">Completed Task Reward</span>
+                      <span className="calc-value">₹{Number(calculation.tipsAmount).toFixed(2)}</span>
+                    </div>
+                  )}
                   <div className="calc-row highlight">
                     <span className="calc-label">Calculated Amount</span>
                     <span className="calc-value" id="calcAmount">₹{calculation.amount || 0}</span>
                   </div>
                 </div>
+                {!completedTaskCount && (
+                  <p className="payment-period-note">
+                    No completed unpaid tasks were found for this worker, so no payment can be created.
+                  </p>
+                )}
+
+                {(calculation.tips?.length || 0) > 0 && (
+                  <div className="attendance-details" style={{ marginTop: '12px' }}>
+                    <h4 style={{ margin: '0 0 8px' }}>Completed task rewards</h4>
+                    {calculation.tips.map((tip) => (
+                      <div key={tip.id} style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        padding: '8px 0',
+                        borderBottom: '1px solid #e5e7eb'
+                      }}>
+                        <span>{tip.title}</span>
+                        <strong>₹{Number(tip.amount).toFixed(2)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <button className="toggle-attendance-btn" onClick={toggleAttendanceDetails}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -291,12 +342,15 @@ export default function PaymentSection({
                 )}
 
                 <div className="action-buttons">
-                  <button className="action-btn secondary-btn" onClick={onClose}>Cancel</button>
+                  <button className="action-btn secondary-btn" onClick={() => dispatch(workerManagementUiActions.selectPaymentWorker(null))}>Cancel</button>
                   <button
                     className="action-btn primary-btn"
                     id="createPaymentBtn"
                     onClick={handleSubmitPayment}
-                    disabled={isCalculating || !calculation.eligibleDays}
+                    disabled={
+                      isCalculating ||
+                      !completedTaskCount
+                    }
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />

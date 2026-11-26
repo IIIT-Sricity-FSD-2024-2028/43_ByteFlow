@@ -6,6 +6,7 @@
  */
 import { disconnectSocket } from '../../services/socket';
 import { createAccount, deleteAccount, readAccount, sessionEnded } from './slices/accountSlice';
+import { clearWorkerCredentials } from '../farmerWorkers/workerCredentials';
 
 /** True for every action that changes who is signed in. */
 export const isAccountChange = (action) =>
@@ -19,6 +20,7 @@ export const createSessionMiddleware = () => () => {
     if (isAccountChange(action)) {
       session += 1;
       disconnectSocket();
+      clearWorkerCredentials();
     }
 
     const { requestId, requestStatus } = action.meta || {};

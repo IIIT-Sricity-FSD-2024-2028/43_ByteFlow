@@ -16,7 +16,15 @@ import {
   warningsPageSlice,
 } from '../features/farmerDashboard/farmerDashboardSlices';
 import { agriCatalogReducer } from '../features/resources/agriCatalogSlice';
-import { farmerWorkersReducer } from '../features/farmerWorkers/farmerWorkersSlice';
+import {
+  farmerAttendanceRepository,
+  farmerLeavesRepository,
+  farmerWorkerMessagesRepository,
+  workerManagementUiReducer,
+  workerPaymentsRepository,
+  workerRequestsRepository,
+  workerWagesRepository,
+} from '../features/farmerWorkers/repositories';
 import verificationAdminReducer from '../features/verificationAdmin/reducer';
 import technicalAdminReducer from '../features/technicalAdmin/reducer';
 import operationsAdminReducer from '../features/operationsAdmin/reducer';
@@ -42,7 +50,13 @@ const appReducer = combineReducers({
   farmerSupervision: supervisionStatusSlice.reducer,
   farmerCurrentUser: currentUserSlice.reducer,
   farmerAttendanceLocation: farmerAttendanceLocationSlice.reducer,
-  farmerWorkers: farmerWorkersReducer,
+  farmerWorkerRequests: workerRequestsRepository.reducer,
+  farmerWorkerPayments: workerPaymentsRepository.reducer,
+  farmerAttendance: farmerAttendanceRepository.reducer,
+  farmerLeaves: farmerLeavesRepository.reducer,
+  workerWages: workerWagesRepository.reducer,
+  farmerWorkerMessages: farmerWorkerMessagesRepository.reducer,
+  farmerWorkersUi: workerManagementUiReducer,
   farmerOnboarding: farmerOnboardingSlice.reducer,
   farmerWarningsPage: warningsPageSlice.reducer,
   agriCatalog: agriCatalogReducer,

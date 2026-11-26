@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
-import { apiClient } from '../../services/apiClient';
+import useSocketEvent from '../../hooks/useSocketEvent';
+import { resourcesSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
 import './Pesticides.css';
-import { getSession } from '../../services/storage';
 import { goTo } from '../../services/navigation';
 
 const CATEGORY_CONFIG = {
@@ -19,11 +20,15 @@ const TABS = [
 ];
 
 export default function Pesticides({ onNavigate }) {
-  const [pesticides, setPesticides] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const dispatch = useDispatch();
+  const resourcesState = useSelector((state) => state.farmerResources);
+  const pesticides = useMemo(
+    () => resourcesState.items.filter((resource) => String(resource.type).toLowerCase() === 'pesticide'),
+    [resourcesState.items],
+  );
+  const loading = resourcesState.status === 'idle' || resourcesState.status === 'loading';
+  const error = resourcesState.error;
   const [activeTab, setActiveTab] = useState('pesticides');
-  const pollingIntervalRef = useRef(null);
 
   const handleBack = useCallback(() => {
     if (onNavigate) {
@@ -40,63 +45,13 @@ export default function Pesticides({ onNavigate }) {
     }
   }, [onNavigate]);
 
-  const loadPesticides = useCallback(async () => {
-    try {
-      const data = await apiClient.getPesticides();
-      setPesticides(data || []);
-    } catch (err) {
-      console.error('Failed to load pesticides:', err);
-      setError(err.message || 'Failed to load pesticides');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  const loadResources = useCallback(() => dispatch(resourcesSlice.fetchItems()), [dispatch]);
   useEffect(() => {
-    loadPesticides();
-  }, [loadPesticides]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const initSocket = async () => {
-      try {
-        await apiClient.ensureSocketConnected();
-        if (mounted) {
-          console.log('Socket connected for pesticides');
-        }
-      } catch (e) {
-        console.warn('Socket connection failed');
-      }
-
-      apiClient.on('resources:change', () => {
-        if (mounted) {
-          loadPesticides();
-        }
-      });
-
-      const role = getSession().role;
-      const userId = getSession().userId;
-      if (role && userId) {
-        apiClient.registerSocket(role, userId);
-      }
-    };
-
-    initSocket();
-
-    pollingIntervalRef.current = setInterval(() => {
-      console.log('Auto-refreshing pesticides...');
-      loadPesticides();
-    }, 30000);
-
-    return () => {
-      mounted = false;
-      apiClient.off('resources:change');
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-      }
-    };
-  }, [loadPesticides]);
+    loadResources();
+    const intervalId = window.setInterval(loadResources, 30000);
+    return () => window.clearInterval(intervalId);
+  }, [loadResources]);
+  useSocketEvent('resources:change', loadResources);
 
   const getCategory = useCallback((modeOfAction) => {
     if (!modeOfAction) return 'insecticides';
@@ -109,14 +64,6 @@ export default function Pesticides({ onNavigate }) {
     }
     return 'insecticides';
   }, []);
-
-  const escapeHtml = useCallback((text) => {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }, []);
-
 
   if (loading) {
     return (
@@ -251,35 +198,35 @@ export default function Pesticides({ onNavigate }) {
                     <div className="pesticide-content">
                       <div className="pesticide-header">
                         <div className="pesticide-name-row">
-                          <h4 className="pesticide-name">{escapeHtml(p.name || 'Unknown')}</h4>
+                          <h4 className="pesticide-name">{p.name || 'Unknown'}</h4>
                           <span className={`type-tag ${config.class}-tag`}>{config.label}</span>
                         </div>
-                        <p className="brand-name">Brand: {escapeHtml(p.brand || 'N/A')}</p>
+                        <p className="brand-name">Brand: {p.brand || 'N/A'}</p>
                       </div>
                       <div className="pesticide-details">
                         <div className="detail-row">
                           <span className="detail-label">Target Pests:</span>
-                          <span className="detail-text">{escapeHtml(p.targetPests || 'N/A')}</span>
+                          <span className="detail-text">{p.targetPests || 'N/A'}</span>
                         </div>
                         <div className="detail-row">
                           <span className="detail-label">Suitable Crops:</span>
-                          <span className="detail-text">{escapeHtml(p.suitableCrops || 'N/A')}</span>
+                          <span className="detail-text">{p.suitableCrops || 'N/A'}</span>
                         </div>
                         <div className="detail-row">
                           <span className="detail-label">Mode of Action:</span>
-                          <span className="detail-text">{escapeHtml(p.modeOfAction || 'N/A')}</span>
+                          <span className="detail-text">{p.modeOfAction || 'N/A'}</span>
                         </div>
                         <div className="detail-row">
                           <span className="detail-label">Dosage:</span>
-                          <span className="detail-text">{escapeHtml(p.dosage || 'N/A')}</span>
+                          <span className="detail-text">{p.dosage || 'N/A'}</span>
                         </div>
                         <div className="detail-row">
                           <span className="detail-label">Pre-Harvest Interval:</span>
-                          <span className="detail-text">{escapeHtml(p.preHarvestInterval || 'N/A')}</span>
+                          <span className="detail-text">{p.preHarvestInterval || 'N/A'}</span>
                         </div>
                         <div className="detail-row">
                           <span className="detail-label">Residual Effect:</span>
-                          <span className="detail-text">{escapeHtml(p.residualEffect || 'N/A')}</span>
+                          <span className="detail-text">{p.residualEffect || 'N/A'}</span>
                         </div>
                       </div>
                       <div className="effectiveness-badge">

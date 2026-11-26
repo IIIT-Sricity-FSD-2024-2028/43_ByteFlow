@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getAttendance, applyLeave } from '../../services/endpoints';
 import { on, registerSocket } from '../../services/socket';
 import { showToast } from '../../components/feedback/Toast';
-import { leaveEndLimits, leaveStartLimits } from '../../utils/dateLimits';
+import { isValidLeaveDateRange, leaveEndLimits, leaveStartLimits } from '../../utils/dateLimits';
 import './WorkerAttendance.css';
 import { getSession } from '../../services/storage';
 
@@ -138,6 +138,10 @@ export default function WorkerAttendance({ onNavigate }) {
     }
     if (!endDate) {
       showToast('Please select an end date.', 'error');
+      return;
+    }
+    if (!isValidLeaveDateRange(startDate, endDate)) {
+      showToast('Choose leave dates from tomorrow through the next 60 days. Leave can last up to 30 days.', 'error');
       return;
     }
     if (reason.trim().length < 10) {

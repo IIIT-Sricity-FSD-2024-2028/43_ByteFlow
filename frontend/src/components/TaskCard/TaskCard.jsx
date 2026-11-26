@@ -49,7 +49,7 @@ export default function TaskCard({ task, onStartTask, onViewDetails }) {
             {task.status !== 'pending-review'
               && !(task.status === 'completed' && task.completionReport?.decision === 'approved') && (
               <span className={`task-status-badge ${String(task.status || 'pending').toLowerCase()}`}>
-                {String(task.status || 'pending').replace(/-/g, ' ')}
+                {task.status === 'unfinished' ? 'Unfinished' : String(task.status || 'pending').replace(/-/g, ' ')}
               </span>
             )}
             {task.status === 'pending-review' && <span className="review-badge">Waiting for farmer inspection</span>}

@@ -92,6 +92,16 @@ export class Task {
   @Column({ type: "int", default: 0 })
   progress: number;
 
+  @Column({ name: "started_at", type: "timestamptz", nullable: true })
+  startedAt?: Date | null;
+
+  @Column({ name: "start_location", type: "jsonb", nullable: true })
+  startLocation?: {
+    latitude: number;
+    longitude: number;
+    accuracy: number;
+  } | null;
+
   /** direct = the farmer picked the workers; open = announced to all their workers, first to claim gets it. */
   @Column({ name: "assignment_mode", type: "varchar", length: 10, default: "direct" })
   assignmentMode: "direct" | "open";

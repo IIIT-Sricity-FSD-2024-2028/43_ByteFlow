@@ -4,7 +4,7 @@ import BackButton from '../../components/BackButton/BackButton';
 import { useToast } from '../../components/feedback/ToastProvider';
 import { useAuth } from '../../features/auth/useAuth';
 import { useApplyLeave } from '../../features/leaves/hooks';
-import { leaveEndLimits, leaveStartLimits } from '../../utils/dateLimits';
+import { isValidLeaveDateRange, leaveEndLimits, leaveStartLimits } from '../../utils/dateLimits';
 
 const LEAVE_TYPES = ['Sick', 'Casual', 'Emergency', 'Unpaid'];
 
@@ -35,8 +35,8 @@ export default function ApplyLeave({ embedded = false, onDone, onCancel }) {
       setValidation('Pick a start and end date.');
       return;
     }
-    if (form.endDate < form.startDate) {
-      setValidation('The end date cannot be before the start date.');
+    if (!isValidLeaveDateRange(form.startDate, form.endDate)) {
+      setValidation('Choose leave dates from tomorrow through the next 60 days. Leave can last up to 30 days.');
       return;
     }
     setValidation(null);

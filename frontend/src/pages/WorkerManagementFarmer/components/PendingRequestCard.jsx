@@ -1,4 +1,10 @@
-export default function PendingRequestCard({ request, onAccept, onReject }) {
+import { useSelector } from 'react-redux';
+
+export default function PendingRequestCard({ requestId, onAccept, onReject }) {
+  const request = useSelector((state) => state.farmerWorkerRequests.items
+    .find((item) => String(item.id) === String(requestId)));
+  const saving = useSelector((state) => state.farmerWorkerRequests.mutationStatus === 'saving');
+  if (!request) return null;
   const initials = (request.workerName || 'W')
     .split(' ')
     .map(n => n[0] || '')
@@ -16,8 +22,8 @@ export default function PendingRequestCard({ request, onAccept, onReject }) {
         </div>
       </div>
       <div className="pending-request-actions">
-        <button className="btn btn-success" onClick={onAccept}>Accept</button>
-        <button className="btn btn-danger" onClick={onReject}>Reject</button>
+        <button className="btn btn-success" disabled={saving} onClick={() => onAccept(request.id)}>Accept</button>
+        <button className="btn btn-danger" disabled={saving} onClick={() => onReject(request.id)}>Reject</button>
       </div>
     </div>
   );

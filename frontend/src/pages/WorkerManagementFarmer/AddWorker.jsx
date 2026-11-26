@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
-import { apiClient } from '../../services/apiClient';
 import WorkerLoginCard from './components/WorkerLoginCard';
 import InviteWorkerPanel from './components/InviteWorkerPanel';
 import './AddWorker.css';
 import { goTo } from '../../services/navigation';
+import { usersSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
+import { createWorkerAccount, takeWorkerCredential } from '../../features/farmerWorkers/workerCredentials';
 
 const EMPTY_FORM = {
   name: '',
@@ -15,24 +17,29 @@ const EMPTY_FORM = {
 };
 
 export default function AddWorker({ onNavigate }) {
+  const dispatch = useDispatch();
+  const workersState = useSelector((state) => state.farmerUsers);
   const [formData, setFormData] = useState(EMPTY_FORM);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+  const [validationError, setValidationError] = useState(null);
   const [success, setSuccess] = useState(false);
   // Login details of the worker just created ({ name, phone, password }).
   // The backend returns the generated password only once, in the create response.
   const [createdLogin, setCreatedLogin] = useState(null);
 
+  const isSubmitting = workersState.mutationStatus === 'saving';
+  const error = validationError || workersState.mutationError;
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    if (error) setError(null);
+    setValidationError(null);
+    dispatch(usersSlice.clearMutationState());
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError(null);
-    setIsSubmitting(true);
+    setValidationError(null);
+    dispatch(usersSlice.clearMutationState());
 
     try {
       const nameParts = formData.name.trim().split(/\s+/).filter(Boolean);
@@ -50,15 +57,17 @@ export default function AddWorker({ onNavigate }) {
         field: 'Field A',
       };
 
-      const result = await apiClient.createUser(workerData);
+      const result = await dispatch(createWorkerAccount(workerData));
+      if (!createWorkerAccount.fulfilled.match(result)) return;
       setSuccess(true);
 
-      if (result?.generatedPassword) {
+      const generatedPassword = takeWorkerCredential(result.meta.requestId);
+      if (generatedPassword) {
         // Stay on the page so the farmer can note the password for the worker.
         setCreatedLogin({
-          name: result.name || workerData.name,
-          phone: result.phone || workerData.phone,
-          password: result.generatedPassword,
+          name: result.payload.name || workerData.name,
+          phone: result.payload.phone || workerData.phone,
+          password: generatedPassword,
         });
         return;
       }
@@ -71,11 +80,7 @@ export default function AddWorker({ onNavigate }) {
         }
       }, 1500);
     } catch (err) {
-      const errorMessage = err.message || 'Failed to add worker. Please try again.';
-      setError(errorMessage);
-      console.error('Add worker error:', err);
-    } finally {
-      setIsSubmitting(false);
+      setValidationError(err?.message || 'Failed to add worker. Please try again.');
     }
   };
 
@@ -91,6 +96,8 @@ export default function AddWorker({ onNavigate }) {
     setCreatedLogin(null);
     setSuccess(false);
     setFormData(EMPTY_FORM);
+    setValidationError(null);
+    dispatch(usersSlice.clearMutationState());
   };
 
   return (

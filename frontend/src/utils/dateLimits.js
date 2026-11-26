@@ -5,8 +5,7 @@
 import { pad2 } from './formatters';
 
 const DAYS = {
-  leaveBackdate: 7, // sick or emergency leave reported late
-  leaveAhead: 90,
+  leaveAhead: 60,
   leaveLength: 30, // counting both the first and last day
   planStartAhead: 90,
   visitAhead: 90,
@@ -50,12 +49,20 @@ export function isInRange(value, { min, max }) {
 }
 
 export function leaveStartLimits() {
-  return { min: addDays(today(), -DAYS.leaveBackdate), max: addDays(today(), DAYS.leaveAhead) };
+  const currentDay = today();
+  return { min: addDays(currentDay, 1), max: addDays(currentDay, DAYS.leaveAhead) };
 }
 
 export function leaveEndLimits(start) {
   const { min, max } = leaveStartLimits();
-  return { min: start || min, max: addDays(start || max, DAYS.leaveLength - 1) };
+  return {
+    min: start || min,
+    max: start ? earliest(max, addDays(start, DAYS.leaveLength - 1)) : max,
+  };
+}
+
+export function isValidLeaveDateRange(start, end) {
+  return isInRange(start, leaveStartLimits()) && isInRange(end, leaveEndLimits(start));
 }
 
 export function planStartLimits() {

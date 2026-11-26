@@ -14,6 +14,7 @@ const FILTERS = [
   { key: 'in-progress', label: 'In progress' },
   { key: 'pending-review', label: 'Awaiting inspection' },
   { key: 'completed', label: 'Completed' },
+  { key: 'unfinished', label: 'Unfinished' },
 ];
 
 const STATUS_DOTS = {
@@ -22,6 +23,7 @@ const STATUS_DOTS = {
   'in-progress': '#0ea5e9',
   'pending-review': '#8b5cf6',
   completed: '#10b981',
+  unfinished: '#dc2626',
 };
 
 function todayLabel() {

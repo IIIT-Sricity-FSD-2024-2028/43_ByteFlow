@@ -2,8 +2,9 @@
  * MessageWorkerPanel — farmer sends a short message to one of their workers.
  * The worker sees it as a notification on their dashboard (live, via socket).
  */
-import { useCallback, useEffect, useState } from 'react';
-import { getConversation, sendMessage } from '../../../services/endpoints';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { farmerWorkerMessagesRepository } from '../../../features/farmerWorkers/repositories';
 import './MessageWorkerPanel.css';
 
 const MAX_LENGTH = 500;
@@ -19,11 +20,12 @@ function formatTime(value) {
 }
 
 export default function MessageWorkerPanel({ farmerId, worker }) {
+  const dispatch = useDispatch();
+  const messagesState = useSelector((state) => state.farmerWorkerMessages);
   const [text, setText] = useState('');
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState(null);
   const [sentNote, setSentNote] = useState(false);
-  const [history, setHistory] = useState([]);
+  const sending = messagesState.mutationStatus === 'saving';
+  const error = messagesState.mutationError || messagesState.error;
 
   const workerName = worker?.name || 'this worker';
   // Only the worker's own farmer can message them (the backend enforces this too).
@@ -31,45 +33,42 @@ export default function MessageWorkerPanel({ farmerId, worker }) {
 
   const loadHistory = useCallback(async () => {
     if (!canMessage) return;
-    try {
-      const data = await getConversation(farmerId, worker.id);
-      const list = (Array.isArray(data) ? data : [])
-        .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
-        .slice(0, 5);
-      setHistory(list);
-    } catch {
-      // History is optional; sending still works.
-    }
+    return dispatch(farmerWorkerMessagesRepository.readAll({ farmerId, workerId: worker.id }));
   }, [canMessage, farmerId, worker?.id]);
 
   useEffect(() => {
     loadHistory();
   }, [loadHistory]);
 
+  const history = useMemo(() => messagesState.items
+    .filter((message) => (
+      Number(message.senderId) === Number(farmerId) && Number(message.receiverId) === Number(worker?.id)
+    ) || (
+      Number(message.senderId) === Number(worker?.id) && Number(message.receiverId) === Number(farmerId)
+    ))
+    .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
+    .slice(0, 5), [messagesState.items, farmerId, worker?.id]);
+
   const handleSend = async (e) => {
     e.preventDefault();
     const content = text.trim();
     if (!content) {
-      setError('Please type a message first.');
       return;
     }
-    setSending(true);
-    setError(null);
+    dispatch(farmerWorkerMessagesRepository.actions.reset());
     setSentNote(false);
     try {
-      await sendMessage({
+      await dispatch(farmerWorkerMessagesRepository.createOne({
         senderId: Number(farmerId),
         receiverId: Number(worker.id),
         content,
         timestamp: new Date().toISOString(),
-      });
+      })).unwrap();
       setText('');
       setSentNote(true);
       await loadHistory();
-    } catch (err) {
-      setError(err?.message || 'Could not send the message. Please try again.');
-    } finally {
-      setSending(false);
+    } catch {
+      setSentNote(false);
     }
   };
 
@@ -89,7 +88,6 @@ export default function MessageWorkerPanel({ farmerId, worker }) {
               value={text}
               onChange={(e) => {
                 setText(e.target.value.slice(0, MAX_LENGTH));
-                if (error) setError(null);
                 if (sentNote) setSentNote(false);
               }}
               placeholder="e.g. Please start irrigation in Field A at 7 AM tomorrow."

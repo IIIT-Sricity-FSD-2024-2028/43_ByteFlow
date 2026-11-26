@@ -3,12 +3,9 @@
  * phone, then tracks every invitation they sent (pending / accepted /
  * declined / cancelled) and can cancel one that is still pending.
  */
-import { useCallback, useEffect, useState } from 'react';
-import {
-  inviteWorker,
-  getFarmerRequests,
-  cancelWorkerFarmerRequest,
-} from '../../../services/endpoints';
+import { useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { workerRequestsRepository } from '../../../features/farmerWorkers/repositories';
 import './InviteWorkerPanel.css';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -40,31 +37,21 @@ function formatDate(value) {
 }
 
 export default function InviteWorkerPanel() {
+  const dispatch = useDispatch();
+  const requestsState = useSelector((state) => state.farmerWorkerRequests);
   const [identifier, setIdentifier] = useState('');
   const [dailyWageRate, setDailyWageRate] = useState('');
-  const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null); // { ok, message }
-  const [invitations, setInvitations] = useState([]);
-  const [loadingList, setLoadingList] = useState(true);
   const [cancellingId, setCancellingId] = useState(null);
-
-  const loadInvitations = useCallback(async () => {
-    try {
-      const data = await getFarmerRequests();
-      const sent = (Array.isArray(data) ? data : [])
-        .filter((r) => r.type === 'farmer_invitation')
-        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-      setInvitations(sent);
-    } catch {
-      // The list is a convenience; sending still works if it fails to load.
-    } finally {
-      setLoadingList(false);
-    }
-  }, []);
+  const sending = requestsState.mutationStatus === 'saving';
+  const loadingList = requestsState.status === 'idle' || requestsState.status === 'loading';
+  const invitations = useMemo(() => requestsState.items
+    .filter((request) => request.type === 'farmer_invitation')
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)), [requestsState.items]);
 
   useEffect(() => {
-    loadInvitations();
-  }, [loadInvitations]);
+    if (requestsState.status === 'idle') dispatch(workerRequestsRepository.readAll());
+  }, [dispatch, requestsState.status]);
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -78,10 +65,12 @@ export default function InviteWorkerPanel() {
       setResult({ ok: false, message: 'Enter a valid daily wage greater than zero.' });
       return;
     }
-    setSending(true);
     setResult(null);
     try {
-      const invite = await inviteWorker(identifier.trim(), wageRate);
+      const invite = await dispatch(workerRequestsRepository.createOne({
+        identifier: identifier.trim(),
+        dailyWageRate: wageRate,
+      })).unwrap();
       const who = invite?.workerName || identifier.trim();
       setResult({
         ok: true,
@@ -89,25 +78,21 @@ export default function InviteWorkerPanel() {
       });
       setIdentifier('');
       setDailyWageRate('');
-      await loadInvitations();
     } catch (err) {
       setResult({
         ok: false,
-        message: err?.message || 'Could not send the invitation. Please try again.',
+        message: err?.message || String(err) || 'Could not send the invitation. Please try again.',
       });
-    } finally {
-      setSending(false);
     }
   };
 
   const handleCancel = async (invite) => {
     setCancellingId(invite.id);
     try {
-      await cancelWorkerFarmerRequest(invite.id);
+      await dispatch(workerRequestsRepository.deleteOne(invite.id)).unwrap();
       setResult(null);
-      await loadInvitations();
     } catch (err) {
-      setResult({ ok: false, message: err?.message || 'Could not cancel the invitation.' });
+      setResult({ ok: false, message: err?.message || String(err) || 'Could not cancel the invitation.' });
     } finally {
       setCancellingId(null);
     }
@@ -182,6 +167,11 @@ export default function InviteWorkerPanel() {
 
         {loadingList ? (
           <p className="invite-panel-empty">Loading invitations...</p>
+        ) : requestsState.error ? (
+          <div className="invite-panel-result err" role="alert">
+            {requestsState.error}
+            <button type="button" onClick={() => dispatch(workerRequestsRepository.readAll())}>Retry</button>
+          </div>
         ) : invitations.length === 0 ? (
           <p className="invite-panel-empty">You haven't invited anyone yet.</p>
         ) : (

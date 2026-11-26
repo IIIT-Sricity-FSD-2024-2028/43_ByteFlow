@@ -163,10 +163,14 @@ export const api = {
     request(`/tasks/${id}/submit-review`, { method: 'POST', body: { note } }),
   reviewTask: (id, decision, reason) =>
     request(`/tasks/${id}/review`, { method: 'POST', body: { decision, reason } }),
-  updateTaskStatus: (id, status, progress) =>
+  updateTaskStatus: (id, status, progress, startLocation) =>
     request(`/tasks/${id}/status`, {
       method: 'PATCH',
-      body: progress === undefined ? { status } : { status, progress },
+      body: {
+        status,
+        ...(progress === undefined ? {} : { progress }),
+        ...(startLocation === undefined ? {} : { startLocation }),
+      },
     }),
 
   getAttendance: (userId) => request(`/attendance/user/${userId}`),

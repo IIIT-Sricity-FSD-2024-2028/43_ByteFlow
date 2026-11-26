@@ -117,7 +117,12 @@ export default function WorkerDashboard() {
   const { tasks, loading: tasksLoading, error: tasksError, reload: reloadTasks } = useWorkerTasks(user?.id);
   const { records, reload: reloadAttendance } = useAttendance(user?.id);
   const { payments, reload: reloadPayments } = useMyWorkerPayments();
-  const { invitations } = useWorkerRequests();
+  const {
+    requests: farmerRequests,
+    invitations,
+    loading: farmersLoading,
+    error: farmersError,
+  } = useWorkerRequests();
   const { data: messages, reload: reloadMessages } = useAsyncData(
     useCallback(() => (user?.id ? api.getMessagesByUser(user.id) : Promise.resolve([])), [user?.id]),
     [user?.id],
@@ -137,7 +142,39 @@ export default function WorkerDashboard() {
     [farmerId],
   );
   const farmerName = farmer?.name || 'Your farmer';
+  const farmerRelationships = useMemo(() => {
+    const relationships = new Map();
+    farmerRequests.forEach((request) => {
+      if (!['accepted', 'ended'].includes(request.status)) return;
+      const id = Number(request.farmerId);
+      if (!Number.isFinite(id)) return;
 
+      const existing = relationships.get(id);
+      if (
+        !existing
+        || (request.status === 'accepted' && existing.status !== 'accepted')
+        || (request.status === existing.status && new Date(request.createdAt || 0) > new Date(existing.createdAt || 0))
+      ) {
+        relationships.set(id, request);
+      }
+    });
+
+    if (farmerId) {
+      const existing = relationships.get(farmerId);
+      relationships.set(farmerId, {
+        ...existing,
+        farmerId,
+        farmerName: existing?.farmerName || farmer?.name || `Farmer #${farmerId}`,
+        farmerLocation: existing?.farmerLocation || farmer?.farmerProfile?.location,
+        status: 'accepted',
+      });
+    }
+
+    return [...relationships.values()].sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'accepted' ? -1 : 1;
+      return String(a.farmerName || '').localeCompare(String(b.farmerName || ''));
+    });
+  }, [farmerRequests, farmerId, farmer]);
   // Messages from the assigned farmer, newest first.
   const farmerMessages = useMemo(
     () =>
@@ -391,6 +428,60 @@ export default function WorkerDashboard() {
 
       <div className="main-grid">
         <div className="left-column">
+          <section className="section fade-in">
+            <div className="section-header">
+              <div className="section-title-group">
+                <h2>My Farmers</h2>
+                <span className="section-badge">{farmerRelationships.length}</span>
+              </div>
+              <button type="button" className="wd-btn wd-btn-soft" onClick={() => navigate('/worker/find-farmer')}>
+                Find a farmer
+              </button>
+            </div>
+            {farmersError && <div className="error-banner">{farmersError}</div>}
+            {farmersLoading && <div className="loading-state">Loading farmers…</div>}
+            {!farmersLoading && !farmersError && farmerRelationships.length === 0 && (
+              <div className="empty-state">You haven’t worked with any farmers yet.</div>
+            )}
+            {!farmersError && farmerRelationships.length > 0 && (
+              <div className="wd-farmer-list">
+                {farmerRelationships.map((relationship) => {
+                  const current = relationship.status === 'accepted';
+                  const location = typeof relationship.farmerLocation === 'string'
+                    ? relationship.farmerLocation
+                    : [
+                        relationship.farmerLocation?.villageTown,
+                        relationship.farmerLocation?.district,
+                        relationship.farmerLocation?.state,
+                      ].filter(Boolean).join(', ');
+                  const started = relationship.createdAt
+                    ? new Date(relationship.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                    : null;
+                  const ended = !current && relationship.updatedAt
+                    ? new Date(relationship.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                    : null;
+
+                  return (
+                    <article className="wd-farmer-card" key={relationship.farmerId}>
+                      <div className="wd-farmer-info">
+                        <strong>{relationship.farmerName || `Farmer #${relationship.farmerId}`}</strong>
+                        {location && <span>{location}</span>}
+                        {(current && started) || (!current && (started || ended)) ? (
+                          <span>
+                            {current ? `Working since ${started}` : `Worked ${started ? `from ${started} ` : ''}${ended ? `until ${ended}` : ''}`}
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className={`wd-farmer-status${current ? ' is-current' : ''}`}>
+                        {current ? 'Currently working' : 'Past farmer'}
+                      </span>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
           <section className="section fade-in">
             {unreadFarmerMessages.length > 0 && (
               <div className="worker-message-alert" role="status" data-testid="farmer-message-alert">

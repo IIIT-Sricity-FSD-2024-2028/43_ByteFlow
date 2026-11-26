@@ -3,14 +3,20 @@
  * Farmer views a single worker: profile, active/completed task counts and
  * recent attendance summary. Data comes from the real API for that worker id.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import BackButton from '../../components/BackButton/BackButton';
-import { apiClient } from '../../services/apiClient';
-import { updateUser } from '../../services/endpoints';
 import { dialog } from '../../components/feedback/Dialog';
-import WorkerLoginCard, { generateWorkerPassword } from './components/WorkerLoginCard';
+import WorkerLoginCard from './components/WorkerLoginCard';
 import './WorkerDetails.css';
 import { goTo } from '../../services/navigation';
+import { tasksSlice, usersSlice } from '../../features/farmerDashboard/farmerDashboardSlices';
+import {
+  farmerAttendanceRepository,
+  workerPaymentsRepository,
+  workerWagesRepository,
+} from '../../features/farmerWorkers/repositories';
+import { resetWorkerAccountPassword, takeWorkerCredential } from '../../features/farmerWorkers/workerCredentials';
 
 function initials(name) {
   return (name || 'W')
@@ -45,17 +51,31 @@ function attendanceHours(record, currentTime) {
 }
 
 export default function WorkerDetails({ workerId, onBack, onNavigate }) {
-  const [worker, setWorker] = useState(null);
-  const [tasks, setTasks] = useState(null);
-  const [attendance, setAttendance] = useState(null);
-  const [wages, setWages] = useState([]);
-  const [payments, setPayments] = useState([]);
+  const dispatch = useDispatch();
+  const workersState = useSelector((state) => state.farmerUsers);
+  const tasksState = useSelector((state) => state.farmerTasks);
+  const attendanceState = useSelector((state) => state.farmerAttendance);
+  const paymentsState = useSelector((state) => state.farmerWorkerPayments);
+  const wagesState = useSelector((state) => state.workerWages);
+  const worker = workersState.items.find((item) => String(item.id) === String(workerId)) || null;
+  const tasks = tasksState.items.filter((task) =>
+    (task.assignedWorkers || []).some((id) => String(id) === String(workerId))
+    || String(task.workerId || '') === String(workerId),
+  );
+  const attendance = attendanceState.items.filter((record) => String(record.userId) === String(workerId));
+  const wages = wagesState.items;
+  const payments = paymentsState.items.filter((payment) => String(payment.workerId) === String(workerId));
   const [currentTime, setCurrentTime] = useState(() => new Date());
-  const [error, setError] = useState(null);
   // New password after a reset — shown once so the farmer can pass it on.
   const [newPassword, setNewPassword] = useState(null);
-  const [resetting, setResetting] = useState(false);
-  const [resetError, setResetError] = useState(null);
+  const resetting = workersState.mutationStatus === 'saving';
+  const resetError = workersState.mutationError;
+  const loading = workersState.status === 'loading'
+    || tasksState.status === 'loading'
+    || attendanceState.status === 'loading'
+    || paymentsState.status === 'loading'
+    || wagesState.status === 'loading';
+  const error = workersState.error || tasksState.error || attendanceState.error || paymentsState.error || wagesState.error;
 
   const handleResetPassword = async () => {
     const ok = await dialog.confirm(
@@ -63,16 +83,10 @@ export default function WorkerDetails({ workerId, onBack, onNavigate }) {
       { title: 'Reset worker password?', confirmText: 'Reset Password' },
     );
     if (!ok) return;
-    setResetting(true);
-    setResetError(null);
-    try {
-      const password = generateWorkerPassword();
-      await updateUser(worker.id, { password });
-      setNewPassword(password);
-    } catch (err) {
-      setResetError(err?.message || 'Could not reset the password. Please try again.');
-    } finally {
-      setResetting(false);
+    dispatch(usersSlice.clearMutationState());
+    const result = await dispatch(resetWorkerAccountPassword(worker.id));
+    if (resetWorkerAccountPassword.fulfilled.match(result)) {
+      setNewPassword(takeWorkerCredential(result.meta.requestId));
     }
   };
 
@@ -82,61 +96,33 @@ export default function WorkerDetails({ workerId, onBack, onNavigate }) {
     else goTo('/farmer/workers');
   };
 
+  const refreshDetails = useCallback(() => {
+    if (!workerId) return;
+    dispatch(usersSlice.fetchItems());
+    dispatch(tasksSlice.fetchItems());
+    dispatch(farmerAttendanceRepository.readAll());
+    dispatch(workerPaymentsRepository.readAll());
+    dispatch(workerWagesRepository.readAll(Number(workerId)));
+  }, [dispatch, workerId]);
+
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (!workerId) {
-        setError('No worker ID provided');
-        return;
-      }
-      try {
-        const [workerData, taskList, attendanceList, wageList, paymentList] = await Promise.all([
-          apiClient.getUser(workerId),
-          apiClient.getWorkerTasks(workerId).catch(() => []),
-          apiClient.getAttendance(workerId).catch(() => []),
-          apiClient.getWages(workerId).catch(() => []),
-          apiClient.getWorkerPaymentsByWorker(workerId).catch(() => []),
-        ]);
-        if (cancelled) return;
-        if (!workerData) throw new Error('Worker not found');
-        setWorker(workerData);
-        setTasks(Array.isArray(taskList) ? taskList : []);
-        setAttendance(Array.isArray(attendanceList) ? attendanceList : []);
-        setWages(Array.isArray(wageList) ? wageList : []);
-        setPayments(Array.isArray(paymentList) ? paymentList : []);
-      } catch (err) {
-        if (!cancelled) setError(err?.message || 'Failed to load worker details');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [workerId]);
+    if (!workerId) return;
+    if (workersState.status === 'idle') dispatch(usersSlice.fetchItems());
+    if (tasksState.status === 'idle') dispatch(tasksSlice.fetchItems());
+    if (attendanceState.status === 'idle') dispatch(farmerAttendanceRepository.readAll());
+    if (paymentsState.status === 'idle') dispatch(workerPaymentsRepository.readAll());
+    dispatch(workerWagesRepository.actions.reset());
+    dispatch(workerWagesRepository.readAll(Number(workerId)));
+  }, [workerId, dispatch]);
 
   useEffect(() => {
     const clockInterval = window.setInterval(() => setCurrentTime(new Date()), 60_000);
-    const attendanceInterval = window.setInterval(async () => {
-      try {
-        const records = await apiClient.getAttendance(workerId);
-        setAttendance(Array.isArray(records) ? records : []);
-      } catch {
-        // Keep the last loaded attendance if a background refresh fails.
-      }
-    }, 30_000);
-    const paymentInterval = window.setInterval(async () => {
-      try {
-        const records = await apiClient.getWorkerPaymentsByWorker(workerId);
-        setPayments(Array.isArray(records) ? records : []);
-      } catch {
-        // Keep the last loaded payment history if a refresh fails.
-      }
-    }, 30_000);
+    const refreshInterval = window.setInterval(refreshDetails, 30_000);
     return () => {
       window.clearInterval(clockInterval);
-      window.clearInterval(attendanceInterval);
-      window.clearInterval(paymentInterval);
+      window.clearInterval(refreshInterval);
     };
-  }, [workerId]);
+  }, [refreshDetails]);
 
   const activeTasks = (tasks || []).filter((t) => t.status === 'in-progress' || t.status === 'pending');
   const completedTasks = (tasks || []).filter((t) => t.status === 'completed');
@@ -192,7 +178,16 @@ export default function WorkerDetails({ workerId, onBack, onNavigate }) {
 
       <main className="main-content">
         {error && <div className="error-banner">{error}</div>}
-        {!worker && !error && <div className="loading-state">Loading worker information...</div>}
+        {!worker && (
+          <div className="loading-state">
+            {loading ? 'Loading worker information...' : error || 'Worker information not found.'}
+            {!loading && (
+              <button type="button" onClick={refreshDetails} style={{ marginLeft: 12 }}>
+                Retry
+              </button>
+            )}
+          </div>
+        )}
 
         {worker && (
           <>
