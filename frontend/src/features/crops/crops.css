@@ -1,0 +1,35 @@
+/* Editorial layout: ruled sections and tables rather than boxes. */
+.page.crops,main:has(.crops) .page{max-width:1040px}
+.crops .block{margin-top:28px}
+.crops .blockHead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;border-bottom:1.5px solid var(--ink);padding-bottom:8px;margin-bottom:8px}
+.crops .blockHead h2{margin:0;font-size:20px}
+.crops .blockHead a,.crops .link{font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.crops .table td a{font-weight:650}
+.crops .outlined,.crops .primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.crops .actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;justify-content:flex-start}
+.crops .formGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0;align-items:end}
+.crops label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:650}
+.crops label input,.crops label select{font-weight:400}
+.crops textarea{width:100%;min-height:72px;padding:10px;border:1px solid #687970;border-radius:6px;font:inherit;background:#fff}
+.advisory{border-left:3px solid var(--orange);padding:4px 14px;margin:14px 0}
+.advisory.good{border-color:var(--leaf)}
+.advisory p{margin:4px 0}.advisory ul{margin:4px 0;padding-left:18px}
+.notes{padding-left:18px;color:var(--muted);font-size:14px}
+.changed{color:#864500;font-weight:650}
+.crops .check{white-space:nowrap}
+.check.pass{color:var(--leaf)}.check.fail{color:#b3301a}.check.unknown{color:var(--muted)}
+.progressCell{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:150px}
+.progressCell input{height:34px;font-size:14px}
+.progressCell label{flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.progressCell label input{width:18px;height:18px;accent-color:var(--leaf)}
+.calendarGrid td.sow{background:#cfe3d3}
+.calendarGrid th,.calendarGrid td{text-align:center;padding:6px 4px;white-space:nowrap}
+.calendarGrid th:first-child,.calendarGrid td:first-child{text-align:left;padding-right:10px}
+.forecast{display:grid;grid-template-columns:repeat(7,minmax(96px,1fr));overflow-x:auto;border-block:1px solid var(--line);margin:12px 0}
+.forecast>div{padding:12px 10px;border-left:1px solid var(--line);font-size:13px;display:flex;flex-direction:column;gap:3px}
+.forecast>div:first-child{border-left:0}
+.forecast b{font-size:15px}
+.now{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;margin:10px 0}
+.now strong{font:44px/1 Anton}
+.crops details summary{cursor:pointer;padding:8px 0;font-weight:650}
+@media(max-width:700px){.crops .formGrid{grid-template-columns:minmax(0,1fr)}}

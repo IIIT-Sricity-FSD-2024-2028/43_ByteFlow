@@ -1,0 +1,16 @@
+{
+  "name": "farmops",
+  "private": true,
+  "scripts": {
+    "setup": "npm ci --prefix backend && npm ci --prefix frontend && npm ci --prefix landing && npm run db:setup && npm run db:migrate",
+    "db:setup": "npm --prefix backend run db:setup",
+    "db:start": "npm --prefix backend run db:start",
+    "db:stop": "npm --prefix backend run db:stop",
+    "db:migrate": "npm --prefix backend run migration:run",
+    "dev:api": "npm --prefix backend run dev",
+    "dev:web": "npm --prefix frontend run dev -- --port 5190 --strictPort",
+    "dev:landing": "npm --prefix landing run dev -- --port 5180 --strictPort",
+    "provision:super-admin": "npm --prefix backend run provision:super-admin",
+    "test": "npm --prefix backend test && npm --prefix frontend test"
+  }
+}

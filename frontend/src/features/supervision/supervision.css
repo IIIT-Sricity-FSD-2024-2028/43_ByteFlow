@@ -1,0 +1,47 @@
+.supervision .tabs{margin-bottom:20px}
+.supervision .panel,.page>.panel{margin-bottom:16px}
+.supervision .actions,.panel .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start;margin:12px 0}
+.panel .actions .outlined{margin:0}
+.panel .actions a,.page a.primary,.panel a.outlined{display:inline-flex;align-items:center;text-decoration:none}
+.panel h2{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.progressList{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:0 0 18px;color:var(--muted);font-size:14px}
+.progressList li{display:flex;align-items:center;gap:8px}
+.progressList li[aria-current]{color:var(--ink);font-weight:650}
+.progressList span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--cream);color:var(--ink);font-size:13px}
+.progressList [aria-current] span{background:var(--ink);color:var(--cream)}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:16px;align-items:end}
+.filters label{display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:650}
+.filters select,.filters input{height:46px;border:1.5px solid #c9c4b0;border-radius:5px;background:#fff;padding:0 10px;width:100%}
+.panel textarea{width:100%;font:inherit;border:1.5px solid #c9c4b0;border-radius:5px;padding:10px;background:#fff}
+.demo{border-left:3px solid var(--orange);padding:4px 12px;background:#fdf1e7}
+.gateway{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:620px){.filters{grid-template-columns:1fr 1fr}.filters .field{grid-column:1/-1}}
+@media print{aside,header,.tabs,.supervision .actions{display:none!important}}
+/* Plan comparison. Rows share heights across cards so prices and benefits line up. */
+.page:has(.plans),.setup>main:has(.plans){max-width:1040px}
+.priceRule{margin:0;color:var(--muted);font-size:14px}.priceRule b{color:var(--ink)}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(7,auto);gap:0 14px}
+.setupForm .plans label.plan{display:grid;grid-row:span 7;grid-template-rows:subgrid;row-gap:14px;position:relative;padding:18px 16px;background:#fff;border:1.5px solid var(--line);border-radius:10px;font-weight:400;font-size:14px;cursor:pointer}
+.setupForm .plans label.plan.chosen{border-color:var(--leaf);box-shadow:0 0 0 2px var(--leaf);background:#f2f8f3}
+.setupForm .plans label.plan.off{cursor:default;background:var(--paper);color:var(--muted)}
+.plan:hover:not(.off){border-color:var(--leaf)}
+.plan:focus-within{outline:3px solid #d59a36;outline-offset:2px}
+.plan input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.plan p,.plan ul,.plan dl,.plan h3{margin:0}
+.planHead{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.plan h3{font-size:20px}
+.plan .price strong{display:block;font-size:32px;line-height:1.15}
+.plan .price span,.plan .visits span{display:block;color:var(--muted);font-size:13px}
+.plan .visits{border-block:1px solid var(--line);padding-block:12px}
+.plan .visits>strong{font-size:18px}
+.planLabel{font-size:13px;font-weight:650;margin-bottom:8px!important}
+.plan ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:7px;line-height:1.35}
+.plan li{display:flex;gap:8px}.plan li svg{flex:none;color:var(--leaf);margin-top:2px}
+.plan .fit{font-size:13px;color:var(--muted)}
+.breakdown{background:var(--cream);border-radius:6px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.breakdown div{display:flex;justify-content:space-between;gap:10px}.breakdown dd{margin:0;white-space:nowrap}
+.breakdown .total{border-top:1px solid #d8cfae;padding-top:6px;font-weight:650;font-size:14px}
+.choose{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1.5px solid var(--ink);border-radius:5px;font-weight:650;align-self:end}
+.chosen .choose{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.off .choose{border-color:var(--line)}
+@media(max-width:900px){.plans{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:14px}.setupForm .plans label.plan{display:flex;flex-direction:column;grid-row:auto}.planHead{flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap}.choose{align-self:stretch}}

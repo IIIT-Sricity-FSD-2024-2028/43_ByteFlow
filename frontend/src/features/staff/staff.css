@@ -1,0 +1,36 @@
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:16px 0}
+.toolbar label,.searchForm label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:650}
+.toolbar select,.toolbar input,.searchForm input{height:44px;border:1.5px solid #c9c4b0;border-radius:5px;background:#fff;padding:0 10px;font:inherit}
+.searchForm{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.searchForm input{width:min(280px,70vw)}
+.toolbar .outlined,.searchForm .outlined,.searchForm .primary{margin:0;height:44px}
+.tableWrap{overflow-x:auto;max-width:100%}
+.table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+.table th{text-align:left;font-size:12px;color:var(--muted);padding:8px 12px 8px 0;border-bottom:1.5px solid var(--line);white-space:nowrap}
+.table td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.table tr:last-child td{border-bottom:0}
+.table td small{display:block;color:var(--muted);font-weight:400}
+.table input[type=checkbox]{width:18px;height:18px;accent-color:var(--leaf)}
+.table .tag{white-space:nowrap}
+.table .outlined{height:34px;margin:0}
+.details-cell{display:block;min-width:180px;max-width:360px;overflow-wrap:anywhere;font-size:13px}
+.counts{display:flex;flex-wrap:wrap;gap:14px 40px;list-style:none;padding:0;margin:8px 0 14px}
+.counts li{display:flex;flex-direction:column}
+.counts strong{font-size:28px;line-height:1.2;text-transform:capitalize}
+.counts a,.counts span{font-size:14px;color:var(--muted)}
+.empty{color:var(--muted);margin:14px 0}
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.pager .outlined{margin:0;height:36px}
+.linkButton{display:inline-flex;align-items:center;text-decoration:none}
+.panel.narrow{max-width:560px}
+.setupForm.narrow select{width:100%;border:1.5px solid #c9c4b0;border-radius:5px;background:#fff;padding:0 10px}
+.tableWrap+.pager,.toolbar+.actions{margin-top:8px}
+.pageBody>.actions{margin:12px 0}
+/* Record pages use the width their tables need. */
+main:has(.table) .page{max-width:1200px}
+.table td:first-child{min-width:110px}
+/* Links in staff records must look like links. */
+.table td a:not(.linkButton),.counts a,.docLink,.page>p>a:not(.linkButton),.pageBody>p>a:not(.linkButton),.facts a{text-decoration:underline;text-underline-offset:3px}
+.rows .linkButton{height:38px;margin:0}
+/* A button that cannot be used yet must look it. */
+main button:disabled{opacity:.5;cursor:not-allowed}

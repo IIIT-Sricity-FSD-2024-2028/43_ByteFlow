@@ -1,0 +1,58 @@
+.workspace header .who{margin-right:auto;font-weight:650;line-height:1.2}
+.who small{display:block;font-weight:400;color:var(--muted)}
+.page>section,.page>p,.page>form{margin-top:16px}
+.page h2{font-size:20px}
+.facts{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:8px 18px;margin:14px 0}
+.facts dt{color:var(--muted)}.facts dd{margin:0;overflow-wrap:anywhere}
+.rows{list-style:none;margin:0;padding:0}
+.rows>li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 0;border-top:1px solid var(--line)}
+.rows>li:first-child{border-top:0}
+.rows .grow{flex:1;min-width:180px;overflow-wrap:anywhere}
+.rows small{display:block;color:var(--muted)}
+.tag{display:inline-block;border:1px solid currentColor;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:650;color:var(--muted)}
+.tag.good{color:var(--leaf)}.tag.bad{color:#b3301a}.tag.wait{color:#864500}
+.panel.stack,.panel.pageBody{padding-block:var(--pad)}
+.panel.stack{display:flex;flex-direction:column;gap:14px}
+.stack>.outlined{align-self:flex-start}
+.page textarea,.setupForm textarea{width:100%;min-height:80px;padding:10px 12px;border:1.5px solid #c9c4b0;border-radius:5px;font:inherit;background:#fff}
+.setupForm .cert{border:0;border-top:1px solid var(--line);padding:14px 0 0;margin:0;display:flex;flex-direction:column;gap:14px;min-width:0}
+.setupForm .cert legend{float:left;width:100%;padding:0}
+.camera video{width:100%;max-width:420px;border-radius:8px;background:#000}
+.consent{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+.consent input{width:20px;height:20px;flex:none}
+.privacy{white-space:pre-line;font-size:13px;color:var(--muted)}
+.setupForm select,.page select{min-height:44px}
+.toastline{position:sticky;bottom:12px}
+.linkish{background:none;border:0;padding:4px;color:inherit;text-decoration:underline;cursor:pointer}
+.stack .actions{display:flex;flex-wrap:wrap;gap:10px;margin:0;justify-content:flex-start}
+/* Long step bars stack the number over a short label; very narrow screens keep only the current label. */
+.steps:has(li:nth-child(5)) button{flex-direction:column;justify-content:flex-start;gap:4px;font-size:12px;padding:6px 0}
+.steps li{min-width:0}
+@media(max-width:560px){.steps:has(li:nth-child(5)) button:not([aria-current]){font-size:0}.steps:has(li:nth-child(5)) button>span{font-size:13px}}
+.onboarding .steps{margin-top:16px}
+.pair-buttons{display:inline-flex;gap:10px}
+
+.upload{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px dashed #c9c4b0;border-radius:8px}
+.uploadLabel{font-size:14px;font-weight:650}
+.uploaded{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.uploaded .grow{flex:1;min-width:200px;overflow-wrap:anywhere}
+.uploaded small{color:var(--muted)}.uploaded .formError{width:100%}
+.uploadActions{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.picker{position:relative;display:inline-flex;align-items:center;cursor:pointer;font-weight:650}
+.picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.picker:focus-within{outline:3px solid #d59a36;outline-offset:2px}
+.picker.off{opacity:.55}
+.upload .outlined,.uploaded a.outlined{min-height:40px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;font-size:14px;text-decoration:none}
+.upload progress{width:160px;max-width:60%;vertical-align:middle;accent-color:var(--leaf)}
+.setupActions .primary:disabled{cursor:not-allowed;opacity:.5}
+.needs{text-align:right}
+.worktypes{border:0;margin:0;padding:0;min-width:0}
+.worktypes legend{padding:0;font-size:14px;font-weight:650}
+.worktypes>.hint{margin:2px 0 10px}
+.worktypes>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+.setupForm .worktypes label{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1.5px solid #c9c4b0;border-radius:5px;background:#fff;font-size:15px;font-weight:400;line-height:1.3;cursor:pointer}
+.worktypes label:has(:checked){border-color:var(--leaf);background:#eef5ef}
+.worktypes label:has(:focus-visible){outline:3px solid #d59a36;outline-offset:2px}
+.worktypes input{flex:0 0 18px;width:18px;height:18px;margin:0;padding:0;accent-color:var(--leaf)}
+.worktypes span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){.worktypes>div{grid-template-columns:minmax(0,1fr)}}

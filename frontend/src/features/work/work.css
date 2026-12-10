@@ -1,0 +1,13 @@
+.tabs{display:flex;flex-wrap:wrap;gap:4px 22px;border-bottom:1px solid var(--line);margin:14px 0 0}
+.tabs a{padding:10px 0;font-weight:650;text-decoration:none;color:var(--muted);border-bottom:3px solid transparent}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--leaf)}
+.crops fieldset{border:0;margin:0;padding:0;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 18px}
+.crops fieldset legend{font-size:14px;font-weight:650;padding:0;margin-bottom:6px}
+.crops fieldset label,.crops label.tick{flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.crops fieldset input,.crops label.tick input{width:20px;height:20px;accent-color:var(--leaf)}
+.crops .wide{grid-column:1/-1}
+.rowActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rowActions .outlined{min-height:40px;padding:0 12px;font-size:14px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs img{width:96px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.meter{display:block;height:6px;margin-top:5px;border-radius:0 4px 4px 0;background:var(--leaf);max-width:240px}
+.preserve{white-space:pre-wrap;overflow-wrap:anywhere;display:block}

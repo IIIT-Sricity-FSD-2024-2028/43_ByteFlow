@@ -1,0 +1,25 @@
+# This folder also holds unrelated projects: track FarmOps only.
+/*
+!/.gitignore
+!/README.md
+!/package.json
+!/docs/
+!/frontend/
+!/landing/
+!/backend/
+!/.claude/
+/.claude/*
+!/.claude/launch.json
+
+node_modules/
+dist/
+.openai/
+.DS_Store
+
+# Secrets and local database
+.env
+.env.*
+!.env.example
+.pgdata/
+.pgpassword
+storage/
