@@ -9,14 +9,21 @@ import {fileURLToPath} from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const data = join(root, '.pgdata'), secret = join(root, '.pgpassword'), env = join(root, '.env')
 const port = '55433', user = 'farmops', database = 'farmops_dev'
-const bin = [process.env.PGBIN, '/opt/homebrew/opt/postgresql@17/bin', '/usr/local/opt/postgresql@17/bin', '/usr/lib/postgresql/17/bin']
-  .find(dir => dir && existsSync(join(dir, 'initdb')))
+const exe = process.platform === 'win32' ? '.exe' : ''
+
+const bin = [
+  process.env.PGBIN,
+  'C:/Program Files/PostgreSQL/17/bin',
+  '/opt/homebrew/opt/postgresql@17/bin',
+  '/usr/local/opt/postgresql@17/bin',
+  '/usr/lib/postgresql/17/bin'
+].find(dir => dir && existsSync(join(dir, 'initdb' + exe)))
 if (!bin) fail('PostgreSQL 17 not found. Install it (brew install postgresql@17) or set PGBIN.')
 
 function fail(message) { console.error(message); process.exit(1) }
 function run(tool, args, options = {}) {
   // LC_ALL avoids the macOS "postmaster became multithreaded" startup failure.
-  const result = spawnSync(join(bin, tool), args, {encoding: 'utf8', ...options, env: {...(options.env ?? process.env), LC_ALL: 'C'}})
+  const result = spawnSync(join(bin, tool + exe), args, {encoding: 'utf8', ...options, env: {...(options.env ?? process.env), LC_ALL: 'C'}})
   if (result.status !== 0 && !options.allowFailure) fail(`${tool} failed:\n${result.stderr || result.stdout || result.error?.message}`)
   return result
 }

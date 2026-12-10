@@ -1,0 +1,1984 @@
+[2026-12-08T08:21:26.978Z] LOG [InstanceLoader] DatabaseModule dependencies initialized
+[2026-12-08T08:21:26.976Z] LOG [NestFactory] Starting Nest application...
+[2026-12-08T08:21:26.978Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.978Z] LOG [InstanceLoader] PdfModule dependencies initialized
+[2026-12-08T08:21:26.979Z] LOG [InstanceLoader] JwtAuthModule dependencies initialized
+[2026-12-08T08:21:26.979Z] LOG [InstanceLoader] ConfigHostModule dependencies initialized
+[2026-12-08T08:21:26.979Z] LOG [InstanceLoader] PassportModule dependencies initialized
+[2026-12-08T08:21:26.977Z] WARN [MailService] SMTP is not configured (SMTP_HOST/SMTP_USER/SMTP_PASS) — password reset emails cannot be delivered. Configure SMTP for production.
+[2026-12-08T08:21:26.980Z] LOG [InstanceLoader] RateLimitModule dependencies initialized
+[2026-12-08T08:21:26.979Z] LOG [InstanceLoader] JwtModule dependencies initialized
+[2026-12-08T08:21:26.980Z] LOG [InstanceLoader] ClockModule dependencies initialized
+[2026-12-08T08:21:26.980Z] LOG [InstanceLoader] ConfigModule dependencies initialized
+[2026-12-08T08:21:26.980Z] LOG [InstanceLoader] ConfigModule dependencies initialized
+[2026-12-08T08:21:26.981Z] LOG [InstanceLoader] UploadModule dependencies initialized
+[2026-12-08T08:21:26.981Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.981Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.981Z] LOG [InstanceLoader] TypeOrmCoreModule dependencies initialized
+[2026-12-08T08:21:26.981Z] LOG [InstanceLoader] AgribazaarModule dependencies initialized
+[2026-12-08T08:21:26.981Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.982Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.982Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.982Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.982Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.982Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.983Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.982Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.983Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.983Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.984Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.983Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.984Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.984Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.984Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.983Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.983Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.985Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.984Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.985Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.985Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.985Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.985Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.985Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.985Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.986Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.986Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.986Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.986Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.987Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.986Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:26.987Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:27.002Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:27.000Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T08:21:27.003Z] LOG [InstanceLoader] CommonModule dependencies initialized
+[2026-12-08T08:21:27.003Z] LOG [InstanceLoader] LoggingModule dependencies initialized
+[2026-12-08T08:21:27.005Z] LOG [InstanceLoader] PresenceModule dependencies initialized
+[2026-12-08T08:21:27.006Z] LOG [InstanceLoader] FarmersModule dependencies initialized
+[2026-12-08T08:21:27.008Z] LOG [InstanceLoader] AppModule dependencies initialized
+[2026-12-08T08:21:27.012Z] LOG [InstanceLoader] TechnicalAdminModule dependencies initialized
+[2026-12-08T08:21:27.015Z] LOG [InstanceLoader] NotificationsModule dependencies initialized
+[2026-12-08T08:21:27.020Z] LOG [InstanceLoader] PermissionsModule dependencies initialized
+[2026-12-08T08:21:27.019Z] LOG [InstanceLoader] ReferenceModule dependencies initialized
+[2026-12-08T08:21:27.018Z] LOG [InstanceLoader] OnboardingModule dependencies initialized
+[2026-12-08T08:21:27.035Z] LOG [InstanceLoader] ResourcesModule dependencies initialized
+[2026-12-08T08:21:27.045Z] LOG [InstanceLoader] SuggestionsModule dependencies initialized
+[2026-12-08T08:21:27.046Z] LOG [InstanceLoader] WagesModule dependencies initialized
+[2026-12-08T08:21:27.016Z] LOG [InstanceLoader] PlansModule dependencies initialized
+[2026-12-08T08:21:27.047Z] LOG [InstanceLoader] VerificationAdminModule dependencies initialized
+[2026-12-08T08:21:27.047Z] LOG [InstanceLoader] MessagesModule dependencies initialized
+[2026-12-08T08:21:27.048Z] LOG [InstanceLoader] FinanceModule dependencies initialized
+[2026-12-08T08:21:27.052Z] LOG [InstanceLoader] WorkerFarmerRequestsModule dependencies initialized
+[2026-12-08T08:21:27.063Z] LOG [InstanceLoader] AdminModule dependencies initialized
+[2026-12-08T08:21:27.049Z] LOG [InstanceLoader] SecurityEventsModule dependencies initialized
+[2026-12-08T08:21:27.051Z] LOG [InstanceLoader] TechnicalErrorsModule dependencies initialized
+[2026-12-08T08:21:27.068Z] LOG [InstanceLoader] SystemMonitorModule dependencies initialized
+[2026-12-08T08:21:27.069Z] LOG [InstanceLoader] CropsModule dependencies initialized
+[2026-12-08T08:21:27.069Z] LOG [InstanceLoader] IssuesModule dependencies initialized
+[2026-12-08T08:21:27.069Z] LOG [InstanceLoader] PaymentsModule dependencies initialized
+[2026-12-08T08:21:27.070Z] LOG [InstanceLoader] VerificationsModule dependencies initialized
+[2026-12-08T08:21:27.070Z] LOG [InstanceLoader] InspectionsModule dependencies initialized
+[2026-12-08T08:21:27.079Z] LOG [InstanceLoader] AnalyticsModule dependencies initialized
+[2026-12-08T08:21:27.086Z] LOG [InstanceLoader] TasksModule dependencies initialized
+[2026-12-08T08:21:27.085Z] LOG [InstanceLoader] FarmWeatherModule dependencies initialized
+[2026-12-08T08:21:27.080Z] LOG [InstanceLoader] LeavesModule dependencies initialized
+[2026-12-08T08:21:27.086Z] LOG [InstanceLoader] SupervisionsModule dependencies initialized
+[2026-12-08T08:21:27.093Z] LOG [InstanceLoader] WorkerPaymentsModule dependencies initialized
+[2026-12-08T08:21:27.104Z] LOG [InstanceLoader] CropPlanningModule dependencies initialized
+[2026-12-08T08:21:27.096Z] LOG [InstanceLoader] UsersModule dependencies initialized
+[2026-12-08T08:21:27.113Z] LOG [InstanceLoader] RatingsModule dependencies initialized
+[2026-12-08T08:21:27.102Z] LOG [InstanceLoader] AttendanceModule dependencies initialized
+[2026-12-08T08:21:27.116Z] LOG [InstanceLoader] AuthModule dependencies initialized
+[2026-12-08T08:21:27.132Z] LOG [InstanceLoader] SupportModule dependencies initialized
+[2026-12-08T08:21:27.134Z] LOG [RoutesResolver] UsersController {/api/users}:
+[2026-12-08T08:21:27.136Z] LOG [RouterExplorer] Mapped {/api/users, GET} route
+[2026-12-08T08:21:27.128Z] LOG [InstanceLoader] OperationsModule dependencies initialized
+[2026-12-08T08:21:27.133Z] LOG [WebSocketsController] BroadcastGateway subscribed to the "register" message
+[2026-12-08T08:21:27.146Z] LOG [RouterExplorer] Mapped {/api/users/me/profile, GET} route
+[2026-12-08T08:21:27.143Z] LOG [RouterExplorer] Mapped {/api/users/paged, GET} route
+[2026-12-08T08:21:27.151Z] LOG [RouterExplorer] Mapped {/api/users/:id([0-9]+), GET} route
+[2026-12-08T08:21:27.163Z] LOG [RouterExplorer] Mapped {/api/users/role/:role, GET} route
+[2026-12-08T08:21:27.149Z] LOG [RouterExplorer] Mapped {/api/users/me/profile, PATCH} route
+[2026-12-08T08:21:27.187Z] LOG [RouterExplorer] Mapped {/api/users/search/query, GET} route
+[2026-12-08T08:21:27.211Z] LOG [RouterExplorer] Mapped {/api/users/supervisor/:supervisorId/farmers, GET} route
+[2026-12-08T08:21:27.217Z] LOG [RouterExplorer] Mapped {/api/users, POST} route
+[2026-12-08T08:21:27.202Z] LOG [RouterExplorer] Mapped {/api/users/farmers/overview, GET} route
+[2026-12-08T08:21:27.220Z] LOG [RouterExplorer] Mapped {/api/users/:id, PUT} route
+[2026-12-08T08:21:27.236Z] LOG [RouterExplorer] Mapped {/api/users/:id/unassign-worker, PATCH} route
+[2026-12-08T08:21:27.245Z] LOG [RouterExplorer] Mapped {/api/users/pending-approvals, GET} route
+[2026-12-08T08:21:27.234Z] LOG [RouterExplorer] Mapped {/api/users/:id, DELETE} route
+[2026-12-08T08:21:27.262Z] LOG [RouterExplorer] Mapped {/api/users/:id/approve, PATCH} route
+[2026-12-08T08:21:27.291Z] LOG [RouterExplorer] Mapped {/api/users/:id/reject, PATCH} route
+[2026-12-08T08:21:27.353Z] LOG [RouterExplorer] Mapped {/api/users/:id/farmer-profile, PUT} route
+[2026-12-08T08:21:27.226Z] LOG [RouterExplorer] Mapped {/api/users/me, DELETE} route
+[2026-12-08T08:21:27.331Z] LOG [RouterExplorer] Mapped {/api/users/stats, GET} route
+[2026-12-08T08:21:27.398Z] LOG [RouterExplorer] Mapped {/api/users/me/workplace/reverse-geocode, GET} route
+[2026-12-08T08:21:27.376Z] LOG [RouterExplorer] Mapped {/api/users/me/workplace, GET} route
+[2026-12-08T08:21:27.524Z] LOG [RouterExplorer] Mapped {/api/notifications/report-request, POST} route
+[2026-12-08T08:21:27.466Z] LOG [RouterExplorer] Mapped {/api/users/:id/workplace, PUT} route
+[2026-12-08T08:21:27.423Z] LOG [RouterExplorer] Mapped {/api/users/me/workplace, PUT} route
+[2026-12-08T08:21:27.494Z] LOG [RoutesResolver] NotificationsController {/api/notifications}:
+[2026-12-08T08:21:27.546Z] LOG [RouterExplorer] Mapped {/api/notifications, GET} route
+[2026-12-08T08:21:27.608Z] LOG [RouterExplorer] Mapped {/api/notifications/read-all, PATCH} route
+[2026-12-08T08:21:27.614Z] LOG [RouterExplorer] Mapped {/api/notifications/:id/read, PATCH} route
+[2026-12-08T08:21:27.568Z] LOG [RouterExplorer] Mapped {/api/notifications/unread-count, GET} route
+[2026-12-08T08:21:27.626Z] LOG [RouterExplorer] Mapped {/api/onboarding/status, GET} route
+[2026-12-08T08:21:27.628Z] LOG [RouterExplorer] Mapped {/api/plans/system, GET} route
+[2026-12-08T08:21:27.625Z] LOG [RoutesResolver] OnboardingController {/api/onboarding}:
+[2026-12-08T08:21:27.627Z] LOG [RoutesResolver] PlansController {/api/plans}:
+[2026-12-08T08:21:27.629Z] LOG [RouterExplorer] Mapped {/api/plans/supervisor/:supervisorId, GET} route
+[2026-12-08T08:21:27.632Z] LOG [RouterExplorer] Mapped {/api/plans/supervisor/:supervisorId/capacity, GET} route
+[2026-12-08T08:21:27.633Z] LOG [RouterExplorer] Mapped {/api/plans/resolve, GET} route
+[2026-12-08T08:21:27.640Z] LOG [RouterExplorer] Mapped {/api/plans/:id, GET} route
+[2026-12-08T08:21:27.642Z] LOG [RoutesResolver] FarmWeatherController {/api/farm-weather}:
+[2026-12-08T08:21:27.646Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farmers/:id/warnings, POST} route
+[2026-12-08T08:21:27.644Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farmers, GET} route
+[2026-12-08T08:21:27.647Z] LOG [RouterExplorer] Mapped {/api/farm-weather/my-warnings, GET} route
+[2026-12-08T08:21:27.645Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farmers/:id, GET} route
+[2026-12-08T08:21:27.650Z] LOG [RouterExplorer] Mapped {/api/farm-weather/my-location, PUT} route
+[2026-12-08T08:21:27.649Z] LOG [RouterExplorer] Mapped {/api/farm-weather/my-warnings/:id/acknowledge, PATCH} route
+[2026-12-08T08:21:27.659Z] LOG [RoutesResolver] RatingsController {/api/ratings}:
+[2026-12-08T08:21:27.651Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farm-location, PUT} route
+[2026-12-08T08:21:27.650Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farm-location, GET} route
+[2026-12-08T08:21:27.686Z] LOG [RouterExplorer] Mapped {/api/ratings/me, GET} route
+[2026-12-08T08:21:27.702Z] LOG [RouterExplorer] Mapped {/api/ratings/config, GET} route
+[2026-12-08T08:21:27.720Z] LOG [RouterExplorer] Mapped {/api/ratings/history, GET} route
+[2026-12-08T08:21:27.725Z] LOG [RouterExplorer] Mapped {/api/ratings/penalties, GET} route
+[2026-12-08T08:21:27.727Z] LOG [RouterExplorer] Mapped {/api/ratings/scores, GET} route
+[2026-12-08T08:21:27.731Z] LOG [RouterExplorer] Mapped {/api/ratings/evaluations, POST} route
+[2026-12-08T08:21:27.736Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/config, PUT} route
+[2026-12-08T08:21:27.731Z] LOG [RoutesResolver] RatingsAdminController {/api/admin/ratings}:
+[2026-12-08T08:21:27.734Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/config, GET} route
+[2026-12-08T08:21:27.753Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/penalties, GET} route
+[2026-12-08T08:21:27.770Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/transactions, GET} route
+[2026-12-08T08:21:27.768Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/users/:id/history, GET} route
+[2026-12-08T08:21:27.763Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/penalties/:id, PATCH} route
+[2026-12-08T08:21:27.775Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/evaluations, GET} route
+[2026-12-08T08:21:27.785Z] LOG [RouterExplorer] Mapped {/api/crops, GET} route
+[2026-12-08T08:21:27.791Z] LOG [RouterExplorer] Mapped {/api/crops/:id, GET} route
+[2026-12-08T08:21:27.800Z] LOG [RouterExplorer] Mapped {/api/crops/field/:field, GET} route
+[2026-12-08T08:21:27.781Z] LOG [RoutesResolver] CropsController {/api/crops}:
+[2026-12-08T08:21:27.802Z] LOG [RouterExplorer] Mapped {/api/crops/season/:season, GET} route
+[2026-12-08T08:21:27.813Z] LOG [RouterExplorer] Mapped {/api/crops, POST} route
+[2026-12-08T08:21:27.814Z] LOG [RouterExplorer] Mapped {/api/crops/:id, PUT} route
+[2026-12-08T08:21:27.807Z] LOG [RouterExplorer] Mapped {/api/crops/status/:status, GET} route
+[2026-12-08T08:21:27.815Z] LOG [RouterExplorer] Mapped {/api/crops/:id, DELETE} route
+[2026-12-08T08:21:27.817Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline, GET} route
+[2026-12-08T08:21:27.818Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline, PUT} route
+[2026-12-08T08:21:27.819Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline/confirm, POST} route
+[2026-12-08T08:21:27.820Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline/request, POST} route
+[2026-12-08T08:21:27.826Z] LOG [RouterExplorer] Mapped {/api/messages/supervisor/:supervisorId/conversations, GET} route
+[2026-12-08T08:21:27.820Z] LOG [RoutesResolver] MessagesController {/api/messages}:
+[2026-12-08T08:21:27.827Z] LOG [RouterExplorer] Mapped {/api/messages/farmer/:farmerId/supervisor-chat, GET} route
+[2026-12-08T08:21:27.829Z] LOG [RouterExplorer] Mapped {/api/messages/conversation, GET} route
+[2026-12-08T08:21:27.831Z] LOG [RouterExplorer] Mapped {/api/messages/unread-count, GET} route
+[2026-12-08T08:21:27.830Z] LOG [RouterExplorer] Mapped {/api/messages/user/:userId, GET} route
+[2026-12-08T08:21:27.832Z] LOG [RouterExplorer] Mapped {/api/messages/:id, GET} route
+[2026-12-08T08:21:27.834Z] LOG [RouterExplorer] Mapped {/api/messages, POST} route
+[2026-12-08T08:21:27.835Z] LOG [RouterExplorer] Mapped {/api/messages/:id, PUT} route
+[2026-12-08T08:21:27.836Z] LOG [RouterExplorer] Mapped {/api/messages/conversation/read, PUT} route
+[2026-12-08T08:21:27.839Z] LOG [RouterExplorer] Mapped {/api/messages/:id/read, PUT} route
+[2026-12-08T08:21:27.847Z] LOG [RouterExplorer] Mapped {/api/tasks, GET} route
+[2026-12-08T08:21:27.850Z] LOG [RouterExplorer] Mapped {/api/tasks/paged, GET} route
+[2026-12-08T08:21:27.841Z] LOG [RouterExplorer] Mapped {/api/messages/:id, DELETE} route
+[2026-12-08T08:21:27.845Z] LOG [RoutesResolver] TasksController {/api/tasks}:
+[2026-12-08T08:21:27.859Z] LOG [RouterExplorer] Mapped {/api/tasks/:id, GET} route
+[2026-12-08T08:21:27.864Z] LOG [RouterExplorer] Mapped {/api/tasks/status/:status, GET} route
+[2026-12-08T08:21:27.865Z] LOG [RouterExplorer] Mapped {/api/tasks/priority/:priority, GET} route
+[2026-12-08T08:21:27.867Z] LOG [RouterExplorer] Mapped {/api/tasks, POST} route
+[2026-12-08T08:21:27.871Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/status, PATCH} route
+[2026-12-08T08:21:27.866Z] LOG [RouterExplorer] Mapped {/api/tasks/worker/:workerId, GET} route
+[2026-12-08T08:21:27.875Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/assignment-response, POST} route
+[2026-12-08T08:21:27.868Z] LOG [RouterExplorer] Mapped {/api/tasks/:id, PUT} route
+[2026-12-08T08:21:27.877Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/submit-review, POST} route
+[2026-12-08T08:21:27.879Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/review, POST} route
+[2026-12-08T08:21:27.891Z] LOG [RoutesResolver] TaskBoardController {/api/task-board}:
+[2026-12-08T08:21:27.882Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/cancel, PATCH} route
+[2026-12-08T08:21:27.885Z] LOG [RouterExplorer] Mapped {/api/tasks/:id, DELETE} route
+[2026-12-08T08:21:27.896Z] LOG [RouterExplorer] Mapped {/api/task-board/:id/announce, POST} route
+[2026-12-08T08:21:27.897Z] LOG [RouterExplorer] Mapped {/api/task-board/farmer, GET} route
+[2026-12-08T08:21:27.898Z] LOG [RouterExplorer] Mapped {/api/task-board/:id/tip, PUT} route
+[2026-12-08T08:21:27.899Z] LOG [RouterExplorer] Mapped {/api/task-board/open, GET} route
+[2026-12-08T08:21:27.932Z] LOG [RouterExplorer] Mapped {/api/task-board/:id/claim, POST} route
+[2026-12-08T08:21:27.936Z] LOG [RoutesResolver] IssuesController {/api/issues}:
+[2026-12-08T08:21:27.948Z] LOG [RouterExplorer] Mapped {/api/issues, GET} route
+[2026-12-08T08:21:27.959Z] LOG [RouterExplorer] Mapped {/api/issues/paged, GET} route
+[2026-12-08T08:21:27.964Z] LOG [RouterExplorer] Mapped {/api/issues/stats/overview, GET} route
+[2026-12-08T08:21:27.969Z] LOG [RouterExplorer] Mapped {/api/issues/:id/reopen, POST} route
+[2026-12-08T08:21:27.970Z] LOG [RouterExplorer] Mapped {/api/issues/:id/escalate, POST} route
+[2026-12-08T08:21:27.971Z] LOG [RouterExplorer] Mapped {/api/issues/:id/escalation, PATCH} route
+[2026-12-08T08:21:27.974Z] LOG [RouterExplorer] Mapped {/api/issues/:id, GET} route
+[2026-12-08T08:21:27.975Z] LOG [RouterExplorer] Mapped {/api/issues/status/:status, GET} route
+[2026-12-08T08:21:27.976Z] LOG [RouterExplorer] Mapped {/api/issues/category/:category, GET} route
+[2026-12-08T08:21:27.978Z] LOG [RouterExplorer] Mapped {/api/issues, POST} route
+[2026-12-08T08:21:27.986Z] LOG [RouterExplorer] Mapped {/api/issues/:id/attachment/:filename, GET} route
+[2026-12-08T08:21:27.980Z] LOG [RouterExplorer] Mapped {/api/issues/:id/attachment, POST} route
+[2026-12-08T08:21:27.987Z] LOG [RouterExplorer] Mapped {/api/issues/:id/status, PATCH} route
+[2026-12-08T08:21:27.992Z] LOG [RouterExplorer] Mapped {/api/issues/:id/assign, PATCH} route
+[2026-12-08T08:21:27.987Z] LOG [RouterExplorer] Mapped {/api/issues/:id, PUT} route
+[2026-12-08T08:21:27.996Z] LOG [RouterExplorer] Mapped {/api/upload, POST} route
+[2026-12-08T08:21:27.995Z] LOG [RoutesResolver] UploadController {/api/upload}:
+[2026-12-08T08:21:27.999Z] LOG [RoutesResolver] InspectionsController {/api/inspections}:
+[2026-12-08T08:21:27.992Z] LOG [RouterExplorer] Mapped {/api/issues/:id, DELETE} route
+[2026-12-08T08:21:28.000Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/quota, GET} route
+[2026-12-08T08:21:28.001Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/all, GET} route
+[2026-12-08T08:21:28.002Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/pending, GET} route
+[2026-12-08T08:21:28.007Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/:id/respond, PUT} route
+[2026-12-08T08:21:28.003Z] LOG [RouterExplorer] Mapped {/api/inspections/requests, POST} route
+[2026-12-08T08:21:28.008Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/:id, GET} route
+[2026-12-08T08:21:28.014Z] LOG [RouterExplorer] Mapped {/api/inspections/:id, GET} route
+[2026-12-08T08:21:28.012Z] LOG [RouterExplorer] Mapped {/api/inspections, GET} route
+[2026-12-08T08:21:28.010Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/:id, DELETE} route
+[2026-12-08T08:21:28.016Z] LOG [RouterExplorer] Mapped {/api/inspections, POST} route
+[2026-12-08T08:21:28.018Z] LOG [RouterExplorer] Mapped {/api/inspections/:id, DELETE} route
+[2026-12-08T08:21:28.019Z] LOG [RoutesResolver] FarmersController {/api/farmers}:
+[2026-12-08T08:21:28.018Z] LOG [RouterExplorer] Mapped {/api/inspections/:id, PUT} route
+[2026-12-08T08:21:28.020Z] LOG [RouterExplorer] Mapped {/api/farmers, POST} route
+[2026-12-08T08:21:28.020Z] LOG [RouterExplorer] Mapped {/api/farmers/:id, PATCH} route
+[2026-12-08T08:21:28.020Z] LOG [RouterExplorer] Mapped {/api/farmers/:id, GET} route
+[2026-12-08T08:21:28.025Z] LOG [RoutesResolver] ResourcesController {/api/resources}:
+[2026-12-08T08:21:28.026Z] LOG [RouterExplorer] Mapped {/api/resources, GET} route
+[2026-12-08T08:21:28.026Z] LOG [RouterExplorer] Mapped {/api/resources/pesticides, GET} route
+[2026-12-08T08:21:28.031Z] LOG [RouterExplorer] Mapped {/api/resources/low-stock/all, GET} route
+[2026-12-08T08:21:28.027Z] LOG [RouterExplorer] Mapped {/api/resources/fertilizers, GET} route
+[2026-12-08T08:21:28.032Z] LOG [RouterExplorer] Mapped {/api/resources/type/:type, GET} route
+[2026-12-08T08:21:28.033Z] LOG [RouterExplorer] Mapped {/api/resources/:id, GET} route
+[2026-12-08T08:21:28.034Z] LOG [RouterExplorer] Mapped {/api/resources, POST} route
+[2026-12-08T08:21:28.035Z] LOG [RouterExplorer] Mapped {/api/resources/:id, PUT} route
+[2026-12-08T08:21:28.043Z] LOG [RoutesResolver] AttendanceController {/api/attendance}:
+[2026-12-08T08:21:28.041Z] LOG [RouterExplorer] Mapped {/api/resources/:id, DELETE} route
+[2026-12-08T08:21:28.046Z] LOG [RouterExplorer] Mapped {/api/attendance/farm-location, PATCH} route
+[2026-12-08T08:21:28.044Z] LOG [RouterExplorer] Mapped {/api/attendance/farm-location, GET} route
+[2026-12-08T08:21:28.057Z] LOG [RouterExplorer] Mapped {/api/attendance/check-in, POST} route
+[2026-12-08T08:21:28.059Z] LOG [RouterExplorer] Mapped {/api/attendance/check-out, PATCH} route
+[2026-12-08T08:21:28.064Z] LOG [RouterExplorer] Mapped {/api/attendance/approve, PATCH} route
+[2026-12-08T08:21:28.069Z] LOG [RouterExplorer] Mapped {/api/attendance/reject, PATCH} route
+[2026-12-08T08:21:28.084Z] LOG [RouterExplorer] Mapped {/api/attendance/farmer/:farmerId, GET} route
+[2026-12-08T08:21:28.083Z] LOG [RouterExplorer] Mapped {/api/attendance/user/:userId, GET} route
+[2026-12-08T08:21:28.092Z] LOG [RouterExplorer] Mapped {/api/attendance/:id, PUT} route
+[2026-12-08T08:21:28.078Z] LOG [RouterExplorer] Mapped {/api/attendance/by-date/:date, GET} route
+[2026-12-08T08:21:28.098Z] LOG [RoutesResolver] WagesController {/api/wages}:
+[2026-12-08T08:21:28.100Z] LOG [RouterExplorer] Mapped {/api/wages/:userId, GET} route
+[2026-12-08T08:21:28.111Z] LOG [RouterExplorer] Mapped {/api/wages/:id/paid, PATCH} route
+[2026-12-08T08:21:28.103Z] LOG [RouterExplorer] Mapped {/api/wages/calculate, POST} route
+[2026-12-08T08:21:28.114Z] LOG [RouterExplorer] Mapped {/api/leaves/:userId, GET} route
+[2026-12-08T08:21:28.113Z] LOG [RoutesResolver] LeavesController {/api/leaves}:
+[2026-12-08T08:21:28.116Z] LOG [RouterExplorer] Mapped {/api/leaves, POST} route
+[2026-12-08T08:21:28.115Z] LOG [RouterExplorer] Mapped {/api/leaves/pending/all, GET} route
+[2026-12-08T08:21:28.120Z] LOG [RouterExplorer] Mapped {/api/leaves/:id/reject, PATCH} route
+[2026-12-08T08:21:28.118Z] LOG [RouterExplorer] Mapped {/api/leaves/:id/approve, PATCH} route
+[2026-12-08T08:21:28.127Z] LOG [RouterExplorer] Mapped {/api/suggestions, GET} route
+[2026-12-08T08:21:28.120Z] LOG [RoutesResolver] SuggestionsController {/api/suggestions}:
+[2026-12-08T08:21:28.129Z] LOG [RouterExplorer] Mapped {/api/suggestions/:id, GET} route
+[2026-12-08T08:21:28.133Z] LOG [RouterExplorer] Mapped {/api/suggestions/farmer/:farmerId, GET} route
+[2026-12-08T08:21:28.135Z] LOG [RouterExplorer] Mapped {/api/suggestions/supervisor/:supervisorId, GET} route
+[2026-12-08T08:21:28.135Z] LOG [RouterExplorer] Mapped {/api/suggestions, POST} route
+[2026-12-08T08:21:28.137Z] LOG [RouterExplorer] Mapped {/api/finance, GET} route
+[2026-12-08T08:21:28.136Z] LOG [RouterExplorer] Mapped {/api/suggestions/:id, PUT} route
+[2026-12-08T08:21:28.136Z] LOG [RoutesResolver] FinanceController {/api/finance}:
+[2026-12-08T08:21:28.136Z] LOG [RouterExplorer] Mapped {/api/suggestions/:id, DELETE} route
+[2026-12-08T08:21:28.137Z] LOG [RouterExplorer] Mapped {/api/finance/expenses, GET} route
+[2026-12-08T08:21:28.137Z] LOG [RouterExplorer] Mapped {/api/finance/summary, GET} route
+[2026-12-08T08:21:28.142Z] LOG [RouterExplorer] Mapped {/api/finance/transactions, GET} route
+[2026-12-08T08:21:28.144Z] LOG [RouterExplorer] Mapped {/api/finance/export.pdf, GET} route
+[2026-12-08T08:21:28.146Z] LOG [RouterExplorer] Mapped {/api/finance, PUT} route
+[2026-12-08T08:21:28.143Z] LOG [RouterExplorer] Mapped {/api/finance/export.csv, GET} route
+[2026-12-08T08:21:28.145Z] LOG [RouterExplorer] Mapped {/api/finance, POST} route
+[2026-12-08T08:21:28.146Z] LOG [RouterExplorer] Mapped {/api/finance/expenses, PUT} route
+[2026-12-08T08:21:28.147Z] LOG [RoutesResolver] SecurityEventsController {/api/security-events}:
+[2026-12-08T08:21:28.147Z] LOG [RouterExplorer] Mapped {/api/security-events, GET} route
+[2026-12-08T08:21:28.149Z] LOG [RouterExplorer] Mapped {/api/auth/admin-login, POST} route
+[2026-12-08T08:21:28.148Z] LOG [RoutesResolver] AuthController {/api/auth}:
+[2026-12-08T08:21:28.150Z] LOG [RouterExplorer] Mapped {/api/auth/register, POST} route
+[2026-12-08T08:21:28.150Z] LOG [RouterExplorer] Mapped {/api/auth/forgot-password, POST} route
+[2026-12-08T08:21:28.148Z] LOG [RouterExplorer] Mapped {/api/auth/login, POST} route
+[2026-12-08T08:21:28.151Z] LOG [RouterExplorer] Mapped {/api/auth/change-password, POST} route
+[2026-12-08T08:21:28.154Z] LOG [RouterExplorer] Mapped {/api/auth/me, GET} route
+[2026-12-08T08:21:28.150Z] LOG [RouterExplorer] Mapped {/api/auth/reset-password, POST} route
+[2026-12-08T08:21:28.160Z] LOG [RoutesResolver] AdminController {/api/admin}:
+[2026-12-08T08:21:28.166Z] LOG [RouterExplorer] Mapped {/api/admin/accounts, POST} route
+[2026-12-08T08:21:28.166Z] LOG [RouterExplorer] Mapped {/api/admin/accounts, GET} route
+[2026-12-08T08:21:28.167Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id, PUT} route
+[2026-12-08T08:21:28.199Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id, DELETE} route
+[2026-12-08T08:21:28.195Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id/role, PATCH} route
+[2026-12-08T08:21:28.200Z] LOG [RouterExplorer] Mapped {/api/admin/audit-logs, GET} route
+[2026-12-08T08:21:28.196Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id/status, PATCH} route
+[2026-12-08T08:21:28.200Z] LOG [RouterExplorer] Mapped {/api/admin/overview, GET} route
+[2026-12-08T08:21:28.202Z] LOG [RouterExplorer] Mapped {/api/admin/escalations/:id/resolve, PATCH} route
+[2026-12-08T08:21:28.200Z] LOG [RouterExplorer] Mapped {/api/admin/escalations, GET} route
+[2026-12-08T08:21:28.208Z] LOG [RouterExplorer] Mapped {/api/admin/reports/system, GET} route
+[2026-12-08T08:21:28.214Z] LOG [RouterExplorer] Mapped {/api/admin/users/export, GET} route
+[2026-12-08T08:21:28.220Z] LOG [RouterExplorer] Mapped {/api/admin/transactions, GET} route
+[2026-12-08T08:21:28.210Z] LOG [RouterExplorer] Mapped {/api/admin/users/search, GET} route
+[2026-12-08T08:21:28.229Z] LOG [RouterExplorer] Mapped {/api/admin/transactions/:id, GET} route
+[2026-12-08T08:21:28.234Z] LOG [RoutesResolver] VerificationsController {/api/verifications}:
+[2026-12-08T08:21:28.236Z] LOG [RouterExplorer] Mapped {/api/verifications/submit, POST} route
+[2026-12-08T08:21:28.254Z] LOG [RouterExplorer] Mapped {/api/verifications/uploads, POST} route
+[2026-12-08T08:21:28.251Z] LOG [RouterExplorer] Mapped {/api/verifications/my-status, GET} route
+[2026-12-08T08:21:28.266Z] LOG [RouterExplorer] Mapped {/api/verifications/uploads, GET} route
+[2026-12-08T08:21:28.269Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/documents/:documentId, GET} route
+[2026-12-08T08:21:28.268Z] LOG [RouterExplorer] Mapped {/api/verifications/uploads/:id, DELETE} route
+[2026-12-08T08:21:28.270Z] LOG [RouterExplorer] Mapped {/api/verifications/pending, GET} route
+[2026-12-08T08:21:28.276Z] LOG [RouterExplorer] Mapped {/api/verifications/all, GET} route
+[2026-12-08T08:21:28.279Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors/pending, GET} route
+[2026-12-08T08:21:28.281Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors/:userId/approve, PATCH} route
+[2026-12-08T08:21:28.284Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors/:userId/reject, PATCH} route
+[2026-12-08T08:21:28.284Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors, GET} route
+[2026-12-08T08:21:28.285Z] LOG [RouterExplorer] Mapped {/api/verifications/:id, GET} route
+[2026-12-08T08:21:28.286Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/reject, PATCH} route
+[2026-12-08T08:21:28.285Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/claim, PATCH} route
+[2026-12-08T08:21:28.286Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/approve, PATCH} route
+[2026-12-08T08:21:28.285Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/release, PATCH} route
+[2026-12-08T08:21:28.292Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/documents/:documentId/review, PATCH} route
+[2026-12-08T08:21:28.295Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/identity-check, PATCH} route
+[2026-12-08T08:21:28.286Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/request-info, PATCH} route
+[2026-12-08T08:21:28.287Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/suspend, PATCH} route
+[2026-12-08T08:21:28.295Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/notes, PATCH} route
+[2026-12-08T08:21:28.295Z] LOG [RouterExplorer] Mapped {/api/verifications/expiry-sweep, POST} route
+[2026-12-08T08:21:28.295Z] LOG [RoutesResolver] ReferenceController {/api/reference}:
+[2026-12-08T08:21:28.296Z] LOG [RouterExplorer] Mapped {/api/reference/degrees, GET} route
+[2026-12-08T08:21:28.296Z] LOG [RouterExplorer] Mapped {/api/reference/institutions, GET} route
+[2026-12-08T08:21:28.297Z] LOG [RouterExplorer] Mapped {/api/reference/meta, GET} route
+[2026-12-08T08:21:28.296Z] LOG [RouterExplorer] Mapped {/api/reference/states, GET} route
+[2026-12-08T08:21:28.297Z] LOG [RoutesResolver] SupervisionsController {/api/supervisions}:
+[2026-12-08T08:21:28.298Z] LOG [RouterExplorer] Mapped {/api/supervisions/nearby, GET} route
+[2026-12-08T08:21:28.298Z] LOG [RouterExplorer] Mapped {/api/supervisions/nearby/:supervisorId/eligible, GET} route
+[2026-12-08T08:21:28.300Z] LOG [RouterExplorer] Mapped {/api/supervisions/pricing, GET} route
+[2026-12-08T08:21:28.299Z] LOG [RouterExplorer] Mapped {/api/supervisions/supervisor/:supervisorId/profile, GET} route
+[2026-12-08T08:21:28.300Z] LOG [RouterExplorer] Mapped {/api/supervisions/my-requests, GET} route
+[2026-12-08T08:21:28.299Z] LOG [RouterExplorer] Mapped {/api/supervisions/request, POST} route
+[2026-12-08T08:21:28.300Z] LOG [RouterExplorer] Mapped {/api/supervisions/my-status, GET} route
+[2026-12-08T08:21:28.299Z] LOG [RouterExplorer] Mapped {/api/supervisions/discover, GET} route
+[2026-12-08T08:21:28.315Z] LOG [RouterExplorer] Mapped {/api/supervisions/supervisor/:supervisorId, GET} route
+[2026-12-08T08:21:28.314Z] LOG [RouterExplorer] Mapped {/api/supervisions/incoming, GET} route
+[2026-12-08T08:21:28.317Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/respond, PATCH} route
+[2026-12-08T08:21:28.313Z] LOG [RouterExplorer] Mapped {/api/supervisions/farmer/:farmerId, GET} route
+[2026-12-08T08:21:28.329Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/request-changes, PATCH} route
+[2026-12-08T08:21:28.331Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/resubmit, PATCH} route
+[2026-12-08T08:21:28.325Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/cancel, PATCH} route
+[2026-12-08T08:21:28.335Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/request-again, POST} route
+[2026-12-08T08:21:28.337Z] LOG [RouterExplorer] Mapped {/api/supervisions/admin/expire-sweep, POST} route
+[2026-12-08T08:21:28.365Z] LOG [RouterExplorer] Mapped {/api/presence/online, GET} route
+[2026-12-08T08:21:28.350Z] LOG [RoutesResolver] PresenceController {/api/presence}:
+[2026-12-08T08:21:28.379Z] LOG [RouterExplorer] Mapped {/api/agribazaar/config, GET} route
+[2026-12-08T08:21:28.374Z] LOG [RoutesResolver] AgribazaarController {/api/agribazaar}:
+[2026-12-08T08:21:28.335Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/history, GET} route
+[2026-12-08T08:21:28.382Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products, GET} route
+[2026-12-08T08:21:28.395Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products/search, GET} route
+[2026-12-08T08:21:28.446Z] LOG [RoutesResolver] AnalyticsController {/api/analytics}:
+[2026-12-08T08:21:28.444Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products/:id, GET} route
+[2026-12-08T08:21:28.435Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products/category/:category, GET} route
+[2026-12-08T08:21:28.450Z] LOG [RouterExplorer] Mapped {/api/analytics/report, GET} route
+[2026-12-08T08:21:28.452Z] LOG [RouterExplorer] Mapped {/api/payments/status, GET} route
+[2026-12-08T08:21:28.453Z] LOG [RouterExplorer] Mapped {/api/payments/initiate, POST} route
+[2026-12-08T08:21:28.453Z] LOG [RouterExplorer] Mapped {/api/payments/:id/confirm, POST} route
+[2026-12-08T08:21:28.451Z] LOG [RoutesResolver] PaymentsController {/api/payments}:
+[2026-12-08T08:21:28.459Z] LOG [RouterExplorer] Mapped {/api/payments/:id/proof/review, PATCH} route
+[2026-12-08T08:21:28.459Z] LOG [RouterExplorer] Mapped {/api/payments/:id/proof, GET} route
+[2026-12-08T08:21:28.454Z] LOG [RouterExplorer] Mapped {/api/payments/:id/proof, POST} route
+[2026-12-08T08:21:28.460Z] LOG [RouterExplorer] Mapped {/api/payments/proof/inbox, GET} route
+[2026-12-08T08:21:28.461Z] LOG [RouterExplorer] Mapped {/api/payments/supervisor, GET} route
+[2026-12-08T08:21:28.461Z] LOG [RouterExplorer] Mapped {/api/payments/supervisor/farmers, GET} route
+[2026-12-08T08:21:28.462Z] LOG [RouterExplorer] Mapped {/api/payments/transactions, GET} route
+[2026-12-08T08:21:28.460Z] LOG [RouterExplorer] Mapped {/api/payments/payment/:id, GET} route
+[2026-12-08T08:21:28.462Z] LOG [RouterExplorer] Mapped {/api/payments/transactions/:id, GET} route
+[2026-12-08T08:21:28.461Z] LOG [RouterExplorer] Mapped {/api/payments/supervisor/:supervisorId, GET} route
+[2026-12-08T08:21:28.462Z] LOG [RoutesResolver] WorkerPaymentsController {/api/worker-payments}:
+[2026-12-08T08:21:28.463Z] LOG [RouterExplorer] Mapped {/api/worker-payments, GET} route
+[2026-12-08T08:21:28.464Z] LOG [RouterExplorer] Mapped {/api/worker-payments/summary, GET} route
+[2026-12-08T08:21:28.465Z] LOG [RouterExplorer] Mapped {/api/worker-payments/worker/:workerId, GET} route
+[2026-12-08T08:21:28.465Z] LOG [RouterExplorer] Mapped {/api/worker-payments/pending, GET} route
+[2026-12-08T08:21:28.468Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id/slip.pdf, GET} route
+[2026-12-08T08:21:28.466Z] LOG [RouterExplorer] Mapped {/api/worker-payments/my-payments, GET} route
+[2026-12-08T08:21:28.470Z] LOG [RouterExplorer] Mapped {/api/worker-payments/calculate, POST} route
+[2026-12-08T08:21:28.469Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id, GET} route
+[2026-12-08T08:21:28.471Z] LOG [RouterExplorer] Mapped {/api/worker-payments, POST} route
+[2026-12-08T08:21:28.473Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id/confirm, POST} route
+[2026-12-08T08:21:28.477Z] LOG [RoutesResolver] PermissionsController {/api/permissions}:
+[2026-12-08T08:21:28.477Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id, DELETE} route
+[2026-12-08T08:21:28.479Z] LOG [RouterExplorer] Mapped {/api/permissions/matrix, GET} route
+[2026-12-08T08:21:28.481Z] LOG [RouterExplorer] Mapped {/api/permissions/modules, GET} route
+[2026-12-08T08:21:28.483Z] LOG [RouterExplorer] Mapped {/api/permissions/role/:role, GET} route
+[2026-12-08T08:21:28.502Z] LOG [RouterExplorer] Mapped {/api/permissions/check, GET} route
+[2026-12-08T08:21:28.506Z] LOG [RouterExplorer] Mapped {/api/permissions/role/bulk, POST} route
+[2026-12-08T08:21:28.508Z] LOG [RouterExplorer] Mapped {/api/permissions/user/:userId, GET} route
+[2026-12-08T08:21:28.504Z] LOG [RouterExplorer] Mapped {/api/permissions/role, PATCH} route
+[2026-12-08T08:21:28.509Z] LOG [RouterExplorer] Mapped {/api/permissions/user, POST} route
+[2026-12-08T08:21:28.512Z] LOG [RouterExplorer] Mapped {/api/permissions/roles, GET} route
+[2026-12-08T08:21:28.511Z] LOG [RouterExplorer] Mapped {/api/permissions/user/:userId/:module/:action, DELETE} route
+[2026-12-08T08:21:28.514Z] LOG [RouterExplorer] Mapped {/api/permissions/modules/enum, GET} route
+[2026-12-08T08:21:28.519Z] LOG [RoutesResolver] WorkerFarmerRequestsController {/api/worker-farmer-requests}:
+[2026-12-08T08:21:28.515Z] LOG [RouterExplorer] Mapped {/api/permissions/actions/enum, GET} route
+[2026-12-08T08:21:28.529Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/invite-worker, POST} route
+[2026-12-08T08:21:28.531Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/my-requests, GET} route
+[2026-12-08T08:21:28.533Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/my-invitations, GET} route
+[2026-12-08T08:21:28.523Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/request-farmer, POST} route
+[2026-12-08T08:21:28.535Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/invitations/:id/respond, PATCH} route
+[2026-12-08T08:21:28.536Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/my-requests, GET} route
+[2026-12-08T08:21:28.540Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/requests/:id/respond, PATCH} route
+[2026-12-08T08:21:28.539Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/pending-requests, GET} route
+[2026-12-08T08:21:28.551Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/farmers/:farmerId, DELETE} route
+[2026-12-08T08:21:28.553Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/:id, DELETE} route
+[2026-12-08T08:21:28.556Z] LOG [RoutesResolver] TechnicalErrorsController {/api/technical-errors}:
+[2026-12-08T08:21:28.559Z] LOG [RouterExplorer] Mapped {/api/technical-errors/stats, GET} route
+[2026-12-08T08:21:28.557Z] LOG [RouterExplorer] Mapped {/api/technical-errors, GET} route
+[2026-12-08T08:21:28.566Z] LOG [RouterExplorer] Mapped {/api/technical-errors/:id, GET} route
+[2026-12-08T08:21:28.569Z] LOG [RouterExplorer] Mapped {/api/technical-errors/:id/notes, POST} route
+[2026-12-08T08:21:28.567Z] LOG [RouterExplorer] Mapped {/api/technical-errors/:id/status, PATCH} route
+[2026-12-08T08:21:28.569Z] LOG [RoutesResolver] OperationsController {/api/operations}:
+[2026-12-08T08:21:28.570Z] LOG [RouterExplorer] Mapped {/api/operations/stats, GET} route
+[2026-12-08T08:21:28.573Z] LOG [RouterExplorer] Mapped {/api/operations/tasks, GET} route
+[2026-12-08T08:21:28.572Z] LOG [RouterExplorer] Mapped {/api/operations/farms, GET} route
+[2026-12-08T08:21:28.574Z] LOG [RouterExplorer] Mapped {/api/operations/requests, GET} route
+[2026-12-08T08:21:28.573Z] LOG [RouterExplorer] Mapped {/api/operations/tasks/:id/status, PATCH} route
+[2026-12-08T08:21:28.574Z] LOG [RouterExplorer] Mapped {/api/operations/requests/:id/respond, PATCH} route
+[2026-12-08T08:21:28.576Z] LOG [RouterExplorer] Mapped {/api/operations/inspections, GET} route
+[2026-12-08T08:21:28.580Z] LOG [RouterExplorer] Mapped {/api/operations/reports/operations, GET} route
+[2026-12-08T08:21:28.578Z] LOG [RouterExplorer] Mapped {/api/operations/issues, GET} route
+[2026-12-08T08:21:28.579Z] LOG [RouterExplorer] Mapped {/api/operations/issues/:id/status, PATCH} route
+[2026-12-08T08:21:28.581Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors, GET} route
+[2026-12-08T08:21:28.581Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/stats, GET} route
+[2026-12-08T08:21:28.583Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/status, PATCH} route
+[2026-12-08T08:21:28.584Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/assign, PATCH} route
+[2026-12-08T08:21:28.583Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id, GET} route
+[2026-12-08T08:21:28.584Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/resolve, PATCH} route
+[2026-12-08T08:21:28.585Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/notes, POST} route
+[2026-12-08T08:21:28.585Z] LOG [RouterExplorer] Mapped {/api/operations/dashboard, GET} route
+[2026-12-08T08:21:28.585Z] LOG [RouterExplorer] Mapped {/api/operations/incidents, GET} route
+[2026-12-08T08:21:28.586Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id, GET} route
+[2026-12-08T08:21:28.590Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/assign, PATCH} route
+[2026-12-08T08:21:28.589Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/status, PATCH} route
+[2026-12-08T08:21:28.587Z] LOG [RouterExplorer] Mapped {/api/operations/incidents, POST} route
+[2026-12-08T08:21:28.597Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/notes, POST} route
+[2026-12-08T08:21:28.605Z] LOG [RouterExplorer] Mapped {/api/operations/alerts, GET} route
+[2026-12-08T08:21:28.608Z] LOG [RouterExplorer] Mapped {/api/operations/alerts/:id, GET} route
+[2026-12-08T08:21:28.594Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/resolve, PATCH} route
+[2026-12-08T08:21:28.611Z] LOG [RouterExplorer] Mapped {/api/operations/alerts/:id/status, PATCH} route
+[2026-12-08T08:21:28.616Z] LOG [RouterExplorer] Mapped {/api/operations/system-health, GET} route
+[2026-12-08T08:21:28.621Z] LOG [RoutesResolver] VerificationAdminController {/api/verification-admin}:
+[2026-12-08T08:21:28.631Z] LOG [RouterExplorer] Mapped {/api/verification-admin/queue, GET} route
+[2026-12-08T08:21:28.628Z] LOG [RouterExplorer] Mapped {/api/verification-admin/stats, GET} route
+[2026-12-08T08:21:28.632Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors, GET} route
+[2026-12-08T08:21:28.633Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id, GET} route
+[2026-12-08T08:21:28.634Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/process, PATCH} route
+[2026-12-08T08:21:28.635Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/release, PATCH} route
+[2026-12-08T08:21:28.634Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/claim, PATCH} route
+[2026-12-08T08:21:28.644Z] LOG [RouterExplorer] Mapped {/api/verification-admin/certifications, GET} route
+[2026-12-08T08:21:28.635Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/blockers, GET} route
+[2026-12-08T08:21:28.645Z] LOG [RouterExplorer] Mapped {/api/verification-admin/documents, GET} route
+[2026-12-08T08:21:28.648Z] LOG [RouterExplorer] Mapped {/api/verification-admin/history, GET} route
+[2026-12-08T08:21:28.653Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors/pending, GET} route
+[2026-12-08T08:21:28.654Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors/:id/approve, PATCH} route
+[2026-12-08T08:21:28.661Z] LOG [RoutesResolver] SystemMonitorController {/api/system}:
+[2026-12-08T08:21:28.662Z] LOG [RouterExplorer] Mapped {/api/system/health, GET} route
+[2026-12-08T08:21:28.659Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors/:id/reject, PATCH} route
+[2026-12-08T08:21:28.665Z] LOG [RouterExplorer] Mapped {/api/system/errors, GET} route
+[2026-12-08T08:21:28.666Z] LOG [RouterExplorer] Mapped {/api/system/security-events, GET} route
+[2026-12-08T08:21:28.664Z] LOG [RouterExplorer] Mapped {/api/system/metrics, GET} route
+[2026-12-08T08:21:28.672Z] LOG [RouterExplorer] Mapped {/api/system/config, GET} route
+[2026-12-08T08:21:28.671Z] LOG [RouterExplorer] Mapped {/api/system/uploads, GET} route
+[2026-12-08T08:21:28.670Z] LOG [RouterExplorer] Mapped {/api/system/sessions, GET} route
+[2026-12-08T08:21:28.674Z] LOG [RouterExplorer] Mapped {/api/technical-admin/health, GET} route
+[2026-12-08T08:21:28.673Z] LOG [RouterExplorer] Mapped {/api/system/activity, GET} route
+[2026-12-08T08:21:28.675Z] LOG [RouterExplorer] Mapped {/api/technical-admin/configuration, GET} route
+[2026-12-08T08:21:28.674Z] LOG [RoutesResolver] TechnicalAdminController {/api/technical-admin}:
+[2026-12-08T08:21:28.674Z] LOG [RouterExplorer] Mapped {/api/technical-admin/api-metrics, GET} route
+[2026-12-08T08:21:28.675Z] LOG [RoutesResolver] SupportCustomerController {/api/support}:
+[2026-12-08T08:21:28.676Z] LOG [RouterExplorer] Mapped {/api/support/categories, GET} route
+[2026-12-08T08:21:28.677Z] LOG [RouterExplorer] Mapped {/api/support/summary, GET} route
+[2026-12-08T08:21:28.679Z] LOG [RouterExplorer] Mapped {/api/support/kb/:slug, GET} route
+[2026-12-08T08:21:28.678Z] LOG [RouterExplorer] Mapped {/api/support/kb, GET} route
+[2026-12-08T08:21:28.679Z] LOG [RouterExplorer] Mapped {/api/support/tickets, POST} route
+[2026-12-08T08:21:28.682Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id, GET} route
+[2026-12-08T08:21:28.681Z] LOG [RouterExplorer] Mapped {/api/support/tickets, GET} route
+[2026-12-08T08:21:28.685Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/attachments, POST} route
+[2026-12-08T08:21:28.684Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/messages, POST} route
+[2026-12-08T08:21:28.683Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/messages, GET} route
+[2026-12-08T08:21:28.686Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/confirm-resolution, POST} route
+[2026-12-08T08:21:28.686Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/reopen, POST} route
+[2026-12-08T08:21:28.685Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/attachments/:attachmentId, GET} route
+[2026-12-08T08:21:28.686Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/feedback, POST} route
+[2026-12-08T08:21:28.687Z] LOG [RoutesResolver] SupportAgentController {/api/support/agent}:
+[2026-12-08T08:21:28.706Z] LOG [RouterExplorer] Mapped {/api/support/agent/dashboard, GET} route
+[2026-12-08T08:21:28.754Z] LOG [RouterExplorer] Mapped {/api/support/agent/analytics, GET} route
+[2026-12-08T08:21:28.767Z] LOG [RouterExplorer] Mapped {/api/support/agent/agents, GET} route
+[2026-12-08T08:21:28.773Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id, GET} route
+[2026-12-08T08:21:28.769Z] LOG [RouterExplorer] Mapped {/api/support/agent/profile, GET} route
+[2026-12-08T08:21:28.777Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/assign, POST} route
+[2026-12-08T08:21:28.781Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/transfer, POST} route
+[2026-12-08T08:21:28.745Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets, GET} route
+[2026-12-08T08:21:28.782Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/status, PATCH} route
+[2026-12-08T08:21:28.752Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/unassigned, GET} route
+[2026-12-08T08:21:28.783Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/priority, PATCH} route
+[2026-12-08T08:21:28.785Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/internal-notes, POST} route
+[2026-12-08T08:21:28.784Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/reply, POST} route
+[2026-12-08T08:21:28.789Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/request-info, POST} route
+[2026-12-08T08:21:28.791Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/resolve, POST} route
+[2026-12-08T08:21:28.791Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/reopen, POST} route
+[2026-12-08T08:21:28.792Z] LOG [RoutesResolver] SupportAdminController {/api/admin/support}:
+[2026-12-08T08:21:28.792Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/attachments, POST} route
+[2026-12-08T08:21:28.794Z] LOG [RouterExplorer] Mapped {/api/admin/support/tickets, GET} route
+[2026-12-08T08:21:28.794Z] LOG [RouterExplorer] Mapped {/api/admin/support/dashboard, GET} route
+[2026-12-08T08:21:28.795Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents, GET} route
+[2026-12-08T08:21:28.796Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents, POST} route
+[2026-12-08T08:21:28.795Z] LOG [RouterExplorer] Mapped {/api/admin/support/tickets/:id, GET} route
+[2026-12-08T08:21:28.797Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents/:id, PATCH} route
+[2026-12-08T08:21:28.797Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents/:id/deactivate, PATCH} route
+[2026-12-08T08:21:28.809Z] LOG [RouterExplorer] Mapped {/api/admin/support/analytics, GET} route
+[2026-12-08T08:21:28.797Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents/:id/activate, PATCH} route
+[2026-12-08T08:21:28.811Z] LOG [RouterExplorer] Mapped {/api/admin/support/feedback, GET} route
+[2026-12-08T08:21:28.808Z] LOG [RouterExplorer] Mapped {/api/admin/support/tickets/:id/assign, POST} route
+[2026-12-08T08:21:28.812Z] LOG [RouterExplorer] Mapped {/api/admin/support/categories, GET} route
+[2026-12-08T08:21:28.815Z] LOG [RouterExplorer] Mapped {/api/admin/support/categories, POST} route
+[2026-12-08T08:21:28.818Z] LOG [RouterExplorer] Mapped {/api/admin/support/categories/:id, PATCH} route
+[2026-12-08T08:21:28.818Z] LOG [RouterExplorer] Mapped {/api/admin/support/sla, GET} route
+[2026-12-08T08:21:28.820Z] LOG [RouterExplorer] Mapped {/api/admin/support/settings, GET} route
+[2026-12-08T08:21:28.819Z] LOG [RouterExplorer] Mapped {/api/admin/support/sla/:priority, PUT} route
+[2026-12-08T08:21:28.820Z] LOG [RouterExplorer] Mapped {/api/admin/support/settings, PATCH} route
+[2026-12-08T08:21:28.820Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles, GET} route
+[2026-12-08T08:21:28.824Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles/:id, PATCH} route
+[2026-12-08T08:21:28.823Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles, POST} route
+[2026-12-08T08:21:28.825Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles/:id/publish, POST} route
+[2026-12-08T08:21:28.827Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles/:id/unpublish, POST} route
+[2026-12-08T08:21:28.828Z] LOG [RoutesResolver] CropPlanningController {/api/crop-planning}:
+[2026-12-08T08:21:28.828Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/meta, GET} route
+[2026-12-08T08:21:28.829Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/crops/:id/calendars, GET} route
+[2026-12-08T08:21:28.828Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/crops, GET} route
+[2026-12-08T08:21:28.829Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/rotation-rules, GET} route
+[2026-12-08T08:21:28.832Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots, POST} route
+[2026-12-08T08:21:28.830Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/soil-ranges, GET} route
+[2026-12-08T08:21:28.831Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots, GET} route
+[2026-12-08T08:21:28.830Z] LOG [RouterExplorer] Mapped {/api/crop-planning/land, GET} route
+[2026-12-08T08:21:28.879Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots/:id, PUT} route
+[2026-12-08T08:21:28.881Z] LOG [RouterExplorer] Mapped {/api/crop-planning/soil-tests, GET} route
+[2026-12-08T08:21:28.883Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots/:id/soil-tests, POST} route
+[2026-12-08T08:21:28.880Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots/:id, DELETE} route
+[2026-12-08T08:21:28.885Z] LOG [RouterExplorer] Mapped {/api/crop-planning/soil-tests/:id, PUT} route
+[2026-12-08T08:21:28.886Z] LOG [RouterExplorer] Mapped {/api/crop-planning/soil-tests/:id, DELETE} route
+[2026-12-08T08:21:28.889Z] LOG [RouterExplorer] Mapped {/api/crop-planning/assess, POST} route
+[2026-12-08T08:21:28.891Z] LOG [RouterExplorer] Mapped {/api/crop-planning/recommendations, POST} route
+[2026-12-08T08:21:28.901Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans, GET} route
+[2026-12-08T08:21:28.897Z] LOG [RouterExplorer] Mapped {/api/crop-planning/timeline-preview, POST} route
+[2026-12-08T08:21:28.916Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id, GET} route
+[2026-12-08T08:21:28.917Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans, POST} route
+[2026-12-08T08:21:28.919Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id, PUT} route
+[2026-12-08T08:21:28.920Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id, DELETE} route
+[2026-12-08T08:21:28.920Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/submit, POST} route
+[2026-12-08T08:21:28.927Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/withdraw, POST} route
+[2026-12-08T08:21:28.930Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/request-changes, POST} route
+[2026-12-08T08:21:28.931Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/approve, POST} route
+[2026-12-08T08:21:28.932Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/accept, POST} route
+[2026-12-08T08:21:28.933Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/request-revision, POST} route
+[2026-12-08T08:21:28.933Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/decline-modification, POST} route
+[2026-12-08T08:21:28.934Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/request-cancellation, POST} route
+[2026-12-08T08:21:28.935Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/approve-cancellation, POST} route
+[2026-12-08T08:21:28.936Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/decline-cancellation, POST} route
+[2026-12-08T08:21:28.936Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/cancel, POST} route
+[2026-12-08T08:21:28.937Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/complete, POST} route
+[2026-12-08T08:21:28.951Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/progress/:activityId, PATCH} route
+[2026-12-08T08:21:28.952Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reports/farmers/:farmerId, GET} route
+[2026-12-08T08:21:28.952Z] LOG [RouterExplorer] Mapped {/api/crop-planning/history, GET} route
+[2026-12-08T08:21:28.953Z] LOG [NestApplication] Nest application successfully started
+[2026-12-08T08:21:59.799Z] ERROR [Error] POST /api/auth/login 401 UnauthorizedException: Incorrect email/phone or password. Please check and try again.
+[2026-12-08T08:22:47.489Z] LOG [Request] GET /api/users/role/Worker 200 45ms userId=10 role=Farmer
+[2026-12-08T08:22:48.007Z] LOG [Request] GET /api/users/role/Worker 304 94ms userId=10 role=Farmer
+[2026-12-08T08:22:48.399Z] LOG [Request] GET /api/crops 200 316ms userId=10 role=Farmer
+[2026-12-08T08:22:48.627Z] LOG [Request] GET /api/crops 304 43ms userId=10 role=Farmer
+[2026-12-08T08:22:48.558Z] LOG [Request] GET /api/tasks 200 135ms userId=10 role=Farmer
+[2026-12-08T08:22:48.547Z] LOG [Request] GET /api/crops 304 77ms userId=10 role=Farmer
+[2026-12-08T08:22:48.675Z] LOG [Request] GET /api/tasks 304 76ms userId=10 role=Farmer
+[2026-12-08T08:23:17.615Z] LOG [Request] GET /api/tasks 304 42ms userId=10 role=Farmer
+[2026-12-08T08:23:17.604Z] LOG [Request] GET /api/crops 304 38ms userId=10 role=Farmer
+[2026-12-08T08:23:17.774Z] LOG [Request] GET /api/users/role/Worker 304 21ms userId=10 role=Farmer
+[2026-12-08T08:23:41.302Z] LOG [Request] GET /api/users/role/Worker 304 29ms userId=10 role=Farmer
+[2026-12-08T08:23:41.297Z] LOG [Request] GET /api/crops 304 35ms userId=10 role=Farmer
+[2026-12-08T08:23:41.497Z] LOG [Request] GET /api/crops 304 56ms userId=10 role=Farmer
+[2026-12-08T08:23:41.539Z] LOG [Request] GET /api/users/role/Worker 304 76ms userId=10 role=Farmer
+[2026-12-08T08:23:41.633Z] LOG [Request] GET /api/tasks 304 157ms userId=10 role=Farmer
+[2026-12-08T08:23:41.713Z] LOG [Request] GET /api/tasks 304 43ms userId=10 role=Farmer
+[2026-12-08T15:58:28.084Z] WARN [ModuleTokenFactory] The module "TypeOrmModule" is taking 12.31ms to serialize, this may be caused by larger objects statically assigned to the module. More details: https://github.com/nestjs/nest/issues/12738
+[2026-12-08T15:58:28.083Z] LOG [NestFactory] Starting Nest application...
+[2026-12-08T15:58:28.084Z] WARN [MailService] SMTP is not configured (SMTP_HOST/SMTP_USER/SMTP_PASS) — password reset emails cannot be delivered. Configure SMTP for production.
+[2026-12-08T15:58:28.085Z] LOG [InstanceLoader] DatabaseModule dependencies initialized
+[2026-12-08T15:58:28.085Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.085Z] LOG [InstanceLoader] PdfModule dependencies initialized
+[2026-12-08T15:58:28.086Z] LOG [InstanceLoader] JwtAuthModule dependencies initialized
+[2026-12-08T15:58:28.086Z] LOG [InstanceLoader] PassportModule dependencies initialized
+[2026-12-08T15:58:28.086Z] LOG [InstanceLoader] ConfigHostModule dependencies initialized
+[2026-12-08T15:58:28.086Z] LOG [InstanceLoader] JwtModule dependencies initialized
+[2026-12-08T15:58:28.087Z] LOG [InstanceLoader] RateLimitModule dependencies initialized
+[2026-12-08T15:58:28.087Z] LOG [InstanceLoader] ConfigModule dependencies initialized
+[2026-12-08T15:58:28.087Z] LOG [InstanceLoader] ConfigModule dependencies initialized
+[2026-12-08T15:58:28.087Z] LOG [InstanceLoader] ClockModule dependencies initialized
+[2026-12-08T15:58:28.087Z] LOG [InstanceLoader] UploadModule dependencies initialized
+[2026-12-08T15:58:28.088Z] LOG [InstanceLoader] AgribazaarModule dependencies initialized
+[2026-12-08T15:58:28.088Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.088Z] LOG [InstanceLoader] TypeOrmCoreModule dependencies initialized
+[2026-12-08T15:58:28.088Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.088Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.088Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.089Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.089Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.089Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.089Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.090Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.090Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.090Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.090Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.090Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.092Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.091Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.094Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.095Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.094Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.094Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.097Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.100Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.101Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.101Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.100Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.101Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.101Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.101Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.103Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.102Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.103Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.104Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.105Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.105Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.111Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.110Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.111Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T15:58:28.111Z] LOG [InstanceLoader] LoggingModule dependencies initialized
+[2026-12-08T15:58:28.111Z] LOG [InstanceLoader] CommonModule dependencies initialized
+[2026-12-08T15:58:28.113Z] LOG [InstanceLoader] FarmersModule dependencies initialized
+[2026-12-08T15:58:28.112Z] LOG [InstanceLoader] PresenceModule dependencies initialized
+[2026-12-08T15:58:28.115Z] LOG [InstanceLoader] AppModule dependencies initialized
+[2026-12-08T15:58:28.123Z] LOG [InstanceLoader] TechnicalAdminModule dependencies initialized
+[2026-12-08T15:58:28.126Z] LOG [InstanceLoader] PlansModule dependencies initialized
+[2026-12-08T15:58:28.125Z] LOG [InstanceLoader] NotificationsModule dependencies initialized
+[2026-12-08T15:58:28.126Z] LOG [InstanceLoader] OnboardingModule dependencies initialized
+[2026-12-08T15:58:28.129Z] LOG [InstanceLoader] ReferenceModule dependencies initialized
+[2026-12-08T15:58:28.131Z] LOG [InstanceLoader] ResourcesModule dependencies initialized
+[2026-12-08T15:58:28.133Z] LOG [InstanceLoader] SuggestionsModule dependencies initialized
+[2026-12-08T15:58:28.130Z] LOG [InstanceLoader] PermissionsModule dependencies initialized
+[2026-12-08T15:58:28.134Z] LOG [InstanceLoader] WagesModule dependencies initialized
+[2026-12-08T15:58:28.135Z] LOG [InstanceLoader] VerificationAdminModule dependencies initialized
+[2026-12-08T15:58:28.137Z] LOG [InstanceLoader] SecurityEventsModule dependencies initialized
+[2026-12-08T15:58:28.136Z] LOG [InstanceLoader] FinanceModule dependencies initialized
+[2026-12-08T15:58:28.136Z] LOG [InstanceLoader] MessagesModule dependencies initialized
+[2026-12-08T15:58:28.137Z] LOG [InstanceLoader] TechnicalErrorsModule dependencies initialized
+[2026-12-08T15:58:28.140Z] LOG [InstanceLoader] WorkerFarmerRequestsModule dependencies initialized
+[2026-12-08T15:58:28.141Z] LOG [InstanceLoader] AdminModule dependencies initialized
+[2026-12-08T15:58:28.145Z] LOG [InstanceLoader] SystemMonitorModule dependencies initialized
+[2026-12-08T15:58:28.146Z] LOG [InstanceLoader] CropsModule dependencies initialized
+[2026-12-08T15:58:28.147Z] LOG [InstanceLoader] PaymentsModule dependencies initialized
+[2026-12-08T15:58:28.149Z] LOG [InstanceLoader] VerificationsModule dependencies initialized
+[2026-12-08T15:58:28.148Z] LOG [InstanceLoader] IssuesModule dependencies initialized
+[2026-12-08T15:58:28.149Z] LOG [InstanceLoader] InspectionsModule dependencies initialized
+[2026-12-08T15:58:28.149Z] LOG [InstanceLoader] AnalyticsModule dependencies initialized
+[2026-12-08T15:58:28.150Z] LOG [InstanceLoader] FarmWeatherModule dependencies initialized
+[2026-12-08T15:58:28.150Z] LOG [InstanceLoader] LeavesModule dependencies initialized
+[2026-12-08T15:58:28.150Z] LOG [InstanceLoader] TasksModule dependencies initialized
+[2026-12-08T15:58:28.150Z] LOG [InstanceLoader] SupervisionsModule dependencies initialized
+[2026-12-08T15:58:28.154Z] LOG [InstanceLoader] AttendanceModule dependencies initialized
+[2026-12-08T15:58:28.151Z] LOG [InstanceLoader] WorkerPaymentsModule dependencies initialized
+[2026-12-08T15:58:28.152Z] LOG [InstanceLoader] UsersModule dependencies initialized
+[2026-12-08T15:58:28.156Z] LOG [InstanceLoader] CropPlanningModule dependencies initialized
+[2026-12-08T15:58:28.158Z] LOG [InstanceLoader] RatingsModule dependencies initialized
+[2026-12-08T15:58:28.159Z] LOG [InstanceLoader] OperationsModule dependencies initialized
+[2026-12-08T15:58:28.158Z] LOG [InstanceLoader] AuthModule dependencies initialized
+[2026-12-08T15:58:28.159Z] LOG [InstanceLoader] SupportModule dependencies initialized
+[2026-12-08T15:58:28.160Z] LOG [WebSocketsController] BroadcastGateway subscribed to the "register" message
+[2026-12-08T15:58:28.161Z] LOG [RouterExplorer] Mapped {/api/users/me/profile, GET} route
+[2026-12-08T15:58:28.160Z] LOG [RouterExplorer] Mapped {/api/users, GET} route
+[2026-12-08T15:58:28.161Z] LOG [RouterExplorer] Mapped {/api/users/paged, GET} route
+[2026-12-08T15:58:28.160Z] LOG [RoutesResolver] UsersController {/api/users}:
+[2026-12-08T15:58:28.161Z] LOG [RouterExplorer] Mapped {/api/users/me/profile, PATCH} route
+[2026-12-08T15:58:28.161Z] LOG [RouterExplorer] Mapped {/api/users/:id([0-9]+), GET} route
+[2026-12-08T15:58:28.168Z] LOG [RouterExplorer] Mapped {/api/users/search/query, GET} route
+[2026-12-08T15:58:28.166Z] LOG [RouterExplorer] Mapped {/api/users/role/:role, GET} route
+[2026-12-08T15:58:28.172Z] LOG [RouterExplorer] Mapped {/api/users/supervisor/:supervisorId/farmers, GET} route
+[2026-12-08T15:58:28.174Z] LOG [RouterExplorer] Mapped {/api/users/:id, PUT} route
+[2026-12-08T15:58:28.171Z] LOG [RouterExplorer] Mapped {/api/users/farmers/overview, GET} route
+[2026-12-08T15:58:28.173Z] LOG [RouterExplorer] Mapped {/api/users, POST} route
+[2026-12-08T15:58:28.179Z] LOG [RouterExplorer] Mapped {/api/users/:id/unassign-worker, PATCH} route
+[2026-12-08T15:58:28.182Z] LOG [RouterExplorer] Mapped {/api/users/pending-approvals, GET} route
+[2026-12-08T15:58:28.176Z] LOG [RouterExplorer] Mapped {/api/users/:id, DELETE} route
+[2026-12-08T15:58:28.175Z] LOG [RouterExplorer] Mapped {/api/users/me, DELETE} route
+[2026-12-08T15:58:28.182Z] LOG [RouterExplorer] Mapped {/api/users/:id/approve, PATCH} route
+[2026-12-08T15:58:28.183Z] LOG [RouterExplorer] Mapped {/api/users/:id/reject, PATCH} route
+[2026-12-08T15:58:28.183Z] LOG [RouterExplorer] Mapped {/api/users/stats, GET} route
+[2026-12-08T15:58:28.186Z] LOG [RouterExplorer] Mapped {/api/users/:id/farmer-profile, PUT} route
+[2026-12-08T15:58:28.187Z] LOG [RouterExplorer] Mapped {/api/users/me/workplace, GET} route
+[2026-12-08T15:58:28.187Z] LOG [RouterExplorer] Mapped {/api/users/me/workplace/reverse-geocode, GET} route
+[2026-12-08T15:58:28.191Z] LOG [RouterExplorer] Mapped {/api/users/me/workplace, PUT} route
+[2026-12-08T15:58:28.194Z] LOG [RoutesResolver] NotificationsController {/api/notifications}:
+[2026-12-08T15:58:28.193Z] LOG [RouterExplorer] Mapped {/api/users/:id/workplace, PUT} route
+[2026-12-08T15:58:28.194Z] LOG [RouterExplorer] Mapped {/api/notifications/report-request, POST} route
+[2026-12-08T15:58:28.194Z] LOG [RouterExplorer] Mapped {/api/notifications, GET} route
+[2026-12-08T15:58:28.196Z] LOG [RouterExplorer] Mapped {/api/notifications/read-all, PATCH} route
+[2026-12-08T15:58:28.195Z] LOG [RouterExplorer] Mapped {/api/notifications/unread-count, GET} route
+[2026-12-08T15:58:28.196Z] LOG [RouterExplorer] Mapped {/api/notifications/:id/read, PATCH} route
+[2026-12-08T15:58:28.197Z] LOG [RoutesResolver] OnboardingController {/api/onboarding}:
+[2026-12-08T15:58:28.197Z] LOG [RouterExplorer] Mapped {/api/onboarding/status, GET} route
+[2026-12-08T15:58:28.202Z] LOG [RouterExplorer] Mapped {/api/plans/system, GET} route
+[2026-12-08T15:58:28.202Z] LOG [RouterExplorer] Mapped {/api/plans/supervisor/:supervisorId, GET} route
+[2026-12-08T15:58:28.200Z] LOG [RoutesResolver] PlansController {/api/plans}:
+[2026-12-08T15:58:28.209Z] LOG [RouterExplorer] Mapped {/api/plans/resolve, GET} route
+[2026-12-08T15:58:28.209Z] LOG [RouterExplorer] Mapped {/api/plans/:id, GET} route
+[2026-12-08T15:58:28.210Z] LOG [RoutesResolver] FarmWeatherController {/api/farm-weather}:
+[2026-12-08T15:58:28.210Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farmers, GET} route
+[2026-12-08T15:58:28.210Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farmers/:id, GET} route
+[2026-12-08T15:58:28.211Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farmers/:id/warnings, POST} route
+[2026-12-08T15:58:28.203Z] LOG [RouterExplorer] Mapped {/api/plans/supervisor/:supervisorId/capacity, GET} route
+[2026-12-08T15:58:28.212Z] LOG [RouterExplorer] Mapped {/api/farm-weather/my-warnings/:id/acknowledge, PATCH} route
+[2026-12-08T15:58:28.213Z] LOG [RouterExplorer] Mapped {/api/farm-weather/my-location, PUT} route
+[2026-12-08T15:58:28.213Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farm-location, GET} route
+[2026-12-08T15:58:28.213Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farm-location, PUT} route
+[2026-12-08T15:58:28.212Z] LOG [RouterExplorer] Mapped {/api/farm-weather/my-warnings, GET} route
+[2026-12-08T15:58:28.214Z] LOG [RoutesResolver] RatingsController {/api/ratings}:
+[2026-12-08T15:58:28.214Z] LOG [RouterExplorer] Mapped {/api/ratings/me, GET} route
+[2026-12-08T15:58:28.214Z] LOG [RouterExplorer] Mapped {/api/ratings/config, GET} route
+[2026-12-08T15:58:28.214Z] LOG [RouterExplorer] Mapped {/api/ratings/history, GET} route
+[2026-12-08T15:58:28.215Z] LOG [RouterExplorer] Mapped {/api/ratings/penalties, GET} route
+[2026-12-08T15:58:28.215Z] LOG [RouterExplorer] Mapped {/api/ratings/evaluations, POST} route
+[2026-12-08T15:58:28.215Z] LOG [RoutesResolver] RatingsAdminController {/api/admin/ratings}:
+[2026-12-08T15:58:28.215Z] LOG [RouterExplorer] Mapped {/api/ratings/scores, GET} route
+[2026-12-08T15:58:28.216Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/config, GET} route
+[2026-12-08T15:58:28.220Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/config, PUT} route
+[2026-12-08T15:58:28.221Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/penalties, GET} route
+[2026-12-08T15:58:28.223Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/users/:id/history, GET} route
+[2026-12-08T15:58:28.223Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/penalties/:id, PATCH} route
+[2026-12-08T15:58:28.225Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/evaluations, GET} route
+[2026-12-08T15:58:28.226Z] LOG [RoutesResolver] CropsController {/api/crops}:
+[2026-12-08T15:58:28.227Z] LOG [RouterExplorer] Mapped {/api/crops, GET} route
+[2026-12-08T15:58:28.225Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/transactions, GET} route
+[2026-12-08T15:58:28.227Z] LOG [RouterExplorer] Mapped {/api/crops/:id, GET} route
+[2026-12-08T15:58:28.227Z] LOG [RouterExplorer] Mapped {/api/crops/field/:field, GET} route
+[2026-12-08T15:58:28.230Z] LOG [RouterExplorer] Mapped {/api/crops/season/:season, GET} route
+[2026-12-08T15:58:28.231Z] LOG [RouterExplorer] Mapped {/api/crops, POST} route
+[2026-12-08T15:58:28.230Z] LOG [RouterExplorer] Mapped {/api/crops/status/:status, GET} route
+[2026-12-08T15:58:28.231Z] LOG [RouterExplorer] Mapped {/api/crops/:id, DELETE} route
+[2026-12-08T15:58:28.231Z] LOG [RouterExplorer] Mapped {/api/crops/:id, PUT} route
+[2026-12-08T15:58:28.232Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline, GET} route
+[2026-12-08T15:58:28.232Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline, PUT} route
+[2026-12-08T15:58:28.233Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline/confirm, POST} route
+[2026-12-08T15:58:28.233Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline/request, POST} route
+[2026-12-08T15:58:28.234Z] LOG [RouterExplorer] Mapped {/api/messages/supervisor/:supervisorId/conversations, GET} route
+[2026-12-08T15:58:28.233Z] LOG [RoutesResolver] MessagesController {/api/messages}:
+[2026-12-08T15:58:28.234Z] LOG [RouterExplorer] Mapped {/api/messages/farmer/:farmerId/supervisor-chat, GET} route
+[2026-12-08T15:58:28.235Z] LOG [RouterExplorer] Mapped {/api/messages/conversation, GET} route
+[2026-12-08T15:58:28.235Z] LOG [RouterExplorer] Mapped {/api/messages/user/:userId, GET} route
+[2026-12-08T15:58:28.236Z] LOG [RouterExplorer] Mapped {/api/messages/unread-count, GET} route
+[2026-12-08T15:58:28.237Z] LOG [RouterExplorer] Mapped {/api/messages/:id, GET} route
+[2026-12-08T15:58:28.238Z] LOG [RouterExplorer] Mapped {/api/messages, POST} route
+[2026-12-08T15:58:28.240Z] LOG [RouterExplorer] Mapped {/api/messages/:id, PUT} route
+[2026-12-08T15:58:28.241Z] LOG [RouterExplorer] Mapped {/api/messages/conversation/read, PUT} route
+[2026-12-08T15:58:28.243Z] LOG [RouterExplorer] Mapped {/api/messages/:id/read, PUT} route
+[2026-12-08T15:58:28.246Z] LOG [RoutesResolver] TasksController {/api/tasks}:
+[2026-12-08T15:58:28.245Z] LOG [RouterExplorer] Mapped {/api/messages/:id, DELETE} route
+[2026-12-08T15:58:28.246Z] LOG [RouterExplorer] Mapped {/api/tasks, GET} route
+[2026-12-08T15:58:28.250Z] LOG [RouterExplorer] Mapped {/api/tasks/:id, GET} route
+[2026-12-08T15:58:28.251Z] LOG [RouterExplorer] Mapped {/api/tasks/status/:status, GET} route
+[2026-12-08T15:58:28.247Z] LOG [RouterExplorer] Mapped {/api/tasks/paged, GET} route
+[2026-12-08T15:58:28.252Z] LOG [RouterExplorer] Mapped {/api/tasks/priority/:priority, GET} route
+[2026-12-08T15:58:28.253Z] LOG [RouterExplorer] Mapped {/api/tasks, POST} route
+[2026-12-08T15:58:28.254Z] LOG [RouterExplorer] Mapped {/api/tasks/:id, PUT} route
+[2026-12-08T15:58:28.253Z] LOG [RouterExplorer] Mapped {/api/tasks/worker/:workerId, GET} route
+[2026-12-08T15:58:28.258Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/status, PATCH} route
+[2026-12-08T15:58:28.260Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/assignment-response, POST} route
+[2026-12-08T15:58:28.261Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/submit-review, POST} route
+[2026-12-08T15:58:28.261Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/review, POST} route
+[2026-12-08T15:58:28.262Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/cancel, PATCH} route
+[2026-12-08T15:58:28.263Z] LOG [RouterExplorer] Mapped {/api/tasks/:id, DELETE} route
+[2026-12-08T15:58:28.265Z] LOG [RouterExplorer] Mapped {/api/task-board/:id/announce, POST} route
+[2026-12-08T15:58:28.265Z] LOG [RouterExplorer] Mapped {/api/task-board/farmer, GET} route
+[2026-12-08T15:58:28.266Z] LOG [RouterExplorer] Mapped {/api/task-board/:id/tip, PUT} route
+[2026-12-08T15:58:28.264Z] LOG [RoutesResolver] TaskBoardController {/api/task-board}:
+[2026-12-08T15:58:28.283Z] LOG [RouterExplorer] Mapped {/api/task-board/open, GET} route
+[2026-12-08T15:58:28.286Z] LOG [RouterExplorer] Mapped {/api/task-board/:id/claim, POST} route
+[2026-12-08T15:58:28.287Z] LOG [RouterExplorer] Mapped {/api/issues, GET} route
+[2026-12-08T15:58:28.287Z] LOG [RoutesResolver] IssuesController {/api/issues}:
+[2026-12-08T15:58:28.293Z] LOG [RouterExplorer] Mapped {/api/issues/paged, GET} route
+[2026-12-08T15:58:28.295Z] LOG [RouterExplorer] Mapped {/api/issues/stats/overview, GET} route
+[2026-12-08T15:58:28.298Z] LOG [RouterExplorer] Mapped {/api/issues/:id/escalate, POST} route
+[2026-12-08T15:58:28.299Z] LOG [RouterExplorer] Mapped {/api/issues/:id/escalation, PATCH} route
+[2026-12-08T15:58:28.297Z] LOG [RouterExplorer] Mapped {/api/issues/:id/reopen, POST} route
+[2026-12-08T15:58:28.300Z] LOG [RouterExplorer] Mapped {/api/issues/:id, GET} route
+[2026-12-08T15:58:28.301Z] LOG [RouterExplorer] Mapped {/api/issues/status/:status, GET} route
+[2026-12-08T15:58:28.302Z] LOG [RouterExplorer] Mapped {/api/issues/category/:category, GET} route
+[2026-12-08T15:58:28.306Z] LOG [RouterExplorer] Mapped {/api/issues/:id/attachment, POST} route
+[2026-12-08T15:58:28.303Z] LOG [RouterExplorer] Mapped {/api/issues, POST} route
+[2026-12-08T15:58:28.308Z] LOG [RouterExplorer] Mapped {/api/issues/:id/attachment/:filename, GET} route
+[2026-12-08T15:58:28.308Z] LOG [RouterExplorer] Mapped {/api/issues/:id, PUT} route
+[2026-12-08T15:58:28.311Z] LOG [RouterExplorer] Mapped {/api/issues/:id/assign, PATCH} route
+[2026-12-08T15:58:28.312Z] LOG [RoutesResolver] UploadController {/api/upload}:
+[2026-12-08T15:58:28.312Z] LOG [RouterExplorer] Mapped {/api/issues/:id, DELETE} route
+[2026-12-08T15:58:28.309Z] LOG [RouterExplorer] Mapped {/api/issues/:id/status, PATCH} route
+[2026-12-08T15:58:28.315Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/all, GET} route
+[2026-12-08T15:58:28.313Z] LOG [RoutesResolver] InspectionsController {/api/inspections}:
+[2026-12-08T15:58:28.314Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/quota, GET} route
+[2026-12-08T15:58:28.313Z] LOG [RouterExplorer] Mapped {/api/upload, POST} route
+[2026-12-08T15:58:28.315Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/pending, GET} route
+[2026-12-08T15:58:28.316Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/:id, GET} route
+[2026-12-08T15:58:28.316Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/:id/respond, PUT} route
+[2026-12-08T15:58:28.316Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/:id, DELETE} route
+[2026-12-08T15:58:28.315Z] LOG [RouterExplorer] Mapped {/api/inspections/requests, POST} route
+[2026-12-08T15:58:28.317Z] LOG [RouterExplorer] Mapped {/api/inspections/:id, GET} route
+[2026-12-08T15:58:28.317Z] LOG [RouterExplorer] Mapped {/api/inspections, GET} route
+[2026-12-08T15:58:28.317Z] LOG [RouterExplorer] Mapped {/api/inspections, POST} route
+[2026-12-08T15:58:28.318Z] LOG [RouterExplorer] Mapped {/api/inspections/:id, PUT} route
+[2026-12-08T15:58:28.318Z] LOG [RouterExplorer] Mapped {/api/inspections/:id, DELETE} route
+[2026-12-08T15:58:28.318Z] LOG [RoutesResolver] FarmersController {/api/farmers}:
+[2026-12-08T15:58:28.319Z] LOG [RouterExplorer] Mapped {/api/farmers, POST} route
+[2026-12-08T15:58:28.319Z] LOG [RouterExplorer] Mapped {/api/farmers/:id, GET} route
+[2026-12-08T15:58:28.319Z] LOG [RouterExplorer] Mapped {/api/farmers/:id, PATCH} route
+[2026-12-08T15:58:28.319Z] LOG [RoutesResolver] ResourcesController {/api/resources}:
+[2026-12-08T15:58:28.320Z] LOG [RouterExplorer] Mapped {/api/resources, GET} route
+[2026-12-08T15:58:28.320Z] LOG [RouterExplorer] Mapped {/api/resources/pesticides, GET} route
+[2026-12-08T15:58:28.321Z] LOG [RouterExplorer] Mapped {/api/resources/low-stock/all, GET} route
+[2026-12-08T15:58:28.320Z] LOG [RouterExplorer] Mapped {/api/resources/fertilizers, GET} route
+[2026-12-08T15:58:28.325Z] LOG [RouterExplorer] Mapped {/api/resources/:id, GET} route
+[2026-12-08T15:58:28.326Z] LOG [RouterExplorer] Mapped {/api/resources, POST} route
+[2026-12-08T15:58:28.324Z] LOG [RouterExplorer] Mapped {/api/resources/type/:type, GET} route
+[2026-12-08T15:58:28.326Z] LOG [RouterExplorer] Mapped {/api/resources/:id, PUT} route
+[2026-12-08T15:58:28.327Z] LOG [RouterExplorer] Mapped {/api/resources/:id, DELETE} route
+[2026-12-08T15:58:28.327Z] LOG [RoutesResolver] AttendanceController {/api/attendance}:
+[2026-12-08T15:58:28.328Z] LOG [RouterExplorer] Mapped {/api/attendance/farm-location, GET} route
+[2026-12-08T15:58:28.334Z] LOG [RouterExplorer] Mapped {/api/attendance/farm-location, PATCH} route
+[2026-12-08T15:58:28.340Z] LOG [RouterExplorer] Mapped {/api/attendance/check-in, POST} route
+[2026-12-08T15:58:28.346Z] LOG [RouterExplorer] Mapped {/api/attendance/check-out, PATCH} route
+[2026-12-08T15:58:28.347Z] LOG [RouterExplorer] Mapped {/api/attendance/approve, PATCH} route
+[2026-12-08T15:58:28.349Z] LOG [RouterExplorer] Mapped {/api/attendance/reject, PATCH} route
+[2026-12-08T15:58:28.352Z] LOG [RouterExplorer] Mapped {/api/attendance/user/:userId, GET} route
+[2026-12-08T15:58:28.350Z] LOG [RouterExplorer] Mapped {/api/attendance/by-date/:date, GET} route
+[2026-12-08T15:58:28.352Z] LOG [RouterExplorer] Mapped {/api/attendance/farmer/:farmerId, GET} route
+[2026-12-08T15:58:28.353Z] LOG [RouterExplorer] Mapped {/api/attendance/:id, PUT} route
+[2026-12-08T15:58:28.359Z] LOG [RouterExplorer] Mapped {/api/wages/calculate, POST} route
+[2026-12-08T15:58:28.361Z] LOG [RouterExplorer] Mapped {/api/wages/:id/paid, PATCH} route
+[2026-12-08T15:58:28.355Z] LOG [RoutesResolver] WagesController {/api/wages}:
+[2026-12-08T15:58:28.358Z] LOG [RouterExplorer] Mapped {/api/wages/:userId, GET} route
+[2026-12-08T15:58:28.362Z] LOG [RoutesResolver] LeavesController {/api/leaves}:
+[2026-12-08T15:58:28.363Z] LOG [RouterExplorer] Mapped {/api/leaves/:userId, GET} route
+[2026-12-08T15:58:28.364Z] LOG [RouterExplorer] Mapped {/api/leaves/pending/all, GET} route
+[2026-12-08T15:58:28.365Z] LOG [RouterExplorer] Mapped {/api/leaves, POST} route
+[2026-12-08T15:58:28.367Z] LOG [RouterExplorer] Mapped {/api/leaves/:id/approve, PATCH} route
+[2026-12-08T15:58:28.370Z] LOG [RoutesResolver] SuggestionsController {/api/suggestions}:
+[2026-12-08T15:58:28.368Z] LOG [RouterExplorer] Mapped {/api/leaves/:id/reject, PATCH} route
+[2026-12-08T15:58:28.371Z] LOG [RouterExplorer] Mapped {/api/suggestions, GET} route
+[2026-12-08T15:58:28.376Z] LOG [RouterExplorer] Mapped {/api/suggestions/:id, GET} route
+[2026-12-08T15:58:28.378Z] LOG [RouterExplorer] Mapped {/api/suggestions/supervisor/:supervisorId, GET} route
+[2026-12-08T15:58:28.378Z] LOG [RouterExplorer] Mapped {/api/suggestions/farmer/:farmerId, GET} route
+[2026-12-08T15:58:28.379Z] LOG [RouterExplorer] Mapped {/api/suggestions, POST} route
+[2026-12-08T15:58:28.379Z] LOG [RouterExplorer] Mapped {/api/suggestions/:id, PUT} route
+[2026-12-08T15:58:28.380Z] LOG [RouterExplorer] Mapped {/api/suggestions/:id, DELETE} route
+[2026-12-08T15:58:28.380Z] LOG [RoutesResolver] FinanceController {/api/finance}:
+[2026-12-08T15:58:28.381Z] LOG [RouterExplorer] Mapped {/api/finance, GET} route
+[2026-12-08T15:58:28.382Z] LOG [RouterExplorer] Mapped {/api/finance/summary, GET} route
+[2026-12-08T15:58:28.383Z] LOG [RouterExplorer] Mapped {/api/finance/expenses, GET} route
+[2026-12-08T15:58:28.383Z] LOG [RouterExplorer] Mapped {/api/finance/transactions, GET} route
+[2026-12-08T15:58:28.384Z] LOG [RouterExplorer] Mapped {/api/finance/export.csv, GET} route
+[2026-12-08T15:58:28.384Z] LOG [RouterExplorer] Mapped {/api/finance/export.pdf, GET} route
+[2026-12-08T15:58:28.385Z] LOG [RouterExplorer] Mapped {/api/finance, POST} route
+[2026-12-08T15:58:28.385Z] LOG [RouterExplorer] Mapped {/api/finance, PUT} route
+[2026-12-08T15:58:28.385Z] LOG [RouterExplorer] Mapped {/api/finance/expenses, PUT} route
+[2026-12-08T15:58:28.386Z] LOG [RoutesResolver] SecurityEventsController {/api/security-events}:
+[2026-12-08T15:58:28.387Z] LOG [RoutesResolver] AuthController {/api/auth}:
+[2026-12-08T15:58:28.386Z] LOG [RouterExplorer] Mapped {/api/security-events, GET} route
+[2026-12-08T15:58:28.387Z] LOG [RouterExplorer] Mapped {/api/auth/login, POST} route
+[2026-12-08T15:58:28.389Z] LOG [RouterExplorer] Mapped {/api/auth/register, POST} route
+[2026-12-08T15:58:28.390Z] LOG [RouterExplorer] Mapped {/api/auth/forgot-password, POST} route
+[2026-12-08T15:58:28.388Z] LOG [RouterExplorer] Mapped {/api/auth/admin-login, POST} route
+[2026-12-08T15:58:28.390Z] LOG [RouterExplorer] Mapped {/api/auth/reset-password, POST} route
+[2026-12-08T15:58:28.391Z] LOG [RouterExplorer] Mapped {/api/auth/change-password, POST} route
+[2026-12-08T15:58:28.391Z] LOG [RouterExplorer] Mapped {/api/auth/me, GET} route
+[2026-12-08T15:58:28.393Z] LOG [RouterExplorer] Mapped {/api/admin/accounts, POST} route
+[2026-12-08T15:58:28.393Z] LOG [RouterExplorer] Mapped {/api/admin/accounts, GET} route
+[2026-12-08T15:58:28.392Z] LOG [RoutesResolver] AdminController {/api/admin}:
+[2026-12-08T15:58:28.412Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id/status, PATCH} route
+[2026-12-08T15:58:28.411Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id/role, PATCH} route
+[2026-12-08T15:58:28.409Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id, PUT} route
+[2026-12-08T15:58:28.414Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id, DELETE} route
+[2026-12-08T15:58:28.418Z] LOG [RouterExplorer] Mapped {/api/admin/overview, GET} route
+[2026-12-08T15:58:28.416Z] LOG [RouterExplorer] Mapped {/api/admin/audit-logs, GET} route
+[2026-12-08T15:58:28.420Z] LOG [RouterExplorer] Mapped {/api/admin/escalations, GET} route
+[2026-12-08T15:58:28.422Z] LOG [RouterExplorer] Mapped {/api/admin/escalations/:id/resolve, PATCH} route
+[2026-12-08T15:58:28.427Z] LOG [RouterExplorer] Mapped {/api/admin/users/search, GET} route
+[2026-12-08T15:58:28.426Z] LOG [RouterExplorer] Mapped {/api/admin/reports/system, GET} route
+[2026-12-08T15:58:28.428Z] LOG [RouterExplorer] Mapped {/api/admin/users/export, GET} route
+[2026-12-08T15:58:28.430Z] LOG [RouterExplorer] Mapped {/api/admin/transactions, GET} route
+[2026-12-08T15:58:28.433Z] LOG [RouterExplorer] Mapped {/api/verifications/submit, POST} route
+[2026-12-08T15:58:28.432Z] LOG [RoutesResolver] VerificationsController {/api/verifications}:
+[2026-12-08T15:58:28.431Z] LOG [RouterExplorer] Mapped {/api/admin/transactions/:id, GET} route
+[2026-12-08T15:58:28.434Z] LOG [RouterExplorer] Mapped {/api/verifications/my-status, GET} route
+[2026-12-08T15:58:28.437Z] LOG [RouterExplorer] Mapped {/api/verifications/uploads, POST} route
+[2026-12-08T15:58:28.439Z] LOG [RouterExplorer] Mapped {/api/verifications/uploads, GET} route
+[2026-12-08T15:58:28.443Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/documents/:documentId, GET} route
+[2026-12-08T15:58:28.447Z] LOG [RouterExplorer] Mapped {/api/verifications/pending, GET} route
+[2026-12-08T15:58:28.441Z] LOG [RouterExplorer] Mapped {/api/verifications/uploads/:id, DELETE} route
+[2026-12-08T15:58:28.448Z] LOG [RouterExplorer] Mapped {/api/verifications/all, GET} route
+[2026-12-08T15:58:28.449Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors/:userId/approve, PATCH} route
+[2026-12-08T15:58:28.448Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors/pending, GET} route
+[2026-12-08T15:58:28.449Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors/:userId/reject, PATCH} route
+[2026-12-08T15:58:28.449Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors, GET} route
+[2026-12-08T15:58:28.450Z] LOG [RouterExplorer] Mapped {/api/verifications/:id, GET} route
+[2026-12-08T15:58:28.450Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/release, PATCH} route
+[2026-12-08T15:58:28.450Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/claim, PATCH} route
+[2026-12-08T15:58:28.451Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/reject, PATCH} route
+[2026-12-08T15:58:28.451Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/request-info, PATCH} route
+[2026-12-08T15:58:28.451Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/suspend, PATCH} route
+[2026-12-08T15:58:28.450Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/approve, PATCH} route
+[2026-12-08T15:58:28.452Z] LOG [RouterExplorer] Mapped {/api/verifications/expiry-sweep, POST} route
+[2026-12-08T15:58:28.451Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/identity-check, PATCH} route
+[2026-12-08T15:58:28.452Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/notes, PATCH} route
+[2026-12-08T15:58:28.451Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/documents/:documentId/review, PATCH} route
+[2026-12-08T15:58:28.452Z] LOG [RouterExplorer] Mapped {/api/reference/degrees, GET} route
+[2026-12-08T15:58:28.453Z] LOG [RouterExplorer] Mapped {/api/reference/institutions, GET} route
+[2026-12-08T15:58:28.452Z] LOG [RoutesResolver] ReferenceController {/api/reference}:
+[2026-12-08T15:58:28.455Z] LOG [RouterExplorer] Mapped {/api/reference/meta, GET} route
+[2026-12-08T15:58:28.456Z] LOG [RoutesResolver] SupervisionsController {/api/supervisions}:
+[2026-12-08T15:58:28.454Z] LOG [RouterExplorer] Mapped {/api/reference/states, GET} route
+[2026-12-08T15:58:28.457Z] LOG [RouterExplorer] Mapped {/api/supervisions/nearby/:supervisorId/eligible, GET} route
+[2026-12-08T15:58:28.458Z] LOG [RouterExplorer] Mapped {/api/supervisions/discover, GET} route
+[2026-12-08T15:58:28.458Z] LOG [RouterExplorer] Mapped {/api/supervisions/supervisor/:supervisorId/profile, GET} route
+[2026-12-08T15:58:28.459Z] LOG [RouterExplorer] Mapped {/api/supervisions/request, POST} route
+[2026-12-08T15:58:28.459Z] LOG [RouterExplorer] Mapped {/api/supervisions/pricing, GET} route
+[2026-12-08T15:58:28.460Z] LOG [RouterExplorer] Mapped {/api/supervisions/my-requests, GET} route
+[2026-12-08T15:58:28.457Z] LOG [RouterExplorer] Mapped {/api/supervisions/nearby, GET} route
+[2026-12-08T15:58:28.480Z] LOG [RouterExplorer] Mapped {/api/supervisions/farmer/:farmerId, GET} route
+[2026-12-08T15:58:28.482Z] LOG [RouterExplorer] Mapped {/api/supervisions/supervisor/:supervisorId, GET} route
+[2026-12-08T15:58:28.478Z] LOG [RouterExplorer] Mapped {/api/supervisions/my-status, GET} route
+[2026-12-08T15:58:28.482Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/respond, PATCH} route
+[2026-12-08T15:58:28.481Z] LOG [RouterExplorer] Mapped {/api/supervisions/incoming, GET} route
+[2026-12-08T15:58:28.482Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/cancel, PATCH} route
+[2026-12-08T15:58:28.483Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/request-changes, PATCH} route
+[2026-12-08T15:58:28.484Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/resubmit, PATCH} route
+[2026-12-08T15:58:28.486Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/history, GET} route
+[2026-12-08T15:58:28.487Z] LOG [RouterExplorer] Mapped {/api/supervisions/admin/expire-sweep, POST} route
+[2026-12-08T15:58:28.484Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/request-again, POST} route
+[2026-12-08T15:58:28.490Z] LOG [RoutesResolver] PresenceController {/api/presence}:
+[2026-12-08T15:58:28.495Z] LOG [RoutesResolver] AgribazaarController {/api/agribazaar}:
+[2026-12-08T15:58:28.496Z] LOG [RouterExplorer] Mapped {/api/agribazaar/config, GET} route
+[2026-12-08T15:58:28.492Z] LOG [RouterExplorer] Mapped {/api/presence/online, GET} route
+[2026-12-08T15:58:28.497Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products, GET} route
+[2026-12-08T15:58:28.653Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products/:id, GET} route
+[2026-12-08T15:58:28.498Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products/search, GET} route
+[2026-12-08T15:58:28.565Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products/category/:category, GET} route
+[2026-12-08T15:58:28.701Z] LOG [RoutesResolver] AnalyticsController {/api/analytics}:
+[2026-12-08T15:58:28.701Z] LOG [RoutesResolver] PaymentsController {/api/payments}:
+[2026-12-08T15:58:28.701Z] LOG [RouterExplorer] Mapped {/api/analytics/report, GET} route
+[2026-12-08T15:58:28.702Z] LOG [RouterExplorer] Mapped {/api/payments/initiate, POST} route
+[2026-12-08T15:58:28.703Z] LOG [RouterExplorer] Mapped {/api/payments/:id/confirm, POST} route
+[2026-12-08T15:58:28.703Z] LOG [RouterExplorer] Mapped {/api/payments/:id/proof, POST} route
+[2026-12-08T15:58:28.704Z] LOG [RouterExplorer] Mapped {/api/payments/:id/proof/review, PATCH} route
+[2026-12-08T15:58:28.702Z] LOG [RouterExplorer] Mapped {/api/payments/status, GET} route
+[2026-12-08T15:58:28.703Z] LOG [RouterExplorer] Mapped {/api/payments/:id/proof, GET} route
+[2026-12-08T15:58:28.704Z] LOG [RouterExplorer] Mapped {/api/payments/proof/inbox, GET} route
+[2026-12-08T15:58:28.704Z] LOG [RouterExplorer] Mapped {/api/payments/payment/:id, GET} route
+[2026-12-08T15:58:28.707Z] LOG [RouterExplorer] Mapped {/api/payments/supervisor, GET} route
+[2026-12-08T15:58:28.708Z] LOG [RouterExplorer] Mapped {/api/payments/supervisor/:supervisorId, GET} route
+[2026-12-08T15:58:28.708Z] LOG [RouterExplorer] Mapped {/api/payments/transactions, GET} route
+[2026-12-08T15:58:28.709Z] LOG [RouterExplorer] Mapped {/api/payments/transactions/:id, GET} route
+[2026-12-08T15:58:28.706Z] LOG [RouterExplorer] Mapped {/api/payments/supervisor/farmers, GET} route
+[2026-12-08T15:58:28.709Z] LOG [RoutesResolver] WorkerPaymentsController {/api/worker-payments}:
+[2026-12-08T15:58:28.710Z] LOG [RouterExplorer] Mapped {/api/worker-payments, GET} route
+[2026-12-08T15:58:28.711Z] LOG [RouterExplorer] Mapped {/api/worker-payments/summary, GET} route
+[2026-12-08T15:58:28.712Z] LOG [RouterExplorer] Mapped {/api/worker-payments/pending, GET} route
+[2026-12-08T15:58:28.713Z] LOG [RouterExplorer] Mapped {/api/worker-payments/worker/:workerId, GET} route
+[2026-12-08T15:58:28.715Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id/slip.pdf, GET} route
+[2026-12-08T15:58:28.715Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id, GET} route
+[2026-12-08T15:58:28.716Z] LOG [RouterExplorer] Mapped {/api/worker-payments/calculate, POST} route
+[2026-12-08T15:58:28.714Z] LOG [RouterExplorer] Mapped {/api/worker-payments/my-payments, GET} route
+[2026-12-08T15:58:28.717Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id, DELETE} route
+[2026-12-08T15:58:28.716Z] LOG [RouterExplorer] Mapped {/api/worker-payments, POST} route
+[2026-12-08T15:58:28.718Z] LOG [RoutesResolver] PermissionsController {/api/permissions}:
+[2026-12-08T15:58:28.717Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id/confirm, POST} route
+[2026-12-08T15:58:28.718Z] LOG [RouterExplorer] Mapped {/api/permissions/matrix, GET} route
+[2026-12-08T15:58:28.719Z] LOG [RouterExplorer] Mapped {/api/permissions/modules, GET} route
+[2026-12-08T15:58:28.732Z] LOG [RouterExplorer] Mapped {/api/permissions/role/bulk, POST} route
+[2026-12-08T15:58:28.730Z] LOG [RouterExplorer] Mapped {/api/permissions/role/:role, GET} route
+[2026-12-08T15:58:28.731Z] LOG [RouterExplorer] Mapped {/api/permissions/role, PATCH} route
+[2026-12-08T15:58:28.733Z] LOG [RouterExplorer] Mapped {/api/permissions/user/:userId, GET} route
+[2026-12-08T15:58:28.730Z] LOG [RouterExplorer] Mapped {/api/permissions/check, GET} route
+[2026-12-08T15:58:28.736Z] LOG [RouterExplorer] Mapped {/api/permissions/user/:userId/:module/:action, DELETE} route
+[2026-12-08T15:58:28.734Z] LOG [RouterExplorer] Mapped {/api/permissions/user, POST} route
+[2026-12-08T15:58:28.741Z] LOG [RouterExplorer] Mapped {/api/permissions/modules/enum, GET} route
+[2026-12-08T15:58:28.739Z] LOG [RouterExplorer] Mapped {/api/permissions/roles, GET} route
+[2026-12-08T15:58:28.743Z] LOG [RouterExplorer] Mapped {/api/permissions/actions/enum, GET} route
+[2026-12-08T15:58:28.745Z] LOG [RoutesResolver] WorkerFarmerRequestsController {/api/worker-farmer-requests}:
+[2026-12-08T15:58:28.746Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/request-farmer, POST} route
+[2026-12-08T15:58:28.749Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/my-invitations, GET} route
+[2026-12-08T15:58:28.753Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/invitations/:id/respond, PATCH} route
+[2026-12-08T15:58:28.758Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/my-requests, GET} route
+[2026-12-08T15:58:28.748Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/my-requests, GET} route
+[2026-12-08T15:58:28.759Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/pending-requests, GET} route
+[2026-12-08T15:58:28.747Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/invite-worker, POST} route
+[2026-12-08T15:58:28.761Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/farmers/:farmerId, DELETE} route
+[2026-12-08T15:58:28.759Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/requests/:id/respond, PATCH} route
+[2026-12-08T15:58:28.763Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/:id, DELETE} route
+[2026-12-08T15:58:28.766Z] LOG [RoutesResolver] TechnicalErrorsController {/api/technical-errors}:
+[2026-12-08T15:58:28.767Z] LOG [RouterExplorer] Mapped {/api/technical-errors, GET} route
+[2026-12-08T15:58:28.775Z] LOG [RouterExplorer] Mapped {/api/technical-errors/:id, GET} route
+[2026-12-08T15:58:28.776Z] LOG [RouterExplorer] Mapped {/api/technical-errors/:id/status, PATCH} route
+[2026-12-08T15:58:28.776Z] LOG [RouterExplorer] Mapped {/api/technical-errors/:id/notes, POST} route
+[2026-12-08T15:58:28.777Z] LOG [RoutesResolver] OperationsController {/api/operations}:
+[2026-12-08T15:58:28.773Z] LOG [RouterExplorer] Mapped {/api/technical-errors/stats, GET} route
+[2026-12-08T15:58:28.777Z] LOG [RouterExplorer] Mapped {/api/operations/stats, GET} route
+[2026-12-08T15:58:28.778Z] LOG [RouterExplorer] Mapped {/api/operations/tasks, GET} route
+[2026-12-08T15:58:28.779Z] LOG [RouterExplorer] Mapped {/api/operations/tasks/:id/status, PATCH} route
+[2026-12-08T15:58:28.779Z] LOG [RouterExplorer] Mapped {/api/operations/requests/:id/respond, PATCH} route
+[2026-12-08T15:58:28.779Z] LOG [RouterExplorer] Mapped {/api/operations/requests, GET} route
+[2026-12-08T15:58:28.777Z] LOG [RouterExplorer] Mapped {/api/operations/farms, GET} route
+[2026-12-08T15:58:28.780Z] LOG [RouterExplorer] Mapped {/api/operations/inspections, GET} route
+[2026-12-08T15:58:28.780Z] LOG [RouterExplorer] Mapped {/api/operations/issues, GET} route
+[2026-12-08T15:58:28.781Z] LOG [RouterExplorer] Mapped {/api/operations/reports/operations, GET} route
+[2026-12-08T15:58:28.782Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors, GET} route
+[2026-12-08T15:58:28.780Z] LOG [RouterExplorer] Mapped {/api/operations/issues/:id/status, PATCH} route
+[2026-12-08T15:58:28.782Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/stats, GET} route
+[2026-12-08T15:58:28.782Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id, GET} route
+[2026-12-08T15:58:28.783Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/status, PATCH} route
+[2026-12-08T15:58:28.783Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/assign, PATCH} route
+[2026-12-08T15:58:28.784Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/notes, POST} route
+[2026-12-08T15:58:28.783Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/resolve, PATCH} route
+[2026-12-08T15:58:28.816Z] LOG [RouterExplorer] Mapped {/api/operations/dashboard, GET} route
+[2026-12-08T15:58:28.817Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id, GET} route
+[2026-12-08T15:58:28.817Z] LOG [RouterExplorer] Mapped {/api/operations/incidents, POST} route
+[2026-12-08T15:58:28.816Z] LOG [RouterExplorer] Mapped {/api/operations/incidents, GET} route
+[2026-12-08T15:58:28.818Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/status, PATCH} route
+[2026-12-08T15:58:28.837Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/resolve, PATCH} route
+[2026-12-08T15:58:28.836Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/assign, PATCH} route
+[2026-12-08T15:58:28.838Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/notes, POST} route
+[2026-12-08T15:58:28.852Z] LOG [RouterExplorer] Mapped {/api/operations/alerts, GET} route
+[2026-12-08T15:58:28.859Z] LOG [RouterExplorer] Mapped {/api/operations/alerts/:id/status, PATCH} route
+[2026-12-08T15:58:28.862Z] LOG [RoutesResolver] VerificationAdminController {/api/verification-admin}:
+[2026-12-08T15:58:28.860Z] LOG [RouterExplorer] Mapped {/api/operations/system-health, GET} route
+[2026-12-08T15:58:28.857Z] LOG [RouterExplorer] Mapped {/api/operations/alerts/:id, GET} route
+[2026-12-08T15:58:28.863Z] LOG [RouterExplorer] Mapped {/api/verification-admin/stats, GET} route
+[2026-12-08T15:58:28.865Z] LOG [RouterExplorer] Mapped {/api/verification-admin/queue, GET} route
+[2026-12-08T15:58:28.877Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/process, PATCH} route
+[2026-12-08T15:58:28.876Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id, GET} route
+[2026-12-08T15:58:28.868Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors, GET} route
+[2026-12-08T15:58:28.877Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/claim, PATCH} route
+[2026-12-08T15:58:28.878Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/release, PATCH} route
+[2026-12-08T15:58:28.878Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/blockers, GET} route
+[2026-12-08T15:58:28.881Z] LOG [RouterExplorer] Mapped {/api/verification-admin/certifications, GET} route
+[2026-12-08T15:58:28.883Z] LOG [RouterExplorer] Mapped {/api/verification-admin/documents, GET} route
+[2026-12-08T15:58:28.884Z] LOG [RouterExplorer] Mapped {/api/verification-admin/history, GET} route
+[2026-12-08T15:58:28.885Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors/pending, GET} route
+[2026-12-08T15:58:28.886Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors/:id/approve, PATCH} route
+[2026-12-08T15:58:28.886Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors/:id/reject, PATCH} route
+[2026-12-08T15:58:28.887Z] LOG [RouterExplorer] Mapped {/api/system/health, GET} route
+[2026-12-08T15:58:28.887Z] LOG [RoutesResolver] SystemMonitorController {/api/system}:
+[2026-12-08T15:58:28.889Z] LOG [RouterExplorer] Mapped {/api/system/errors, GET} route
+[2026-12-08T15:58:28.889Z] LOG [RouterExplorer] Mapped {/api/system/security-events, GET} route
+[2026-12-08T15:58:28.890Z] LOG [RouterExplorer] Mapped {/api/system/sessions, GET} route
+[2026-12-08T15:58:28.892Z] LOG [RouterExplorer] Mapped {/api/system/activity, GET} route
+[2026-12-08T15:58:28.888Z] LOG [RouterExplorer] Mapped {/api/system/metrics, GET} route
+[2026-12-08T15:58:28.891Z] LOG [RouterExplorer] Mapped {/api/system/config, GET} route
+[2026-12-08T15:58:28.891Z] LOG [RouterExplorer] Mapped {/api/system/uploads, GET} route
+[2026-12-08T15:58:28.893Z] LOG [RoutesResolver] TechnicalAdminController {/api/technical-admin}:
+[2026-12-08T15:58:28.894Z] LOG [RouterExplorer] Mapped {/api/technical-admin/health, GET} route
+[2026-12-08T15:58:28.895Z] LOG [RouterExplorer] Mapped {/api/technical-admin/configuration, GET} route
+[2026-12-08T15:58:28.894Z] LOG [RouterExplorer] Mapped {/api/technical-admin/api-metrics, GET} route
+[2026-12-08T15:58:28.895Z] LOG [RoutesResolver] SupportCustomerController {/api/support}:
+[2026-12-08T15:58:28.896Z] LOG [RouterExplorer] Mapped {/api/support/categories, GET} route
+[2026-12-08T15:58:28.896Z] LOG [RouterExplorer] Mapped {/api/support/summary, GET} route
+[2026-12-08T15:58:28.897Z] LOG [RouterExplorer] Mapped {/api/support/tickets, POST} route
+[2026-12-08T15:58:28.896Z] LOG [RouterExplorer] Mapped {/api/support/kb, GET} route
+[2026-12-08T15:58:28.898Z] LOG [RouterExplorer] Mapped {/api/support/tickets, GET} route
+[2026-12-08T15:58:28.897Z] LOG [RouterExplorer] Mapped {/api/support/kb/:slug, GET} route
+[2026-12-08T15:58:28.898Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id, GET} route
+[2026-12-08T15:58:28.898Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/messages, GET} route
+[2026-12-08T15:58:28.898Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/messages, POST} route
+[2026-12-08T15:58:28.899Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/attachments, POST} route
+[2026-12-08T15:58:28.899Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/attachments/:attachmentId, GET} route
+[2026-12-08T15:58:28.900Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/feedback, POST} route
+[2026-12-08T15:58:28.899Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/confirm-resolution, POST} route
+[2026-12-08T15:58:28.900Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/reopen, POST} route
+[2026-12-08T15:58:28.914Z] LOG [RoutesResolver] SupportAgentController {/api/support/agent}:
+[2026-12-08T15:58:28.926Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets, GET} route
+[2026-12-08T15:58:28.917Z] LOG [RouterExplorer] Mapped {/api/support/agent/dashboard, GET} route
+[2026-12-08T15:58:28.927Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/unassigned, GET} route
+[2026-12-08T15:58:28.933Z] LOG [RouterExplorer] Mapped {/api/support/agent/analytics, GET} route
+[2026-12-08T15:58:28.948Z] LOG [RouterExplorer] Mapped {/api/support/agent/profile, GET} route
+[2026-12-08T15:58:28.937Z] LOG [RouterExplorer] Mapped {/api/support/agent/agents, GET} route
+[2026-12-08T15:58:28.950Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/assign, POST} route
+[2026-12-08T15:58:28.950Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/transfer, POST} route
+[2026-12-08T15:58:28.952Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/status, PATCH} route
+[2026-12-08T15:58:28.949Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id, GET} route
+[2026-12-08T15:58:28.954Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/priority, PATCH} route
+[2026-12-08T15:58:28.956Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/reply, POST} route
+[2026-12-08T15:58:28.957Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/internal-notes, POST} route
+[2026-12-08T15:58:28.959Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/resolve, POST} route
+[2026-12-08T15:58:28.958Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/request-info, POST} route
+[2026-12-08T15:58:28.960Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/attachments, POST} route
+[2026-12-08T15:58:28.960Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/reopen, POST} route
+[2026-12-08T15:58:28.961Z] LOG [RouterExplorer] Mapped {/api/admin/support/dashboard, GET} route
+[2026-12-08T15:58:28.961Z] LOG [RoutesResolver] SupportAdminController {/api/admin/support}:
+[2026-12-08T15:58:28.962Z] LOG [RouterExplorer] Mapped {/api/admin/support/tickets, GET} route
+[2026-12-08T15:58:28.962Z] LOG [RouterExplorer] Mapped {/api/admin/support/tickets/:id, GET} route
+[2026-12-08T15:58:28.963Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents/:id, PATCH} route
+[2026-12-08T15:58:28.963Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents, POST} route
+[2026-12-08T15:58:28.962Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents, GET} route
+[2026-12-08T15:58:28.964Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents/:id/deactivate, PATCH} route
+[2026-12-08T15:58:28.963Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents/:id/activate, PATCH} route
+[2026-12-08T15:58:28.964Z] LOG [RouterExplorer] Mapped {/api/admin/support/tickets/:id/assign, POST} route
+[2026-12-08T15:58:28.964Z] LOG [RouterExplorer] Mapped {/api/admin/support/analytics, GET} route
+[2026-12-08T15:58:28.965Z] LOG [RouterExplorer] Mapped {/api/admin/support/categories, GET} route
+[2026-12-08T15:58:28.965Z] LOG [RouterExplorer] Mapped {/api/admin/support/categories, POST} route
+[2026-12-08T15:58:28.965Z] LOG [RouterExplorer] Mapped {/api/admin/support/categories/:id, PATCH} route
+[2026-12-08T15:58:28.965Z] LOG [RouterExplorer] Mapped {/api/admin/support/feedback, GET} route
+[2026-12-08T15:58:28.966Z] LOG [RouterExplorer] Mapped {/api/admin/support/sla, GET} route
+[2026-12-08T15:58:28.966Z] LOG [RouterExplorer] Mapped {/api/admin/support/sla/:priority, PUT} route
+[2026-12-08T15:58:28.966Z] LOG [RouterExplorer] Mapped {/api/admin/support/settings, GET} route
+[2026-12-08T15:58:28.967Z] LOG [RouterExplorer] Mapped {/api/admin/support/settings, PATCH} route
+[2026-12-08T15:58:28.967Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles, GET} route
+[2026-12-08T15:58:28.967Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles, POST} route
+[2026-12-08T15:58:28.968Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles/:id, PATCH} route
+[2026-12-08T15:58:28.968Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles/:id/publish, POST} route
+[2026-12-08T15:58:28.968Z] LOG [RoutesResolver] CropPlanningController {/api/crop-planning}:
+[2026-12-08T15:58:28.968Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles/:id/unpublish, POST} route
+[2026-12-08T15:58:28.969Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/meta, GET} route
+[2026-12-08T15:58:28.969Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/crops, GET} route
+[2026-12-08T15:58:28.969Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/crops/:id/calendars, GET} route
+[2026-12-08T15:58:28.969Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/rotation-rules, GET} route
+[2026-12-08T15:58:28.970Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/soil-ranges, GET} route
+[2026-12-08T15:58:28.970Z] LOG [RouterExplorer] Mapped {/api/crop-planning/land, GET} route
+[2026-12-08T15:58:28.970Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots, GET} route
+[2026-12-08T15:58:28.986Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots, POST} route
+[2026-12-08T15:58:28.990Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots/:id, PUT} route
+[2026-12-08T15:58:28.996Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots/:id, DELETE} route
+[2026-12-08T15:58:29.001Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots/:id/soil-tests, POST} route
+[2026-12-08T15:58:29.000Z] LOG [RouterExplorer] Mapped {/api/crop-planning/soil-tests, GET} route
+[2026-12-08T15:58:29.003Z] LOG [RouterExplorer] Mapped {/api/crop-planning/soil-tests/:id, DELETE} route
+[2026-12-08T15:58:29.005Z] LOG [RouterExplorer] Mapped {/api/crop-planning/assess, POST} route
+[2026-12-08T15:58:29.008Z] LOG [RouterExplorer] Mapped {/api/crop-planning/recommendations, POST} route
+[2026-12-08T15:58:29.002Z] LOG [RouterExplorer] Mapped {/api/crop-planning/soil-tests/:id, PUT} route
+[2026-12-08T15:58:29.012Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id, GET} route
+[2026-12-08T15:58:29.011Z] LOG [RouterExplorer] Mapped {/api/crop-planning/timeline-preview, POST} route
+[2026-12-08T15:58:29.012Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans, GET} route
+[2026-12-08T15:58:29.013Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans, POST} route
+[2026-12-08T15:58:29.014Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id, PUT} route
+[2026-12-08T15:58:29.017Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/submit, POST} route
+[2026-12-08T15:58:29.016Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id, DELETE} route
+[2026-12-08T15:58:29.017Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/withdraw, POST} route
+[2026-12-08T15:58:29.018Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/request-changes, POST} route
+[2026-12-08T15:58:29.019Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/approve, POST} route
+[2026-12-08T15:58:29.020Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/request-revision, POST} route
+[2026-12-08T15:58:29.019Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/accept, POST} route
+[2026-12-08T15:58:29.021Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/decline-modification, POST} route
+[2026-12-08T15:58:29.024Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/request-cancellation, POST} route
+[2026-12-08T15:58:29.025Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/approve-cancellation, POST} route
+[2026-12-08T15:58:29.026Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/decline-cancellation, POST} route
+[2026-12-08T15:58:29.027Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/cancel, POST} route
+[2026-12-08T15:58:29.027Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/complete, POST} route
+[2026-12-08T15:58:29.027Z] LOG [RouterExplorer] Mapped {/api/crop-planning/history, GET} route
+[2026-12-08T15:58:29.027Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/progress/:activityId, PATCH} route
+[2026-12-08T15:58:29.028Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reports/farmers/:farmerId, GET} route
+[2026-12-08T15:58:29.028Z] LOG [NestApplication] Nest application successfully started
+[2026-12-08T15:59:07.334Z] LOG [Request] GET /api/users/role/Worker 304 374ms userId=10 role=Farmer
+[2026-12-08T15:59:07.860Z] LOG [Request] GET /api/crops 304 173ms userId=10 role=Farmer
+[2026-12-08T15:59:07.994Z] LOG [Request] GET /api/tasks 304 197ms userId=10 role=Farmer
+[2026-12-08T15:59:08.021Z] LOG [Request] GET /api/users/role/Worker 304 90ms userId=10 role=Farmer
+[2026-12-08T15:59:08.138Z] LOG [Request] GET /api/tasks 304 76ms userId=10 role=Farmer
+[2026-12-08T15:59:08.165Z] LOG [Request] GET /api/crops 304 107ms userId=10 role=Farmer
+[2026-12-08T15:59:08.267Z] LOG [Request] GET /api/crops 304 48ms userId=10 role=Farmer
+[2026-12-08T15:59:17.690Z] LOG [Request] GET /api/users/role/Worker 304 85ms userId=10 role=Farmer
+[2026-12-08T15:59:21.905Z] LOG [Request] GET /api/crops 304 24ms userId=10 role=Farmer
+[2026-12-08T15:59:21.868Z] LOG [Request] GET /api/crops 304 29ms userId=10 role=Farmer
+[2026-12-08T15:59:22.176Z] LOG [Request] GET /api/tasks 304 33ms userId=10 role=Farmer
+[2026-12-08T15:59:24.834Z] LOG [Request] GET /api/users/role/Worker 304 41ms userId=10 role=Farmer
+[2026-12-08T15:59:31.308Z] LOG [Request] GET /api/crops 304 39ms userId=10 role=Farmer
+[2026-12-08T15:59:31.593Z] LOG [Request] GET /api/crops 304 58ms userId=10 role=Farmer
+[2026-12-08T15:59:31.765Z] LOG [Request] GET /api/users/role/Worker 304 72ms userId=10 role=Farmer
+[2026-12-08T15:59:31.818Z] LOG [Request] GET /api/users/role/Worker 304 30ms userId=10 role=Farmer
+[2026-12-08T15:59:31.976Z] LOG [Request] GET /api/tasks 304 95ms userId=10 role=Farmer
+[2026-12-08T15:59:32.051Z] LOG [Request] GET /api/tasks 304 31ms userId=10 role=Farmer
+[2026-12-08T15:59:33.886Z] LOG [Request] GET /api/crops 304 43ms userId=10 role=Farmer
+[2026-12-08T15:59:33.937Z] LOG [Request] GET /api/crops 304 30ms userId=10 role=Farmer
+[2026-12-08T15:59:40.675Z] LOG [Request] GET /api/crops 304 87ms userId=10 role=Farmer
+[2026-12-08T15:59:40.671Z] LOG [Request] GET /api/users/role/Worker 304 72ms userId=10 role=Farmer
+[2026-12-08T15:59:40.703Z] LOG [Request] GET /api/tasks 304 108ms userId=10 role=Farmer
+[2026-12-08T15:59:40.922Z] LOG [Request] GET /api/crops 304 82ms userId=10 role=Farmer
+[2026-12-08T15:59:40.865Z] LOG [Request] GET /api/users/role/Worker 304 70ms userId=10 role=Farmer
+[2026-12-08T15:59:40.999Z] LOG [Request] GET /api/tasks 304 107ms userId=10 role=Farmer
+[2026-12-08T15:59:46.384Z] LOG [Request] GET /api/crops 304 33ms userId=10 role=Farmer
+[2026-12-08T15:59:46.425Z] LOG [Request] GET /api/crops 304 22ms userId=10 role=Farmer
+[2026-12-08T15:59:52.644Z] WARN [RateLimit] RATE-LIMIT user:10 exceeded 100 req/min (blocked)
+[2026-12-08T15:59:52.665Z] LOG [Request] GET /api/crops 429 3ms userId=10 role=Farmer
+[2026-12-08T15:59:52.671Z] LOG [Request] GET /api/tasks 429 1ms userId=10 role=Farmer
+[2026-12-08T15:59:52.693Z] LOG [Request] GET /api/users/role/Worker 429 2ms userId=10 role=Farmer
+[2026-12-08T15:59:52.785Z] LOG [Request] GET /api/tasks 429 3ms userId=10 role=Farmer
+[2026-12-08T15:59:52.821Z] LOG [Request] GET /api/users/role/Worker 429 2ms userId=10 role=Farmer
+[2026-12-08T15:59:52.788Z] LOG [Request] GET /api/crops 429 2ms userId=10 role=Farmer
+[2026-12-08T16:00:01.064Z] LOG [Request] GET /api/crops 429 2ms userId=10 role=Farmer
+[2026-12-08T16:00:01.082Z] LOG [Request] GET /api/tasks 429 7ms userId=10 role=Farmer
+[2026-12-08T16:00:01.088Z] LOG [Request] GET /api/users/role/Worker 429 1ms userId=10 role=Farmer
+[2026-12-08T16:00:01.221Z] LOG [Request] GET /api/crops 429 2ms userId=10 role=Farmer
+[2026-12-08T16:00:01.234Z] LOG [Request] GET /api/tasks 429 5ms userId=10 role=Farmer
+[2026-12-08T16:00:01.261Z] LOG [Request] GET /api/users/role/Worker 429 3ms userId=10 role=Farmer
+[2026-12-08T16:00:16.969Z] LOG [Request] GET /api/users/12 200 18ms userId=12 role=Worker
+[2026-12-08T16:00:16.960Z] LOG [Request] GET /api/tasks/worker/12 200 90ms userId=12 role=Worker
+[2026-12-08T16:00:17.373Z] ERROR [Error] GET /api/users/10 403 ForbiddenException: Workers can only view their own profile.
+[2026-12-08T16:00:17.302Z] LOG [Request] GET /api/users/12 304 59ms userId=12 role=Worker
+[2026-12-08T16:00:17.409Z] LOG [Request] GET /api/users/10 403 92ms userId=12 role=Worker
+[2026-12-08T16:00:33.440Z] LOG [Request] GET /api/users/farmers/overview?supervisorId=11 200 61ms userId=11 role=Supervisor
+[2026-12-08T16:00:33.668Z] LOG [Request] GET /api/tasks 200 30ms userId=11 role=Supervisor
+[2026-12-08T16:00:33.779Z] LOG [Request] GET /api/crops 200 24ms userId=11 role=Supervisor
+[2026-12-08T16:00:33.934Z] LOG [Request] GET /api/users/farmers/overview?supervisorId=11 304 83ms userId=11 role=Supervisor
+[2026-12-08T16:00:33.911Z] LOG [Request] GET /api/users/supervisor/11/farmers 200 51ms userId=11 role=Supervisor
+[2026-12-08T16:00:33.977Z] LOG [Request] GET /api/tasks 304 22ms userId=11 role=Supervisor
+[2026-12-08T16:00:34.021Z] LOG [Request] GET /api/crops 304 31ms userId=11 role=Supervisor
+[2026-12-08T16:00:34.133Z] LOG [Request] GET /api/users/supervisor/11/farmers 304 72ms userId=11 role=Supervisor
+[2026-12-08T16:01:03.983Z] LOG [Request] GET /api/users/farmers/overview?supervisorId=11 304 29ms userId=11 role=Supervisor
+[2026-12-08T16:01:04.119Z] LOG [Request] GET /api/tasks 304 25ms userId=11 role=Supervisor
+[2026-12-08T16:09:44.666Z] LOG [NestFactory] Starting Nest application...
+[2026-12-08T16:09:44.668Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.668Z] LOG [InstanceLoader] DatabaseModule dependencies initialized
+[2026-12-08T16:09:44.667Z] WARN [MailService] SMTP is not configured (SMTP_HOST/SMTP_USER/SMTP_PASS) — password reset emails cannot be delivered. Configure SMTP for production.
+[2026-12-08T16:09:44.668Z] LOG [InstanceLoader] PdfModule dependencies initialized
+[2026-12-08T16:09:44.668Z] LOG [InstanceLoader] PassportModule dependencies initialized
+[2026-12-08T16:09:44.669Z] LOG [InstanceLoader] ConfigHostModule dependencies initialized
+[2026-12-08T16:09:44.669Z] LOG [InstanceLoader] JwtAuthModule dependencies initialized
+[2026-12-08T16:09:44.669Z] LOG [InstanceLoader] JwtModule dependencies initialized
+[2026-12-08T16:09:44.669Z] LOG [InstanceLoader] RateLimitModule dependencies initialized
+[2026-12-08T16:09:44.670Z] LOG [InstanceLoader] ConfigModule dependencies initialized
+[2026-12-08T16:09:44.670Z] LOG [InstanceLoader] ConfigModule dependencies initialized
+[2026-12-08T16:09:44.670Z] LOG [InstanceLoader] UploadModule dependencies initialized
+[2026-12-08T16:09:44.670Z] LOG [InstanceLoader] TypeOrmCoreModule dependencies initialized
+[2026-12-08T16:09:44.670Z] LOG [InstanceLoader] ClockModule dependencies initialized
+[2026-12-08T16:09:44.670Z] LOG [InstanceLoader] AgribazaarModule dependencies initialized
+[2026-12-08T16:09:44.671Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.671Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.671Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.671Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.671Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.672Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.672Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.672Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.672Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.672Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.672Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.673Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.673Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.673Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.673Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.673Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.673Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.674Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.674Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.674Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.674Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.674Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.674Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.675Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.675Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.675Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.675Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.676Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.676Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.676Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.676Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.676Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.677Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.680Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.677Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.681Z] LOG [InstanceLoader] TypeOrmModule dependencies initialized
+[2026-12-08T16:09:44.681Z] LOG [InstanceLoader] LoggingModule dependencies initialized
+[2026-12-08T16:09:44.681Z] LOG [InstanceLoader] CommonModule dependencies initialized
+[2026-12-08T16:09:44.682Z] LOG [InstanceLoader] PresenceModule dependencies initialized
+[2026-12-08T16:09:44.682Z] LOG [InstanceLoader] FarmersModule dependencies initialized
+[2026-12-08T16:09:44.683Z] LOG [InstanceLoader] AppModule dependencies initialized
+[2026-12-08T16:09:44.683Z] LOG [InstanceLoader] TechnicalAdminModule dependencies initialized
+[2026-12-08T16:09:44.684Z] LOG [InstanceLoader] PlansModule dependencies initialized
+[2026-12-08T16:09:44.683Z] LOG [InstanceLoader] NotificationsModule dependencies initialized
+[2026-12-08T16:09:44.684Z] LOG [InstanceLoader] OnboardingModule dependencies initialized
+[2026-12-08T16:09:44.685Z] LOG [InstanceLoader] PermissionsModule dependencies initialized
+[2026-12-08T16:09:44.684Z] LOG [InstanceLoader] ReferenceModule dependencies initialized
+[2026-12-08T16:09:44.685Z] LOG [InstanceLoader] SuggestionsModule dependencies initialized
+[2026-12-08T16:09:44.685Z] LOG [InstanceLoader] ResourcesModule dependencies initialized
+[2026-12-08T16:09:44.686Z] LOG [InstanceLoader] WagesModule dependencies initialized
+[2026-12-08T16:09:44.686Z] LOG [InstanceLoader] VerificationAdminModule dependencies initialized
+[2026-12-08T16:09:44.687Z] LOG [InstanceLoader] FinanceModule dependencies initialized
+[2026-12-08T16:09:44.686Z] LOG [InstanceLoader] MessagesModule dependencies initialized
+[2026-12-08T16:09:44.687Z] LOG [InstanceLoader] SecurityEventsModule dependencies initialized
+[2026-12-08T16:09:44.687Z] LOG [InstanceLoader] TechnicalErrorsModule dependencies initialized
+[2026-12-08T16:09:44.688Z] LOG [InstanceLoader] AdminModule dependencies initialized
+[2026-12-08T16:09:44.687Z] LOG [InstanceLoader] WorkerFarmerRequestsModule dependencies initialized
+[2026-12-08T16:09:44.688Z] LOG [InstanceLoader] SystemMonitorModule dependencies initialized
+[2026-12-08T16:09:44.688Z] LOG [InstanceLoader] CropsModule dependencies initialized
+[2026-12-08T16:09:44.689Z] LOG [InstanceLoader] IssuesModule dependencies initialized
+[2026-12-08T16:09:44.689Z] LOG [InstanceLoader] PaymentsModule dependencies initialized
+[2026-12-08T16:09:44.689Z] LOG [InstanceLoader] VerificationsModule dependencies initialized
+[2026-12-08T16:09:44.690Z] LOG [InstanceLoader] InspectionsModule dependencies initialized
+[2026-12-08T16:09:44.690Z] LOG [InstanceLoader] LeavesModule dependencies initialized
+[2026-12-08T16:09:44.690Z] LOG [InstanceLoader] AnalyticsModule dependencies initialized
+[2026-12-08T16:09:44.690Z] LOG [InstanceLoader] FarmWeatherModule dependencies initialized
+[2026-12-08T16:09:44.691Z] LOG [InstanceLoader] TasksModule dependencies initialized
+[2026-12-08T16:09:44.691Z] LOG [InstanceLoader] SupervisionsModule dependencies initialized
+[2026-12-08T16:09:44.692Z] LOG [InstanceLoader] UsersModule dependencies initialized
+[2026-12-08T16:09:44.691Z] LOG [InstanceLoader] WorkerPaymentsModule dependencies initialized
+[2026-12-08T16:09:44.692Z] LOG [InstanceLoader] AttendanceModule dependencies initialized
+[2026-12-08T16:09:44.692Z] LOG [InstanceLoader] CropPlanningModule dependencies initialized
+[2026-12-08T16:09:44.693Z] LOG [InstanceLoader] OperationsModule dependencies initialized
+[2026-12-08T16:09:44.693Z] LOG [InstanceLoader] RatingsModule dependencies initialized
+[2026-12-08T16:09:44.693Z] LOG [InstanceLoader] AuthModule dependencies initialized
+[2026-12-08T16:09:44.694Z] LOG [InstanceLoader] SupportModule dependencies initialized
+[2026-12-08T16:09:44.694Z] LOG [WebSocketsController] BroadcastGateway subscribed to the "register" message
+[2026-12-08T16:09:44.695Z] LOG [RouterExplorer] Mapped {/api/users, GET} route
+[2026-12-08T16:09:44.694Z] LOG [RoutesResolver] UsersController {/api/users}:
+[2026-12-08T16:09:44.695Z] LOG [RouterExplorer] Mapped {/api/users/paged, GET} route
+[2026-12-08T16:09:44.696Z] LOG [RouterExplorer] Mapped {/api/users/me/profile, GET} route
+[2026-12-08T16:09:44.696Z] LOG [RouterExplorer] Mapped {/api/users/me/profile, PATCH} route
+[2026-12-08T16:09:44.697Z] LOG [RouterExplorer] Mapped {/api/users/:id([0-9]+), GET} route
+[2026-12-08T16:09:44.697Z] LOG [RouterExplorer] Mapped {/api/users/role/:role, GET} route
+[2026-12-08T16:09:44.700Z] LOG [RouterExplorer] Mapped {/api/users/search/query, GET} route
+[2026-12-08T16:09:44.700Z] LOG [RouterExplorer] Mapped {/api/users/farmers/overview, GET} route
+[2026-12-08T16:09:44.701Z] LOG [RouterExplorer] Mapped {/api/users/supervisor/:supervisorId/farmers, GET} route
+[2026-12-08T16:09:44.702Z] LOG [RouterExplorer] Mapped {/api/users/:id, PUT} route
+[2026-12-08T16:09:44.702Z] LOG [RouterExplorer] Mapped {/api/users, POST} route
+[2026-12-08T16:09:44.703Z] LOG [RouterExplorer] Mapped {/api/users/me, DELETE} route
+[2026-12-08T16:09:44.703Z] LOG [RouterExplorer] Mapped {/api/users/:id, DELETE} route
+[2026-12-08T16:09:44.703Z] LOG [RouterExplorer] Mapped {/api/users/:id/unassign-worker, PATCH} route
+[2026-12-08T16:09:44.704Z] LOG [RouterExplorer] Mapped {/api/users/:id/approve, PATCH} route
+[2026-12-08T16:09:44.705Z] LOG [RouterExplorer] Mapped {/api/users/:id/reject, PATCH} route
+[2026-12-08T16:09:44.704Z] LOG [RouterExplorer] Mapped {/api/users/pending-approvals, GET} route
+[2026-12-08T16:09:44.705Z] LOG [RouterExplorer] Mapped {/api/users/stats, GET} route
+[2026-12-08T16:09:44.706Z] LOG [RouterExplorer] Mapped {/api/users/:id/farmer-profile, PUT} route
+[2026-12-08T16:09:44.707Z] LOG [RouterExplorer] Mapped {/api/users/me/workplace/reverse-geocode, GET} route
+[2026-12-08T16:09:44.706Z] LOG [RouterExplorer] Mapped {/api/users/me/workplace, GET} route
+[2026-12-08T16:09:44.707Z] LOG [RouterExplorer] Mapped {/api/users/me/workplace, PUT} route
+[2026-12-08T16:09:44.709Z] LOG [RouterExplorer] Mapped {/api/users/:id/workplace, PUT} route
+[2026-12-08T16:09:44.710Z] LOG [RouterExplorer] Mapped {/api/notifications/report-request, POST} route
+[2026-12-08T16:09:44.709Z] LOG [RoutesResolver] NotificationsController {/api/notifications}:
+[2026-12-08T16:09:44.710Z] LOG [RouterExplorer] Mapped {/api/notifications, GET} route
+[2026-12-08T16:09:44.711Z] LOG [RouterExplorer] Mapped {/api/notifications/read-all, PATCH} route
+[2026-12-08T16:09:44.710Z] LOG [RouterExplorer] Mapped {/api/notifications/unread-count, GET} route
+[2026-12-08T16:09:44.712Z] LOG [RouterExplorer] Mapped {/api/notifications/:id/read, PATCH} route
+[2026-12-08T16:09:44.712Z] LOG [RoutesResolver] OnboardingController {/api/onboarding}:
+[2026-12-08T16:09:44.712Z] LOG [RouterExplorer] Mapped {/api/onboarding/status, GET} route
+[2026-12-08T16:09:44.713Z] LOG [RouterExplorer] Mapped {/api/plans/system, GET} route
+[2026-12-08T16:09:44.713Z] LOG [RoutesResolver] PlansController {/api/plans}:
+[2026-12-08T16:09:44.714Z] LOG [RouterExplorer] Mapped {/api/plans/supervisor/:supervisorId, GET} route
+[2026-12-08T16:09:44.714Z] LOG [RouterExplorer] Mapped {/api/plans/supervisor/:supervisorId/capacity, GET} route
+[2026-12-08T16:09:44.714Z] LOG [RouterExplorer] Mapped {/api/plans/resolve, GET} route
+[2026-12-08T16:09:44.714Z] LOG [RouterExplorer] Mapped {/api/plans/:id, GET} route
+[2026-12-08T16:09:44.715Z] LOG [RoutesResolver] FarmWeatherController {/api/farm-weather}:
+[2026-12-08T16:09:44.715Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farmers, GET} route
+[2026-12-08T16:09:44.716Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farmers/:id/warnings, POST} route
+[2026-12-08T16:09:44.715Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farmers/:id, GET} route
+[2026-12-08T16:09:44.716Z] LOG [RouterExplorer] Mapped {/api/farm-weather/my-warnings, GET} route
+[2026-12-08T16:09:44.716Z] LOG [RouterExplorer] Mapped {/api/farm-weather/my-warnings/:id/acknowledge, PATCH} route
+[2026-12-08T16:09:44.717Z] LOG [RouterExplorer] Mapped {/api/farm-weather/my-location, PUT} route
+[2026-12-08T16:09:44.717Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farm-location, GET} route
+[2026-12-08T16:09:44.718Z] LOG [RouterExplorer] Mapped {/api/farm-weather/farm-location, PUT} route
+[2026-12-08T16:09:44.719Z] LOG [RouterExplorer] Mapped {/api/ratings/config, GET} route
+[2026-12-08T16:09:44.718Z] LOG [RoutesResolver] RatingsController {/api/ratings}:
+[2026-12-08T16:09:44.720Z] LOG [RouterExplorer] Mapped {/api/ratings/history, GET} route
+[2026-12-08T16:09:44.719Z] LOG [RouterExplorer] Mapped {/api/ratings/me, GET} route
+[2026-12-08T16:09:44.721Z] LOG [RouterExplorer] Mapped {/api/ratings/penalties, GET} route
+[2026-12-08T16:09:44.721Z] LOG [RouterExplorer] Mapped {/api/ratings/scores, GET} route
+[2026-12-08T16:09:44.721Z] LOG [RouterExplorer] Mapped {/api/ratings/evaluations, POST} route
+[2026-12-08T16:09:44.722Z] LOG [RoutesResolver] RatingsAdminController {/api/admin/ratings}:
+[2026-12-08T16:09:44.722Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/config, GET} route
+[2026-12-08T16:09:44.723Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/config, PUT} route
+[2026-12-08T16:09:44.725Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/penalties, GET} route
+[2026-12-08T16:09:44.726Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/penalties/:id, PATCH} route
+[2026-12-08T16:09:44.726Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/users/:id/history, GET} route
+[2026-12-08T16:09:44.727Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/evaluations, GET} route
+[2026-12-08T16:09:44.727Z] LOG [RouterExplorer] Mapped {/api/admin/ratings/transactions, GET} route
+[2026-12-08T16:09:44.728Z] LOG [RoutesResolver] CropsController {/api/crops}:
+[2026-12-08T16:09:44.729Z] LOG [RouterExplorer] Mapped {/api/crops, GET} route
+[2026-12-08T16:09:44.729Z] LOG [RouterExplorer] Mapped {/api/crops/:id, GET} route
+[2026-12-08T16:09:44.729Z] LOG [RouterExplorer] Mapped {/api/crops/field/:field, GET} route
+[2026-12-08T16:09:44.730Z] LOG [RouterExplorer] Mapped {/api/crops/season/:season, GET} route
+[2026-12-08T16:09:44.730Z] LOG [RouterExplorer] Mapped {/api/crops/status/:status, GET} route
+[2026-12-08T16:09:44.732Z] LOG [RouterExplorer] Mapped {/api/crops/:id, PUT} route
+[2026-12-08T16:09:44.731Z] LOG [RouterExplorer] Mapped {/api/crops, POST} route
+[2026-12-08T16:09:44.732Z] LOG [RouterExplorer] Mapped {/api/crops/:id, DELETE} route
+[2026-12-08T16:09:44.733Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline, GET} route
+[2026-12-08T16:09:44.734Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline, PUT} route
+[2026-12-08T16:09:44.734Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline/confirm, POST} route
+[2026-12-08T16:09:44.735Z] LOG [RoutesResolver] MessagesController {/api/messages}:
+[2026-12-08T16:09:44.734Z] LOG [RouterExplorer] Mapped {/api/crops/:id/timeline/request, POST} route
+[2026-12-08T16:09:44.735Z] LOG [RouterExplorer] Mapped {/api/messages/supervisor/:supervisorId/conversations, GET} route
+[2026-12-08T16:09:44.735Z] LOG [RouterExplorer] Mapped {/api/messages/farmer/:farmerId/supervisor-chat, GET} route
+[2026-12-08T16:09:44.736Z] LOG [RouterExplorer] Mapped {/api/messages/conversation, GET} route
+[2026-12-08T16:09:44.736Z] LOG [RouterExplorer] Mapped {/api/messages/user/:userId, GET} route
+[2026-12-08T16:09:44.737Z] LOG [RouterExplorer] Mapped {/api/messages/:id, GET} route
+[2026-12-08T16:09:44.737Z] LOG [RouterExplorer] Mapped {/api/messages/unread-count, GET} route
+[2026-12-08T16:09:44.738Z] LOG [RouterExplorer] Mapped {/api/messages, POST} route
+[2026-12-08T16:09:44.740Z] LOG [RouterExplorer] Mapped {/api/messages/:id, PUT} route
+[2026-12-08T16:09:44.740Z] LOG [RouterExplorer] Mapped {/api/messages/conversation/read, PUT} route
+[2026-12-08T16:09:44.740Z] LOG [RouterExplorer] Mapped {/api/messages/:id/read, PUT} route
+[2026-12-08T16:09:44.741Z] LOG [RouterExplorer] Mapped {/api/messages/:id, DELETE} route
+[2026-12-08T16:09:44.742Z] LOG [RoutesResolver] TasksController {/api/tasks}:
+[2026-12-08T16:09:44.742Z] LOG [RouterExplorer] Mapped {/api/tasks, GET} route
+[2026-12-08T16:09:44.743Z] LOG [RouterExplorer] Mapped {/api/tasks/paged, GET} route
+[2026-12-08T16:09:44.743Z] LOG [RouterExplorer] Mapped {/api/tasks/:id, GET} route
+[2026-12-08T16:09:44.743Z] LOG [RouterExplorer] Mapped {/api/tasks/status/:status, GET} route
+[2026-12-08T16:09:44.744Z] LOG [RouterExplorer] Mapped {/api/tasks/worker/:workerId, GET} route
+[2026-12-08T16:09:44.744Z] LOG [RouterExplorer] Mapped {/api/tasks/priority/:priority, GET} route
+[2026-12-08T16:09:44.745Z] LOG [RouterExplorer] Mapped {/api/tasks, POST} route
+[2026-12-08T16:09:44.746Z] LOG [RouterExplorer] Mapped {/api/tasks/:id, PUT} route
+[2026-12-08T16:09:44.746Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/submit-review, POST} route
+[2026-12-08T16:09:44.746Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/status, PATCH} route
+[2026-12-08T16:09:44.747Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/review, POST} route
+[2026-12-08T16:09:44.746Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/assignment-response, POST} route
+[2026-12-08T16:09:44.747Z] LOG [RouterExplorer] Mapped {/api/tasks/:id/cancel, PATCH} route
+[2026-12-08T16:09:44.748Z] LOG [RoutesResolver] TaskBoardController {/api/task-board}:
+[2026-12-08T16:09:44.748Z] LOG [RouterExplorer] Mapped {/api/tasks/:id, DELETE} route
+[2026-12-08T16:09:44.749Z] LOG [RouterExplorer] Mapped {/api/task-board/:id/announce, POST} route
+[2026-12-08T16:09:44.750Z] LOG [RouterExplorer] Mapped {/api/task-board/:id/tip, PUT} route
+[2026-12-08T16:09:44.749Z] LOG [RouterExplorer] Mapped {/api/task-board/farmer, GET} route
+[2026-12-08T16:09:44.752Z] LOG [RouterExplorer] Mapped {/api/task-board/open, GET} route
+[2026-12-08T16:09:44.757Z] LOG [RouterExplorer] Mapped {/api/task-board/:id/claim, POST} route
+[2026-12-08T16:09:44.759Z] LOG [RouterExplorer] Mapped {/api/issues/paged, GET} route
+[2026-12-08T16:09:44.757Z] LOG [RoutesResolver] IssuesController {/api/issues}:
+[2026-12-08T16:09:44.758Z] LOG [RouterExplorer] Mapped {/api/issues, GET} route
+[2026-12-08T16:09:44.761Z] LOG [RouterExplorer] Mapped {/api/issues/stats/overview, GET} route
+[2026-12-08T16:09:44.761Z] LOG [RouterExplorer] Mapped {/api/issues/:id/reopen, POST} route
+[2026-12-08T16:09:44.762Z] LOG [RouterExplorer] Mapped {/api/issues/:id/escalate, POST} route
+[2026-12-08T16:09:44.763Z] LOG [RouterExplorer] Mapped {/api/issues/:id, GET} route
+[2026-12-08T16:09:44.765Z] LOG [RouterExplorer] Mapped {/api/issues/status/:status, GET} route
+[2026-12-08T16:09:44.762Z] LOG [RouterExplorer] Mapped {/api/issues/:id/escalation, PATCH} route
+[2026-12-08T16:09:44.766Z] LOG [RouterExplorer] Mapped {/api/issues/category/:category, GET} route
+[2026-12-08T16:09:44.767Z] LOG [RouterExplorer] Mapped {/api/issues/:id/attachment, POST} route
+[2026-12-08T16:09:44.766Z] LOG [RouterExplorer] Mapped {/api/issues, POST} route
+[2026-12-08T16:09:44.767Z] LOG [RouterExplorer] Mapped {/api/issues/:id/attachment/:filename, GET} route
+[2026-12-08T16:09:44.768Z] LOG [RouterExplorer] Mapped {/api/issues/:id/status, PATCH} route
+[2026-12-08T16:09:44.769Z] LOG [RouterExplorer] Mapped {/api/issues/:id/assign, PATCH} route
+[2026-12-08T16:09:44.768Z] LOG [RouterExplorer] Mapped {/api/issues/:id, PUT} route
+[2026-12-08T16:09:44.769Z] LOG [RouterExplorer] Mapped {/api/issues/:id, DELETE} route
+[2026-12-08T16:09:44.770Z] LOG [RouterExplorer] Mapped {/api/upload, POST} route
+[2026-12-08T16:09:44.770Z] LOG [RoutesResolver] InspectionsController {/api/inspections}:
+[2026-12-08T16:09:44.771Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/quota, GET} route
+[2026-12-08T16:09:44.770Z] LOG [RoutesResolver] UploadController {/api/upload}:
+[2026-12-08T16:09:44.771Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/all, GET} route
+[2026-12-08T16:09:44.772Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/pending, GET} route
+[2026-12-08T16:09:44.773Z] LOG [RouterExplorer] Mapped {/api/inspections/requests, POST} route
+[2026-12-08T16:09:44.774Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/:id/respond, PUT} route
+[2026-12-08T16:09:44.774Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/:id, GET} route
+[2026-12-08T16:09:44.775Z] LOG [RouterExplorer] Mapped {/api/inspections/requests/:id, DELETE} route
+[2026-12-08T16:09:44.776Z] LOG [RouterExplorer] Mapped {/api/inspections, GET} route
+[2026-12-08T16:09:44.776Z] LOG [RouterExplorer] Mapped {/api/inspections/:id, GET} route
+[2026-12-08T16:09:44.779Z] LOG [RouterExplorer] Mapped {/api/inspections/:id, DELETE} route
+[2026-12-08T16:09:44.779Z] LOG [RouterExplorer] Mapped {/api/inspections/:id, PUT} route
+[2026-12-08T16:09:44.777Z] LOG [RouterExplorer] Mapped {/api/inspections, POST} route
+[2026-12-08T16:09:44.780Z] LOG [RoutesResolver] FarmersController {/api/farmers}:
+[2026-12-08T16:09:44.785Z] LOG [RouterExplorer] Mapped {/api/farmers/:id, GET} route
+[2026-12-08T16:09:44.781Z] LOG [RouterExplorer] Mapped {/api/farmers, POST} route
+[2026-12-08T16:09:44.786Z] LOG [RouterExplorer] Mapped {/api/farmers/:id, PATCH} route
+[2026-12-08T16:09:44.788Z] LOG [RoutesResolver] ResourcesController {/api/resources}:
+[2026-12-08T16:09:44.788Z] LOG [RouterExplorer] Mapped {/api/resources, GET} route
+[2026-12-08T16:09:44.788Z] LOG [RouterExplorer] Mapped {/api/resources/pesticides, GET} route
+[2026-12-08T16:09:44.790Z] LOG [RouterExplorer] Mapped {/api/resources/fertilizers, GET} route
+[2026-12-08T16:09:44.791Z] LOG [RouterExplorer] Mapped {/api/resources/low-stock/all, GET} route
+[2026-12-08T16:09:44.792Z] LOG [RouterExplorer] Mapped {/api/resources/:id, GET} route
+[2026-12-08T16:09:44.791Z] LOG [RouterExplorer] Mapped {/api/resources/type/:type, GET} route
+[2026-12-08T16:09:44.793Z] LOG [RouterExplorer] Mapped {/api/resources, POST} route
+[2026-12-08T16:09:44.793Z] LOG [RouterExplorer] Mapped {/api/resources/:id, PUT} route
+[2026-12-08T16:09:44.794Z] LOG [RouterExplorer] Mapped {/api/resources/:id, DELETE} route
+[2026-12-08T16:09:44.795Z] LOG [RoutesResolver] AttendanceController {/api/attendance}:
+[2026-12-08T16:09:44.795Z] LOG [RouterExplorer] Mapped {/api/attendance/farm-location, GET} route
+[2026-12-08T16:09:44.796Z] LOG [RouterExplorer] Mapped {/api/attendance/farm-location, PATCH} route
+[2026-12-08T16:09:44.803Z] LOG [RouterExplorer] Mapped {/api/attendance/check-in, POST} route
+[2026-12-08T16:09:44.804Z] LOG [RouterExplorer] Mapped {/api/attendance/check-out, PATCH} route
+[2026-12-08T16:09:44.805Z] LOG [RouterExplorer] Mapped {/api/attendance/approve, PATCH} route
+[2026-12-08T16:09:44.806Z] LOG [RouterExplorer] Mapped {/api/attendance/reject, PATCH} route
+[2026-12-08T16:09:44.807Z] LOG [RouterExplorer] Mapped {/api/attendance/by-date/:date, GET} route
+[2026-12-08T16:09:44.808Z] LOG [RouterExplorer] Mapped {/api/attendance/user/:userId, GET} route
+[2026-12-08T16:09:44.808Z] LOG [RouterExplorer] Mapped {/api/attendance/farmer/:farmerId, GET} route
+[2026-12-08T16:09:44.809Z] LOG [RouterExplorer] Mapped {/api/attendance/:id, PUT} route
+[2026-12-08T16:09:44.811Z] LOG [RoutesResolver] WagesController {/api/wages}:
+[2026-12-08T16:09:44.814Z] LOG [RouterExplorer] Mapped {/api/wages/calculate, POST} route
+[2026-12-08T16:09:44.812Z] LOG [RouterExplorer] Mapped {/api/wages/:userId, GET} route
+[2026-12-08T16:09:44.814Z] LOG [RouterExplorer] Mapped {/api/wages/:id/paid, PATCH} route
+[2026-12-08T16:09:44.816Z] LOG [RoutesResolver] LeavesController {/api/leaves}:
+[2026-12-08T16:09:44.817Z] LOG [RouterExplorer] Mapped {/api/leaves/:userId, GET} route
+[2026-12-08T16:09:44.819Z] LOG [RouterExplorer] Mapped {/api/leaves/pending/all, GET} route
+[2026-12-08T16:09:44.821Z] LOG [RouterExplorer] Mapped {/api/leaves, POST} route
+[2026-12-08T16:09:44.822Z] LOG [RouterExplorer] Mapped {/api/leaves/:id/approve, PATCH} route
+[2026-12-08T16:09:44.823Z] LOG [RouterExplorer] Mapped {/api/leaves/:id/reject, PATCH} route
+[2026-12-08T16:09:44.826Z] LOG [RouterExplorer] Mapped {/api/suggestions, GET} route
+[2026-12-08T16:09:44.825Z] LOG [RoutesResolver] SuggestionsController {/api/suggestions}:
+[2026-12-08T16:09:44.830Z] LOG [RouterExplorer] Mapped {/api/suggestions/farmer/:farmerId, GET} route
+[2026-12-08T16:09:44.827Z] LOG [RouterExplorer] Mapped {/api/suggestions/:id, GET} route
+[2026-12-08T16:09:44.833Z] LOG [RouterExplorer] Mapped {/api/suggestions/supervisor/:supervisorId, GET} route
+[2026-12-08T16:09:44.834Z] LOG [RouterExplorer] Mapped {/api/suggestions, POST} route
+[2026-12-08T16:09:44.836Z] LOG [RouterExplorer] Mapped {/api/suggestions/:id, DELETE} route
+[2026-12-08T16:09:44.838Z] LOG [RoutesResolver] FinanceController {/api/finance}:
+[2026-12-08T16:09:44.835Z] LOG [RouterExplorer] Mapped {/api/suggestions/:id, PUT} route
+[2026-12-08T16:09:44.838Z] LOG [RouterExplorer] Mapped {/api/finance, GET} route
+[2026-12-08T16:09:44.840Z] LOG [RouterExplorer] Mapped {/api/finance/transactions, GET} route
+[2026-12-08T16:09:44.840Z] LOG [RouterExplorer] Mapped {/api/finance/expenses, GET} route
+[2026-12-08T16:09:44.839Z] LOG [RouterExplorer] Mapped {/api/finance/summary, GET} route
+[2026-12-08T16:09:44.843Z] LOG [RouterExplorer] Mapped {/api/finance/export.csv, GET} route
+[2026-12-08T16:09:44.843Z] LOG [RouterExplorer] Mapped {/api/finance/export.pdf, GET} route
+[2026-12-08T16:09:44.844Z] LOG [RouterExplorer] Mapped {/api/finance, POST} route
+[2026-12-08T16:09:44.847Z] LOG [RouterExplorer] Mapped {/api/finance/expenses, PUT} route
+[2026-12-08T16:09:44.845Z] LOG [RouterExplorer] Mapped {/api/finance, PUT} route
+[2026-12-08T16:09:44.849Z] LOG [RouterExplorer] Mapped {/api/security-events, GET} route
+[2026-12-08T16:09:44.850Z] LOG [RouterExplorer] Mapped {/api/auth/login, POST} route
+[2026-12-08T16:09:44.848Z] LOG [RoutesResolver] SecurityEventsController {/api/security-events}:
+[2026-12-08T16:09:44.850Z] LOG [RoutesResolver] AuthController {/api/auth}:
+[2026-12-08T16:09:44.853Z] LOG [RouterExplorer] Mapped {/api/auth/forgot-password, POST} route
+[2026-12-08T16:09:44.852Z] LOG [RouterExplorer] Mapped {/api/auth/register, POST} route
+[2026-12-08T16:09:44.851Z] LOG [RouterExplorer] Mapped {/api/auth/admin-login, POST} route
+[2026-12-08T16:09:44.854Z] LOG [RouterExplorer] Mapped {/api/auth/reset-password, POST} route
+[2026-12-08T16:09:44.855Z] LOG [RouterExplorer] Mapped {/api/auth/change-password, POST} route
+[2026-12-08T16:09:44.856Z] LOG [RouterExplorer] Mapped {/api/auth/me, GET} route
+[2026-12-08T16:09:44.858Z] LOG [RouterExplorer] Mapped {/api/admin/accounts, GET} route
+[2026-12-08T16:09:44.856Z] LOG [RoutesResolver] AdminController {/api/admin}:
+[2026-12-08T16:09:44.858Z] LOG [RouterExplorer] Mapped {/api/admin/accounts, POST} route
+[2026-12-08T16:09:44.860Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id, PUT} route
+[2026-12-08T16:09:44.868Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id/role, PATCH} route
+[2026-12-08T16:09:44.869Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id/status, PATCH} route
+[2026-12-08T16:09:44.870Z] LOG [RouterExplorer] Mapped {/api/admin/accounts/:id, DELETE} route
+[2026-12-08T16:09:44.871Z] LOG [RouterExplorer] Mapped {/api/admin/audit-logs, GET} route
+[2026-12-08T16:09:44.874Z] LOG [RouterExplorer] Mapped {/api/admin/escalations, GET} route
+[2026-12-08T16:09:44.873Z] LOG [RouterExplorer] Mapped {/api/admin/overview, GET} route
+[2026-12-08T16:09:44.877Z] LOG [RouterExplorer] Mapped {/api/admin/escalations/:id/resolve, PATCH} route
+[2026-12-08T16:09:44.878Z] LOG [RouterExplorer] Mapped {/api/admin/reports/system, GET} route
+[2026-12-08T16:09:44.881Z] LOG [RouterExplorer] Mapped {/api/admin/users/export, GET} route
+[2026-12-08T16:09:44.879Z] LOG [RouterExplorer] Mapped {/api/admin/users/search, GET} route
+[2026-12-08T16:09:44.881Z] LOG [RouterExplorer] Mapped {/api/admin/transactions, GET} route
+[2026-12-08T16:09:44.882Z] LOG [RouterExplorer] Mapped {/api/admin/transactions/:id, GET} route
+[2026-12-08T16:09:44.884Z] LOG [RouterExplorer] Mapped {/api/verifications/submit, POST} route
+[2026-12-08T16:09:44.883Z] LOG [RoutesResolver] VerificationsController {/api/verifications}:
+[2026-12-08T16:09:44.884Z] LOG [RouterExplorer] Mapped {/api/verifications/my-status, GET} route
+[2026-12-08T16:09:44.885Z] LOG [RouterExplorer] Mapped {/api/verifications/uploads, POST} route
+[2026-12-08T16:09:44.885Z] LOG [RouterExplorer] Mapped {/api/verifications/uploads, GET} route
+[2026-12-08T16:09:44.887Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/documents/:documentId, GET} route
+[2026-12-08T16:09:44.888Z] LOG [RouterExplorer] Mapped {/api/verifications/pending, GET} route
+[2026-12-08T16:09:44.886Z] LOG [RouterExplorer] Mapped {/api/verifications/uploads/:id, DELETE} route
+[2026-12-08T16:09:44.888Z] LOG [RouterExplorer] Mapped {/api/verifications/all, GET} route
+[2026-12-08T16:09:44.890Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors/pending, GET} route
+[2026-12-08T16:09:44.891Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors/:userId/approve, PATCH} route
+[2026-12-08T16:09:44.892Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors/:userId/reject, PATCH} route
+[2026-12-08T16:09:44.893Z] LOG [RouterExplorer] Mapped {/api/verifications/supervisors, GET} route
+[2026-12-08T16:09:44.894Z] LOG [RouterExplorer] Mapped {/api/verifications/:id, GET} route
+[2026-12-08T16:09:44.895Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/claim, PATCH} route
+[2026-12-08T16:09:44.897Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/release, PATCH} route
+[2026-12-08T16:09:44.898Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/approve, PATCH} route
+[2026-12-08T16:09:44.899Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/request-info, PATCH} route
+[2026-12-08T16:09:44.898Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/reject, PATCH} route
+[2026-12-08T16:09:44.899Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/suspend, PATCH} route
+[2026-12-08T16:09:44.900Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/documents/:documentId/review, PATCH} route
+[2026-12-08T16:09:44.904Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/notes, PATCH} route
+[2026-12-08T16:09:44.905Z] LOG [RouterExplorer] Mapped {/api/verifications/expiry-sweep, POST} route
+[2026-12-08T16:09:44.907Z] LOG [RoutesResolver] ReferenceController {/api/reference}:
+[2026-12-08T16:09:44.902Z] LOG [RouterExplorer] Mapped {/api/verifications/:id/identity-check, PATCH} route
+[2026-12-08T16:09:44.913Z] LOG [RouterExplorer] Mapped {/api/reference/degrees, GET} route
+[2026-12-08T16:09:44.916Z] LOG [RouterExplorer] Mapped {/api/reference/institutions, GET} route
+[2026-12-08T16:09:44.917Z] LOG [RouterExplorer] Mapped {/api/reference/states, GET} route
+[2026-12-08T16:09:44.920Z] LOG [RoutesResolver] SupervisionsController {/api/supervisions}:
+[2026-12-08T16:09:44.920Z] LOG [RouterExplorer] Mapped {/api/supervisions/nearby, GET} route
+[2026-12-08T16:09:44.918Z] LOG [RouterExplorer] Mapped {/api/reference/meta, GET} route
+[2026-12-08T16:09:44.923Z] LOG [RouterExplorer] Mapped {/api/supervisions/nearby/:supervisorId/eligible, GET} route
+[2026-12-08T16:09:44.927Z] LOG [RouterExplorer] Mapped {/api/supervisions/discover, GET} route
+[2026-12-08T16:09:44.928Z] LOG [RouterExplorer] Mapped {/api/supervisions/supervisor/:supervisorId/profile, GET} route
+[2026-12-08T16:09:44.931Z] LOG [RouterExplorer] Mapped {/api/supervisions/pricing, GET} route
+[2026-12-08T16:09:44.930Z] LOG [RouterExplorer] Mapped {/api/supervisions/request, POST} route
+[2026-12-08T16:09:44.932Z] LOG [RouterExplorer] Mapped {/api/supervisions/my-requests, GET} route
+[2026-12-08T16:09:44.933Z] LOG [RouterExplorer] Mapped {/api/supervisions/my-status, GET} route
+[2026-12-08T16:09:44.942Z] LOG [RouterExplorer] Mapped {/api/supervisions/farmer/:farmerId, GET} route
+[2026-12-08T16:09:44.943Z] LOG [RouterExplorer] Mapped {/api/supervisions/incoming, GET} route
+[2026-12-08T16:09:44.943Z] LOG [RouterExplorer] Mapped {/api/supervisions/supervisor/:supervisorId, GET} route
+[2026-12-08T16:09:44.944Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/respond, PATCH} route
+[2026-12-08T16:09:44.946Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/request-changes, PATCH} route
+[2026-12-08T16:09:44.946Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/resubmit, PATCH} route
+[2026-12-08T16:09:44.945Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/cancel, PATCH} route
+[2026-12-08T16:09:44.947Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/request-again, POST} route
+[2026-12-08T16:09:44.949Z] LOG [RoutesResolver] PresenceController {/api/presence}:
+[2026-12-08T16:09:44.947Z] LOG [RouterExplorer] Mapped {/api/supervisions/:id/history, GET} route
+[2026-12-08T16:09:44.950Z] LOG [RouterExplorer] Mapped {/api/presence/online, GET} route
+[2026-12-08T16:09:44.948Z] LOG [RouterExplorer] Mapped {/api/supervisions/admin/expire-sweep, POST} route
+[2026-12-08T16:09:44.952Z] LOG [RouterExplorer] Mapped {/api/agribazaar/config, GET} route
+[2026-12-08T16:09:44.954Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products, GET} route
+[2026-12-08T16:09:44.951Z] LOG [RoutesResolver] AgribazaarController {/api/agribazaar}:
+[2026-12-08T16:09:44.955Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products/search, GET} route
+[2026-12-08T16:09:44.958Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products/category/:category, GET} route
+[2026-12-08T16:09:44.959Z] LOG [RouterExplorer] Mapped {/api/agribazaar/products/:id, GET} route
+[2026-12-08T16:09:44.959Z] LOG [RoutesResolver] AnalyticsController {/api/analytics}:
+[2026-12-08T16:09:44.960Z] LOG [RouterExplorer] Mapped {/api/analytics/report, GET} route
+[2026-12-08T16:09:44.961Z] LOG [RoutesResolver] PaymentsController {/api/payments}:
+[2026-12-08T16:09:44.962Z] LOG [RouterExplorer] Mapped {/api/payments/status, GET} route
+[2026-12-08T16:09:44.967Z] LOG [RouterExplorer] Mapped {/api/payments/:id/confirm, POST} route
+[2026-12-08T16:09:44.966Z] LOG [RouterExplorer] Mapped {/api/payments/initiate, POST} route
+[2026-12-08T16:09:44.968Z] LOG [RouterExplorer] Mapped {/api/payments/:id/proof, POST} route
+[2026-12-08T16:09:44.968Z] LOG [RouterExplorer] Mapped {/api/payments/:id/proof, GET} route
+[2026-12-08T16:09:44.969Z] LOG [RouterExplorer] Mapped {/api/payments/:id/proof/review, PATCH} route
+[2026-12-08T16:09:44.971Z] LOG [RouterExplorer] Mapped {/api/payments/payment/:id, GET} route
+[2026-12-08T16:09:44.969Z] LOG [RouterExplorer] Mapped {/api/payments/proof/inbox, GET} route
+[2026-12-08T16:09:44.976Z] LOG [RouterExplorer] Mapped {/api/payments/supervisor/:supervisorId, GET} route
+[2026-12-08T16:09:44.973Z] LOG [RouterExplorer] Mapped {/api/payments/supervisor/farmers, GET} route
+[2026-12-08T16:09:44.978Z] LOG [RouterExplorer] Mapped {/api/payments/transactions, GET} route
+[2026-12-08T16:09:44.975Z] LOG [RouterExplorer] Mapped {/api/payments/supervisor, GET} route
+[2026-12-08T16:09:44.979Z] LOG [RouterExplorer] Mapped {/api/payments/transactions/:id, GET} route
+[2026-12-08T16:09:44.984Z] LOG [RouterExplorer] Mapped {/api/worker-payments/summary, GET} route
+[2026-12-08T16:09:44.985Z] LOG [RouterExplorer] Mapped {/api/worker-payments/pending, GET} route
+[2026-12-08T16:09:44.980Z] LOG [RoutesResolver] WorkerPaymentsController {/api/worker-payments}:
+[2026-12-08T16:09:44.981Z] LOG [RouterExplorer] Mapped {/api/worker-payments, GET} route
+[2026-12-08T16:09:45.075Z] LOG [RouterExplorer] Mapped {/api/worker-payments/my-payments, GET} route
+[2026-12-08T16:09:45.110Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id/slip.pdf, GET} route
+[2026-12-08T16:09:45.121Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id, GET} route
+[2026-12-08T16:09:45.033Z] LOG [RouterExplorer] Mapped {/api/worker-payments/worker/:workerId, GET} route
+[2026-12-08T16:09:45.150Z] LOG [RouterExplorer] Mapped {/api/worker-payments/calculate, POST} route
+[2026-12-08T16:09:45.151Z] LOG [RouterExplorer] Mapped {/api/worker-payments, POST} route
+[2026-12-08T16:09:45.152Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id/confirm, POST} route
+[2026-12-08T16:09:45.156Z] LOG [RouterExplorer] Mapped {/api/worker-payments/:id, DELETE} route
+[2026-12-08T16:09:45.156Z] LOG [RoutesResolver] PermissionsController {/api/permissions}:
+[2026-12-08T16:09:45.158Z] LOG [RouterExplorer] Mapped {/api/permissions/matrix, GET} route
+[2026-12-08T16:09:45.159Z] LOG [RouterExplorer] Mapped {/api/permissions/role/:role, GET} route
+[2026-12-08T16:09:45.159Z] LOG [RouterExplorer] Mapped {/api/permissions/modules, GET} route
+[2026-12-08T16:09:45.162Z] LOG [RouterExplorer] Mapped {/api/permissions/role, PATCH} route
+[2026-12-08T16:09:45.162Z] LOG [RouterExplorer] Mapped {/api/permissions/check, GET} route
+[2026-12-08T16:09:45.163Z] LOG [RouterExplorer] Mapped {/api/permissions/role/bulk, POST} route
+[2026-12-08T16:09:45.164Z] LOG [RouterExplorer] Mapped {/api/permissions/user/:userId, GET} route
+[2026-12-08T16:09:45.164Z] LOG [RouterExplorer] Mapped {/api/permissions/user, POST} route
+[2026-12-08T16:09:45.164Z] LOG [RouterExplorer] Mapped {/api/permissions/user/:userId/:module/:action, DELETE} route
+[2026-12-08T16:09:45.168Z] LOG [RouterExplorer] Mapped {/api/permissions/actions/enum, GET} route
+[2026-12-08T16:09:45.167Z] LOG [RouterExplorer] Mapped {/api/permissions/modules/enum, GET} route
+[2026-12-08T16:09:45.166Z] LOG [RouterExplorer] Mapped {/api/permissions/roles, GET} route
+[2026-12-08T16:09:45.169Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/request-farmer, POST} route
+[2026-12-08T16:09:45.168Z] LOG [RoutesResolver] WorkerFarmerRequestsController {/api/worker-farmer-requests}:
+[2026-12-08T16:09:45.170Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/invite-worker, POST} route
+[2026-12-08T16:09:45.171Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/my-requests, GET} route
+[2026-12-08T16:09:45.171Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/my-invitations, GET} route
+[2026-12-08T16:09:45.172Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/invitations/:id/respond, PATCH} route
+[2026-12-08T16:09:45.173Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/my-requests, GET} route
+[2026-12-08T16:09:45.174Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/pending-requests, GET} route
+[2026-12-08T16:09:45.177Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/:id, DELETE} route
+[2026-12-08T16:09:45.175Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/farmer/requests/:id/respond, PATCH} route
+[2026-12-08T16:09:45.176Z] LOG [RouterExplorer] Mapped {/api/worker-farmer-requests/worker/farmers/:farmerId, DELETE} route
+[2026-12-08T16:09:45.177Z] LOG [RoutesResolver] TechnicalErrorsController {/api/technical-errors}:
+[2026-12-08T16:09:45.179Z] LOG [RouterExplorer] Mapped {/api/technical-errors, GET} route
+[2026-12-08T16:09:45.181Z] LOG [RouterExplorer] Mapped {/api/technical-errors/stats, GET} route
+[2026-12-08T16:09:45.183Z] LOG [RouterExplorer] Mapped {/api/technical-errors/:id/status, PATCH} route
+[2026-12-08T16:09:45.181Z] LOG [RouterExplorer] Mapped {/api/technical-errors/:id, GET} route
+[2026-12-08T16:09:45.183Z] LOG [RouterExplorer] Mapped {/api/technical-errors/:id/notes, POST} route
+[2026-12-08T16:09:45.184Z] LOG [RoutesResolver] OperationsController {/api/operations}:
+[2026-12-08T16:09:45.203Z] LOG [RouterExplorer] Mapped {/api/operations/farms, GET} route
+[2026-12-08T16:09:45.185Z] LOG [RouterExplorer] Mapped {/api/operations/stats, GET} route
+[2026-12-08T16:09:45.214Z] LOG [RouterExplorer] Mapped {/api/operations/tasks, GET} route
+[2026-12-08T16:09:45.218Z] LOG [RouterExplorer] Mapped {/api/operations/requests/:id/respond, PATCH} route
+[2026-12-08T16:09:45.215Z] LOG [RouterExplorer] Mapped {/api/operations/tasks/:id/status, PATCH} route
+[2026-12-08T16:09:45.219Z] LOG [RouterExplorer] Mapped {/api/operations/inspections, GET} route
+[2026-12-08T16:09:45.217Z] LOG [RouterExplorer] Mapped {/api/operations/requests, GET} route
+[2026-12-08T16:09:45.220Z] LOG [RouterExplorer] Mapped {/api/operations/issues, GET} route
+[2026-12-08T16:09:45.223Z] LOG [RouterExplorer] Mapped {/api/operations/reports/operations, GET} route
+[2026-12-08T16:09:45.222Z] LOG [RouterExplorer] Mapped {/api/operations/issues/:id/status, PATCH} route
+[2026-12-08T16:09:45.225Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors, GET} route
+[2026-12-08T16:09:45.225Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/stats, GET} route
+[2026-12-08T16:09:45.229Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/status, PATCH} route
+[2026-12-08T16:09:45.226Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id, GET} route
+[2026-12-08T16:09:45.231Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/assign, PATCH} route
+[2026-12-08T16:09:45.232Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/resolve, PATCH} route
+[2026-12-08T16:09:45.234Z] LOG [RouterExplorer] Mapped {/api/operations/incidents, GET} route
+[2026-12-08T16:09:45.234Z] LOG [RouterExplorer] Mapped {/api/operations/dashboard, GET} route
+[2026-12-08T16:09:45.233Z] LOG [RouterExplorer] Mapped {/api/operations/system-errors/:id/notes, POST} route
+[2026-12-08T16:09:45.237Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id, GET} route
+[2026-12-08T16:09:45.237Z] LOG [RouterExplorer] Mapped {/api/operations/incidents, POST} route
+[2026-12-08T16:09:45.238Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/assign, PATCH} route
+[2026-12-08T16:09:45.238Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/status, PATCH} route
+[2026-12-08T16:09:45.243Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/resolve, PATCH} route
+[2026-12-08T16:09:45.247Z] LOG [RouterExplorer] Mapped {/api/operations/incidents/:id/notes, POST} route
+[2026-12-08T16:09:45.248Z] LOG [RouterExplorer] Mapped {/api/operations/alerts, GET} route
+[2026-12-08T16:09:45.249Z] LOG [RouterExplorer] Mapped {/api/operations/alerts/:id, GET} route
+[2026-12-08T16:09:45.250Z] LOG [RouterExplorer] Mapped {/api/operations/alerts/:id/status, PATCH} route
+[2026-12-08T16:09:45.250Z] LOG [RouterExplorer] Mapped {/api/operations/system-health, GET} route
+[2026-12-08T16:09:45.251Z] LOG [RoutesResolver] VerificationAdminController {/api/verification-admin}:
+[2026-12-08T16:09:45.251Z] LOG [RouterExplorer] Mapped {/api/verification-admin/stats, GET} route
+[2026-12-08T16:09:45.252Z] LOG [RouterExplorer] Mapped {/api/verification-admin/queue, GET} route
+[2026-12-08T16:09:45.254Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id, GET} route
+[2026-12-08T16:09:45.253Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors, GET} route
+[2026-12-08T16:09:45.257Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/claim, PATCH} route
+[2026-12-08T16:09:45.254Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/process, PATCH} route
+[2026-12-08T16:09:45.260Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/blockers, GET} route
+[2026-12-08T16:09:45.258Z] LOG [RouterExplorer] Mapped {/api/verification-admin/verification/:id/release, PATCH} route
+[2026-12-08T16:09:45.261Z] LOG [RouterExplorer] Mapped {/api/verification-admin/certifications, GET} route
+[2026-12-08T16:09:45.268Z] LOG [RouterExplorer] Mapped {/api/verification-admin/documents, GET} route
+[2026-12-08T16:09:45.269Z] LOG [RouterExplorer] Mapped {/api/verification-admin/history, GET} route
+[2026-12-08T16:09:45.271Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors/pending, GET} route
+[2026-12-08T16:09:45.273Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors/:id/reject, PATCH} route
+[2026-12-08T16:09:45.274Z] LOG [RoutesResolver] SystemMonitorController {/api/system}:
+[2026-12-08T16:09:45.275Z] LOG [RouterExplorer] Mapped {/api/system/health, GET} route
+[2026-12-08T16:09:45.272Z] LOG [RouterExplorer] Mapped {/api/verification-admin/supervisors/:id/approve, PATCH} route
+[2026-12-08T16:09:45.276Z] LOG [RouterExplorer] Mapped {/api/system/metrics, GET} route
+[2026-12-08T16:09:45.277Z] LOG [RouterExplorer] Mapped {/api/system/errors, GET} route
+[2026-12-08T16:09:45.279Z] LOG [RouterExplorer] Mapped {/api/system/sessions, GET} route
+[2026-12-08T16:09:45.278Z] LOG [RouterExplorer] Mapped {/api/system/security-events, GET} route
+[2026-12-08T16:09:45.281Z] LOG [RouterExplorer] Mapped {/api/system/uploads, GET} route
+[2026-12-08T16:09:45.282Z] LOG [RouterExplorer] Mapped {/api/system/config, GET} route
+[2026-12-08T16:09:45.284Z] LOG [RoutesResolver] TechnicalAdminController {/api/technical-admin}:
+[2026-12-08T16:09:45.283Z] LOG [RouterExplorer] Mapped {/api/system/activity, GET} route
+[2026-12-08T16:09:45.285Z] LOG [RouterExplorer] Mapped {/api/technical-admin/health, GET} route
+[2026-12-08T16:09:45.286Z] LOG [RouterExplorer] Mapped {/api/technical-admin/configuration, GET} route
+[2026-12-08T16:09:45.286Z] LOG [RoutesResolver] SupportCustomerController {/api/support}:
+[2026-12-08T16:09:45.285Z] LOG [RouterExplorer] Mapped {/api/technical-admin/api-metrics, GET} route
+[2026-12-08T16:09:45.287Z] LOG [RouterExplorer] Mapped {/api/support/categories, GET} route
+[2026-12-08T16:09:45.288Z] LOG [RouterExplorer] Mapped {/api/support/summary, GET} route
+[2026-12-08T16:09:45.289Z] LOG [RouterExplorer] Mapped {/api/support/kb, GET} route
+[2026-12-08T16:09:45.289Z] LOG [RouterExplorer] Mapped {/api/support/kb/:slug, GET} route
+[2026-12-08T16:09:45.290Z] LOG [RouterExplorer] Mapped {/api/support/tickets, POST} route
+[2026-12-08T16:09:45.290Z] LOG [RouterExplorer] Mapped {/api/support/tickets, GET} route
+[2026-12-08T16:09:45.291Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id, GET} route
+[2026-12-08T16:09:45.291Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/messages, GET} route
+[2026-12-08T16:09:45.292Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/attachments/:attachmentId, GET} route
+[2026-12-08T16:09:45.292Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/messages, POST} route
+[2026-12-08T16:09:45.292Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/attachments, POST} route
+[2026-12-08T16:09:45.293Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/confirm-resolution, POST} route
+[2026-12-08T16:09:45.293Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/reopen, POST} route
+[2026-12-08T16:09:45.293Z] LOG [RouterExplorer] Mapped {/api/support/tickets/:id/feedback, POST} route
+[2026-12-08T16:09:45.293Z] LOG [RoutesResolver] SupportAgentController {/api/support/agent}:
+[2026-12-08T16:09:45.302Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets, GET} route
+[2026-12-08T16:09:45.300Z] LOG [RouterExplorer] Mapped {/api/support/agent/dashboard, GET} route
+[2026-12-08T16:09:45.305Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/unassigned, GET} route
+[2026-12-08T16:09:45.308Z] LOG [RouterExplorer] Mapped {/api/support/agent/analytics, GET} route
+[2026-12-08T16:09:45.310Z] LOG [RouterExplorer] Mapped {/api/support/agent/profile, GET} route
+[2026-12-08T16:09:45.309Z] LOG [RouterExplorer] Mapped {/api/support/agent/agents, GET} route
+[2026-12-08T16:09:45.314Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id, GET} route
+[2026-12-08T16:09:45.314Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/assign, POST} route
+[2026-12-08T16:09:45.315Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/status, PATCH} route
+[2026-12-08T16:09:45.316Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/priority, PATCH} route
+[2026-12-08T16:09:45.319Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/reply, POST} route
+[2026-12-08T16:09:45.315Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/transfer, POST} route
+[2026-12-08T16:09:45.319Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/internal-notes, POST} route
+[2026-12-08T16:09:45.319Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/request-info, POST} route
+[2026-12-08T16:09:45.320Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/resolve, POST} route
+[2026-12-08T16:09:45.320Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/reopen, POST} route
+[2026-12-08T16:09:45.321Z] LOG [RouterExplorer] Mapped {/api/support/agent/tickets/:id/attachments, POST} route
+[2026-12-08T16:09:45.322Z] LOG [RouterExplorer] Mapped {/api/admin/support/dashboard, GET} route
+[2026-12-08T16:09:45.321Z] LOG [RoutesResolver] SupportAdminController {/api/admin/support}:
+[2026-12-08T16:09:45.323Z] LOG [RouterExplorer] Mapped {/api/admin/support/tickets, GET} route
+[2026-12-08T16:09:45.324Z] LOG [RouterExplorer] Mapped {/api/admin/support/tickets/:id, GET} route
+[2026-12-08T16:09:45.325Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents, GET} route
+[2026-12-08T16:09:45.327Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents/:id/activate, PATCH} route
+[2026-12-08T16:09:45.326Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents, POST} route
+[2026-12-08T16:09:45.326Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents/:id, PATCH} route
+[2026-12-08T16:09:45.327Z] LOG [RouterExplorer] Mapped {/api/admin/support/agents/:id/deactivate, PATCH} route
+[2026-12-08T16:09:45.329Z] LOG [RouterExplorer] Mapped {/api/admin/support/analytics, GET} route
+[2026-12-08T16:09:45.328Z] LOG [RouterExplorer] Mapped {/api/admin/support/tickets/:id/assign, POST} route
+[2026-12-08T16:09:45.331Z] LOG [RouterExplorer] Mapped {/api/admin/support/feedback, GET} route
+[2026-12-08T16:09:45.333Z] LOG [RouterExplorer] Mapped {/api/admin/support/categories, GET} route
+[2026-12-08T16:09:45.333Z] LOG [RouterExplorer] Mapped {/api/admin/support/categories, POST} route
+[2026-12-08T16:09:45.334Z] LOG [RouterExplorer] Mapped {/api/admin/support/sla, GET} route
+[2026-12-08T16:09:45.335Z] LOG [RouterExplorer] Mapped {/api/admin/support/sla/:priority, PUT} route
+[2026-12-08T16:09:45.334Z] LOG [RouterExplorer] Mapped {/api/admin/support/categories/:id, PATCH} route
+[2026-12-08T16:09:45.335Z] LOG [RouterExplorer] Mapped {/api/admin/support/settings, GET} route
+[2026-12-08T16:09:45.335Z] LOG [RouterExplorer] Mapped {/api/admin/support/settings, PATCH} route
+[2026-12-08T16:09:45.336Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles, POST} route
+[2026-12-08T16:09:45.336Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles, GET} route
+[2026-12-08T16:09:45.336Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles/:id, PATCH} route
+[2026-12-08T16:09:45.337Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles/:id/publish, POST} route
+[2026-12-08T16:09:45.338Z] LOG [RouterExplorer] Mapped {/api/admin/support/kb/articles/:id/unpublish, POST} route
+[2026-12-08T16:09:45.338Z] LOG [RoutesResolver] CropPlanningController {/api/crop-planning}:
+[2026-12-08T16:09:45.341Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/meta, GET} route
+[2026-12-08T16:09:45.342Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/crops/:id/calendars, GET} route
+[2026-12-08T16:09:45.341Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/crops, GET} route
+[2026-12-08T16:09:45.343Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/rotation-rules, GET} route
+[2026-12-08T16:09:45.345Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reference/soil-ranges, GET} route
+[2026-12-08T16:09:45.345Z] LOG [RouterExplorer] Mapped {/api/crop-planning/land, GET} route
+[2026-12-08T16:09:45.346Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots, GET} route
+[2026-12-08T16:09:45.346Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots, POST} route
+[2026-12-08T16:09:45.351Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots/:id, PUT} route
+[2026-12-08T16:09:45.354Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots/:id/soil-tests, POST} route
+[2026-12-08T16:09:45.352Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plots/:id, DELETE} route
+[2026-12-08T16:09:45.353Z] LOG [RouterExplorer] Mapped {/api/crop-planning/soil-tests, GET} route
+[2026-12-08T16:09:45.356Z] LOG [RouterExplorer] Mapped {/api/crop-planning/soil-tests/:id, DELETE} route
+[2026-12-08T16:09:45.354Z] LOG [RouterExplorer] Mapped {/api/crop-planning/soil-tests/:id, PUT} route
+[2026-12-08T16:09:45.357Z] LOG [RouterExplorer] Mapped {/api/crop-planning/recommendations, POST} route
+[2026-12-08T16:09:45.357Z] LOG [RouterExplorer] Mapped {/api/crop-planning/assess, POST} route
+[2026-12-08T16:09:45.358Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans, GET} route
+[2026-12-08T16:09:45.358Z] LOG [RouterExplorer] Mapped {/api/crop-planning/timeline-preview, POST} route
+[2026-12-08T16:09:45.360Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id, GET} route
+[2026-12-08T16:09:45.363Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans, POST} route
+[2026-12-08T16:09:45.364Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id, DELETE} route
+[2026-12-08T16:09:45.365Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/withdraw, POST} route
+[2026-12-08T16:09:45.364Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id, PUT} route
+[2026-12-08T16:09:45.365Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/submit, POST} route
+[2026-12-08T16:09:45.366Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/request-changes, POST} route
+[2026-12-08T16:09:45.366Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/approve, POST} route
+[2026-12-08T16:09:45.368Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/request-revision, POST} route
+[2026-12-08T16:09:45.367Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/accept, POST} route
+[2026-12-08T16:09:45.368Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/decline-modification, POST} route
+[2026-12-08T16:09:45.369Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/approve-cancellation, POST} route
+[2026-12-08T16:09:45.370Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/decline-cancellation, POST} route
+[2026-12-08T16:09:45.368Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/request-cancellation, POST} route
+[2026-12-08T16:09:45.370Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/cancel, POST} route
+[2026-12-08T16:09:45.371Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/complete, POST} route
+[2026-12-08T16:09:45.371Z] LOG [RouterExplorer] Mapped {/api/crop-planning/plans/:id/progress/:activityId, PATCH} route
+[2026-12-08T16:09:45.372Z] LOG [RouterExplorer] Mapped {/api/crop-planning/history, GET} route
+[2026-12-08T16:09:45.373Z] LOG [RouterExplorer] Mapped {/api/crop-planning/reports/farmers/:farmerId, GET} route
+[2026-12-08T16:09:45.374Z] LOG [NestApplication] Nest application successfully started
+[2026-12-08T16:19:28.507Z] LOG [Request] GET /api/crops 304 47ms userId=11 role=Supervisor
+[2026-12-08T16:19:28.431Z] LOG [Request] GET /api/tasks 304 114ms userId=11 role=Supervisor
+[2026-12-08T16:19:29.150Z] LOG [Request] GET /api/users/supervisor/11/farmers 304 104ms userId=11 role=Supervisor
+[2026-12-08T16:19:29.352Z] LOG [Request] GET /api/tasks 304 107ms userId=11 role=Supervisor
+[2026-12-08T16:19:29.375Z] LOG [Request] GET /api/users/farmers/overview?supervisorId=11 304 200ms userId=11 role=Supervisor
+[2026-12-08T16:19:29.401Z] LOG [Request] GET /api/crops 304 93ms userId=11 role=Supervisor
+[2026-12-08T16:19:29.647Z] LOG [Request] GET /api/users/supervisor/11/farmers 304 61ms userId=11 role=Supervisor
+[2026-12-08T16:19:29.767Z] LOG [Request] GET /api/users/farmers/overview?supervisorId=11 304 107ms userId=11 role=Supervisor
+[2026-12-08T16:19:47.135Z] LOG [Request] GET /api/crops 304 116ms userId=10 role=Farmer
+[2026-12-08T16:19:47.349Z] LOG [Request] GET /api/crops 304 46ms userId=10 role=Farmer
+[2026-12-08T16:19:47.261Z] LOG [Request] GET /api/crops 304 61ms userId=10 role=Farmer
+[2026-12-08T16:19:47.475Z] LOG [Request] GET /api/users/role/Worker 200 39ms userId=10 role=Farmer
+[2026-12-08T16:19:47.443Z] LOG [Request] GET /api/tasks 304 42ms userId=10 role=Farmer
+[2026-12-08T16:19:47.377Z] LOG [Request] GET /api/tasks 304 125ms userId=10 role=Farmer
+[2026-12-08T16:19:47.547Z] LOG [Request] GET /api/users/role/Worker 304 29ms userId=10 role=Farmer
+[2026-12-08T16:20:12.855Z] LOG [Request] GET /api/crops 304 39ms userId=10 role=Farmer
+[2026-12-08T16:20:12.886Z] LOG [Request] GET /api/crops 304 18ms userId=10 role=Farmer
+[2026-12-08T16:20:17.117Z] LOG [Request] GET /api/crops 304 49ms userId=10 role=Farmer
+[2026-12-08T16:20:17.426Z] LOG [Request] GET /api/crops 304 78ms userId=10 role=Farmer
+[2026-12-08T16:20:17.666Z] LOG [Request] GET /api/tasks 304 55ms userId=10 role=Farmer
+[2026-12-08T16:20:17.618Z] LOG [Request] GET /api/users/role/Worker 304 58ms userId=10 role=Farmer
+[2026-12-08T16:20:17.581Z] LOG [Request] GET /api/tasks 304 115ms userId=10 role=Farmer
+[2026-12-08T16:20:17.684Z] LOG [Request] GET /api/users/role/Worker 304 35ms userId=10 role=Farmer
+[2026-12-08T16:20:22.271Z] LOG [Request] GET /api/users/role/Worker 304 70ms userId=10 role=Farmer
+[2026-12-08T16:20:22.312Z] LOG [Request] GET /api/tasks 304 116ms userId=10 role=Farmer
+[2026-12-08T16:20:22.282Z] LOG [Request] GET /api/crops 304 90ms userId=10 role=Farmer
+[2026-12-08T16:20:22.580Z] LOG [Request] GET /api/crops 304 96ms userId=10 role=Farmer
+[2026-12-08T16:20:22.522Z] LOG [Request] GET /api/users/role/Worker 304 78ms userId=10 role=Farmer
+[2026-12-08T16:20:22.666Z] LOG [Request] GET /api/tasks 304 100ms userId=10 role=Farmer
+[2026-12-08T16:20:35.867Z] LOG [Request] GET /api/tasks 304 49ms userId=10 role=Farmer
+[2026-12-08T16:20:35.862Z] LOG [Request] GET /api/users/role/Worker 304 39ms userId=10 role=Farmer
+[2026-12-08T16:20:36.135Z] LOG [Request] GET /api/users/role/Worker 304 46ms userId=10 role=Farmer
+[2026-12-08T16:20:36.195Z] LOG [Request] GET /api/tasks 304 50ms userId=10 role=Farmer
+[2026-12-08T16:20:36.217Z] LOG [Request] GET /api/crops 304 77ms userId=10 role=Farmer
+[2026-12-08T16:20:36.307Z] LOG [Request] GET /api/crops 304 54ms userId=10 role=Farmer
+[2026-12-08T16:20:41.883Z] WARN [RateLimit] RATE-LIMIT user:10 exceeded 100 req/min (blocked)
+[2026-12-08T16:20:41.886Z] LOG [Request] GET /api/crops 429 4ms userId=10 role=Farmer
+[2026-12-08T16:20:41.928Z] LOG [Request] GET /api/crops 429 1ms userId=10 role=Farmer
+[2026-12-08T16:20:45.257Z] LOG [Request] GET /api/crops 429 1ms userId=10 role=Farmer
+[2026-12-08T16:20:50.027Z] LOG [Request] GET /api/crops 200 18ms userId=10 role=Farmer
+[2026-12-08T16:20:59.018Z] LOG [Request] GET /api/crops 304 80ms userId=10 role=Farmer
+[2026-12-08T16:20:59.069Z] LOG [Request] GET /api/crops 304 25ms userId=10 role=Farmer
+[2026-12-08T16:20:59.189Z] LOG [Request] GET /api/tasks 304 93ms userId=10 role=Farmer
+[2026-12-08T16:20:59.254Z] LOG [Request] GET /api/tasks 304 39ms userId=10 role=Farmer
+[2026-12-08T16:20:59.429Z] LOG [Request] GET /api/users/role/Worker 304 35ms userId=10 role=Farmer
+[2026-12-08T16:20:59.467Z] LOG [Request] GET /api/users/role/Worker 304 20ms userId=10 role=Farmer
+[2026-12-08T16:21:03.073Z] LOG [Request] GET /api/users/role/Worker 304 36ms userId=10 role=Farmer
+[2026-12-08T16:21:06.475Z] LOG [Request] GET /api/crops 304 33ms userId=10 role=Farmer
+[2026-12-08T16:21:06.505Z] LOG [Request] GET /api/crops 304 15ms userId=10 role=Farmer
+[2026-12-08T16:21:06.765Z] LOG [Request] GET /api/tasks 304 13ms userId=10 role=Farmer
+[2026-12-08T16:21:08.867Z] LOG [Request] GET /api/users/role/Worker 304 34ms userId=10 role=Farmer
+[2026-12-08T16:21:11.652Z] LOG [Request] GET /api/users/role/Worker 304 29ms userId=10 role=Farmer
+[2026-12-08T16:21:30.475Z] LOG [Request] GET /api/crops 304 102ms userId=10 role=Farmer
+[2026-12-08T16:21:30.661Z] LOG [Request] GET /api/crops 304 69ms userId=10 role=Farmer
+[2026-12-08T16:21:30.723Z] LOG [Request] GET /api/tasks 304 135ms userId=10 role=Farmer
+[2026-12-08T16:21:30.772Z] LOG [Request] GET /api/users/role/Worker 304 43ms userId=10 role=Farmer
+[2026-12-08T16:21:30.840Z] LOG [Request] GET /api/users/role/Worker 304 39ms userId=10 role=Farmer
+[2026-12-08T16:21:30.794Z] LOG [Request] GET /api/tasks 304 39ms userId=10 role=Farmer
+[2026-12-08T16:21:55.932Z] LOG [Request] GET /api/tasks 304 63ms userId=10 role=Farmer
+[2026-12-08T16:21:56.258Z] LOG [Request] GET /api/tasks 304 51ms userId=10 role=Farmer
+[2026-12-08T16:21:56.352Z] LOG [Request] GET /api/crops 304 77ms userId=10 role=Farmer
+[2026-12-08T16:21:56.490Z] LOG [Request] GET /api/users/role/Worker 304 55ms userId=10 role=Farmer
+[2026-12-08T16:21:56.401Z] LOG [Request] GET /api/crops 304 23ms userId=10 role=Farmer
+[2026-12-08T16:21:56.552Z] LOG [Request] GET /api/users/role/Worker 304 27ms userId=10 role=Farmer
+[2026-12-08T16:22:25.896Z] LOG [Request] GET /api/tasks 304 49ms userId=10 role=Farmer
+[2026-12-08T16:22:25.890Z] LOG [Request] GET /api/crops 304 51ms userId=10 role=Farmer
+[2026-12-08T16:22:26.057Z] LOG [Request] GET /api/users/role/Worker 304 28ms userId=10 role=Farmer
+[2026-12-08T16:22:51.735Z] LOG [Request] GET /api/crops 304 76ms userId=10 role=Farmer
+[2026-12-08T16:22:51.778Z] LOG [Request] GET /api/crops 304 26ms userId=10 role=Farmer
+[2026-12-08T16:22:52.039Z] LOG [Request] GET /api/tasks 304 32ms userId=10 role=Farmer
+[2026-12-08T16:22:52.023Z] LOG [Request] GET /api/users/role/Worker 304 41ms userId=10 role=Farmer
+[2026-12-08T16:22:51.989Z] LOG [Request] GET /api/tasks 304 95ms userId=10 role=Farmer
+[2026-12-08T16:22:52.077Z] LOG [Request] GET /api/users/role/Worker 304 33ms userId=10 role=Farmer
+[2026-12-08T16:35:29.785Z] LOG [Request] GET /api/users/role/Worker 304 105ms userId=10 role=Farmer
+[2026-12-08T16:35:30.559Z] LOG [Request] GET /api/users/role/Worker 304 114ms userId=10 role=Farmer
+[2026-12-08T16:35:30.989Z] LOG [Request] GET /api/crops 304 125ms userId=10 role=Farmer
+[2026-12-08T16:35:31.237Z] LOG [Request] GET /api/crops 304 114ms userId=10 role=Farmer
+[2026-12-08T16:35:31.308Z] LOG [Request] GET /api/tasks 304 220ms userId=10 role=Farmer
+[2026-12-08T16:35:31.434Z] LOG [Request] GET /api/crops 304 82ms userId=10 role=Farmer
+[2026-12-08T16:35:31.454Z] LOG [Request] GET /api/tasks 304 81ms userId=10 role=Farmer
+[2026-12-08T16:35:52.079Z] LOG [Request] GET /api/crops 304 251ms userId=10 role=Farmer
+[2026-12-08T16:35:52.089Z] LOG [Request] GET /api/users/role/Worker 304 165ms userId=10 role=Farmer
+[2026-12-08T16:35:52.219Z] LOG [Request] GET /api/tasks 304 313ms userId=10 role=Farmer
+[2026-12-08T16:35:52.562Z] LOG [Request] GET /api/crops 304 152ms userId=10 role=Farmer
+[2026-12-08T16:35:52.680Z] LOG [Request] GET /api/users/role/Worker 304 140ms userId=10 role=Farmer
+[2026-12-08T16:35:52.742Z] LOG [Request] GET /api/tasks 304 137ms userId=10 role=Farmer
+[2026-12-08T16:36:22.022Z] LOG [Request] GET /api/crops 304 33ms userId=10 role=Farmer
+[2026-12-08T16:36:22.041Z] LOG [Request] GET /api/tasks 304 31ms userId=10 role=Farmer
+[2026-12-08T16:36:22.197Z] LOG [Request] GET /api/users/role/Worker 304 29ms userId=10 role=Farmer
+[2026-12-08T16:36:52.059Z] LOG [Request] GET /api/tasks 304 58ms userId=10 role=Farmer
+[2026-12-08T16:36:52.047Z] LOG [Request] GET /api/crops 304 59ms userId=10 role=Farmer
+[2026-12-08T16:36:52.290Z] LOG [Request] GET /api/users/role/Worker 304 20ms userId=10 role=Farmer
+[2026-12-08T16:37:22.005Z] LOG [Request] GET /api/crops 304 46ms userId=10 role=Farmer
+[2026-12-08T16:37:22.010Z] LOG [Request] GET /api/tasks 304 44ms userId=10 role=Farmer
+[2026-12-08T16:37:22.155Z] LOG [Request] GET /api/users/role/Worker 304 31ms userId=10 role=Farmer
+[2026-12-08T16:37:52.179Z] LOG [Request] GET /api/crops 304 108ms userId=10 role=Farmer
+[2026-12-08T16:37:52.207Z] LOG [Request] GET /api/tasks 304 132ms userId=10 role=Farmer
+[2026-12-08T16:37:52.368Z] LOG [Request] GET /api/users/role/Worker 304 37ms userId=10 role=Farmer
+[2026-12-08T16:38:22.058Z] LOG [Request] GET /api/crops 304 59ms userId=10 role=Farmer
+[2026-12-08T16:38:22.067Z] LOG [Request] GET /api/tasks 304 65ms userId=10 role=Farmer
+[2026-12-08T16:38:22.358Z] LOG [Request] GET /api/users/role/Worker 304 43ms userId=10 role=Farmer
+[2026-12-08T16:38:52.105Z] LOG [Request] GET /api/crops 304 70ms userId=10 role=Farmer
+[2026-12-08T16:38:52.118Z] LOG [Request] GET /api/tasks 304 86ms userId=10 role=Farmer
+[2026-12-08T16:38:52.280Z] LOG [Request] GET /api/users/role/Worker 304 33ms userId=10 role=Farmer
+[2026-12-08T16:40:12.207Z] LOG [Request] GET /api/crops 304 58ms userId=10 role=Farmer
+[2026-12-08T16:40:12.380Z] LOG [Request] GET /api/users/role/Worker 304 28ms userId=10 role=Farmer
+[2026-12-08T16:40:12.319Z] LOG [Request] GET /api/tasks 304 78ms userId=10 role=Farmer
+[2026-12-08T16:40:21.831Z] LOG [Request] GET /api/tasks 304 70ms userId=10 role=Farmer
+[2026-12-08T16:40:21.816Z] LOG [Request] GET /api/users/role/Worker 304 50ms userId=10 role=Farmer
+[2026-12-08T16:40:21.787Z] LOG [Request] GET /api/crops 304 43ms userId=10 role=Farmer
+[2026-12-08T16:40:41.969Z] LOG [Request] GET /api/crops 304 92ms userId=10 role=Farmer
+[2026-12-08T16:40:42.145Z] LOG [Request] GET /api/crops 304 60ms userId=10 role=Farmer
+[2026-12-08T16:40:42.181Z] LOG [Request] GET /api/tasks 304 171ms userId=10 role=Farmer
+[2026-12-08T16:40:42.262Z] LOG [Request] GET /api/tasks 304 38ms userId=10 role=Farmer
+[2026-12-08T16:40:42.300Z] LOG [Request] GET /api/users/role/Worker 304 32ms userId=10 role=Farmer
+[2026-12-08T16:40:42.331Z] LOG [Request] GET /api/users/role/Worker 304 17ms userId=10 role=Farmer
+[2026-12-08T16:41:12.116Z] LOG [Request] GET /api/crops 304 33ms userId=10 role=Farmer
+[2026-12-08T16:41:12.191Z] LOG [Request] GET /api/users/role/Worker 304 27ms userId=10 role=Farmer
+[2026-12-08T16:41:12.291Z] LOG [Request] GET /api/tasks 304 47ms userId=10 role=Farmer
+[2026-12-08T16:41:42.316Z] LOG [Request] GET /api/crops 304 34ms userId=10 role=Farmer
+[2026-12-08T16:41:42.409Z] LOG [Request] GET /api/tasks 304 49ms userId=10 role=Farmer
+[2026-12-08T16:41:42.437Z] LOG [Request] GET /api/users/role/Worker 304 24ms userId=10 role=Farmer
+[2026-12-08T16:42:12.270Z] LOG [Request] GET /api/tasks 304 58ms userId=10 role=Farmer
+[2026-12-08T16:42:12.184Z] LOG [Request] GET /api/crops 304 51ms userId=10 role=Farmer
+[2026-12-08T16:42:12.333Z] LOG [Request] GET /api/users/role/Worker 304 27ms userId=10 role=Farmer
+[2026-12-08T16:42:42.474Z] LOG [Request] GET /api/crops 304 58ms userId=10 role=Farmer
+[2026-12-08T16:42:42.598Z] LOG [Request] GET /api/tasks 304 80ms userId=10 role=Farmer
+[2026-12-08T16:42:42.742Z] LOG [Request] GET /api/users/role/Worker 304 50ms userId=10 role=Farmer
+[2026-12-08T16:43:12.153Z] LOG [Request] GET /api/crops 304 36ms userId=10 role=Farmer
+[2026-12-08T16:43:12.235Z] LOG [Request] GET /api/tasks 304 45ms userId=10 role=Farmer
+[2026-12-08T16:43:12.287Z] LOG [Request] GET /api/users/role/Worker 304 25ms userId=10 role=Farmer
+[2026-12-08T16:43:42.450Z] LOG [Request] GET /api/tasks 304 44ms userId=10 role=Farmer
+[2026-12-08T16:43:42.366Z] LOG [Request] GET /api/crops 304 58ms userId=10 role=Farmer
+[2026-12-08T16:43:42.495Z] LOG [Request] GET /api/users/role/Worker 304 22ms userId=10 role=Farmer
+[2026-12-08T16:44:14.325Z] LOG [Request] GET /api/crops 304 139ms userId=10 role=Farmer
+[2026-12-08T16:44:14.728Z] LOG [Request] GET /api/tasks 304 85ms userId=10 role=Farmer
+[2026-12-08T16:44:15.507Z] LOG [Request] GET /api/users/role/Worker 304 244ms userId=10 role=Farmer
+[2026-12-08T16:45:12.346Z] LOG [Request] GET /api/crops 304 42ms userId=10 role=Farmer
+[2026-12-08T16:45:12.531Z] LOG [Request] GET /api/users/role/Worker 304 25ms userId=10 role=Farmer
+[2026-12-08T16:45:12.469Z] LOG [Request] GET /api/tasks 304 49ms userId=10 role=Farmer
+[2026-12-08T16:46:12.345Z] LOG [Request] GET /api/crops 304 59ms userId=10 role=Farmer
+[2026-12-08T16:46:12.502Z] LOG [Request] GET /api/users/role/Worker 304 24ms userId=10 role=Farmer
+[2026-12-08T16:46:12.463Z] LOG [Request] GET /api/tasks 304 64ms userId=10 role=Farmer
+[2026-12-08T16:47:13.110Z] LOG [Request] GET /api/crops 304 214ms userId=10 role=Farmer
+[2026-12-08T16:47:13.317Z] LOG [Request] GET /api/users/role/Worker 304 47ms userId=10 role=Farmer
+[2026-12-08T16:47:13.238Z] LOG [Request] GET /api/tasks 304 114ms userId=10 role=Farmer
+[2026-12-08T16:48:12.180Z] LOG [Request] GET /api/users/role/Worker 304 28ms userId=10 role=Farmer
+[2026-12-08T16:48:12.612Z] LOG [Request] GET /api/crops 304 34ms userId=10 role=Farmer
+[2026-12-08T16:48:12.594Z] LOG [Request] GET /api/tasks 304 54ms userId=10 role=Farmer
+[2026-12-08T16:49:12.227Z] LOG [Request] GET /api/users/role/Worker 304 30ms userId=10 role=Farmer
+[2026-12-08T16:49:12.645Z] LOG [Request] GET /api/tasks 304 48ms userId=10 role=Farmer
+[2026-12-08T16:49:12.570Z] LOG [Request] GET /api/crops 304 39ms userId=10 role=Farmer
+[2026-12-08T16:50:09.749Z] LOG [Request] GET /api/users/role/Worker 304 47ms userId=10 role=Farmer
+[2026-12-08T16:50:10.231Z] LOG [Request] GET /api/crops 304 43ms userId=10 role=Farmer
+[2026-12-08T16:50:10.328Z] LOG [Request] GET /api/tasks 304 58ms userId=10 role=Farmer
+[2026-12-08T16:50:11.601Z] LOG [Request] GET /api/users/role/Worker 304 54ms userId=10 role=Farmer
+[2026-12-08T16:50:11.584Z] LOG [Request] GET /api/tasks 304 67ms userId=10 role=Farmer
+[2026-12-08T16:50:11.555Z] LOG [Request] GET /api/crops 304 47ms userId=10 role=Farmer
+[2026-12-08T16:50:18.692Z] LOG [Request] GET /api/users/role/Worker 304 54ms userId=10 role=Farmer
+[2026-12-08T16:50:18.659Z] LOG [Request] GET /api/crops 304 49ms userId=10 role=Farmer
+[2026-12-08T16:50:18.678Z] LOG [Request] GET /api/tasks 304 74ms userId=10 role=Farmer
+[2026-12-08T16:50:18.904Z] LOG [Request] GET /api/users/role/Worker 304 57ms userId=10 role=Farmer
+[2026-12-08T16:50:18.921Z] LOG [Request] GET /api/tasks 304 78ms userId=10 role=Farmer
+[2026-12-08T16:50:18.944Z] LOG [Request] GET /api/crops 304 35ms userId=10 role=Farmer
+[2026-12-08T16:50:18.869Z] LOG [Request] GET /api/crops 304 65ms userId=10 role=Farmer
+[2026-12-08T16:50:24.677Z] LOG [Request] GET /api/users/role/Worker 304 24ms userId=10 role=Farmer
+[2026-12-08T16:50:47.640Z] LOG [Request] GET /api/crops 304 47ms userId=10 role=Farmer
+[2026-12-08T16:50:47.671Z] LOG [Request] GET /api/crops 304 15ms userId=10 role=Farmer
+[2026-12-08T16:50:47.895Z] LOG [Request] GET /api/tasks 304 17ms userId=10 role=Farmer
+[2026-12-08T16:50:48.824Z] LOG [Request] GET /api/users/role/Worker 304 25ms userId=10 role=Farmer

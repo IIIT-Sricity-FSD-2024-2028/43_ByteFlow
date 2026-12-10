@@ -7,6 +7,7 @@ import {Dialog} from '../../components/ui'
 import {logout} from '../auth/authSlice'
 import {roleLabels} from '../auth/roles'
 import Unread from '../messaging/Unread'
+import AnimatedFarmBackground from '../../components/AnimatedFarmBackground'
 
 // groups: [[heading, [[label, path, Icon]]]]
 function Nav({label, home, groups, close}) {
@@ -26,7 +27,7 @@ export default function PortalShell({home, groups, children}) {
   const [error, setError] = useState('')
   useEffect(() => { setMenu(false); window.scrollTo(0, 0) }, [pathname])
   const label = roleLabels[user.role]
-  return <><a className="skip" href="#content">Skip to content</a>
+  return <div className="authenticatedApp"><AnimatedFarmBackground/><a className="skip" href="#content">Skip to content</a>
     <aside><Nav label={label} home={home} groups={groups}/></aside>
     <div className="workspace">
       <header>
@@ -37,5 +38,5 @@ export default function PortalShell({home, groups, children}) {
       <main id="content">{error && <p className="formError" role="alert">{error}</p>}{children}</main>
     </div>
     {menu && <Dialog title="Navigation" drawer onClose={() => setMenu(false)}><Nav label={label} home={home} groups={groups} close={() => setMenu(false)}/></Dialog>}
-  </>
+  </div>
 }

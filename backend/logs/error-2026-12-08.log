@@ -1,0 +1,2 @@
+[2026-12-08T08:21:59.799Z] ERROR [Error] POST /api/auth/login 401 UnauthorizedException: Incorrect email/phone or password. Please check and try again.
+[2026-12-08T16:00:17.373Z] ERROR [Error] GET /api/users/10 403 ForbiddenException: Workers can only view their own profile.
