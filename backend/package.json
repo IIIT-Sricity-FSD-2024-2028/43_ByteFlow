@@ -16,7 +16,8 @@
     "migration:create": "typeorm-ts-node-commonjs migration:create",
     "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts",
     "test": "nest build && node --test test/*.test.mjs",
-    "provision:super-admin": "node -r ts-node/register src/cli/provision-super-admin.ts"
+    "provision:super-admin": "node -r ts-node/register src/cli/provision-super-admin.ts",
+    "start:dev": "nest start --watch"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",

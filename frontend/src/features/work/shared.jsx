@@ -8,7 +8,6 @@ import {Confirm} from '../supervision/shared'
 import {day} from '../supervisor/labels'
 import {request} from '../../services/apiClient'
 import {API_URL} from '../../config/env'
-import './work.css'
 
 export {CropFrame as Frame, Section, Loading, Outcome, Table, useAction, useRecord, Confirm, day, todayIso}
 

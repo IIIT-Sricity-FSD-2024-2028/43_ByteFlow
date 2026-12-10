@@ -7,7 +7,6 @@ import Wizard from './Wizard'
 import {Select} from './controls'
 import {loadOnboarding, saveAbout, saveFarm, saveLocation} from './onboardingSlice'
 import {AREA_UNITS, IRRIGATION_SOURCES, LANGUAGES, OWNERSHIP, SOIL_TYPES} from './options'
-import './onboarding.css'
 
 const rules = {
   about: {

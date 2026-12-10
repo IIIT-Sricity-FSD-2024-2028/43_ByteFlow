@@ -3,9 +3,6 @@ import React, {useEffect} from 'react'
 import {day} from '../supervisor/labels'
 import {money} from '../../utils/format'
 import {Table} from '../staff/ui'
-import '../portal/portal.css'
-import '../supervision/supervision.css'
-import './crops.css'
 
 const TONES = {active: 'good', completed: 'good', pending_supervisor: 'wait', pending_farmer: 'wait', changes_requested: 'wait', revision_requested: 'wait', cancellation_requested: 'wait', cancelled: 'bad'}
 export const PlanTag = ({plan}) => <span className={'tag ' + (TONES[plan.status] ?? '')}>{plan.statusLabel}</span>

@@ -7,8 +7,6 @@ import Wizard from '../onboarding/Wizard'
 import {Select} from '../onboarding/controls'
 import {LANGUAGES} from '../onboarding/options'
 import {worker} from '../portal/slices'
-import '../onboarding/onboarding.css'
-import '../portal/portal.css'
 
 export const SKILLS = ['Land preparation', 'Sowing and planting', 'Weeding', 'Irrigation', 'Spraying', 'Harvesting', 'Tractor operation', 'Livestock care']
 export const AVAILABILITY = ['Full-time', 'Part-time', 'Seasonal', 'Not available']

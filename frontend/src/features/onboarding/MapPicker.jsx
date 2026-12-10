@@ -1,5 +1,4 @@
 import React, {useEffect, useRef, useState} from 'react'
-import 'leaflet/dist/leaflet.css'
 
 // OpenStreetMap's public tiles suit development and light use; set VITE_TILE_URL for another provider.
 const TILES = import.meta.env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'

@@ -5,7 +5,6 @@
 !/package.json
 !/docs/
 !/frontend/
-!/landing/
 !/backend/
 !/.claude/
 /.claude/*

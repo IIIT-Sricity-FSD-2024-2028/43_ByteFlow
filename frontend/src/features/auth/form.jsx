@@ -1,8 +1,7 @@
 import React, {useEffect, useState} from 'react'
 import {Eye, EyeOff} from 'lucide-react'
 import {Logo, Landscape} from '../../components/Art'
-import {LANDING_URL} from '../../config/env'
-import './auth.css'
+import {Link} from 'react-router-dom'
 
 export const digits = value => value.replace(/[\s+-]/g, '')
 // Mirrors the server rules for quick feedback; the server remains the authority.
@@ -47,7 +46,7 @@ export function AuthLayout({title, children}) {
   useEffect(() => { document.title = title + ' · FarmOps' }, [title])
   return <div className="auth">
     <main id="content">
-      <a className="authBrand" href={LANDING_URL} aria-label="FarmOps home"><Logo/></a>
+      <Link className="authBrand" to="/" aria-label="FarmOps home"><Logo/></Link>
       {children}
     </main>
     <div className="authArt" aria-hidden="true"><p>What’s next<br/>on the farm?</p><Landscape/></div>

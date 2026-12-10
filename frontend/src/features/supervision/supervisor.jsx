@@ -7,7 +7,6 @@ import {inbox} from '../portal/slices'
 import {day} from '../supervisor/labels'
 import {money} from '../../utils/format'
 import {Confirm, History, Loading, Tag} from './shared'
-import './supervision.css'
 
 export function useInbox() {
   const dispatch = useDispatch()

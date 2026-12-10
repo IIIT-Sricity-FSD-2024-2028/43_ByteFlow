@@ -2,7 +2,6 @@
 import React from 'react'
 import {Link} from 'react-router-dom'
 import {Frame, Loading, Section, rupees, useRecord} from './shared'
-import './work.css'
 
 const quote = value => `"${String(value ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`
 function download(table) {

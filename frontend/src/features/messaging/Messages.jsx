@@ -6,7 +6,6 @@ import {Empty} from '../../components/ui'
 import {request} from '../../services/apiClient'
 import {Frame, Loading, useRecord} from '../work/shared'
 import {useLive} from './live'
-import './messages.css'
 
 const when = value => new Date(value).toLocaleString('en-IN', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})
 

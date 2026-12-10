@@ -2,7 +2,6 @@ import React, {useState} from 'react'
 import {useSearchParams} from 'react-router-dom'
 import {roleLabels} from '../auth/roles'
 import {day} from '../supervisor/labels'
-import './staff.css'
 
 export const STAFF = ['SupervisorVerificationAdmin', 'OperationsAdmin', 'TechnicalAdmin', 'CustomerCareAgent', 'Superuser']
 export const ACCOUNT_STATUS = {active: ['Active', 'good'], PENDING_VERIFICATION: ['Awaiting verification', 'wait'], pending: ['Pending', 'wait'], blocked: ['Suspended', 'bad']}

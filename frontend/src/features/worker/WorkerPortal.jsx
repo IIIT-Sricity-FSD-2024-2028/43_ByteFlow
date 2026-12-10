@@ -14,7 +14,6 @@ import {Help, MyTicket} from '../support/Help'
 import Messages from '../messaging/Messages'
 import {Analytics} from '../work/analytics'
 import {Ratings} from '../work/ratings'
-import '../portal/portal.css'
 
 const GROUPS = [
   ['', [['Overview', '/worker', LayoutDashboard], ['Messages', '/worker/messages', MessageSquare], ['Notifications', '/worker/notifications', Bell]]],

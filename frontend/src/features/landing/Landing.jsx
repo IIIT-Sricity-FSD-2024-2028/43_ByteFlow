@@ -1,7 +1,7 @@
 import React, {useEffect,useRef,useState} from 'react'
-import {createRoot} from 'react-dom/client'
+import {Link} from 'react-router-dom'
 import {draw} from './scene'
-import './style.css'
+import styles from './style.css?inline'
 
 const stops=[0,1,2,3.65,4.65,5.65]
 const titles=['Start','Crop planning','Supervision','Field work','Weather','Get started']
@@ -13,10 +13,6 @@ const copy=[
  ['WATCH THE','WEATHER.', 'Check the forecast for your farm. Supervisors can review weather risks across their farms and send a warning to growers.'],
  ['GET YOUR FARM','IN SYNC.', 'Register as a farmer, supervisor or worker. Each role has its own dashboard for the work ahead.']
 ]
-const app=import.meta.env.VITE_APP_URL||'http://localhost:5190'
-const registration=app+'/register'
-const login=app+'/login'
-
 function ScrollStamp({current, jump}) {
  const last=current===titles.length-1
  const target=last?0:current+1
@@ -39,13 +35,15 @@ function ScrollStamp({current, jump}) {
  </button>
 }
 
-function App(){
+export default function Landing(){
  const canvas=useRef(null),stage=useRef(null),go=useRef(()=>{})
  const [current,setCurrent]=useState(0)
  useEffect(()=>{
   let animation,settle,frame,locked=false,last=0,landed=0,unit=innerHeight
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const root=stage.current
+  const previousTitle=document.title, previousHeight=document.body.style.height
+  document.title='FarmOps | Plan and track farm work'
   function paint(){
    const y=Math.max(0,Math.min(stops.at(-1),scrollY/unit))
    let i=0
@@ -112,21 +110,21 @@ function App(){
   resize()
   const events={scroll:onScroll,resize,keydown:keys,wheel:interrupt,touchstart:interrupt,pointerdown:interrupt}
   for(const [name,handler] of Object.entries(events))window.addEventListener(name,handler)
-  return ()=>{cancel();cancelAnimationFrame(frame);for(const [name,handler] of Object.entries(events))window.removeEventListener(name,handler)}
+  return ()=>{document.title=previousTitle;document.body.style.height=previousHeight;cancel();cancelAnimationFrame(frame);for(const [name,handler] of Object.entries(events))window.removeEventListener(name,handler)}
  },[])
- return <main ref={stage}>
+ return <main ref={stage}><style>{styles}</style>
   <canvas ref={canvas} aria-hidden="true"/>
   <header>
    <button className="brand" aria-label="FarmOps home" onClick={()=>go.current(0)}>
     <span className="mark" aria-hidden="true"><i/><i/><i/></span>FarmOps
    </button>
    <nav>{titles.slice(1,5).map((name,i)=><button key={name} aria-current={current===i+1?'step':undefined} onClick={()=>go.current(i+1)}>{name}</button>)}</nav>
-   <a className="login" href={login}>Log in</a>
+   <Link className="login" to="/login">Log in</Link>
   </header>
   {copy.map(([a,b,body],i)=><section key={a} className={'stop copy scene'+i}>
    {i===0?<h1>{a}<br/>{b}</h1>:<h2>{a}<br/>{b}</h2>}
    <p>{body}</p>
-   <a className="primary" href={registration}>{i===5?'Create an account':'Get started'}</a>
+   <Link className="primary" to="/register">{i===5?'Create an account':'Get started'}</Link>
   </section>)}
   <ScrollStamp current={current} jump={index=>go.current(index)}/>
   <div className="steps" role="navigation" aria-label="Page sections">
@@ -135,4 +133,3 @@ function App(){
   </div>
  </main>
 }
-createRoot(document.querySelector('#root')).render(<App/>)

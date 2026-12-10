@@ -17,8 +17,6 @@ import {Ratings} from '../work/ratings'
 import {useRecord} from '../staff/records'
 import {supervisorRoutes} from '../work/supervisor'
 import {WorkplaceSection} from './sections'
-import '../onboarding/onboarding.css'
-import '../portal/portal.css'
 
 const VERIFIED = [
   ['', [['Overview', '/supervisor', LayoutDashboard]]],

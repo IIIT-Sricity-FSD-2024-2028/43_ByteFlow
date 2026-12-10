@@ -1,7 +1,6 @@
 import React from 'react'
 import {useRecord} from '../staff/records'
 import {useLive} from './live'
-import './messages.css'
 
 const SOURCES = {
   messages: ['/messages/contacts', rows => rows.reduce((n, c) => n + c.unread, 0)],

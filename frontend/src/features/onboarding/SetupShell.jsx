@@ -2,7 +2,6 @@ import React, {useEffect, useState} from 'react'
 import {useDispatch} from 'react-redux'
 import {Logo} from '../../components/Art'
 import {logout} from '../auth/authSlice'
-import './onboarding.css'
 
 // Header and column for the screens a farmer sees before the dashboard opens.
 export default function SetupShell({children}) {

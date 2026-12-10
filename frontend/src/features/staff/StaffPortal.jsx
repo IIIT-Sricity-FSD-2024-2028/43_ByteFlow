@@ -13,8 +13,6 @@ import {Escalations, FarmOperations} from '../work/operations'
 import {WageRules} from '../work/wage-rules'
 import {RatingAdmin} from '../work/ratings'
 import {Queue, Review} from './verification'
-import '../portal/portal.css'
-import './staff.css'
 
 // [heading, [path, name, icon, page, shown to, extra routes]]. The server enforces every one of these again.
 const holds = permission => user => user.permissions.includes(permission)

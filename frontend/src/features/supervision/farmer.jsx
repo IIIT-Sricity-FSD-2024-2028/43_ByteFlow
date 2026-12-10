@@ -13,8 +13,6 @@ import {CERTIFICATIONS, day} from '../supervisor/labels'
 import {money} from '../../utils/format'
 import PlanCards from './PlanCards'
 import {Confirm, History, Loading, Tag} from './shared'
-import '../portal/portal.css'
-import './supervision.css'
 
 const root = '/farmer/supervision'
 const today = () => new Date().toISOString().slice(0, 10)

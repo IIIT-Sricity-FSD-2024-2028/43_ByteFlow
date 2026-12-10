@@ -7,8 +7,6 @@ import {Dialog} from '../../components/ui'
 import {logout} from '../auth/authSlice'
 import {roleLabels} from '../auth/roles'
 import Unread from '../messaging/Unread'
-import '../onboarding/onboarding.css'
-import './portal.css'
 
 // groups: [[heading, [[label, path, Icon]]]]
 function Nav({label, home, groups, close}) {

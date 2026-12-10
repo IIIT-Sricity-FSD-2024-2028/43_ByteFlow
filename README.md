@@ -4,11 +4,10 @@ FarmOps connects farmers, field workers, supervisors and operations staff. Farme
 
 | Directory | Contents |
 |---|---|
-| `landing/` | Public illustrated landing page, built with React and Vite |
-| `frontend/` | Role-based React application with Redux Toolkit, React Router and Leaflet |
+| `frontend/` | Public Canvas landing page at `/` and role-based React application with Redux Toolkit, React Router and Leaflet |
 | `backend/` | NestJS REST API, TypeScript, TypeORM migrations, PostgreSQL and integration tests |
 | `docs/` | Product workflows, design and technical decisions |
-| `package.json` | Commands that coordinate the three independently installed packages |
+| `package.json` | Commands that coordinate the two independently installed packages |
 
 ## 1. Install the tools
 
@@ -39,7 +38,7 @@ Run as your normal user. On a fresh clone, leave `backend/.env` absent so setup 
 npm run setup
 ```
 
-This installs dependencies from all three lockfiles, initializes a private PostgreSQL cluster under `backend/.pgdata`, starts it on `127.0.0.1:55433`, creates `farmops_dev`, generates local secrets and runs migrations. The helper discovers PostgreSQL 17 in Homebrew and Debian-style installations. For another Unix installation, set `PGBIN` to the directory containing the version 17 `initdb`, `pg_ctl` and `psql` executables before running any database helper.
+This installs dependencies from both lockfiles, initializes a private PostgreSQL cluster under `backend/.pgdata`, starts it on `127.0.0.1:55433`, creates `farmops_dev`, generates local secrets and runs migrations. The helper discovers PostgreSQL 17 in Homebrew and Debian-style installations. For another Unix installation, set `PGBIN` to the directory containing the version 17 `initdb`, `pg_ctl` and `psql` executables before running any database helper.
 
 ### B. Windows native installation or an independently managed PostgreSQL service
 
@@ -60,7 +59,6 @@ CREATE DATABASE farmops_dev OWNER farmops;
 ```sh
 npm ci --prefix backend
 npm ci --prefix frontend
-npm ci --prefix landing
 ```
 
 4. Copy `backend/.env.example` to `backend/.env` using `Copy-Item backend/.env.example backend/.env` in PowerShell or `cp backend/.env.example backend/.env` on macOS/Linux. Set `DATABASE_URL` to match your service, for example `postgresql://farmops:YOUR_ENCODED_PASSWORD@127.0.0.1:5432/farmops_dev`. Replace the placeholder and percent-encode special URL characters in the password. Set `JWT_SECRET` to a fresh value generated locally with:
@@ -80,7 +78,7 @@ Use the service manager for this setup. The `db:setup`, `db:start` and `db:stop`
 
 ## 3. Local environment settings
 
-The three tracked templates are `backend/.env.example`, `frontend/.env.example` and `landing/.env.example`. Keep credentials in your private `.env` files. The browser apps already default to the local URLs below. To override them, copy the corresponding template to `.env` in the same directory. Vite exposes `VITE_*` values to the browser.
+The tracked templates are `backend/.env.example` and `frontend/.env.example`. Keep credentials in your private `.env` files. The browser app already defaults to the local URLs below. To override them, copy the corresponding template to `.env` in the same directory. Vite exposes `VITE_*` values to the browser.
 
 | Backend variable | Purpose and local setting |
 |---|---|
@@ -96,21 +94,20 @@ The three tracked templates are `backend/.env.example`, `frontend/.env.example` 
 | `SOILGRIDS_URL`, `WEATHER_FORECAST_URL`, `WEATHER_ALERTS_URL`, `WEATHER_CYCLONE_URL` | Optional provider overrides. Leave unset for SoilGrids, Open-Meteo, NDMA Sachet and GDACS. These feeds and OpenStreetMap tiles need internet access. The default integrations require no API keys. |
 | `WEATHER_MONITOR_MS`, `CROP_COSTS_FILE` | Optional weather polling interval (default 900000 ms in development) and replacement crop-cost CSV. Leave unset to use the bundled reference data. |
 
-Frontend uses `VITE_API_URL=http://localhost:3100/api` and `VITE_LANDING_URL=http://localhost:5180`. Landing uses `VITE_APP_URL=http://localhost:5190`. Restart the affected process after editing its environment. Preserve the database, private uploads, backups, generated `backend/.pgpassword` and local environment files outside Git.
+Frontend uses `VITE_API_URL=http://localhost:3100/api`. Restart the affected process after editing its environment. Preserve the database, private uploads, backups, generated `backend/.pgpassword` and local environment files outside Git.
 
 ## 4. Start the applications
 
-With the database running, open **three terminals** in the FarmOps directory. Leave each process running.
+With the database running, open **two terminals** in the FarmOps directory. Leave each process running.
 
 | Terminal | Command | Open |
 |---|---|---|
-| 1 — API | `npm run dev:api` | [Swagger API documentation](http://localhost:3100/api/docs) · API base `http://localhost:3100/api` |
-| 2 — application | `npm run dev:web` | [Log in](http://localhost:5190/login) · [Register](http://localhost:5190/register) |
-| 3 — public site | `npm run dev:landing` | [FarmOps landing page](http://localhost:5180) |
+| 1 — API | `cd backend`, then `npm run start:dev` | [Swagger API documentation](http://localhost:3100/api/docs) · API base `http://localhost:3100/api` |
+| 2 — application | `cd frontend`, then `npm run dev` | [Landing page](http://localhost:5190/) · [Log in](http://localhost:5190/login) · [Register](http://localhost:5190/register) |
 
 ## 5. Create accounts and sign in
 
-**First Super Admin.** After migrations, open a fourth terminal and run `npm run provision:super-admin`. Enter your name, email and a unique password at the hidden password prompt. Use at least eight characters, including a letter and a digit, with no leading or trailing spaces and at most 72 UTF-8 bytes. Save the password in your password manager. The command refuses to provision a second Super Admin. Sign in through the application login page.
+**First Super Admin.** After migrations, open a third terminal and run `npm run provision:super-admin`. Enter your name, email and a unique password at the hidden password prompt. Use at least eight characters, including a letter and a digit, with no leading or trailing spaces and at most 72 UTF-8 bytes. Save the password in your password manager. The command refuses to provision a second Super Admin. Sign in through the application login page.
 
 **Staff.** As Super Admin, open **Accounts**, create a staff account and select its role (Verification Admin, Operations Admin, Technical Admin or customer support agent). Give the recipient their temporary password privately and ask them to change it in **Account** after logging in.
 
@@ -128,14 +125,13 @@ Use a **dedicated local development cluster** for the full suite. Backend integr
 npm test
 npm --prefix backend run build
 npm --prefix frontend run build
-npm --prefix landing run build
 ```
 
-The root test command builds and tests the backend, then runs frontend tests. The frontend tests alone run with `npm --prefix frontend test`. Each production build writes to that package's `dist/`.
+The root test command builds and tests the backend, then runs frontend tests. Configure production static hosting to serve frontend/dist/index.html for application routes. The frontend tests alone run with `npm --prefix frontend test`. Each production build writes to that package's `dist/`.
 
-**Stop:** Press Ctrl+C in each of the three server terminals. For the project-local cluster, run `npm run db:stop`. An independently managed database can stay running or be stopped through its service manager.
+**Stop:** Press Ctrl+C in each of the two server terminals. For the project-local cluster, run `npm run db:stop`. An independently managed database can stay running or be stopped through its service manager.
 
-**Restart:** Run `npm run db:start` for the project-local cluster, or start your PostgreSQL service for setup B. Run `npm run db:migrate` after pulling migration changes, then repeat the three startup commands. Existing accounts and data persist between runs.
+**Restart:** Run `npm run db:start` for the project-local cluster, or start your PostgreSQL service for setup B. Run `npm run db:migrate` after pulling migration changes, then repeat the two startup commands. Existing accounts and data persist between runs.
 
 ## Troubleshooting
 
@@ -145,6 +141,6 @@ The root test command builds and tests the backend, then runs frontend tests. Th
 | Connection refused or password authentication failed | Check the database is running and compare the host, port, database and encoded password with `backend/.env`. The helper uses 55433, while many installed services use 5432. For the helper run `npm --prefix backend run db:status` and inspect `backend/.pgdata/server.log`. |
 | Table missing or login fails on a fresh database | Run migrations against the intended database, then provision or register an account. A fresh database has no default login. |
 | Port already in use | Stop the previous FarmOps process with Ctrl+C. Identify another listener using `lsof -i :5190` on macOS, `ss -ltnp` on Linux or `Get-NetTCPConnection -LocalPort 5190` in PowerShell. Substitute the reported port. If 55433 belongs to another database, use setup B on a free port. |
-| Vite/Nest missing or engine error | Verify Node and npm versions, then repeat the three per-package `npm ci` commands. If PowerShell blocks npm.ps1, use `npm.cmd` in place of `npm`. |
+| Vite/Nest missing or engine error | Verify Node and npm versions, then repeat the two per-package `npm ci` commands. If PowerShell blocks npm.ps1, use `npm.cmd` in place of `npm`. |
 | Invalid environment or browser cannot reach API | Verify file names (especially accidental `.env.txt`), secret length, API URL including `/api`, and exact allowed origin. Use `localhost` consistently in the browser. Restart changed services. |
 | No supervision plans or checkout disabled | Check supervisor approval, workplace and farm coordinates, discovery radius, available plans and request acceptance. Set `PAYMENT_DEMO=true` for local checkout and restart the API. |

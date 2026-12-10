@@ -1,6 +1,6 @@
 # FarmOps design system
 
-Use the approved sun-and-fields mark, warm cream canvas, forest ink and compact orange actions. Reserve illustrated scenery for occasional onboarding or empty states. Keep working surfaces flat and free of grain so dates, quantities and decisions stay legible. [Landing styles](../../landing/src/style.css) · [Illustration palette](../../landing/src/scene.js)
+Use the approved sun-and-fields mark, warm cream canvas, forest ink and compact orange actions. Reserve illustrated scenery for occasional onboarding or empty states. Keep working surfaces flat and free of grain so dates, quantities and decisions stay legible. [Landing styles](../../frontend/src/features/landing/style.css) · [Illustration palette](../../frontend/src/features/landing/scene.js)
 
 ## Colour
 
