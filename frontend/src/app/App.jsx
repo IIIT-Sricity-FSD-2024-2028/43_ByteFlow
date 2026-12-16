@@ -4,7 +4,6 @@ import {Routes,Route,Link,Navigate,useLocation,useParams,generatePath} from 'rea
 import Sidebar from '../layout/Sidebar'
 import Header from '../layout/Header'
 import ShellDialog from '../layout/ShellDialog'
-import AnimatedFarmBackground from '../components/AnimatedFarmBackground'
 import {Dialog,Feedback} from '../components/ui'
 import Dashboard from '../features/dashboard/Dashboard'
 import {legacy} from './routes'
@@ -86,7 +85,7 @@ function FarmerApp(){
   useEffect(()=>{if(toast){const timer=setTimeout(()=>notify(''),3200);return()=>clearTimeout(timer)}},[toast])
   useEffect(()=>{dispatch(loadOnboarding())},[dispatch])
   const close=()=>open(null)
-  return <div className="authenticatedApp"><AnimatedFarmBackground/><a className="skip" href="#content">Skip to content</a><aside><Sidebar/></aside><div className="workspace"><Header open={open} signOut={()=>open('Sign out')}/><main id="content">
+  return <div className="authenticatedApp"><a className="skip" href="#content">Skip to content</a><aside><Sidebar/></aside><div className="workspace"><Header open={open} signOut={()=>open('Sign out')}/><main id="content">
     {readOnly&&<div className="page readOnly"><p className="warning banner" role="status"><b>Read-only:</b> your supervision term has ended. <Link to="/farmer/supervision">Renew to continue farm work</Link>.</p></div>}
     <Routes>
       <Route path="/" element={<Navigate replace to="/farmer"/>}/>
