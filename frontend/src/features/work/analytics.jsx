@@ -2,10 +2,10 @@
 import React from 'react'
 import {Link} from 'react-router-dom'
 import {Frame, Loading, Section, rupees, useRecord} from './shared'
+import {csvCell} from '../../utils/csv'
 
-const quote = value => `"${String(value ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`
 function download(table) {
-  const url = URL.createObjectURL(new Blob([[table.columns, ...table.rows].map(r => r.map(quote).join(',')).join('\n')], {type: 'text/csv'}))
+  const url = URL.createObjectURL(new Blob([[table.columns, ...table.rows].map(r => r.map(csvCell).join(',')).join('\n')], {type: 'text/csv'}))
   Object.assign(document.createElement('a'), {href: url, download: table.title.toLowerCase().replaceAll(' ', '-') + '.csv'}).click()
   URL.revokeObjectURL(url)
 }

@@ -5,7 +5,7 @@ import { Between, DataSource, EntityManager, In, LessThan, Not } from 'typeorm';
 import { CropPlan, PlanVersion, Progress } from '../crops/crops.entity';
 import { addDays, formatDate, todayIst } from '../crops/logic/dates';
 import { notify } from '../crops/notices';
-import { supervisedFarmers, supervisorOf } from '../crops/supervising';
+import { pairs, supervisedFarmers, supervisorOf } from '../crops/supervising';
 import { farmAccess } from '../supervision/access';
 import { settle } from '../supervision/lifecycle';
 import { User } from '../users/user.entity';
@@ -314,15 +314,19 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   private async issueViews(issues: Issue[]) {
     if (!issues.length) return [];
     const ids = issues.map((i) => i.id);
-    const [events, photos, tasks, people] = await Promise.all([
+    const [events, photos, tasks, people, inForce] = await Promise.all([
       this.db.manager.find(IssueEvent, { where: { issueId: In(ids) }, order: { id: 'ASC' } }),
       this.db.manager.find(Attachment, { where: { ownerType: 'issue', ownerId: In(ids) }, order: { id: 'ASC' } }),
       this.db.manager.findBy(Task, { id: In(issues.map((i) => i.taskId ?? 0)) }),
       names(this.db.manager, issues.flatMap((i) => [i.reporterId, i.farmerId])),
+      pairs(this.db.manager),
     ]);
+    const supervised = new Set(inForce.map((p) => p.farmerId));
     return issues.map((i) => ({
       ...i, reporterName: people.get(i.reporterId)!.name, farmerName: people.get(i.farmerId)!.name,
       taskTitle: tasks.find((t) => t.id === i.taskId)?.title ?? null,
+      // No supervisor in force: operations staff are the only handlers, so the screens offer them the actions.
+      unsupervised: !supervised.has(i.farmerId),
       events: events.filter((e) => e.issueId === i.id), photos: photos.filter((p) => p.ownerId === i.id),
     }));
   }
@@ -348,8 +352,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     const issue = await this.issue(user, id);
     const reporter = issue.reporterId === user.id;
     const staff = user.role === 'OperationsAdmin' || user.role === 'Superuser';
-    // The farmer handles a worker's issue; the supervisor handles the farmer's own, and escalations.
-    const handler = !reporter && (user.role === 'Farmer' || user.role === 'Supervisor' || (staff && issue.escalation !== null));
+    // The farmer handles a worker's issue; the supervisor handles the farmer's own. Staff handle escalations and farms with no supervisor.
+    const handler = !reporter && (user.role === 'Farmer' || user.role === 'Supervisor' || (staff && (issue.escalation !== null || issue.unsupervised)));
     const open = ['open', 'in_progress', 'escalated'].includes(issue.status);
     const rules: Record<string, [boolean, Partial<Issue>, string]> = {
       start: [handler && issue.status === 'open', { status: 'in_progress' }, 'work started'],

@@ -183,10 +183,10 @@ function Wages() {
       </>}
     </Section>
     {data && <Section title="Payments">{data.length ? <ul className="rows">{data.map(p => <li key={p.id}><div className="grow">
-      <b>{p.workerName}</b> · {rupees(p.paidAmount ?? p.amount)} <Tag value={p.status}/><small>{day(p.periodStart)} – {day(p.periodEnd)}</small>
+      <b>{p.workerName}</b> · {p.status === 'pending' && p.paidAmount > 0 ? `${rupees(p.paidAmount)} of ${rupees(p.amount)} paid, ${rupees(p.outstanding)} outstanding` : rupees(p.paidAmount ?? p.amount)} <Tag value={p.status}/><small>{day(p.periodStart)} – {day(p.periodEnd)}</small>
       <Slip payment={p}/>
       {p.status === 'pending' && <details><summary>Mark as paid</summary>
-        <Form button="Confirm payment" saving={action.saving} initial={{paidAmount: p.amount}} submit={body => action.run(`/farmer/wages/${p.id}/pay`, 'POST', body, 'Marked as paid.')} fields={[
+        <Form button="Confirm payment" saving={action.saving} initial={{paidAmount: p.outstanding}} submit={body => action.run(`/farmer/wages/${p.id}/pay`, 'POST', body, 'Marked as paid.')} fields={[
           {name: 'method', label: 'Method', type: 'select', required: true, options: [['cash', 'Cash'], ['UPI', 'UPI'], ['bank transfer', 'Bank transfer'], ['cheque', 'Cheque']]},
           {name: 'paidAmount', label: 'Amount paid (₹)', type: 'number', required: true, min: 0}, {name: 'reference', label: 'Reference', max: 80}
         ]}/>

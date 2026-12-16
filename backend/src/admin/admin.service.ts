@@ -8,7 +8,8 @@ import { Session } from '../auth/session.entity';
 import { UserPermission } from '../rbac/rbac.entity';
 import { RbacService } from '../rbac/rbac.service';
 import { Permission, PUBLIC_ROLES, Role, STAFF_ROLES } from '../rbac/roles';
-import { farmAccess } from '../supervision/access';
+import { todayIst } from '../crops/logic/dates';
+import { farmAccess, inForce } from '../supervision/access';
 import { PLANS, SEATS_PER_PLAN } from '../supervision/plans';
 import { Application } from '../supervisor/supervisor.entity';
 import { AccountStatus, User } from '../users/user.entity';
@@ -213,15 +214,22 @@ export class AdminService {
   }
 
   async transactions({ search, status, page: current = 1 }: ListQuery) {
+    // Payments and the refunds that returned money from them, one list. A refund has no platform or supervisor split of its own.
     const rows = await this.db.query(
-      `SELECT p.id, p.status, p.amount::float AS amount, p.platform_amount::float AS "platformAmount", p.supervisor_amount::float AS "supervisorAmount",
-         p.reference, p.receipt_number AS "receiptNumber", p.created_at AS "createdAt", p.agreement_id AS "agreementId",
+      `WITH tx AS (
+         SELECT 'payment' AS kind, p.id, p.status, p.amount::float AS amount, p.platform_amount::float AS "platformAmount", p.supervisor_amount::float AS "supervisorAmount",
+           p.reference, p.receipt_number AS "receiptNumber", p.created_at AS "createdAt", p.agreement_id AS "agreementId", a.farmer_id, a.supervisor_id
+         FROM payments p JOIN supervision_agreements a ON a.id = p.agreement_id
+         UNION ALL
+         SELECT 'refund', r.id, 'refunded', r.amount::float, NULL, NULL, r.reference, NULL, r.created_at, r.agreement_id, r.farmer_id, a.supervisor_id
+         FROM refunds r JOIN supervision_agreements a ON a.id = r.agreement_id
+       )
+       SELECT t.kind, t.id, t.status, t.amount, t."platformAmount", t."supervisorAmount", t.reference, t."receiptNumber", t."createdAt", t."agreementId",
          f.name AS farmer, s.name AS supervisor, count(*) OVER()::int AS total
-       FROM payments p JOIN supervision_agreements a ON a.id = p.agreement_id
-         JOIN users f ON f.id = a.farmer_id JOIN users s ON s.id = a.supervisor_id
-       WHERE ($1::text IS NULL OR p.status = $1)
-         AND ($2::text IS NULL OR f.name ILIKE $2 OR s.name ILIKE $2 OR p.reference ILIKE $2 OR p.receipt_number ILIKE $2)
-       ORDER BY p.id DESC LIMIT ${PAGE_SIZE} OFFSET $3`,
+       FROM tx t JOIN users f ON f.id = t.farmer_id JOIN users s ON s.id = t.supervisor_id
+       WHERE ($1::text IS NULL OR t.status = $1)
+         AND ($2::text IS NULL OR f.name ILIKE $2 OR s.name ILIKE $2 OR t.reference ILIKE $2 OR t."receiptNumber" ILIKE $2)
+       ORDER BY t."createdAt" DESC, t.kind, t.id DESC LIMIT ${PAGE_SIZE} OFFSET $3`,
       [status || null, search?.trim() ? like(search) : null, (current - 1) * PAGE_SIZE]);
     return page(rows, rows[0]?.total ?? 0, current);
   }
@@ -231,18 +239,18 @@ export class AdminService {
     const supervisors = await this.db.query(
       `SELECT u.id, u.name, (u.status = 'active' AND u.verified_until > now()) IS TRUE AS verified,
          (w.supervisor_id IS NOT NULL) AS "hasWorkplace", w.district,
-         count(a.id) FILTER (WHERE a.status = 'accepted')::int AS farmers,
+         count(DISTINCT a.farmer_id) FILTER (WHERE ${inForce('a', '$1::date')})::int AS farmers,
          count(a.id) FILTER (WHERE a.status = 'pending' AND a.expires_at > now())::int AS waiting
        FROM users u LEFT JOIN supervisor_workplaces w ON w.supervisor_id = u.id
          LEFT JOIN supervision_agreements a ON a.supervisor_id = u.id
-       WHERE u.role = 'Supervisor' GROUP BY u.id, w.supervisor_id ORDER BY u.name`);
+       WHERE u.role = 'Supervisor' GROUP BY u.id, w.supervisor_id ORDER BY u.name`, [todayIst()]);
     const unpaid = await this.agreementRows(
       `a.status = 'accepted' AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.agreement_id = a.id AND p.status = 'succeeded')`, []);
     const [farmers] = await this.db.query(
       `SELECT count(*)::int AS total, count(*) FILTER (WHERE farmer_profile_completed)::int AS "profileComplete",
-         count(*) FILTER (WHERE EXISTS (SELECT 1 FROM supervision_agreements a JOIN payments p ON p.agreement_id = a.id
-           WHERE a.farmer_id = users.id AND a.status = 'accepted' AND p.status = 'succeeded'))::int AS supervised
-       FROM users WHERE role = 'Farmer'`);
+         count(*) FILTER (WHERE EXISTS (SELECT 1 FROM supervision_agreements a
+           WHERE a.farmer_id = users.id AND ${inForce('a', '$1::date')}))::int AS supervised
+       FROM users WHERE role = 'Farmer'`, [todayIst()]);
     return { farmers, agreements, supervisors, awaitingPayment: unpaid, seatsPerSupervisor: SEATS_PER_PLAN * Object.keys(PLANS).length };
   }
 

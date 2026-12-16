@@ -100,9 +100,9 @@ export function Transactions() {
     </div>
     <Loading data={data} error={error} retry={reload}/>
     {data && <section className="panel pageBody">
-      <Table label="Demonstration transactions" empty="No transaction matches." rows={data.items} columns={[
-        ['Date', p => when(p.createdAt)], ['Farmer', p => p.farmer], ['Supervisor', p => p.supervisor],
-        ['Amount', p => money(p.amount)], ['Platform 10%', p => money(p.platformAmount)],
+      <Table label="Demonstration transactions" empty="No transaction matches." rows={data.items.map(t => ({...t, id: `${t.kind}-${t.id}`}))} columns={[
+        ['Date', p => when(p.createdAt)], ['Type', p => p.kind === 'refund' ? 'Refund' : 'Payment'], ['Farmer', p => p.farmer], ['Supervisor', p => p.supervisor],
+        ['Amount', p => money(p.amount)], ['Platform 10%', p => p.platformAmount === null ? '—' : money(p.platformAmount)],
         ['Status', p => <StatusTag value={p.status} map={PAYMENT_STATUS}/>],
         ['Reference', p => <>{p.reference}{p.receiptNumber && <small>{p.receiptNumber}</small>}</>]
       ]}/>

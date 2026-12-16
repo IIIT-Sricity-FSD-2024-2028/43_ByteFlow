@@ -131,6 +131,7 @@ export function Slip({payment}) {
       {b.adjustments?.map((a, i) => <React.Fragment key={i}><dt>Adjustment</dt><dd>{rupees(a.amount)}, {a.reason}</dd></React.Fragment>)}
       <dt>Amount</dt><dd><b>{rupees(payment.amount)}</b></dd>
       {payment.status === 'paid' && <><dt>Paid</dt><dd>{rupees(payment.paidAmount)} by {payment.method} on {day(payment.paidOn)}{payment.reference && `, ref ${payment.reference}`}</dd></>}
+      {payment.status === 'pending' && payment.paidAmount > 0 && <><dt>Part paid</dt><dd>{rupees(payment.paidAmount)} so far, {rupees(payment.outstanding)} outstanding</dd></>}
     </dl>
     <WageDetail b={b}/>
     <button type="button" className="outlined" onClick={() => window.print()}>Print</button>

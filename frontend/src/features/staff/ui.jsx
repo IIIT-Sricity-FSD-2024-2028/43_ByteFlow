@@ -6,7 +6,7 @@ import {day} from '../supervisor/labels'
 export const STAFF = ['SupervisorVerificationAdmin', 'OperationsAdmin', 'TechnicalAdmin', 'CustomerCareAgent', 'Superuser']
 export const ACCOUNT_STATUS = {active: ['Active', 'good'], PENDING_VERIFICATION: ['Awaiting verification', 'wait'], pending: ['Pending', 'wait'], blocked: ['Suspended', 'bad']}
 export const AGREEMENT_STATUS = {pending: ['Waiting', 'wait'], changes_requested: ['Changes requested', 'wait'], accepted: ['Accepted', 'good'], rejected: ['Declined', 'bad'], expired: ['Expired', 'bad'], cancelled: ['Cancelled', 'bad']}
-export const PAYMENT_STATUS = {pending: ['Not finished', 'wait'], succeeded: ['Succeeded', 'good'], failed: ['Failed', 'bad'], cancelled: ['Cancelled', 'bad']}
+export const PAYMENT_STATUS = {pending: ['Not finished', 'wait'], succeeded: ['Succeeded', 'good'], failed: ['Failed', 'bad'], cancelled: ['Cancelled', 'bad'], refunded: ['Refunded', 'wait']}
 
 export const StatusTag = ({value, map}) => <span className={'tag ' + (map[value]?.[1] ?? '')}>{map[value]?.[0] ?? value}</span>
 export const roleName = role => roleLabels[role] ?? role ?? '—'

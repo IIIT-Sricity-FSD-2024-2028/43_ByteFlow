@@ -4,6 +4,7 @@ import {Link, Navigate, Route, useNavigate, useParams} from 'react-router-dom'
 import {CalendarDays, ClipboardList, Package, Wallet} from 'lucide-react'
 import {Empty} from '../../components/ui'
 import {Issues} from './issues'
+import {csvCell as cell} from '../../utils/csv'
 import {Confirm, Form, Frame, Loading, Outcome, Photos, Section, Table, Tabs, Tag, day, options, rupees, todayIso, useAction, useRecord} from './shared'
 
 // ---- Tasks ----
@@ -208,8 +209,7 @@ export function Report({report: r}) {
 
 // ---- Finance ----
 function download(lines) {
-  const cell = v => { const s = String(v ?? ''); return `"${(/^[=+\-@]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"` }
-  const csv = [['Date', 'Type', 'Category', 'Description', 'Amount'], ...lines.map(l => [l.date, l.kind, l.category, l.description, l.amount])].map(r => r.map(cell).join(',')).join('\n')
+  const csv =[['Date', 'Type', 'Category', 'Description', 'Amount'], ...lines.map(l => [l.date, l.kind, l.category, l.description, l.amount])].map(r => r.map(cell).join(',')).join('\n')
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}))
   link.download = 'farm-finance.csv'
@@ -242,7 +242,7 @@ function Finance() {
         <div className="formGrid"><label>Type<select value={show} onChange={e => setShow(e.target.value)}><option value="">All</option><option value="income">Income</option><option value="expense">Expense</option></select></label></div>
         {lines.length ? <Table label="Transactions" rows={lines} columns={[
           ['Date', l => day(l.date)], ['Category', l => <>{l.category}<small>{l.description}</small></>],
-          ['Amount', l => `${l.kind === 'income' ? '+' : '−'}${rupees(l.amount)}`],
+          ['Amount', l => l.amount < 0 ? `+${rupees(-l.amount)}` : `${l.kind === 'income' ? '+' : '−'}${rupees(l.amount)}`], // refund: money back, one sign
           ['', l => l.source === 'entry' ? <div className="rowActions">
             <button className="outlined" onClick={() => setEditing(l)}>Edit</button>
             <Confirm label="Delete" title="Delete this entry?" text={`${l.category}, ${rupees(l.amount)}`} action={() => action.run('/farmer/finance/entries/' + l.id.split('-')[1], 'DELETE', undefined, 'Deleted.')}/>

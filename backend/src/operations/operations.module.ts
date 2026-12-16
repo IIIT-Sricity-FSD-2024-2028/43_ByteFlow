@@ -136,8 +136,15 @@ export class ExportController {
   @RequirePermission(Permission.TransactionsView)
   @Get('transactions') @Header('Content-Type', 'text/csv; charset=utf-8')
   transactions(@CurrentUser() u: User) {
-    return this.file(u, 'transactions', `SELECT p.reference, p.receipt_number, p.status, p.amount, f.name AS farmer, s.name AS supervisor, p.created_at, p.completed_at
-      FROM payments p JOIN supervision_agreements a ON a.id = p.agreement_id JOIN users f ON f.id = a.farmer_id JOIN users s ON s.id = a.supervisor_id ORDER BY p.id DESC`);
+    // Same rows as the transactions list: each payment, and each refund as its own row.
+    return this.file(u, 'transactions', `WITH tx AS (
+        SELECT 'payment' AS kind, p.reference, p.receipt_number, p.status, p.amount, a.farmer_id, a.supervisor_id, p.created_at, p.completed_at
+        FROM payments p JOIN supervision_agreements a ON a.id = p.agreement_id
+        UNION ALL
+        SELECT 'refund', r.reference, NULL, 'refunded', r.amount, r.farmer_id, a.supervisor_id, r.created_at, NULL
+        FROM refunds r JOIN supervision_agreements a ON a.id = r.agreement_id)
+      SELECT t.kind, t.reference, t.receipt_number, t.status, t.amount, f.name AS farmer, s.name AS supervisor, t.created_at, t.completed_at
+      FROM tx t JOIN users f ON f.id = t.farmer_id JOIN users s ON s.id = t.supervisor_id ORDER BY t.created_at DESC, t.kind, t.reference DESC`);
   }
 }
 

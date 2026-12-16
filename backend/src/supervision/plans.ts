@@ -30,3 +30,5 @@ export const SEATS_PER_PLAN = 3;
 export const REQUEST_TTL_DAYS = 7;
 // FarmOps keeps 10% of each subscription; the supervisor's share is the rest.
 export const PLATFORM_SHARE = 0.1;
+// One definition for every screen: the supervisor's share of fees paid minus refunds.
+export const supervisorShare = (net: number) => Math.round(net * (1 - PLATFORM_SHARE) * 100) / 100;

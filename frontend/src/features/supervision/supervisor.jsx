@@ -79,7 +79,15 @@ export function Requests() {
 
 export function Plans() {
   const mine = useInbox()
-  const connected = mine.data?.requests.filter(r => r.status === 'accepted') ?? []
+  // Active farmers are paid and in force (the server's definition); accepted but unpaid ones await payment.
+  const connected = mine.data?.requests.filter(r => r.active) ?? []
+  const awaiting = mine.data?.requests.filter(r => r.status === 'accepted' && !r.paid) ?? []
+  const row = r => <li key={r.id}>
+    <div className="grow"><b>{r.farmer.name}</b> <Tag agreement={r}/>
+      <small>{r.plan.title} · {day(r.startDate)} to {day(r.endDate)}{r.share !== null && ` · your share ${money(r.share)} (90%, demonstration)`}</small>
+      <Farm farmer={r.farmer}/></div>
+    {!r.paid && <Confirm label="Cancel agreement" title="Cancel agreement" disabled={mine.saving} text={`${r.farmer.name} has not paid. Cancelling frees the place.`} action={() => mine.run({id: r.id, action: 'cancel'})}/>}
+  </li>
   return <PortalPage title="Supervision plans" about="FarmOps sets the plans. Each takes up to three farmers.">
     <Loading data={mine.data} error={mine.loadError} retry={mine.reload}/>
     {mine.error && <p className="formError banner" role="alert">{mine.error}</p>}
@@ -90,13 +98,11 @@ export function Plans() {
       </li>)}</ul></section>
       <section className="panel pageBody"><h2>Your farmers</h2>
         {!connected.length && <p>No farmer is connected yet.</p>}
-        <ul className="rows">{connected.map(r => <li key={r.id}>
-          <div className="grow"><b>{r.farmer.name}</b> <Tag agreement={r}/>
-            <small>{r.plan.title} · {day(r.startDate)} to {day(r.endDate)}{r.share !== null && ` · your share ${money(r.share)} (90%, demonstration)`}</small>
-            <Farm farmer={r.farmer}/></div>
-          {!r.paid && <Confirm label="Cancel agreement" title="Cancel agreement" disabled={mine.saving} text={`${r.farmer.name} has not paid. Cancelling frees the place.`} action={() => mine.run({id: r.id, action: 'cancel'})}/>}
-        </li>)}</ul>
+        <ul className="rows">{connected.map(row)}</ul>
       </section>
+      {awaiting.length > 0 && <section className="panel pageBody"><h2>Awaiting payment ({awaiting.length})</h2>
+        <ul className="rows">{awaiting.map(row)}</ul>
+      </section>}
     </>}
   </PortalPage>
 }
@@ -104,10 +110,9 @@ export function Plans() {
 export function RequestSummary() {
   const {data, loadError, reload} = useInbox()
   const waiting = data?.requests.filter(r => r.status === 'pending').length
-  const farmers = data?.requests.filter(r => r.status === 'accepted').length
   return <section className="panel pageBody">
     <Loading data={data} error={loadError} retry={reload}/>
-    {data && <><dl className="facts"><dt>Requests to answer</dt><dd>{waiting}</dd><dt>Connected farmers</dt><dd>{farmers}</dd></dl>
+    {data && <><dl className="facts"><dt>Requests to answer</dt><dd>{waiting}</dd><dt>Active farmers</dt><dd>{data.farmers.active}</dd><dt>Awaiting payment</dt><dd>{data.farmers.awaitingPayment}</dd></dl>
       <div className="actions"><Link className="primary" to="/supervisor/requests">View requests</Link><Link className="outlined" to="/supervisor/plans">View plans</Link></div></>}
   </section>
 }

@@ -7,12 +7,12 @@ import { AuditService } from '../audit/audit.service';
 import { FarmLocation, FarmerProfile } from '../farmer/farmer.entity';
 import { Submission, Workplace } from '../supervisor/supervisor.entity';
 import { AccountStatus, User } from '../users/user.entity';
-import { farmAccess, GRACE_DAYS, isAvailable, RENEWAL_WINDOW_DAYS, UNPAID_HOLD_HOURS } from './access';
+import { farmAccess, GRACE_DAYS, inForce, isAvailable, RENEWAL_WINDOW_DAYS, UNPAID_HOLD_HOURS } from './access';
 import { addDays, todayIst } from '../crops/logic/dates';
 import { dropVisits, handOver, settle } from './lifecycle';
 import { RequestDto, TermsDto } from './dto';
 import { Agreement, AgreementEvent, AgreementStatus as S, Payment, Refund } from './supervision.entity';
-import { PLANS, PLATFORM_SHARE, REQUEST_TTL_DAYS, SEATS_PER_PLAN } from './plans';
+import { PLANS, PLATFORM_SHARE, REQUEST_TTL_DAYS, SEATS_PER_PLAN, supervisorShare } from './plans';
 
 const OPEN = [S.Pending, S.Changes];
 const today = () => todayIst();
@@ -265,16 +265,21 @@ export class SupervisionService {
     const agreements = await manager.find(Agreement, { where: { supervisorId: supervisor.id }, order: { id: 'DESC' } });
     const farmerIds = agreements.map((a) => a.farmerId);
     const ids = agreements.map((a) => a.id);
-    const [farmers, profiles, places, events, payments] = ids.length ? await Promise.all([
+    const [farmers, profiles, places, events, payments, refunds] = ids.length ? await Promise.all([
       manager.findBy(User, { id: In(farmerIds) }),
       manager.findBy(FarmerProfile, { userId: In(farmerIds) }),
       manager.findBy(FarmLocation, { farmerId: In(farmerIds) }),
       manager.find(AgreementEvent, { where: { agreementId: In(ids) }, order: { id: 'ASC' } }),
       manager.findBy(Payment, { agreementId: In(ids), status: 'succeeded' }),
-    ]) : [[], [], [], [], []];
+      manager.findBy(Refund, { agreementId: In(ids) }),
+    ]) : [[], [], [], [], [], []];
     const taken = await this.seatsTaken(manager, supervisor.id);
+    // The one definition of a farmer: paid and in force today. Accepted but unpaid is awaiting payment.
+    const inForceIds = new Set<number>((await manager.query(`SELECT a.id FROM supervision_agreements a WHERE a.supervisor_id = $1 AND ${inForce('a', '$2::date')}`, [supervisor.id, todayIst()])).map((r: { id: number }) => r.id));
+    const awaiting = agreements.filter((a) => a.status === S.Accepted && !payments.some((p) => p.agreementId === a.id)).length;
     return {
       capacity: PLANS.map((p) => ({ ...p, seats: SEATS_PER_PLAN, taken: taken[p.code] ?? 0 })),
+      farmers: { active: new Set(agreements.filter((a) => inForceIds.has(a.id)).map((a) => a.farmerId)).size, awaitingPayment: awaiting },
       requests: agreements.map((a) => {
         const farmer = farmers.find((u) => u.id === a.farmerId)!;
         const payment = payments.find((p) => p.agreementId === a.id);
@@ -294,7 +299,8 @@ export class SupervisionService {
             irrigationSource: profile?.irrigationSource ?? null,
           },
           paid: Boolean(payment),
-          share: payment?.supervisorAmount ?? null,
+          active: inForceIds.has(a.id),
+          share: payment ? supervisorShare(payment.amount - (refunds.find((r) => r.agreementId === a.id)?.amount ?? 0)) : null,
           events: events.filter((e) => e.agreementId === a.id),
         };
       }),

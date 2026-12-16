@@ -1,9 +1,11 @@
 // The worker's day: tasks, attendance, leave, pay, farm requests.
 import React, {useState} from 'react'
+import {useSelector} from 'react-redux'
 import {Link, Route} from 'react-router-dom'
 import {ClipboardList, Mailbox, Wallet} from 'lucide-react'
 import {Empty} from '../../components/ui'
 import {Issues} from './issues'
+import {ownAssignment} from './rules'
 import {Confirm, Form, Frame, Loading, Outcome, Section, Slip, Table, Tag, attendanceColumns, day, locate, options, rupees, time, todayIso, useAction, useRecord} from './shared'
 
 const noJob = <Empty icon={Mailbox} title="You are not on a farm yet" to="/worker/find-farmer" action="Find a farmer">Accept an invitation or apply to a farm.</Empty>
@@ -12,7 +14,8 @@ function TaskRow({task: t, action}) {
   const [progress, setProgress] = useState(t.progress)
   const [note, setNote] = useState('')
   const [located, setLocated] = useState('')
-  const me = t.workers.at(-1)
+  const user = useSelector(s => s.auth.user)
+  const me = ownAssignment(t, user.id)
   const post = (path, body, message) => action.run(`/worker/tasks/${t.id}/${path}`, 'POST', body, message)
   async function start() {
     const {location} = await locate()
@@ -112,7 +115,7 @@ function Earnings() {
     {data && <>
       <div className="totals">{[['Paid', data.paid], ['Pending', data.pending]].map(([label, v]) => <div key={label}><small>{label}</small><strong>{rupees(v)}</strong></div>)}</div>
       <Section title="Payments">{data.payments.length ? <ul className="rows">{data.payments.map(p => <li key={p.id}><div className="grow">
-        <b>{rupees(p.paidAmount ?? p.amount)}</b> from {p.farmerName} <Tag value={p.status}/><small>{day(p.periodStart)} – {day(p.periodEnd)}</small><Slip payment={p}/></div></li>)}</ul>
+        <b>{rupees(p.paidAmount ?? p.amount)}</b> from {p.farmerName} <Tag value={p.status}/>{p.status === 'pending' && p.paidAmount > 0 && <small>{rupees(p.outstanding)} still due</small>}<small>{day(p.periodStart)} – {day(p.periodEnd)}</small><Slip payment={p}/></div></li>)}</ul>
         : <Empty icon={Wallet} title="No payments yet">Approved days and tasks are paid by your farmer.</Empty>}</Section>
     </>}
   </Frame>

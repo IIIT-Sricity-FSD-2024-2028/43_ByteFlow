@@ -1,7 +1,7 @@
 // Wages (one calculation for preview, payment and slip) and the farm's money.
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull } from 'typeorm';
 import { CropPlan } from '../crops/crops.entity';
 import { formatDate, todayIst } from '../crops/logic/dates';
 import { notify } from '../crops/notices';
@@ -78,7 +78,7 @@ export class MoneyService {
 
   private async paymentViews(payments: WagePayment[]) {
     const people = await names(this.db.manager, payments.flatMap((p) => [p.workerId, p.farmerId]));
-    return payments.map((p) => ({ ...p, workerName: people.get(p.workerId)!.name, farmerName: people.get(p.farmerId)!.name }));
+    return payments.map((p) => ({ ...p, workerName: people.get(p.workerId)!.name, farmerName: people.get(p.farmerId)!.name, outstanding: p.status === 'pending' ? round(p.amount - (p.paidAmount ?? 0)) : 0 }));
   }
 
   async payments(farmerId: number) {
@@ -87,32 +87,47 @@ export class MoneyService {
 
   async earnings(workerId: number) {
     const payments = await this.paymentViews(await this.db.manager.find(WagePayment, { where: { workerId, status: In(['pending', 'paid']) }, order: { id: 'DESC' }, take: 200 }));
-    const sum = (status: string) => round(payments.filter((p) => p.status === status).reduce((total, p) => total + (p.paidAmount ?? p.amount), 0));
-    return { payments, paid: sum('paid'), pending: sum('pending') };
+    // Paid includes part-payments on a pending wage; pending is what is still owed.
+    const paid = round(payments.reduce((total, p) => total + (p.paidAmount ?? 0), 0));
+    const pending = round(payments.reduce((total, p) => total + p.outstanding, 0));
+    return { payments, paid, pending };
   }
 
   async pay(farmerId: number, id: number, dto: WagePayDto) {
-    const payment = await this.db.manager.findOneBy(WagePayment, { id, farmerId });
-    if (!payment) throw new NotFoundException('Payment not found');
-    const { guaranteed, attendanceAmount, tips } = payment.breakdown;
-    const owed = guaranteed ?? attendanceAmount;
-    const floor = owed === undefined ? 0 : Math.min(payment.amount, round(owed + tips));
-    if (dto.paidAmount !== undefined && dto.paidAmount < floor) fail(`Pay at least ₹${floor}, the guaranteed pay and tips.`);
     await this.db.transaction(async (manager) => {
+      // Locked, so two submits cannot both settle the same balance.
+      const payment = await manager.findOne(WagePayment, { where: { id, farmerId }, lock: { mode: 'pessimistic_write' } });
+      if (!payment) throw new NotFoundException('Payment not found');
+      if (payment.status !== 'pending') fail('This payment is already settled or cancelled.');
+      const { guaranteed, attendanceAmount, tips } = payment.breakdown;
+      const owed = guaranteed ?? attendanceAmount;
+      const floor = owed === undefined ? 0 : Math.min(payment.amount, round(owed + tips));
+      const outstanding = round(payment.amount - (payment.paidAmount ?? 0));
+      // No amount is omitted: the whole balance is paid. Nothing above the balance is accepted.
+      const amount = dto.paidAmount ?? outstanding;
+      if (amount <= 0) fail('There is nothing left to pay.');
+      if (amount > outstanding) fail(`Only ₹${outstanding} is outstanding. Enter at most ₹${outstanding}.`);
+      const paid = round((payment.paidAmount ?? 0) + amount);
+      if (paid < floor) fail(`Pay at least ₹${floor}, the guaranteed pay and tips.`);
+      const settled = paid >= payment.amount;
       const updated = await manager.update(WagePayment, { id, status: 'pending' }, {
-        status: 'paid', method: dto.method, reference: dto.reference || null, paidAmount: dto.paidAmount ?? payment.amount,
+        status: settled ? 'paid' : 'pending', method: dto.method, reference: dto.reference || null, paidAmount: paid,
         notes: dto.notes || payment.notes, paidOn: todayIst(),
       });
       if (!updated.affected) fail('This payment is already settled or cancelled.');
-      await notify(manager, payment.workerId, 'Wage paid', `₹${dto.paidAmount ?? payment.amount} for ${formatDate(payment.periodStart)} to ${formatDate(payment.periodEnd)}.`, '/worker/earnings', `paid:${id}`);
+      const period = `${formatDate(payment.periodStart)} to ${formatDate(payment.periodEnd)}`;
+      await notify(manager, payment.workerId, settled ? 'Wage paid' : 'Wage part paid',
+        settled ? `₹${paid} for ${period}.` : `₹${amount} paid for ${period}; ₹${round(payment.amount - paid)} still outstanding.`,
+        '/worker/earnings', settled ? `paid:${id}` : `part-paid:${id}:${paid}`);
     });
     return this.payments(farmerId);
   }
 
   async cancel(farmerId: number, id: number) {
     await this.db.transaction(async (manager) => {
-      const updated = await manager.update(WagePayment, { id, farmerId, status: 'pending' }, { status: 'cancelled' });
-      if (!updated.affected) fail('Only a pending payment can be cancelled.');
+      // Money already paid in part cannot be withdrawn by cancelling.
+      const updated = await manager.update(WagePayment, { id, farmerId, status: 'pending', paidAmount: IsNull() }, { status: 'cancelled' });
+      if (!updated.affected) fail('Only a pending payment with nothing paid can be cancelled.');
       await manager.delete(WageItem, { paymentId: id });
     });
     return this.payments(farmerId);
@@ -124,9 +139,9 @@ export class MoneyService {
   async lines(farmerId: number): Promise<Line[]> {
     const rows = await this.db.query(`
       SELECT 'entry-' || id AS id, to_char(date, 'YYYY-MM-DD') AS date, kind, category, amount::float, coalesce(description, '') AS description, 'entry' AS source, plan_id AS "planId" FROM finance_entries WHERE farmer_id = $1
-      UNION ALL SELECT 'wage-' || p.id, to_char(p.paid_on, 'YYYY-MM-DD'), 'expense', 'labour', p.paid_amount::float, 'Wages: ' || u.name, 'wage', NULL FROM wage_payments p JOIN users u ON u.id = p.worker_id WHERE p.farmer_id = $1 AND p.status = 'paid'
+      UNION ALL SELECT 'wage-' || p.id, to_char(p.paid_on, 'YYYY-MM-DD'), 'expense', 'labour', p.paid_amount::float, 'Wages: ' || u.name, 'wage', NULL FROM wage_payments p JOIN users u ON u.id = p.worker_id WHERE p.farmer_id = $1 AND p.status IN ('paid', 'pending') AND p.paid_amount > 0
       UNION ALL SELECT 'supervision-' || id, to_char(completed_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD'), 'expense', 'supervision', amount::float, 'Supervision plan', 'supervision', NULL FROM payments WHERE farmer_id = $1 AND status = 'succeeded'
-      UNION ALL SELECT 'refund-' || id, to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD'), 'income', 'supervision refund', amount::float, 'Unused supervision months', 'refund', NULL FROM refunds WHERE farmer_id = $1
+      UNION ALL SELECT 'refund-' || id, to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD'), 'expense', 'supervision', -amount::float, 'Refund: unused supervision months', 'refund', NULL FROM refunds WHERE farmer_id = $1
       UNION ALL SELECT 'stock-' || m.id, to_char(m.date, 'YYYY-MM-DD'), 'expense', CASE i.type WHEN 'seeds' THEN 'seeds' WHEN 'fertilizer' THEN 'fertilizer' WHEN 'equipment' THEN 'equipment' WHEN 'water' THEN 'water' ELSE 'others' END, m.cost::float, 'Stock: ' || i.name, 'stock', m.plan_id FROM stock_movements m JOIN inventory_items i ON i.id = m.item_id WHERE m.farmer_id = $1 AND m.cost > 0
       ORDER BY date DESC, id DESC`, [farmerId]);
     return rows;
@@ -140,7 +155,7 @@ export class MoneyService {
     const income = total(of('income'));
     const expenses = total(of('expense'));
     const plans = await this.db.manager.findBy(CropPlan, { farmerId });
-    const [pending] = await this.db.query(`SELECT coalesce(sum(amount), 0)::float AS amount, count(*)::int AS count FROM wage_payments WHERE farmer_id = $1 AND status = 'pending'`, [farmerId]);
+    const [pending] = await this.db.query(`SELECT coalesce(sum(amount - coalesce(paid_amount, 0)), 0)::float AS amount, count(*)::int AS count FROM wage_payments WHERE farmer_id = $1 AND status = 'pending'`, [farmerId]);
     return {
       income, expenses, net: round(income - expenses), margin: income > 0 ? round(((income - expenses) / income) * 100) : null,
       incomeByCategory: group(of('income'), (l) => l.category), expensesByCategory: group(of('expense'), (l) => l.category),
